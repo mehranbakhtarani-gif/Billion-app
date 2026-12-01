@@ -231,7 +231,7 @@ const env = {
     SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test_placeholder',
     SESSION_SIGNING_SECRET: 'test_session_signing_secret_only',
     DEVICE_ENROLLMENT_SECRET: 'test_device_enrollment_secret_only',
-};  const env = {
+};
 
   const ctx = { waitUntil: () => {} };
 
@@ -449,7 +449,7 @@ const env = {
         deviceLabel: label,
         deviceInstanceId,
         deviceSecret: secret,
-        enrollmentCode: 'HOLOO-3DEV-ENROLL',
+        enrollmentCode: env.DEVICE_ENROLLMENT_SECRET,
       }),
       env,
       ctx
