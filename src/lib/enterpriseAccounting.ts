@@ -25,6 +25,7 @@ import {
 } from './currency';
 import { getTodayShamsi } from './format';
 import { diffShamsiDays } from './chequeAlerts';
+import { allocateProportionalIrr, assertStrictIntegerIrr, mulDivRoundIrr } from './moneyMath';
 
 export const PRICING_TIER_LABELS: Record<PartyPricingTier, { label: string; defaultDiscountPct: number }> = {
   standard: { label: 'تیپ ۱ — نرخ پایه بازار', defaultDiscountPct: 0 },
@@ -177,20 +178,25 @@ export function calculateLandedCostAllocation(
   grandTotalLandedIrr: number;
 } {
   // Under IAS 2 / Iranian Standard 8, recoverable 10% customs VAT is debited to 30302 and NOT capitalized into inventory cost
-  const totalRecoverableVatIrr = Math.round(
-    costs
-      .filter((c) => c.isRecoverableVat)
-      .reduce((s, c) => s + Math.max(0, Math.round(Number(c.amountIrr) || 0)), 0)
-  );
-  const totalLandedCostsIrr = Math.round(
-    costs
-      .filter((c) => !c.isRecoverableVat)
-      .reduce((s, c) => s + Math.max(0, Math.round(Number(c.amountIrr) || 0)), 0)
-  );
+  let totalRecoverableVatBig = 0n;
+  let totalLandedCostsBig = 0n;
+  for (const c of costs) {
+    const amt = assertStrictIntegerIrr(c.amountIrr, `مبلغ هزینه وارداتی (${c.title || c.id})`, false);
+    if (c.isRecoverableVat) totalRecoverableVatBig += BigInt(amt);
+    else totalLandedCostsBig += BigInt(amt);
+  }
+  const totalRecoverableVatIrr = Number(totalRecoverableVatBig);
+  const totalLandedCostsIrr = Number(totalLandedCostsBig);
 
   const enriched = items.map((it) => {
-    const weight = Math.max(0, Number(it.weightKg) || 0);
-    const fxUnit = Math.max(0, Number(it.foreignUnitPrice) || 0);
+    if (!Number.isFinite(it.weightKg) || it.weightKg < 0) {
+      throw new Error(`وزن کالا در پرونده واردات (${it.productName}) نمی‌تواند منفی یا نامعتبر باشد.`);
+    }
+    if (!Number.isFinite(it.foreignUnitPrice) || it.foreignUnitPrice < 0) {
+      throw new Error(`فی ارزی کالا در پرونده واردات (${it.productName}) نمی‌تواند منفی یا نامعتبر باشد.`);
+    }
+    const weight = it.weightKg;
+    const fxUnit = it.foreignUnitPrice;
     const foreignTotal = roundCurrency(weight * fxUnit, 2);
     const fobIrr = convertForeignToIrr(foreignTotal, exchangeRate);
     return { ...it, weightKg: weight, foreignUnitPrice: fxUnit, foreignTotal, fobIrr };
@@ -200,28 +206,17 @@ export function calculateLandedCostAllocation(
     enriched.reduce((s, i) => s + i.foreignTotal, 0),
     2
   );
-  const totalFobIrr = enriched.reduce((s, i) => s + i.fobIrr, 0);
-  const basisTotal =
-    method === 'weight'
-      ? enriched.reduce((s, i) => s + i.weightKg, 0)
-      : enriched.reduce((s, i) => s + i.foreignTotal, 0);
+  const totalFobIrr = Number(enriched.reduce((s, i) => s + BigInt(i.fobIrr), 0n));
+  const weights = enriched.map((i) => (method === 'weight' ? i.weightKg : i.foreignTotal));
+  const basisTotal = weights.reduce((s, w) => s + w, 0);
+  const allocatedShares =
+    basisTotal > 0 ? allocateProportionalIrr(totalLandedCostsIrr, weights) : enriched.map(() => 0);
 
-  let allocatedRunning = 0;
   const computedItems: ImportDossierItem[] = enriched.map((item, idx) => {
-    const isLast = idx === enriched.length - 1;
-    const share =
-      basisTotal > 0
-        ? isLast
-          ? totalLandedCostsIrr - allocatedRunning
-          : Math.round(
-              totalLandedCostsIrr *
-                ((method === 'weight' ? item.weightKg : item.foreignTotal) / basisTotal)
-            )
-        : 0;
-    allocatedRunning += share;
+    const share = allocatedShares[idx] ?? 0;
     const totalItemLandedIrr = item.fobIrr + share;
     const finalUnitCostIrr =
-      item.weightKg > 0 ? Math.round(totalItemLandedIrr / item.weightKg) : 0;
+      item.weightKg > 0 ? mulDivRoundIrr(totalItemLandedIrr, 1, item.weightKg) : 0;
 
     return {
       productId: item.productId,

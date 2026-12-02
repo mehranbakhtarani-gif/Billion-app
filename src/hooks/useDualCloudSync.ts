@@ -112,6 +112,16 @@ interface NormalizedRecordVersionMeta {
   hash: string;
 }
 
+export interface NormalizedSyncConflictEntry {
+  collectionName: SupabaseAccountingCollectionName;
+  recordId: string;
+  remoteAction: string;
+  remoteVersion: number;
+  remotePayload?: Record<string, unknown> | null;
+  remoteDeletedAt?: string | null;
+  detectedAt: string;
+}
+
 export interface NormalizedAccountingSyncState {
   schemaVersion: 1;
   lastEventId: string;
@@ -119,6 +129,7 @@ export interface NormalizedAccountingSyncState {
   baselineCapturedAt?: string;
   known: Record<string, NormalizedRecordVersionMeta>;
   ignoredIds: Record<string, true>;
+  conflicts?: Record<string, NormalizedSyncConflictEntry>;
   pending: {
     operationId: string;
     mutations: SupabaseAccountingMutationInput[];
@@ -136,8 +147,75 @@ export function createInitialAccountingSyncState(): NormalizedAccountingSyncStat
     baselineCaptured: false,
     known: {},
     ignoredIds: {},
+    conflicts: {},
     pending: null,
   };
+}
+
+/**
+ * Pure diff generator for normalized 3-device sync:
+ * emits `upsert` for new/changed local records AND `delete` for previously-synced (`state.known`)
+ * records removed locally (preserving append-only `auditLogs` immutability).
+ */
+export function diffNormalizedSnapshotMutations(
+  state: NormalizedAccountingSyncState,
+  localSnapshot: Record<string, unknown>,
+  defaultFiscalYear = '1405'
+): SupabaseAccountingMutationInput[] {
+  const mutations: SupabaseAccountingMutationInput[] = [];
+  const presentKeys = new Set<string>();
+
+  for (const collectionName of NORMALIZED_COLLECTIONS) {
+    const rows = Array.isArray(localSnapshot[collectionName])
+      ? (localSnapshot[collectionName] as Array<Record<string, unknown>>)
+      : [];
+    for (const row of rows) {
+      const recordId = String(row?.id || '').trim();
+      if (!recordId || !/^[A-Za-z0-9_:.@-]{1,160}$/.test(recordId)) continue;
+      const key = `${collectionName}:${recordId}`;
+      presentKeys.add(key);
+      if (state.ignoredIds[key]) continue;
+      // Do not blindly overwrite a record currently awaiting explicit conflict resolution
+      if (state.conflicts?.[key]) continue;
+      const known = state.known[key];
+      const rowHash = fingerprintWorkspacePayload(JSON.stringify(row));
+      if (known && known.hash === rowHash) continue;
+
+      const mutation: SupabaseAccountingMutationInput = {
+        collectionName,
+        recordId,
+        action: 'upsert',
+        expectedVersion: known?.version ?? 0,
+        payload: row,
+      };
+      if (collectionName === 'vouchers') {
+        mutation.fiscalYear = String(row.fiscalYear || defaultFiscalYear || '1405');
+        mutation.sequenceNo = Math.max(1, Number(row.voucherNumber) || 1);
+      }
+      mutations.push(mutation);
+    }
+  }
+
+  // Emit explicit soft-delete tombstones for previously-synced records removed locally
+  for (const [key, known] of Object.entries(state.known)) {
+    if (presentKeys.has(key) || state.ignoredIds[key] || state.conflicts?.[key]) continue;
+    const sepIdx = key.indexOf(':');
+    if (sepIdx <= 0) continue;
+    const collectionName = key.slice(0, sepIdx) as SupabaseAccountingCollectionName;
+    const recordId = key.slice(sepIdx + 1);
+    if (collectionName === 'auditLogs') continue; // Audit trails are append-only immutable
+    if (!NORMALIZED_COLLECTIONS.includes(collectionName)) continue;
+    if (!/^[A-Za-z0-9_:.@-]{1,160}$/.test(recordId)) continue;
+    mutations.push({
+      collectionName,
+      recordId,
+      action: 'delete',
+      expectedVersion: known.version,
+      payload: {},
+    });
+  }
+
+  return mutations;
 }
 
 /**
@@ -1322,8 +1400,35 @@ export function useDualCloudSync() {
 
           if (ev.action === 'delete' || ev.deleted_at) {
             if (existing && !known) {
+              state.conflicts = state.conflicts || {};
+              state.conflicts[key] = {
+                collectionName: ev.collection_name as SupabaseAccountingCollectionName,
+                recordId: ev.record_id,
+                remoteAction: 'delete',
+                remoteVersion: Number(ev.record_version) || 1,
+                remotePayload: null,
+                remoteDeletedAt: ev.deleted_at || new Date().toISOString(),
+                detectedAt: new Date().toISOString(),
+              };
               setLastConflictNote('رکورد محلیِ همگام‌نشده حذف نشد.');
               state.ignoredIds[key] = true;
+              continue;
+            }
+            const localHash = existing ? fingerprintWorkspacePayload(JSON.stringify(existing)) : '';
+            if (existing && known && known.hash !== localHash) {
+              state.conflicts = state.conflicts || {};
+              state.conflicts[key] = {
+                collectionName: ev.collection_name as SupabaseAccountingCollectionName,
+                recordId: ev.record_id,
+                remoteAction: 'delete',
+                remoteVersion: Number(ev.record_version) || 1,
+                remotePayload: null,
+                remoteDeletedAt: ev.deleted_at || new Date().toISOString(),
+                detectedAt: new Date().toISOString(),
+              };
+              setLastConflictNote(
+                `تعارض حذف و ویرایش در رکورد (${ev.collection_name}:${ev.record_id})؛ نسخه محلی تا زمان تصمیم‌گیری حفظ شد.`
+              );
               continue;
             }
             if (idx >= 0) {
@@ -1333,14 +1438,26 @@ export function useDualCloudSync() {
             }
             delete state.known[key];
             delete state.ignoredIds[key];
+            if (state.conflicts) delete state.conflicts[key];
           } else if (ev.payload && typeof ev.payload === 'object') {
             if (existing) {
               const localHash = fingerprintWorkspacePayload(JSON.stringify(existing));
+              const remoteHash = fingerprintWorkspacePayload(JSON.stringify(ev.payload));
               const hasLocalDirtyEdit =
-                (known && known.hash !== localHash) || (!known && !state.ignoredIds[key]);
+                localHash !== remoteHash &&
+                ((known && known.hash !== localHash) || (!known && !state.ignoredIds[key]));
               if (hasLocalDirtyEdit) {
+                state.conflicts = state.conflicts || {};
+                state.conflicts[key] = {
+                  collectionName: ev.collection_name as SupabaseAccountingCollectionName,
+                  recordId: ev.record_id,
+                  remoteAction: ev.action || 'upsert',
+                  remoteVersion: Number(ev.record_version) || 1,
+                  remotePayload: ev.payload,
+                  detectedAt: new Date().toISOString(),
+                };
                 setLastConflictNote(
-                  `تداخل هم‌زمان در رکورد (${ev.collection_name}:${ev.record_id})؛ نسخه محلی بدون بازنویسی حفظ شد.`
+                  `تداخل هم‌زمان در رکورد (${ev.collection_name}:${ev.record_id})؛ هر دو نسخه برای بررسی و انتخاب حفظ شدند.`
                 );
                 continue;
               }
@@ -1350,6 +1467,7 @@ export function useDualCloudSync() {
             }
             localSnapshot[ev.collection_name] = colArr;
             delete state.ignoredIds[key];
+            if (state.conflicts) delete state.conflicts[key];
             state.known[key] = {
               version: Number(ev.record_version) || 1,
               hash: fingerprintWorkspacePayload(JSON.stringify(ev.payload)),
@@ -1427,34 +1545,11 @@ export function useDualCloudSync() {
         return true;
       }
 
-      const mutations: SupabaseAccountingMutationInput[] = [];
-      for (const collectionName of NORMALIZED_COLLECTIONS) {
-        const rows = Array.isArray(localSnapshot[collectionName])
-          ? (localSnapshot[collectionName] as Array<Record<string, unknown>>)
-          : [];
-        for (const row of rows) {
-          const recordId = String(row?.id || '').trim();
-          if (!recordId || !/^[A-Za-z0-9_:.@-]{1,160}$/.test(recordId)) continue;
-          const key = `${collectionName}:${recordId}`;
-          if (state.ignoredIds[key]) continue;
-          const known = state.known[key];
-          const rowHash = fingerprintWorkspacePayload(JSON.stringify(row));
-          if (known && known.hash === rowHash) continue;
-
-          const mutation: SupabaseAccountingMutationInput = {
-            collectionName,
-            recordId,
-            action: 'upsert',
-            expectedVersion: known?.version ?? 0,
-            payload: row,
-          };
-          if (collectionName === 'vouchers') {
-            mutation.fiscalYear = String(row.fiscalYear || profile.fiscalYear || '1405');
-            mutation.sequenceNo = Math.max(1, Number(row.voucherNumber) || 1);
-          }
-          mutations.push(mutation);
-        }
-      }
+      const mutations = diffNormalizedSnapshotMutations(
+        state,
+        localSnapshot,
+        profile.fiscalYear || '1405'
+      );
 
       if (mutations.length === 0) return true;
       if (mutations.length > 1000) {
@@ -1543,10 +1638,14 @@ export function useDualCloudSync() {
 
       for (const rec of res.records || []) {
         const k = `${rec.collection_name}:${rec.record_id}`;
-        state.known[k] = {
-          version: Number(rec.record_version) || 1,
-          hash: fingerprintWorkspacePayload(JSON.stringify(rec.payload || {})),
-        };
+        if (rec.deleted_at) {
+          delete state.known[k];
+        } else {
+          state.known[k] = {
+            version: Number(rec.record_version) || 1,
+            hash: fingerprintWorkspacePayload(JSON.stringify(rec.payload || {})),
+          };
+        }
       }
       state.pending = null;
       saveAccountingSyncState(wid, state);

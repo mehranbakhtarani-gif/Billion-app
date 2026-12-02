@@ -441,7 +441,7 @@ export async function computeWebCryptoHmacSha256(passphrase: string, message: st
 /** Encrypts a P2P mesh snapshot payload end-to-end with AES-256-GCM (PBKDF2-SHA256 key derivation) */
 export async function encryptMeshPayloadAesGcm(passphrase: string, plaintext: string): Promise<string> {
   if (!globalThis.crypto?.subtle) {
-    return plaintext;
+    throw new Error('E2EE_CRYPTO_UNAVAILABLE: محیط مرورگر از رمزنگاری AES-256-GCM پشتیبانی نمی‌کند؛ ارسال بدون رمزنگاری مسدود شد.');
   }
   const salt = new Uint8Array(16);
   const iv = new Uint8Array(12);
@@ -460,10 +460,17 @@ export async function encryptMeshPayloadAesGcm(passphrase: string, plaintext: st
   return `${MESH_E2EE_PREFIX}${toBase64Bytes(combined)}`;
 }
 
-/** Decrypts an AES-256-GCM P2P mesh payload; rejects any tampered or wrong-passphrase ciphertext */
-export async function decryptMeshPayloadAesGcm(passphrase: string, payload: string): Promise<string> {
+/** Decrypts an AES-256-GCM P2P mesh payload; rejects plaintext downgrade and tampered/wrong-passphrase ciphertext */
+export async function decryptMeshPayloadAesGcm(
+  passphrase: string,
+  payload: string,
+  options?: { allowLegacyPlaintext?: boolean }
+): Promise<string> {
   if (!payload.startsWith(MESH_E2EE_PREFIX)) {
-    return payload;
+    if (options?.allowLegacyPlaintext) {
+      return payload;
+    }
+    throw new Error('E2EE_PLAINTEXT_DOWNGRADE_REJECTED: دریافت بسته رمزنگاری‌نشده در شبکه همتا مسدود شد.');
   }
   if (!globalThis.crypto?.subtle) {
     throw new Error('WebCrypto subtle API unavailable to decrypt E2EE P2P payload');

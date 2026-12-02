@@ -36,10 +36,7 @@ export const QuickActionsAndAlertsBentoCard: React.FC<QuickActionsAndAlertsBento
   balanceGlowClass = 'apex-bento-glow-neutral',
 }) => {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...snappySpring, delay: 0.12 }}
+    <div
       className={`h-full apex-bento-glass ${balanceGlowClass} rounded-2xl p-5 flex flex-col justify-between gap-4 overflow-hidden`}
     >
       <div>
@@ -156,6 +153,6 @@ export const QuickActionsAndAlertsBentoCard: React.FC<QuickActionsAndAlertsBento
           </p>
         </button>
       )}
-    </motion.div>
+    </div>
   );
 };

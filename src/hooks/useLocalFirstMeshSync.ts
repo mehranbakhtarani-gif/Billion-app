@@ -467,7 +467,11 @@ export function useLocalFirstMeshSync() {
             const hasFinancialDocConflict =
               hasOversellConflict ||
               conflictSummary.previews.some(
-                (p) => p.collection === 'vouchers' || p.collection === 'invoices' || p.collection === 'cheques'
+                (p) =>
+                  p.collection === 'vouchers' ||
+                  p.collection === 'invoices' ||
+                  p.collection === 'cheques' ||
+                  p.collection === 'products'
               );
 
             if ((!decision.autoResolved || hasFinancialDocConflict) && conflictSummary.hasConflicts) {

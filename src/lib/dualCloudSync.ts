@@ -1035,7 +1035,7 @@ export function evaluateMultiDeviceSyncState(params: {
 
   const sameContent = params.localSummary.payloadHash === params.remoteSummary.payloadHash;
   const diverged =
-    params.remoteRevision > params.localRevision &&
+    params.remoteRevision >= params.localRevision &&
     params.remoteDeviceId !== params.localDeviceId &&
     !sameContent;
 

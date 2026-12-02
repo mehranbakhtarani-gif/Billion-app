@@ -24,7 +24,12 @@ import {
   InventoryCostLayer,
   Product,
 } from '../types/accounting';
-import { mulDivRoundIrr, mulQtyByIrr } from './moneyMath';
+import {
+  allocateProportionalIrr,
+  isStrictSafeIntegerIrr,
+  mulDivRoundIrr,
+  mulQtyByIrr,
+} from './moneyMath';
 
 export type InventoryMovementKind =
   | 'opening'
@@ -251,25 +256,38 @@ export function applyInventoryMovementStep(
   if (qty <= 0) {
     throw new Error(`مقدار حرکت انبار برای کالا (${movement.productId}) باید بزرگ‌تر از صفر باشد.`);
   }
-  if (movement.totalCostIrr !== undefined && (!Number.isFinite(movement.totalCostIrr) || movement.totalCostIrr < 0)) {
-    throw new Error(`بهای کل حرکت انبار برای کالا (${movement.productId}) نمی‌تواند منفی یا نامعتبر باشد.`);
+  if (movement.totalCostIrr !== undefined) {
+    if (!isStrictSafeIntegerIrr(movement.totalCostIrr) || movement.totalCostIrr < 0) {
+      throw new Error(
+        `بهای کل حرکت انبار برای کالا (${movement.productId}) باید عدد صحیح ریالی غیرمنفی (بدون اعشار) باشد (NON_INTEGER_RIAL_REJECTED).`
+      );
+    }
   }
-  if (movement.unitCostIrr !== undefined && (!Number.isFinite(movement.unitCostIrr) || movement.unitCostIrr < 0)) {
-    throw new Error(`بهای واحد حرکت انبار برای کالا (${movement.productId}) نمی‌تواند منفی یا نامعتبر باشد.`);
+  if (movement.unitCostIrr !== undefined) {
+    if (!isStrictSafeIntegerIrr(movement.unitCostIrr) || movement.unitCostIrr < 0) {
+      throw new Error(
+        `بهای واحد حرکت انبار برای کالا (${movement.productId}) باید عدد صحیح ریالی غیرمنفی (بدون اعشار) باشد (NON_INTEGER_RIAL_REJECTED).`
+      );
+    }
   }
 
   const method = state.costingMethod;
   const layers = cloneLayers(state.layers);
   let stockQty = roundQty(state.stockQty);
-  let totalValueIrr = Math.round(state.totalValueIrr);
+  if (!isStrictSafeIntegerIrr(state.totalValueIrr)) {
+    throw new Error(
+      `ارزش کل موجودی کالا (${movement.productId}) باید عدد صحیح ریالی ایمن باشد (NON_INTEGER_RIAL_REJECTED).`
+    );
+  }
+  let totalValueIrr = state.totalValueIrr;
 
   // ---------------- 1. OPENING / PURCHASE / SURPLUS ----------------
   if (movement.kind === 'opening' || movement.kind === 'purchase' || movement.kind === 'surplus') {
     const costIrr =
       movement.totalCostIrr !== undefined
-        ? Math.round(movement.totalCostIrr)
+        ? movement.totalCostIrr
         : mulQtyByIrr(qty, movement.unitCostIrr ?? state.weightedAvgUnitCostIrr);
-    const unitCostIrr = qty > 0 ? Math.round(costIrr / qty) : 0;
+    const unitCostIrr = qty > 0 ? mulDivRoundIrr(costIrr, 1, qty) : 0;
 
     layers.push({
       layerId: `lyr_${movement.id}`,
@@ -336,7 +354,7 @@ export function applyInventoryMovementStep(
       // Authorized negative stock fallback (only reachable when allowNegativeStock === true)
       if (remainingToTake > 0.00005) {
         const fallbackUnit = state.weightedAvgUnitCostIrr;
-        const extraCost = Math.round(remainingToTake * fallbackUnit);
+        const extraCost = mulQtyByIrr(remainingToTake, fallbackUnit);
         totalIssuedIrr += extraCost;
         consumed.push({
           layerId: 'authorized_negative_stock',
@@ -472,7 +490,7 @@ export function applyInventoryMovementStep(
       if (remainingToRestore > 0.00005) {
         const fallbackUnit =
           movement.unitCostIrr ?? refHistory?.unitCostIrr ?? state.weightedAvgUnitCostIrr;
-        const extraVal = Math.round(remainingToRestore * fallbackUnit);
+        const extraVal = mulQtyByIrr(remainingToRestore, fallbackUnit);
         restoredCostIrr += extraVal;
         restoredLayerEntries.push({
           layerId: `ret_${movement.id}_extra`,
@@ -516,8 +534,8 @@ export function applyInventoryMovementStep(
           : state.weightedAvgUnitCostIrr;
     restoredCostIrr =
       movement.totalCostIrr !== undefined && movement.totalCostIrr > 0
-        ? Math.round(movement.totalCostIrr)
-        : Math.round(qty * historicalUnitCost);
+        ? movement.totalCostIrr
+        : mulQtyByIrr(qty, historicalUnitCost);
 
     const nextStock = roundQty(stockQty + qty);
     const nextVal = totalValueIrr + restoredCostIrr;
@@ -559,8 +577,8 @@ export function applyInventoryMovementStep(
 
     const invoiceReturnNetIrr =
       movement.totalCostIrr !== undefined
-        ? Math.max(0, Math.round(movement.totalCostIrr))
-        : Math.max(0, Math.round(qty * (movement.unitCostIrr ?? state.weightedAvgUnitCostIrr)));
+        ? movement.totalCostIrr
+        : mulQtyByIrr(qty, movement.unitCostIrr ?? state.weightedAvgUnitCostIrr);
 
     let remainingToRemove = qty;
     let inventoryCostRemovedIrr = 0;
@@ -634,19 +652,18 @@ export function applyInventoryMovementStep(
     const nextVal = Math.max(0, totalValueIrr - inventoryCostRemovedIrr);
     const nextAvg = nextStock > 0 ? Math.round(nextVal / nextStock) : state.weightedAvgUnitCostIrr;
 
-    if (activeLayers.length > 0) {
-      let running = 0;
+    if (activeLayers.length > 0 && nextStock > 0) {
+      const layerShares = allocateProportionalIrr(
+        nextVal,
+        activeLayers.map((l) => l.remainingQty)
+      );
       for (let i = 0; i < activeLayers.length; i++) {
-        const isLast = i === activeLayers.length - 1;
-        const val = isLast
-          ? Math.max(0, nextVal - running)
-          : nextStock > 0
-            ? Math.round((nextVal * activeLayers[i].remainingQty) / nextStock)
-            : 0;
+        const val = layerShares[i];
         activeLayers[i].totalCostIrr = val;
         activeLayers[i].unitCostIrr =
-          activeLayers[i].remainingQty > 0 ? Math.round(val / activeLayers[i].remainingQty) : nextAvg;
-        running += val;
+          activeLayers[i].remainingQty > 0
+            ? mulDivRoundIrr(val, 1, activeLayers[i].remainingQty)
+            : nextAvg;
       }
     }
 
@@ -731,11 +748,17 @@ export function recalculateInventoryLedger(input: {
     // Pass 1: Pool all opening + purchases + surplus - purchase_returns across the entire period
     for (const m of sorted) {
       const q = roundQty(m.qty);
+      if (m.totalCostIrr !== undefined && (!isStrictSafeIntegerIrr(m.totalCostIrr) || m.totalCostIrr < 0)) {
+        throw new Error(`بهای کل حرکت دوره‌ای (${m.id}) باید عدد صحیح ریالی غیرمنفی باشد (NON_INTEGER_RIAL_REJECTED).`);
+      }
+      if (m.unitCostIrr !== undefined && (!isStrictSafeIntegerIrr(m.unitCostIrr) || m.unitCostIrr < 0)) {
+        throw new Error(`بهای واحد حرکت دوره‌ای (${m.id}) باید عدد صحیح ریالی غیرمنفی باشد (NON_INTEGER_RIAL_REJECTED).`);
+      }
       if (m.kind === 'opening' || m.kind === 'purchase' || m.kind === 'surplus') {
         const val =
           m.totalCostIrr !== undefined
-            ? Math.round(m.totalCostIrr)
-            : Math.round(q * (m.unitCostIrr ?? 0));
+            ? m.totalCostIrr
+            : mulQtyByIrr(q, m.unitCostIrr ?? 0);
         availableQty = roundQty(availableQty + q);
         availableValueIrr += val;
         if (m.kind === 'purchase') {
@@ -745,10 +768,20 @@ export function recalculateInventoryLedger(input: {
       } else if (m.kind === 'purchase_return') {
         const val =
           m.totalCostIrr !== undefined
-            ? Math.round(m.totalCostIrr)
-            : Math.round(q * (m.unitCostIrr ?? 0));
-        availableQty = roundQty(Math.max(0, availableQty - q));
-        availableValueIrr = Math.max(0, availableValueIrr - val);
+            ? m.totalCostIrr
+            : mulQtyByIrr(q, m.unitCostIrr ?? 0);
+        if (!m.allowNegativeStock && q > availableQty + 0.0001) {
+          throw new Error(
+            `در روش میانگین موزون دوره‌ای، مقدار برگشت از خرید (${roundQty2(q)}) از موجودی آماده برای فروش (${roundQty2(availableQty)}) بیشتر است.`
+          );
+        }
+        if (!m.allowNegativeStock && val > availableValueIrr) {
+          throw new Error(
+            `در روش میانگین موزون دوره‌ای، مبلغ برگشت از خرید (${val}) از کل ارزش ریالی موجودی (${availableValueIrr}) بیشتر است.`
+          );
+        }
+        availableQty = roundQty(availableQty - q);
+        availableValueIrr = availableValueIrr - val;
       } else if (m.kind === 'sale') {
         totalSalesQty = roundQty(totalSalesQty + q);
         totalNetOutQty = roundQty(totalNetOutQty + q);
@@ -768,13 +801,15 @@ export function recalculateInventoryLedger(input: {
     }
 
     const periodicExactAvg = availableQty > 0 ? availableValueIrr / availableQty : 0;
-    const periodicUnitCostIrr = Math.round(periodicExactAvg);
+    const periodicUnitCostIrr = availableQty > 0 ? mulDivRoundIrr(availableValueIrr, 1, availableQty) : 0;
     const endingQty = roundQty(availableQty - totalNetOutQty);
     const totalOutCostIrr =
       endingQty <= 0.00005
         ? availableValueIrr
-        : Math.round(periodicExactAvg * totalNetOutQty);
-    const endingValueIrr = Math.max(0, availableValueIrr - totalOutCostIrr);
+        : availableQty > 0
+          ? mulDivRoundIrr(availableValueIrr, totalNetOutQty, availableQty)
+          : 0;
+    const endingValueIrr = availableValueIrr - totalOutCostIrr;
 
     // Pass 2: Build auditable Kardex with exact residual conservation on the last outflow
     const kardex: InventoryKardexEntry[] = [];

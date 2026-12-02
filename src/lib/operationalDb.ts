@@ -527,132 +527,172 @@ export async function commitInvoiceOperationalTx(
     cheque?: Cheque;
     cheques?: Cheque[];
     invoice: Invoice;
+    outboxOperation?: SyncOutboxOperation;
   },
-  options?: { dbOverride?: IDBDatabase }
+  options?: {
+    dbOverride?: IDBDatabase;
+    expectedLocalRevision?: number;
+    tabId?: string;
+  }
 ): Promise<boolean> {
-  const usingOverride = Boolean(options?.dbOverride);
-  if (!usingOverride && !isIndexedDbAvailable()) return false;
-  const db = options?.dbOverride ?? (await openOperationalDb());
-  const committedAt = new Date().toISOString();
+  const runCommit = async (): Promise<boolean> => {
+    const usingOverride = Boolean(options?.dbOverride);
+    if (!usingOverride && !isIndexedDbAvailable()) return false;
+    const db = options?.dbOverride ?? (await openOperationalDb());
+    const committedAt = new Date().toISOString();
 
-  const closeIfOwned = () => {
-    if (!usingOverride) {
-      try {
-        db.close();
-      } catch {
-        // ignore close errors
-      }
-    }
-  };
-
-  return new Promise((resolve, reject) => {
-    let tx: IDBTransaction | null = null;
-    let settled = false;
-    const abortAndReject = (err: unknown) => {
-      if (tx) {
+    const closeIfOwned = () => {
+      if (!usingOverride) {
         try {
-          tx.abort();
+          db.close();
         } catch {
-          // ignore if transaction already finished/aborted
+          // ignore close errors
         }
-      }
-      if (!settled) {
-        settled = true;
-        closeIfOwned();
-        reject(err instanceof Error ? err : new Error(String(err || 'Atomic invoice IndexedDB rollback')));
       }
     };
 
-    try {
-      tx = db.transaction(['meta', 'products', 'vouchers', 'cheques', 'invoices'], 'readwrite');
+    const stores: OperationalStoreName[] = payload.outboxOperation
+      ? ['meta', 'products', 'vouchers', 'cheques', 'invoices', 'syncOutbox']
+      : ['meta', 'products', 'vouchers', 'cheques', 'invoices'];
 
-      // 1. Inventory (Products & FIFO/MWA layers)
-      const prodStore = tx.objectStore('products');
-      for (const prod of payload.updatedProducts) {
-        if (!prod || typeof prod.id !== 'string' || !prod.id.trim() || !Number.isFinite(prod.stock)) {
-          throw new Error('ATOMIC_ROLLBACK_INVALID_PRODUCT: شناسه یا موجودی کالا نامعتبر است.');
-        }
-        const req = prodStore.put(prod);
-        req.onerror = () => abortAndReject(req.error ?? new Error('Product store write failed'));
-      }
-
-      // 2. General Ledger (Double-Entry Voucher) — enforce strict BigInt integer-Rial Debit === Credit balance
-      if (payload.voucher) {
-        assertOperationalVoucherBalanced(payload.voucher);
-        const req = tx.objectStore('vouchers').put(payload.voucher);
-        req.onerror = () => abortAndReject(req.error ?? new Error('Voucher store write failed'));
-      }
-
-      // 3. Treasury (Sayadi Cheques — single or multiple on create/cancel)
-      const allCheques: Cheque[] = [
-        ...(payload.cheque ? [payload.cheque] : []),
-        ...(Array.isArray(payload.cheques) ? payload.cheques : []),
-      ];
-      if (allCheques.length > 0) {
-        const chequeStore = tx.objectStore('cheques');
-        for (const chq of allCheques) {
-          if (!chq || typeof chq.id !== 'string' || !chq.id.trim() || !Number.isFinite(chq.amount) || chq.amount <= 0) {
-            throw new Error('ATOMIC_ROLLBACK_INVALID_CHEQUE: اطلاعات چک خزانه نامعتبر است.');
+    return new Promise((resolve, reject) => {
+      let tx: IDBTransaction | null = null;
+      let settled = false;
+      let nextLocalRevision = 1;
+      const abortAndReject = (err: unknown) => {
+        if (tx) {
+          try {
+            tx.abort();
+          } catch {
+            // ignore if transaction already finished/aborted
           }
-          const req = chequeStore.put(chq);
-          req.onerror = () => abortAndReject(req.error ?? new Error('Cheque store write failed'));
         }
+        if (!settled) {
+          settled = true;
+          closeIfOwned();
+          reject(err instanceof Error ? err : new Error(String(err || 'Atomic invoice IndexedDB rollback')));
+        }
+      };
+
+      try {
+        tx = db.transaction(stores, 'readwrite');
+
+        // 1. Inventory (Products & FIFO/MWA layers)
+        const prodStore = tx.objectStore('products');
+        for (const prod of payload.updatedProducts) {
+          if (!prod || typeof prod.id !== 'string' || !prod.id.trim() || !Number.isFinite(prod.stock)) {
+            throw new Error('ATOMIC_ROLLBACK_INVALID_PRODUCT: شناسه یا موجودی کالا نامعتبر است.');
+          }
+          const req = prodStore.put(prod);
+          req.onerror = () => abortAndReject(req.error ?? new Error('Product store write failed'));
+        }
+
+        // 2. General Ledger (Double-Entry Voucher) — enforce strict BigInt integer-Rial Debit === Credit balance
+        if (payload.voucher) {
+          assertOperationalVoucherBalanced(payload.voucher);
+          const req = tx.objectStore('vouchers').put(payload.voucher);
+          req.onerror = () => abortAndReject(req.error ?? new Error('Voucher store write failed'));
+        }
+
+        // 3. Treasury (Sayadi Cheques — single or multiple on create/cancel)
+        const allCheques: Cheque[] = [
+          ...(payload.cheque ? [payload.cheque] : []),
+          ...(Array.isArray(payload.cheques) ? payload.cheques : []),
+        ];
+        if (allCheques.length > 0) {
+          const chequeStore = tx.objectStore('cheques');
+          for (const chq of allCheques) {
+            if (!chq || typeof chq.id !== 'string' || !chq.id.trim() || !Number.isFinite(chq.amount) || chq.amount <= 0) {
+              throw new Error('ATOMIC_ROLLBACK_INVALID_CHEQUE: اطلاعات چک خزانه نامعتبر است.');
+            }
+            const req = chequeStore.put(chq);
+            req.onerror = () => abortAndReject(req.error ?? new Error('Cheque store write failed'));
+          }
+        }
+
+        // 4. Invoice Document
+        if (!payload.invoice || typeof payload.invoice.id !== 'string' || !payload.invoice.id.trim()) {
+          throw new Error('ATOMIC_ROLLBACK_INVALID_INVOICE: شناسه فاکتور نامعتبر است.');
+        }
+        const invReq = tx.objectStore('invoices').put(payload.invoice);
+        invReq.onerror = () => abortAndReject(invReq.error ?? new Error('Invoice store write failed'));
+
+        // 5. Optional Atomic Sync Outbox Enqueue (same IndexedDB transaction = zero crash gap)
+        if (payload.outboxOperation) {
+          const outReq = tx.objectStore('syncOutbox').put(payload.outboxOperation);
+          outReq.onerror = () => abortAndReject(outReq.error ?? new Error('Sync outbox write failed'));
+        }
+
+        // 6. Monotonic Workspace Revision Metadata + Optional Multi-Tab Optimistic Revision Guard
+        const metaStore = tx.objectStore('meta');
+        const revReq = metaStore.get('workspace_meta');
+        revReq.onsuccess = () => {
+          try {
+            const existing = revReq.result as { localRevision?: number } | undefined;
+            const currentRev = existing?.localRevision ?? 0;
+            if (
+              typeof options?.expectedLocalRevision === 'number' &&
+              currentRev !== options.expectedLocalRevision
+            ) {
+              abortAndReject(new OperationalRevisionConflictError(options.expectedLocalRevision, currentRev));
+              return;
+            }
+            nextLocalRevision = currentRev + 1;
+            const metaPutReq = metaStore.put({
+              key: 'workspace_meta',
+              localRevision: nextLocalRevision,
+              updatedAt: committedAt,
+              schemaVersion: OP_DB_VERSION,
+            });
+            metaPutReq.onerror = () => abortAndReject(metaPutReq.error ?? new Error('Workspace meta write failed'));
+          } catch (err) {
+            abortAndReject(err);
+          }
+        };
+        revReq.onerror = () => abortAndReject(revReq.error ?? new Error('Workspace meta read failed'));
+
+        tx.oncomplete = () => {
+          resetOperationalDiffCache();
+          if (options?.tabId) {
+            broadcastOperationalRevision(nextLocalRevision, options.tabId);
+          }
+          if (!settled) {
+            settled = true;
+            closeIfOwned();
+            resolve(true);
+          }
+        };
+        tx.onerror = () => {
+          resetOperationalDiffCache();
+          if (!settled) {
+            settled = true;
+            closeIfOwned();
+            reject(tx?.error ?? new Error('Atomic invoice IndexedDB commit failed'));
+          }
+        };
+        tx.onabort = () => {
+          resetOperationalDiffCache();
+          if (!settled) {
+            settled = true;
+            closeIfOwned();
+            reject(tx?.error ?? new Error('Atomic invoice IndexedDB transaction aborted (ROLLBACK complete)'));
+          }
+        };
+      } catch (err) {
+        abortAndReject(err);
       }
+    });
+  };
 
-      // 4. Invoice Document
-      if (!payload.invoice || typeof payload.invoice.id !== 'string' || !payload.invoice.id.trim()) {
-        throw new Error('ATOMIC_ROLLBACK_INVALID_INVOICE: شناسه فاکتور نامعتبر است.');
-      }
-      const invReq = tx.objectStore('invoices').put(payload.invoice);
-      invReq.onerror = () => abortAndReject(invReq.error ?? new Error('Invoice store write failed'));
-
-      // 5. Monotonic Workspace Revision Metadata
-      const metaStore = tx.objectStore('meta');
-      const revReq = metaStore.get('workspace_meta');
-      revReq.onsuccess = () => {
-        try {
-          const existing = revReq.result as { localRevision?: number } | undefined;
-          const metaPutReq = metaStore.put({
-            key: 'workspace_meta',
-            localRevision: (existing?.localRevision ?? 0) + 1,
-            updatedAt: committedAt,
-            schemaVersion: OP_DB_VERSION,
-          });
-          metaPutReq.onerror = () => abortAndReject(metaPutReq.error ?? new Error('Workspace meta write failed'));
-        } catch (err) {
-          abortAndReject(err);
-        }
-      };
-      revReq.onerror = () => abortAndReject(revReq.error ?? new Error('Workspace meta read failed'));
-
-      tx.oncomplete = () => {
-        resetOperationalDiffCache();
-        if (!settled) {
-          settled = true;
-          closeIfOwned();
-          resolve(true);
-        }
-      };
-      tx.onerror = () => {
-        resetOperationalDiffCache();
-        if (!settled) {
-          settled = true;
-          closeIfOwned();
-          reject(tx?.error ?? new Error('Atomic invoice IndexedDB commit failed'));
-        }
-      };
-      tx.onabort = () => {
-        resetOperationalDiffCache();
-        if (!settled) {
-          settled = true;
-          closeIfOwned();
-          reject(tx?.error ?? new Error('Atomic invoice IndexedDB transaction aborted (ROLLBACK complete)'));
-        }
-      };
-    } catch (err) {
-      abortAndReject(err);
-    }
-  });
+  if (
+    !options?.dbOverride &&
+    typeof navigator !== 'undefined' &&
+    navigator.locks &&
+    typeof navigator.locks.request === 'function'
+  ) {
+    return navigator.locks.request('holoo_apex_opdb_write_lock', runCommit);
+  }
+  return runCommit();
 }
 
 /**
@@ -759,17 +799,28 @@ export async function loadOperationalWorkspace(): Promise<OperationalWorkspaceDa
 
 export async function enqueueSyncOutboxOperation(op: SyncOutboxOperation): Promise<void> {
   if (!isIndexedDbAvailable()) return;
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openOperationalDb();
+    db = await openOperationalDb();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('syncOutbox', 'readwrite');
+      const tx = db!.transaction('syncOutbox', 'readwrite');
       tx.objectStore('syncOutbox').put(op);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('Outbox write aborted'));
     });
-    db.close();
-  } catch {
-    // Ignore silently
+  } catch (err) {
+    const errName = (err as { name?: string } | null)?.name;
+    if (errName === 'QuotaExceededError') {
+      throw new Error('QUOTA_EXCEEDED_OUTBOX: حافظه مرورگر برای صف همگام‌سازی آفلاین پر شده است.');
+    }
+    throw err;
+  } finally {
+    try {
+      db?.close();
+    } catch {
+      // ignore close errors
+    }
   }
 }
 
@@ -870,68 +921,107 @@ export async function isInboxOperationProcessed(operationId: string): Promise<bo
 }
 
 /** Atomic Stocktaking Adjustment commit in Operational IndexedDB (products + permanent voucher) */
-export async function commitStockAdjustmentOperationalTx(payload: {
-  updatedProducts: Product[];
-  voucher?: Voucher | null;
-}): Promise<boolean> {
-  if (!isIndexedDbAvailable()) return false;
-  const db = await openOperationalDb();
-  const committedAt = new Date().toISOString();
+export async function commitStockAdjustmentOperationalTx(
+  payload: {
+    updatedProducts: Product[];
+    voucher?: Voucher | null;
+    outboxOperation?: SyncOutboxOperation;
+  },
+  options?: {
+    expectedLocalRevision?: number;
+    tabId?: string;
+  }
+): Promise<boolean> {
+  const runCommit = async (): Promise<boolean> => {
+    if (!isIndexedDbAvailable()) return false;
+    const db = await openOperationalDb();
+    const committedAt = new Date().toISOString();
+    const stores: OperationalStoreName[] = payload.outboxOperation
+      ? ['meta', 'products', 'vouchers', 'syncOutbox']
+      : ['meta', 'products', 'vouchers'];
 
-  return new Promise((resolve, reject) => {
-    let tx: IDBTransaction | null = null;
-    try {
-      tx = db.transaction(['meta', 'products', 'vouchers'], 'readwrite');
-      const prodStore = tx.objectStore('products');
-      for (const p of payload.updatedProducts) {
-        if (!p || typeof p.id !== 'string' || !p.id.trim() || !Number.isFinite(p.stock)) {
-          throw new Error('ATOMIC_ROLLBACK_INVALID_PRODUCT: شناسه یا موجودی کالا نامعتبر است.');
+    return new Promise((resolve, reject) => {
+      let tx: IDBTransaction | null = null;
+      let nextLocalRevision = 1;
+      let settled = false;
+      const fail = (err: unknown) => {
+        if (tx) {
+          try {
+            tx.abort();
+          } catch {
+            // ignore
+          }
         }
-        prodStore.put(p);
-      }
-      if (payload.voucher) {
-        assertOperationalVoucherBalanced(payload.voucher);
-        tx.objectStore('vouchers').put(payload.voucher);
-      }
-      const metaStore = tx.objectStore('meta');
-      const revReq = metaStore.get('workspace_meta');
-      revReq.onsuccess = () => {
-        const existing = revReq.result as { localRevision?: number } | undefined;
-        metaStore.put({
-          key: 'workspace_meta',
-          localRevision: (existing?.localRevision ?? 0) + 1,
-          updatedAt: committedAt,
-          schemaVersion: OP_DB_VERSION,
-        });
-      };
-      tx.oncomplete = () => {
-        resetOperationalDiffCache();
-        db.close();
-        resolve(true);
-      };
-      tx.onerror = () => {
-        resetOperationalDiffCache();
-        db.close();
-        reject(tx?.error ?? new Error('Atomic stock adjustment IndexedDB commit failed'));
-      };
-      tx.onabort = () => {
-        resetOperationalDiffCache();
-        db.close();
-        reject(tx?.error ?? new Error('Atomic stock adjustment IndexedDB transaction aborted'));
-      };
-    } catch (err) {
-      resetOperationalDiffCache();
-      if (tx) {
-        try {
-          tx.abort();
-        } catch {
-          // ignore
+        if (!settled) {
+          settled = true;
+          resetOperationalDiffCache();
+          db.close();
+          reject(err instanceof Error ? err : new Error(String(err || 'Atomic stock adjustment aborted')));
         }
+      };
+      try {
+        tx = db.transaction(stores, 'readwrite');
+        const prodStore = tx.objectStore('products');
+        for (const p of payload.updatedProducts) {
+          if (!p || typeof p.id !== 'string' || !p.id.trim() || !Number.isFinite(p.stock)) {
+            throw new Error('ATOMIC_ROLLBACK_INVALID_PRODUCT: شناسه یا موجودی کالا نامعتبر است.');
+          }
+          prodStore.put(p);
+        }
+        if (payload.voucher) {
+          assertOperationalVoucherBalanced(payload.voucher);
+          tx.objectStore('vouchers').put(payload.voucher);
+        }
+        if (payload.outboxOperation) {
+          tx.objectStore('syncOutbox').put(payload.outboxOperation);
+        }
+        const metaStore = tx.objectStore('meta');
+        const revReq = metaStore.get('workspace_meta');
+        revReq.onsuccess = () => {
+          const existing = revReq.result as { localRevision?: number } | undefined;
+          const currentRev = existing?.localRevision ?? 0;
+          if (
+            typeof options?.expectedLocalRevision === 'number' &&
+            currentRev !== options.expectedLocalRevision
+          ) {
+            fail(new OperationalRevisionConflictError(options.expectedLocalRevision, currentRev));
+            return;
+          }
+          nextLocalRevision = currentRev + 1;
+          metaStore.put({
+            key: 'workspace_meta',
+            localRevision: nextLocalRevision,
+            updatedAt: committedAt,
+            schemaVersion: OP_DB_VERSION,
+          });
+        };
+        tx.oncomplete = () => {
+          resetOperationalDiffCache();
+          if (options?.tabId) {
+            broadcastOperationalRevision(nextLocalRevision, options.tabId);
+          }
+          if (!settled) {
+            settled = true;
+            db.close();
+            resolve(true);
+          }
+        };
+        tx.onerror = () => fail(tx?.error ?? new Error('Atomic stock adjustment IndexedDB commit failed'));
+        tx.onabort = () => fail(tx?.error ?? new Error('Atomic stock adjustment IndexedDB transaction aborted'));
+      } catch (err) {
+        fail(err);
       }
-      db.close();
-      reject(err);
-    }
-  });
+    });
+  };
+
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.locks &&
+    typeof navigator.locks.request === 'function'
+  ) {
+    return navigator.locks.request('holoo_apex_opdb_write_lock', runCommit);
+  }
+  return runCommit();
 }
 
 function countStoreRecords(tx: IDBTransaction, storeName: OperationalStoreName): Promise<number> {

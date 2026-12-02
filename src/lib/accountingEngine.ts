@@ -27,8 +27,10 @@ import {
 import { getFiscalYearEndShamsiDate, isValidJalaliDate } from './jalaliCalendar';
 import { checkOfflineQuotaAvailability } from './offlineInventoryQuota';
 import {
+  allocateProportionalIrr,
   assertStrictIntegerIrr,
   isStrictSafeIntegerIrr,
+  mulDivRoundIrr,
   mulQtyByIrr,
 } from './moneyMath';
 
@@ -2259,24 +2261,26 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     aggregated.set(item.productId, prev);
   }
 
-  // Distribute invoice-level discount proportionally across purchase/purchase_return net costs if subtotal-discount differs from sum of item net costs
-  const sumItemNet = Array.from(aggregated.values()).reduce((s, a) => s + a.netCostIrr, 0);
-  const invoiceNetTotal = Math.max(0, Math.round(payload.grandTotal - payload.vatAmount));
+  // Distribute invoice-level discount proportionally across purchase/purchase_return net costs using BigInt Largest-Remainder (zero overflow)
+  const sumItemNetBig = Array.from(aggregated.values()).reduce((s, a) => s + BigInt(a.netCostIrr), 0n);
+  const invoiceNetTotal = assertStrictIntegerIrr(
+    payload.grandTotal - payload.vatAmount,
+    'مبلغ خالص فاکتور (جمع کل منهای مالیات)',
+    false
+  );
   if (
     (payload.invoiceType === 'purchase' || payload.invoiceType === 'purchase_return') &&
-    sumItemNet > 0 &&
-    Math.abs(invoiceNetTotal - sumItemNet) > 0
+    sumItemNetBig > 0n &&
+    BigInt(invoiceNetTotal) !== sumItemNetBig
   ) {
     const entries = Array.from(aggregated.entries());
-    let allocated = 0;
+    const shares = allocateProportionalIrr(
+      invoiceNetTotal,
+      entries.map(([, info]) => info.netCostIrr)
+    );
     for (let i = 0; i < entries.length; i++) {
       const [pid, info] = entries[i];
-      const isLast = i === entries.length - 1;
-      const adjusted = isLast
-        ? Math.max(0, invoiceNetTotal - allocated)
-        : Math.round((invoiceNetTotal * info.netCostIrr) / sumItemNet);
-      info.netCostIrr = adjusted;
-      allocated += adjusted;
+      info.netCostIrr = shares[i];
       aggregated.set(pid, info);
     }
   }
@@ -2406,12 +2410,16 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     const aggTotalCost = liveTotalCostMap.get(it.productId);
     const itemTotalCost =
       agg && aggTotalCost !== undefined && agg.qty > 0
-        ? Math.round((aggTotalCost * it.quantity) / agg.qty)
+        ? mulDivRoundIrr(aggTotalCost, it.quantity, agg.qty)
         : undefined;
     const unitCost =
       payload.invoiceType === 'purchase'
         ? it.quantity > 0
-          ? Math.round((Math.round(it.quantity * it.unitPrice) - (Number(it.discount) || 0)) / it.quantity)
+          ? mulDivRoundIrr(
+              Math.max(0, mulQtyByIrr(it.quantity, it.unitPrice) - (Number(it.discount) || 0)),
+              1,
+              it.quantity
+            )
           : it.unitPrice
         : (liveUnitCostMap.get(it.productId) ?? prod?.buyPrice ?? it.unitCostSnapshot ?? 0);
     return {
@@ -2431,13 +2439,27 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
   if (payload.invoiceType !== 'proforma') {
     const lines = buildInvoiceVoucherLines(payload, cogsTotal, purchaseReturnVarianceIrr);
     if (lines.length >= 2) {
-      const totalDebit = lines.reduce((s, l) => s + Math.max(0, Math.round(Number(l.debit) || 0)), 0);
-      const totalCredit = lines.reduce((s, l) => s + Math.max(0, Math.round(Number(l.credit) || 0)), 0);
-      if (Math.abs(totalDebit - totalCredit) > 0) {
+      let totalDebitBig = 0n;
+      let totalCreditBig = 0n;
+      for (const l of lines) {
+        const d = assertStrictIntegerIrr(l.debit, 'مبلغ بدهکار آرتیکل اتوماتیک', false);
+        const c = assertStrictIntegerIrr(l.credit, 'مبلغ بستانکار آرتیکل اتوماتیک', false);
+        totalDebitBig += BigInt(d);
+        totalCreditBig += BigInt(c);
+      }
+      if (
+        totalDebitBig > BigInt(Number.MAX_SAFE_INTEGER) ||
+        totalCreditBig > BigInt(Number.MAX_SAFE_INTEGER)
+      ) {
+        throw new Error('سرریز عدد صحیح امن (MAX_SAFE_INTEGER) در جمع سند اتوماتیک فاکتور.');
+      }
+      if (totalDebitBig !== totalCreditBig) {
         throw new Error(
-          `خطای تراز سند اتوماتیک فاکتور (بدهکار: ${totalDebit} / بستانکار: ${totalCredit}). عملیات به صورت کامل لغو شد.`
+          `خطای تراز سند اتوماتیک فاکتور (بدهکار: ${totalDebitBig.toString()} / بستانکار: ${totalCreditBig.toString()}). عملیات به صورت کامل لغو شد.`
         );
       }
+      const totalDebit = Number(totalDebitBig);
+      const totalCredit = Number(totalCreditBig);
       const isFx = Boolean(payload.currencyCode && payload.currencyCode !== 'IRR' && Number(payload.exchangeRate) > 0);
       const vType: Voucher['voucherType'] =
         payload.invoiceType === 'purchase' || payload.invoiceType === 'purchase_return'
@@ -2808,8 +2830,18 @@ export function validateVoucherPayload(input: {
     });
   });
 
-  const totalDebit = Number(totalDebitBig);
-  const totalCredit = Number(totalCreditBig);
+  if (
+    totalDebitBig > BigInt(Number.MAX_SAFE_INTEGER) ||
+    totalCreditBig > BigInt(Number.MAX_SAFE_INTEGER)
+  ) {
+    errors.push(
+      'جمع مبالغ سند حسابداری از سقف ایمن عدد صحیح جاوااسکریپت (MAX_SAFE_INTEGER) فراتر رفته است.'
+    );
+  }
+  const totalDebit =
+    totalDebitBig <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(totalDebitBig) : Number.MAX_SAFE_INTEGER;
+  const totalCredit =
+    totalCreditBig <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(totalCreditBig) : Number.MAX_SAFE_INTEGER;
   if (totalDebitBig <= 0n || totalCreditBig <= 0n) {
     errors.push('جمع مبالغ سند حسابداری باید بزرگ‌تر از صفر ریال باشد.');
   } else if (totalDebitBig !== totalCreditBig) {
@@ -4057,10 +4089,9 @@ export function planInvoiceCancellation(input: {
   >();
 
   for (const it of invoice.items) {
-    const netPurchase = Math.max(
-      0,
-      Math.round(it.quantity * it.unitPrice) - Math.round(it.discount || 0)
-    );
+    const lineGross = mulQtyByIrr(it.quantity, it.unitPrice);
+    const lineDisc = assertStrictIntegerIrr(it.discount || 0, 'تخفیف ردیف فاکتور در ابطال', false);
+    const netPurchase = Math.max(0, lineGross - lineDisc);
     const prev = aggByProd.get(it.productId) ?? {
       qty: 0,
       netPurchaseCostIrr: 0,
@@ -4072,17 +4103,17 @@ export function planInvoiceCancellation(input: {
     const nextQty = roundQty(prev.qty + it.quantity);
     const hasCost = typeof it.totalCostIrr === 'number' && Number.isFinite(it.totalCostIrr);
     const itemCost = hasCost
-      ? Math.max(0, Math.round(it.totalCostIrr!))
-      : Math.max(
-          0,
-          Math.round(it.quantity * (it.unitCostSnapshot ?? productMap.get(it.productId)?.buyPrice ?? 0))
+      ? assertStrictIntegerIrr(it.totalCostIrr!, 'بهای تمام‌شده ثبت‌شده ردیف در ابطال', false)
+      : mulQtyByIrr(
+          it.quantity,
+          it.unitCostSnapshot ?? productMap.get(it.productId)?.buyPrice ?? 0
         );
     prev.qty = nextQty;
     prev.netPurchaseCostIrr += netPurchase;
     prev.recordedCostIrr += itemCost;
     prev.hasRecordedCost = prev.hasRecordedCost || hasCost;
     prev.weightedUnitCostIrr =
-      nextQty > 0 ? Math.round(prev.recordedCostIrr / nextQty) : prev.weightedUnitCostIrr;
+      nextQty > 0 ? mulDivRoundIrr(prev.recordedCostIrr, 1, nextQty) : prev.weightedUnitCostIrr;
     if (Array.isArray(it.consumedLayers) && it.consumedLayers.length > 0) {
       prev.consumedLayers.push(...it.consumedLayers);
     }
@@ -4153,13 +4184,13 @@ export function planInvoiceCancellation(input: {
             if (rem > 0.0001) {
               const remVal = Math.max(
                 0,
-                layer.totalCostIrr - Math.round((layer.totalCostIrr * take) / layer.remainingQty)
+                layer.totalCostIrr - mulDivRoundIrr(layer.totalCostIrr, take, layer.remainingQty)
               );
               rebuilt.push({
                 ...layer,
                 remainingQty: rem,
                 totalCostIrr: remVal,
-                unitCostIrr: Math.round(remVal / rem),
+                unitCostIrr: mulDivRoundIrr(remVal, 1, rem),
               });
             }
           } else {
@@ -4249,14 +4280,20 @@ export function planInvoiceCancellation(input: {
     const revLines: VoucherLine[] = origVoucher.lines.map((l) => ({
       ...l,
       description: `ابطال و معکوس: ${l.description || origVoucher.description}`,
-      debit: Math.max(0, Math.round(Number(l.credit) || 0)),
-      credit: Math.max(0, Math.round(Number(l.debit) || 0)),
+      debit: assertStrictIntegerIrr(l.credit, 'مبلغ بستانکار سند مبدا در معکوس‌سازی', false),
+      credit: assertStrictIntegerIrr(l.debit, 'مبلغ بدهکار سند مبدا در معکوس‌سازی', false),
     }));
-    const totalDebit = revLines.reduce((s, l) => s + l.debit, 0);
-    const totalCredit = revLines.reduce((s, l) => s + l.credit, 0);
-    if (totalDebit !== totalCredit || totalDebit <= 0) {
+    const totalDebitBig = revLines.reduce((s, l) => s + BigInt(l.debit), 0n);
+    const totalCreditBig = revLines.reduce((s, l) => s + BigInt(l.credit), 0n);
+    if (
+      totalDebitBig !== totalCreditBig ||
+      totalDebitBig <= 0n ||
+      totalDebitBig > BigInt(Number.MAX_SAFE_INTEGER)
+    ) {
       throw new Error('خطا در تراز سند معکوس ابطال فاکتور.');
     }
+    const totalDebit = Number(totalDebitBig);
+    const totalCredit = Number(totalCreditBig);
     const baseRev: Voucher = {
       id: reversalVoucherId,
       ownerId,

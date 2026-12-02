@@ -1,16 +1,8 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, ChevronLeft, Clock, FileText, Plus } from 'lucide-react';
 import type { ActiveModule, CurrencyUnit, Invoice } from '../../types/accounting';
 import { formatMoney, toPersianDigits } from '../../lib/format';
 import { HighlightedText } from '../FuzzyTableSearch';
-
-const snappySpring = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 32,
-  mass: 0.8,
-};
 
 interface RecentInvoicesBentoCardProps {
   invoices: Invoice[];
@@ -36,10 +28,7 @@ export const RecentInvoicesBentoCard: React.FC<RecentInvoicesBentoCardProps> = (
   balanceGlowClass = 'apex-bento-glow-neutral',
 }) => {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...snappySpring, delay: 0.08 }}
+    <div
       className={`h-full apex-bento-glass ${balanceGlowClass} rounded-2xl overflow-hidden flex flex-col`}
     >
       <div className="p-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3">
@@ -258,6 +247,6 @@ export const RecentInvoicesBentoCard: React.FC<RecentInvoicesBentoCardProps> = (
           </div>
         </>
       )}
-    </motion.div>
+    </div>
   );
 };

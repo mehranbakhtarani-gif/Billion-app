@@ -31,7 +31,7 @@ export interface ConflictingDocPreview {
   collectionLabel: string;
   id: string;
   title: string;
-  conflictKind: 'modified' | 'local_only' | 'remote_only';
+  conflictKind: 'modified' | 'local_only' | 'remote_only' | 'deleted_vs_modified';
   localSummary: string;
   remoteSummary: string;
 }
@@ -300,9 +300,29 @@ export function analyzeAccountingSnapshotConflict(
   let localOnlyCount = 0;
   let remoteOnlyCount = 0;
 
+  const localTombstonesRoot =
+    localPayload && typeof localPayload._meshTombstones === 'object' && localPayload._meshTombstones
+      ? (localPayload._meshTombstones as Record<string, Record<string, unknown>>)
+      : {};
+  const remoteTombstonesRoot =
+    remotePayload && typeof remotePayload._meshTombstones === 'object' && remotePayload._meshTombstones
+      ? (remotePayload._meshTombstones as Record<string, Record<string, unknown>>)
+      : {};
+
   for (const { key, label } of COLLECTION_META) {
-    const localItems = getCollectionArray(localPayload, key).filter((i) => !i.isDeleted);
-    const remoteItems = getCollectionArray(remotePayload, key).filter((i) => !i.isDeleted);
+    const rawLocalItems = getCollectionArray(localPayload, key);
+    const rawRemoteItems = getCollectionArray(remotePayload, key);
+    const localItems = rawLocalItems.filter((i) => !i.isDeleted);
+    const remoteItems = rawRemoteItems.filter((i) => !i.isDeleted);
+
+    const localDeletedIds = new Set<string>([
+      ...rawLocalItems.filter((i) => Boolean(i.isDeleted)).map((i) => String(i.id || i.uuid || '')),
+      ...Object.keys(localTombstonesRoot[key] || {}),
+    ].filter(Boolean));
+    const remoteDeletedIds = new Set<string>([
+      ...rawRemoteItems.filter((i) => Boolean(i.isDeleted)).map((i) => String(i.id || i.uuid || '')),
+      ...Object.keys(remoteTombstonesRoot[key] || {}),
+    ].filter(Boolean));
 
     localCounts[key] = localItems.length;
     remoteCounts[key] = remoteItems.length;
@@ -346,32 +366,64 @@ export function analyzeAccountingSnapshotConflict(
           }
         }
       } else if (localItem && !remoteItem) {
-        localOnlyCount += 1;
-        if (otherPreviews.length < 8) {
-          const locDesc = describeAccountingRecord(key, localItem);
-          otherPreviews.push({
-            collection: key,
-            collectionLabel: label,
-            id,
-            title: locDesc.title,
-            conflictKind: 'local_only',
-            localSummary: locDesc.summary,
-            remoteSummary: 'در نسخه ابری / همتا وجود ندارد',
-          });
+        if (remoteDeletedIds.has(id)) {
+          modifiedCount += 1;
+          if (modifiedPreviews.length < 8) {
+            const locDesc = describeAccountingRecord(key, localItem);
+            modifiedPreviews.push({
+              collection: key,
+              collectionLabel: label,
+              id,
+              title: locDesc.title,
+              conflictKind: 'deleted_vs_modified',
+              localSummary: locDesc.summary,
+              remoteSummary: 'در دستگاه دیگر حذف شده است (تعارض حذف و ویرایش)',
+            });
+          }
+        } else {
+          localOnlyCount += 1;
+          if (otherPreviews.length < 8) {
+            const locDesc = describeAccountingRecord(key, localItem);
+            otherPreviews.push({
+              collection: key,
+              collectionLabel: label,
+              id,
+              title: locDesc.title,
+              conflictKind: 'local_only',
+              localSummary: locDesc.summary,
+              remoteSummary: 'در نسخه ابری / همتا وجود ندارد',
+            });
+          }
         }
       } else if (!localItem && remoteItem) {
-        remoteOnlyCount += 1;
-        if (otherPreviews.length < 8) {
-          const remDesc = describeAccountingRecord(key, remoteItem);
-          otherPreviews.push({
-            collection: key,
-            collectionLabel: label,
-            id,
-            title: remDesc.title,
-            conflictKind: 'remote_only',
-            localSummary: 'در نسخه محلی این دستگاه وجود ندارد',
-            remoteSummary: remDesc.summary,
-          });
+        if (localDeletedIds.has(id)) {
+          modifiedCount += 1;
+          if (modifiedPreviews.length < 8) {
+            const remDesc = describeAccountingRecord(key, remoteItem);
+            modifiedPreviews.push({
+              collection: key,
+              collectionLabel: label,
+              id,
+              title: remDesc.title,
+              conflictKind: 'deleted_vs_modified',
+              localSummary: 'در این دستگاه حذف شده است (تعارض حذف و ویرایش)',
+              remoteSummary: remDesc.summary,
+            });
+          }
+        } else {
+          remoteOnlyCount += 1;
+          if (otherPreviews.length < 8) {
+            const remDesc = describeAccountingRecord(key, remoteItem);
+            otherPreviews.push({
+              collection: key,
+              collectionLabel: label,
+              id,
+              title: remDesc.title,
+              conflictKind: 'remote_only',
+              localSummary: 'در نسخه محلی این دستگاه وجود ندارد',
+              remoteSummary: remDesc.summary,
+            });
+          }
         }
       }
     }

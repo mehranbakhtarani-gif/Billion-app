@@ -904,13 +904,30 @@ async function startServer() {
     return '';
   }
 
+  type TrustedDeviceRole = 'admin' | 'accountant' | 'store_clerk';
+  const DEVICE_ROLE_BY_LABEL: Record<string, TrustedDeviceRole> = {
+    'مهران': 'admin',
+    'احسان': 'accountant',
+    'مغازه': 'store_clerk',
+  };
+  const VALID_DEVICE_ROLES = new Set<TrustedDeviceRole>(['admin', 'accountant', 'store_clerk']);
+  function resolveDeviceRole(storedRole: unknown, label: string): TrustedDeviceRole {
+    if (typeof storedRole === 'string' && VALID_DEVICE_ROLES.has(storedRole as TrustedDeviceRole)) {
+      if (label && label !== 'مهران' && storedRole === 'admin') {
+        return DEVICE_ROLE_BY_LABEL[label] || 'store_clerk';
+      }
+      return storedRole as TrustedDeviceRole;
+    }
+    return DEVICE_ROLE_BY_LABEL[label] || 'store_clerk';
+  }
+
   function signSignedDeviceToken(payloadObj: {
     v: 2;
     sid: string;
     wid: string;
     label: string;
     did: string;
-    role: 'admin';
+    role: TrustedDeviceRole;
     iat: number;
     exp: number;
   }): string {
@@ -933,7 +950,7 @@ async function startServer() {
     authSource: 'supabase_device';
     deviceId: string;
     deviceLabel: string;
-    role: 'admin';
+    role: TrustedDeviceRole;
   } | null> {
     try {
       if (typeof token !== 'string' || !token.startsWith('sbd2.') || token.length > 2048) return null;
@@ -985,7 +1002,7 @@ async function startServer() {
       const devQ = new URLSearchParams({
         workspace_id: `eq.${d.wid}`,
         device_id: `eq.${deviceId}`,
-        select: 'status',
+        select: 'status,device_label,role',
         limit: '1',
       });
       const [sessResp, devResp] = await Promise.all([
@@ -1006,7 +1023,11 @@ async function startServer() {
         revoked_at?: string | null;
         expires_at?: string;
       }>;
-      const devRows = (await devResp.json().catch(() => [])) as Array<{ status?: string }>;
+      const devRows = (await devResp.json().catch(() => [])) as Array<{
+        status?: string;
+        device_label?: string;
+        role?: string;
+      }>;
       const sess = Array.isArray(sessRows) ? sessRows[0] : null;
       const dev = Array.isArray(devRows) ? devRows[0] : null;
       if (!sess || sess.revoked_at) return null;
@@ -1014,6 +1035,7 @@ async function startServer() {
       if (!Number.isFinite(dbExp) || dbExp <= Date.now()) return null;
       if (!safeSecretEqual(sess.token_hash || '', tokenHash)) return null;
       if (!dev || dev.status !== 'active') return null;
+      if (dev.device_label && dev.device_label !== d.label) return null;
 
       return {
         uid: `sbw_${d.wid}`,
@@ -1023,7 +1045,7 @@ async function startServer() {
         authSource: 'supabase_device',
         deviceId,
         deviceLabel: d.label,
-        role: 'admin',
+        role: resolveDeviceRole(dev.role, d.label),
       };
     } catch {
       return null;
@@ -1040,7 +1062,7 @@ async function startServer() {
     authSource: 'supabase_workspace' | 'supabase_auth' | 'supabase_device';
     deviceId?: string;
     deviceLabel?: string;
-    role?: 'admin';
+    role?: TrustedDeviceRole;
   } | null> {
     const authHeader = String(req.headers.authorization || '');
     if (authHeader.startsWith('Bearer ')) {
@@ -1226,10 +1248,10 @@ async function startServer() {
       }
       if (payload.inventoryValueIrr !== undefined && payload.inventoryValueIrr !== null) {
         const invVal = Number(payload.inventoryValueIrr);
-        if (!Number.isSafeInteger(invVal) || invVal < 0) {
+        if (!Number.isSafeInteger(invVal) || (stock >= 0 && invVal < 0) || (stock < 0 && invVal > 0)) {
           return {
             ok: false,
-            error: 'اعتبارسنجی انبار: ارزش ریالی موجودی باید عدد صحیح ریالی غیرمنفی باشد.',
+            error: 'اعتبارسنجی انبار: ارزش ریالی موجودی باید عدد صحیح ریالی هم‌علامت با موجودی باشد.',
             code: !Number.isSafeInteger(invVal) ? 'NON_INTEGER_RIAL_REJECTED' : 'INVALID_INVENTORY_RECORD',
           };
         }
@@ -1257,7 +1279,7 @@ async function startServer() {
           const layerTotal =
             layer?.totalCostIrr !== undefined && layer?.totalCostIrr !== null
               ? Number(layer.totalCostIrr)
-              : Math.round(rem * unit);
+              : Number((BigInt(Math.round(rem * 10_000)) * BigInt(unit) + 5_000n) / 10_000n);
           if (!Number.isSafeInteger(layerTotal) || layerTotal < 0) {
             return {
               ok: false,
@@ -1924,11 +1946,12 @@ async function startServer() {
       .digest('hex');
     const nowIso = new Date().toISOString();
 
+    let assignedRole: TrustedDeviceRole = resolveDeviceRole(undefined, deviceLabel);
     try {
       const q = new URLSearchParams({
         workspace_id: `eq.${workspaceId}`,
         device_id: `eq.${rawDeviceInstanceId}`,
-        select: 'device_id,device_label,device_secret_hash,status',
+        select: 'device_id,device_label,device_secret_hash,status,role',
         limit: '1',
       });
       const devResp = await fetch(`${cfg.baseUrl}/rest/v1/holoo_apex_trusted_devices?${q}`, {
@@ -1944,8 +1967,10 @@ async function startServer() {
         return;
       }
       const rows = (await devResp.json().catch(() => [])) as Array<{
+        device_label?: string;
         device_secret_hash?: string;
         status?: string;
+        role?: string;
       }>;
       const existing = Array.isArray(rows) ? rows[0] : null;
       if (existing) {
@@ -1959,12 +1984,29 @@ async function startServer() {
           res.status(403).json({ error: 'هویت رمزنگاری‌شده دستگاه تطابق ندارد (جعل هویت مسدود شد).', code: 'DEVICE_SPOOFING_BLOCKED' });
           return;
         }
+        if (existing.device_label && existing.device_label !== deviceLabel) {
+          await writeExpressSecurityAudit(
+            cfg,
+            `sbw_${workspaceId}`,
+            rawDeviceInstanceId,
+            deviceLabel,
+            'device_login',
+            'device_label_impersonation_blocked',
+            `Attempted label change from ${existing.device_label} to ${deviceLabel}`
+          );
+          res.status(403).json({
+            error: 'نام دستگاه ثبت‌شده غیرقابل تغییر است (جعل عنوان دستگاه مسدود شد).',
+            code: 'DEVICE_LABEL_MISMATCH',
+          });
+          return;
+        }
+        assignedRole = resolveDeviceRole(existing.role, existing.device_label || deviceLabel);
         await fetch(
           `${cfg.baseUrl}/rest/v1/holoo_apex_trusted_devices?workspace_id=eq.${encodeURIComponent(workspaceId)}&device_id=eq.${encodeURIComponent(rawDeviceInstanceId)}`,
           {
             method: 'PATCH',
             headers: buildSupabaseHeaders(cfg, { Prefer: 'return=minimal' }),
-            body: JSON.stringify({ device_label: deviceLabel, last_seen_at: nowIso }),
+            body: JSON.stringify({ last_seen_at: nowIso }),
             signal: AbortSignal.timeout(4000),
           }
         ).catch(() => undefined);
@@ -1991,7 +2033,7 @@ async function startServer() {
             device_id: rawDeviceInstanceId,
             device_label: deviceLabel,
             device_secret_hash: secretHash,
-            role: 'admin',
+            role: assignedRole,
             status: 'active',
             enrolled_ip: ip.slice(0, 64),
             enrolled_at: nowIso,
@@ -2006,7 +2048,7 @@ async function startServer() {
           });
           return;
         }
-        await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrolled', 'First-time trusted device registered');
+        await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrolled', `First-time trusted device registered (${assignedRole})`);
       }
     } catch {
       res.status(503).json({
@@ -2025,7 +2067,7 @@ async function startServer() {
       wid: workspaceId,
       label: deviceLabel,
       did: rawDeviceInstanceId,
-      role: 'admin',
+      role: assignedRole,
       iat,
       exp,
     });
@@ -2039,7 +2081,7 @@ async function startServer() {
           workspace_id: workspaceId,
           device_id: rawDeviceInstanceId,
           device_label: deviceLabel,
-          role: 'admin',
+          role: assignedRole,
           token_hash: tokenHash,
           issued_at: nowIso,
           expires_at: new Date(exp).toISOString(),
@@ -2062,7 +2104,7 @@ async function startServer() {
       });
       return;
     }
-    await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_login', 'success', 'Signed sbd2 session issued');
+    await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_login', 'success', `Signed sbd2 session issued (${assignedRole})`);
 
     setSupabaseSessionCookie(res, token);
     res.json({
@@ -2070,7 +2112,7 @@ async function startServer() {
       workspaceId,
       deviceId: rawDeviceInstanceId,
       deviceLabel,
-      role: 'admin',
+      role: assignedRole,
       sessionId,
       expiresAt: new Date(exp).toISOString(),
       authMode: 'trusted_device_signed',
@@ -2940,6 +2982,13 @@ async function startServer() {
       });
       return;
     }
+    if (verified.authSource === 'supabase_device' && verified.role !== 'admin') {
+      res.status(403).json({
+        error: 'پاکسازی فضای ابری فقط توسط دستگاه مدیر اصلی (مهران) مجاز است.',
+        code: 'ADMIN_ROLE_REQUIRED',
+      });
+      return;
+    }
 
     const body = (req.body || {}) as {
       clearWorkspace?: boolean;
@@ -3573,7 +3622,7 @@ async function startServer() {
       .join(',')}}`;
   }
 
-  async function requireSignedDeviceAdmin(req: Request, res: Response) {
+  async function requireSignedDeviceAdmin(req: Request, res: Response, requireStrictAdmin = false) {
     if (!hasValidCsrfGuard(req)) {
       res.status(403).json({ error: 'درخواست نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' });
       return null;
@@ -3582,12 +3631,17 @@ async function startServer() {
     if (
       !actor ||
       actor.authSource !== 'supabase_device' ||
-      actor.role !== 'admin' ||
+      !actor.role ||
+      !VALID_DEVICE_ROLES.has(actor.role) ||
       !actor.workspaceId ||
       !isValidWorkspaceSlug(actor.workspaceId) ||
       !actor.deviceId
     ) {
-      res.status(401).json({ error: 'ورود دستگاه مدیریتی امضاشده الزامی است.', code: 'DEVICE_SESSION_REQUIRED' });
+      res.status(401).json({ error: 'ورود دستگاه مجاز امضاشده الزامی است.', code: 'DEVICE_SESSION_REQUIRED' });
+      return null;
+    }
+    if (requireStrictAdmin && actor.role !== 'admin') {
+      res.status(403).json({ error: 'انجام این عملیات حساس فقط برای مدیر اصلی مجاز است.', code: 'ADMIN_ROLE_REQUIRED' });
       return null;
     }
     const cfg = getValidatedSupabaseConfig();
@@ -3601,7 +3655,7 @@ async function startServer() {
         workspaceId: string;
         deviceId: string;
         deviceLabel: string;
-        role: 'admin';
+        role: TrustedDeviceRole;
         authSource: 'supabase_device';
       },
       cfg,
@@ -3955,7 +4009,7 @@ async function startServer() {
   });
 
   app.delete('/api/supabase/snapshots/:snapshotId', async (req: Request, res: Response) => {
-    const ctx = await requireSignedDeviceAdmin(req, res);
+    const ctx = await requireSignedDeviceAdmin(req, res, true);
     if (!ctx) return;
     const snapshotId = String(req.params.snapshotId || '').toLowerCase();
     if (!/^[0-9a-f-]{36}$/.test(snapshotId)) {
@@ -4364,6 +4418,14 @@ async function startServer() {
         res.status(400).json({ error: 'ساختار تغییر رکورد معتبر نیست.' });
         return;
       }
+      if (m.collectionName === 'rbacOperators' && ctx.actor.role !== 'admin') {
+        res.status(403).json({ error: 'تغییر سطوح دسترسی اپراتورها فقط برای مدیر اصلی مجاز است.', code: 'ADMIN_ROLE_REQUIRED' });
+        return;
+      }
+      if (m.collectionName === 'auditLogs' && (m.action || 'upsert') === 'delete') {
+        res.status(403).json({ error: 'حذف لاگ‌های ممیزی مالی مجاز نیست.', code: 'IMMUTABLE_AUDIT_LOG' });
+        return;
+      }
       const key = `${m.collectionName}:${m.recordId}`;
       if (seen.has(key)) {
         res.status(400).json({ error: 'رکورد تکراری در تراکنش مجاز نیست.' });
@@ -4519,6 +4581,7 @@ export class ErrorOverlay extends HTMLElement {}
         }
       },
     });
+    app.use('/Billion-app', staticMiddleware);
     app.use('/Holo-11.29-', staticMiddleware);
     app.use(staticMiddleware);
     app.get('*', (_req: Request, res: Response) => {

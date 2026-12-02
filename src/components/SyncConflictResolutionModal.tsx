@@ -33,14 +33,14 @@ export const SyncConflictResolutionModal: React.FC<SyncConflictResolutionModalPr
   onResolve,
   onDismiss,
 }) => {
-  const [rememberAsDefault, setRememberAsDefault] = useState(true);
+  const [rememberAsDefault, setRememberAsDefault] = useState(false);
   const [submittingChoice, setSubmittingChoice] = useState<SyncConflictResolutionChoice | null>(
     null
   );
 
   useEffect(() => {
     if (conflict) {
-      setRememberAsDefault(true);
+      setRememberAsDefault(false);
       setSubmittingChoice(null);
     }
   }, [conflict?.id]);

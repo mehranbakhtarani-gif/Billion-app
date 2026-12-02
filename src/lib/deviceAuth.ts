@@ -3,11 +3,13 @@ import { resolveSupabaseApiBaseUrl } from './dualCloudSync';
 export const HOLOO_DEVICE_LABELS = ['مهران', 'احسان', 'مغازه'] as const;
 export type HolooDeviceLabel = (typeof HOLOO_DEVICE_LABELS)[number];
 
+export type HolooDeviceRole = 'admin' | 'accountant' | 'store_clerk';
+
 export interface HolooDeviceSession {
   workspaceId: string;
   deviceId: string;
   deviceLabel: HolooDeviceLabel;
-  role: 'admin';
+  role: HolooDeviceRole;
   sessionId?: string;
   expiresAt: string;
   authMode?: 'trusted_device_signed';
