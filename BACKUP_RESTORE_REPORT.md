@@ -1,7 +1,6 @@
 # گزارش ممیزی و تست پشتیبان‌گیری و بازیابی (`BACKUP_RESTORE_REPORT.md`)
 
-**پروژه:** Holo-1.12
-**شاخه ممیزی:** `audit/fix-holo-1.12`
+**پروژه:** Holo-11.29- (جزئیات اصالت در `PROVENANCE_AND_CONTRACT_NOTES.md`)
 **تست‌های خودکار مرتبط:** `tests/backup-restore-roundtrip.test.ts`، `tests/full-remediation-verification.test.ts`
 
 ---

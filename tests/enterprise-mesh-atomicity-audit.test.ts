@@ -52,8 +52,14 @@ function runTest(name: string, fn: () => void) {
   console.log(`✓ ${name}`);
 }
 
+async function runAsyncTest(name: string, fn: () => Promise<void>) {
+  await fn();
+  passed += 1;
+  console.log(`✓ ${name}`);
+}
+
 const PASS = 'Holoo-Enterprise-3Dev-Secret#1404';
-const AUTH_TAG = computeMeshAuthTag(PASS);
+const AUTH_TAG = await computeMeshAuthTag(PASS);
 
 // ============================================================================
 // 1. ACCOUNTING PRECISION, 10% IRAN VAT & ATOMIC ROLLBACK GUARDS
@@ -319,14 +325,16 @@ runTest('2. Closed fiscal year & negative stock guards abort cleanly before any 
 // 2. P2P MESH CRYPTOGRAPHIC AUTH: NONCE, MAC, REPLAY, FORGERY, CLOCK SKEW, DoS
 // ============================================================================
 
-runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock skew & oversized payloads', () => {
+await runAsyncTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, legacy weak tags, clock skew & oversized payloads', async () => {
   const guard = new MeshReplayGuard();
   const baseNow = 1_760_000_000_000;
   const snap = JSON.stringify({
     vouchers: [{ id: 'v1', voucherNumber: 101, totalDebit: 50_000_000, totalCredit: 50_000_000 }],
   });
 
-  const signed: MeshWireMessage = signMeshMessageEnvelope(
+  assert.match(AUTH_TAG, /^htag2_[0-9a-f]{64}$/);
+
+  const signed: MeshWireMessage = await signMeshMessageEnvelope(
     PASS,
     {
       type: 'mesh:state_payload',
@@ -341,9 +349,10 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
     },
     baseNow
   );
+  assert.match(signed.mac, /^hmac2_[0-9a-f]{64}$/);
 
   // 1) Legitimate fresh message passes
-  const firstCheck = verifyMeshMessageEnvelope({
+  const firstCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-laptop',
     raw: signed,
@@ -354,7 +363,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
   assert.equal(guard.getSize(), 1);
 
   // 2) Exact replay attack is immediately blocked
-  const replayCheck = verifyMeshMessageEnvelope({
+  const replayCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-laptop',
     raw: signed,
@@ -364,8 +373,8 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
   assert.equal(replayCheck.ok, false);
   if (!replayCheck.ok) assert.equal(replayCheck.reason, 'replay_detected');
 
-  // 3) 1-Rial payload tampering is blocked by 256-bit MAC (without polluting replay cache!)
-  const freshSigned = signMeshMessageEnvelope(
+  // 3) 1-Rial payload tampering is blocked by WebCrypto HMAC-SHA256 MAC (without polluting replay cache!)
+  const freshSigned = await signMeshMessageEnvelope(
     PASS,
     {
       type: 'mesh:state_payload',
@@ -383,7 +392,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
     ...freshSigned,
     snapshotJson: snap.replace('50000000', '50000001'),
   };
-  const tamperCheck = verifyMeshMessageEnvelope({
+  const tamperCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-phone1',
     raw: tamperedSnap,
@@ -400,7 +409,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
     ...freshSigned,
     vectorClock: { 'holoo-mesh-mehran-phone1': 999 },
   };
-  const clockTamperCheck = verifyMeshMessageEnvelope({
+  const clockTamperCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-phone1',
     raw: tamperedClock,
@@ -411,7 +420,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
   if (!clockTamperCheck.ok) assert.equal(clockTamperCheck.reason, 'mac_mismatch');
 
   // 5) Expired (> 5 min old) and future (> 5 min ahead) timestamps rejected
-  const staleMsg = signMeshMessageEnvelope(
+  const staleMsg = await signMeshMessageEnvelope(
     PASS,
     {
       type: 'mesh:request_state',
@@ -420,7 +429,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
     },
     baseNow - MAX_MESH_CLOCK_SKEW_MS - 10_000
   );
-  const staleCheck = verifyMeshMessageEnvelope({
+  const staleCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-phone2',
     raw: staleMsg,
@@ -430,7 +439,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
   assert.equal(staleCheck.ok, false);
   if (!staleCheck.ok) assert.equal(staleCheck.reason, 'timestamp_out_of_window');
 
-  const futureMsg = signMeshMessageEnvelope(
+  const futureMsg = await signMeshMessageEnvelope(
     PASS,
     {
       type: 'mesh:request_state',
@@ -439,7 +448,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
     },
     baseNow + MAX_MESH_CLOCK_SKEW_MS + 10_000
   );
-  const futureCheck = verifyMeshMessageEnvelope({
+  const futureCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-phone2',
     raw: futureMsg,
@@ -449,8 +458,8 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
   assert.equal(futureCheck.ok, false);
   if (!futureCheck.ok) assert.equal(futureCheck.reason, 'timestamp_out_of_window');
 
-  // 6) Wrong passphrase & spoofed peerId & missing security fields rejected
-  const wrongPassCheck = verifyMeshMessageEnvelope({
+  // 6) Wrong passphrase, legacy mtag_/mmac2_ tags, spoofed peerId & missing security fields rejected
+  const wrongPassCheck = await verifyMeshMessageEnvelope({
     passphrase: 'Wrong-Passphrase',
     expectedPeerId: 'holoo-mesh-mehran-phone1',
     raw: freshSigned,
@@ -460,7 +469,27 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
   assert.equal(wrongPassCheck.ok, false);
   if (!wrongPassCheck.ok) assert.equal(wrongPassCheck.reason, 'auth_tag_mismatch');
 
-  const spoofedPeerCheck = verifyMeshMessageEnvelope({
+  const legacyMtagCheck = await verifyMeshMessageEnvelope({
+    passphrase: PASS,
+    expectedPeerId: 'holoo-mesh-mehran-phone1',
+    raw: { ...freshSigned, authTag: 'mtag_12345678_87654321' },
+    replayGuard: guard,
+    nowMs: baseNow + 5500,
+  });
+  assert.equal(legacyMtagCheck.ok, false);
+  if (!legacyMtagCheck.ok) assert.equal(legacyMtagCheck.reason, 'auth_tag_mismatch');
+
+  const legacyMmacCheck = await verifyMeshMessageEnvelope({
+    passphrase: PASS,
+    expectedPeerId: 'holoo-mesh-mehran-phone1',
+    raw: { ...freshSigned, mac: `mmac2_${'0'.repeat(64)}` },
+    replayGuard: guard,
+    nowMs: baseNow + 5500,
+  });
+  assert.equal(legacyMmacCheck.ok, false);
+  if (!legacyMmacCheck.ok) assert.equal(legacyMmacCheck.reason, 'missing_security_fields');
+
+  const spoofedPeerCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-phone2',
     raw: freshSigned,
@@ -470,7 +499,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
   assert.equal(spoofedPeerCheck.ok, false);
   if (!spoofedPeerCheck.ok) assert.equal(spoofedPeerCheck.reason, 'invalid_peer');
 
-  const legacyUnsignedCheck = verifyMeshMessageEnvelope({
+  const legacyUnsignedCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-phone1',
     raw: { type: 'mesh:request_state', fromPeerId: 'holoo-mesh-mehran-phone1', authTag: AUTH_TAG },
@@ -481,7 +510,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
   if (!legacyUnsignedCheck.ok) assert.equal(legacyUnsignedCheck.reason, 'missing_security_fields');
 
   // 7) Oversized payload DoS rejected BEFORE hashing
-  const hugeSigned = signMeshMessageEnvelope(
+  const hugeSigned = await signMeshMessageEnvelope(
     PASS,
     {
       type: 'mesh:state_payload',
@@ -495,7 +524,7 @@ runTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forgery, clock sk
     },
     baseNow + 6000
   );
-  const dosCheck = verifyMeshMessageEnvelope({
+  const dosCheck = await verifyMeshMessageEnvelope({
     passphrase: PASS,
     expectedPeerId: 'holoo-mesh-mehran-laptop',
     raw: hugeSigned,
@@ -528,7 +557,7 @@ runTest('4. MeshReplayGuard enforces strict bounded memory cap (<= 2048 entries)
 // 3. REALISTIC 3-DEVICE OFFLINE MESH CONVERGENCE SIMULATION (LAPTOP + 2 PHONES)
 // ============================================================================
 
-runTest('5. 3-Device Mesh (Laptop + Phone1 + Phone2) converges identically via signed packets & LWW', () => {
+await runAsyncTest('5. 3-Device Mesh (Laptop + Phone1 + Phone2) converges identically via HMAC-SHA256 signed packets & LWW', async () => {
   const devices: MeshDevicePeerId[] = [
     'holoo-mesh-mehran-laptop',
     'holoo-mesh-mehran-phone1',
@@ -582,8 +611,8 @@ runTest('5. 3-Device Mesh (Laptop + Phone1 + Phone2) converges identically via s
   );
 
   const now = Date.now();
-  const transferSigned = (from: MeshDevicePeerId, to: MeshDevicePeerId, fromSnap: string, toSnap: string, offsetMs: number) => {
-    const pkt = signMeshMessageEnvelope(
+  const transferSigned = async (from: MeshDevicePeerId, to: MeshDevicePeerId, fromSnap: string, toSnap: string, offsetMs: number) => {
+    const pkt = await signMeshMessageEnvelope(
       PASS,
       {
         type: 'mesh:state_payload',
@@ -597,7 +626,7 @@ runTest('5. 3-Device Mesh (Laptop + Phone1 + Phone2) converges identically via s
       },
       now + offsetMs
     );
-    const ver = verifyMeshMessageEnvelope({
+    const ver = await verifyMeshMessageEnvelope({
       passphrase: PASS,
       expectedPeerId: from,
       raw: pkt,
@@ -609,10 +638,10 @@ runTest('5. 3-Device Mesh (Laptop + Phone1 + Phone2) converges identically via s
   };
 
   // Topology: Laptop -> Phone1 -> Phone2 -> Laptop -> Phone1
-  snapPhone1 = transferSigned('holoo-mesh-mehran-laptop', 'holoo-mesh-mehran-phone1', snapLaptop, snapPhone1, 1000);
-  snapPhone2 = transferSigned('holoo-mesh-mehran-phone1', 'holoo-mesh-mehran-phone2', snapPhone1, snapPhone2, 2000);
-  snapLaptop = transferSigned('holoo-mesh-mehran-phone2', 'holoo-mesh-mehran-laptop', snapPhone2, snapLaptop, 3000);
-  snapPhone1 = transferSigned('holoo-mesh-mehran-laptop', 'holoo-mesh-mehran-phone1', snapLaptop, snapPhone1, 4000);
+  snapPhone1 = await transferSigned('holoo-mesh-mehran-laptop', 'holoo-mesh-mehran-phone1', snapLaptop, snapPhone1, 1000);
+  snapPhone2 = await transferSigned('holoo-mesh-mehran-phone1', 'holoo-mesh-mehran-phone2', snapPhone1, snapPhone2, 2000);
+  snapLaptop = await transferSigned('holoo-mesh-mehran-phone2', 'holoo-mesh-mehran-laptop', snapPhone2, snapLaptop, 3000);
+  snapPhone1 = await transferSigned('holoo-mesh-mehran-laptop', 'holoo-mesh-mehran-phone1', snapLaptop, snapPhone1, 4000);
 
   const stateL = JSON.parse(snapLaptop);
   const stateP1 = JSON.parse(snapPhone1);
@@ -714,12 +743,6 @@ runTest('7. Standalone Android/PWA assets, manifest config, IDB v2 schema & Fire
 // ============================================================================
 // 6. OFFLINE-FIRST CORE: SHA-256, AES-256-GCM BACKUPS, 3 MODES, PBKDF2 AUTH
 // ============================================================================
-
-async function runAsyncTest(name: string, fn: () => Promise<void>) {
-  await fn();
-  passed += 1;
-  console.log(`✓ ${name}`);
-}
 
 async function runOfflineFirstSuite() {
   await runAsyncTest('8. Collision-resistant 256-bit & SHA-256 snapshot digests ignore volatile timestamps and catch 1-Rial diffs', async () => {

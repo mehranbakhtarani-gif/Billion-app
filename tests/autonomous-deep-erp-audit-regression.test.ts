@@ -91,6 +91,16 @@ function createThreeDeviceMockEnv() {
     role: string;
     status: string;
   }>();
+  const enrollmentGrants = new Map<string, {
+    grant_id: string;
+    workspace_id: string;
+    target_label: string;
+    target_role: string;
+    grant_token_hash: string;
+    expires_at: string;
+    consumed_at: string | null;
+    consumed_by_device: string | null;
+  }>();
   const sessions = new Map<string, {
     session_id: string;
     workspace_id: string;
@@ -128,12 +138,86 @@ function createThreeDeviceMockEnv() {
         return new Response('', { status: 201 });
       }
 
+      if (u.pathname.endsWith('/holoo_apex_enrollment_grants')) {
+        if (method === 'POST' && body) {
+          enrollmentGrants.set(String(body.grant_id), {
+            grant_id: String(body.grant_id),
+            workspace_id: String(body.workspace_id),
+            target_label: String(body.target_label),
+            target_role: String(body.target_role),
+            grant_token_hash: String(body.grant_token_hash),
+            expires_at: String(body.expires_at),
+            consumed_at: null,
+            consumed_by_device: null,
+          });
+          return new Response('', { status: 201 });
+        }
+        return new Response('[]', { status: 200 });
+      }
+
+      if (u.pathname.endsWith('/rpc/holoo_enroll_trusted_device') && method === 'POST' && body) {
+        const wid = String(body.p_workspace_id);
+        const did = String(body.p_device_id);
+        const label = String(body.p_device_label);
+        const hash = String(body.p_device_secret_hash);
+        const role = label === 'مهران' ? 'admin' : label === 'احسان' ? 'accountant' : 'store_clerk';
+        const grantHash = body.p_grant_token_hash ? String(body.p_grant_token_hash) : '';
+        const wsDevs = Array.from(trustedDevices.values()).filter((d) => d.workspace_id === wid);
+        if (wsDevs.some((d) => d.device_id === did)) {
+          return new Response(JSON.stringify({ message: 'DEVICE_ALREADY_REGISTERED' }), { status: 409 });
+        }
+        if (wsDevs.some((d) => d.device_label === label && d.status === 'active')) {
+          return new Response(JSON.stringify({ message: 'DEVICE_LABEL_ALREADY_ACTIVE' }), { status: 409 });
+        }
+        let grantId: string | null = null;
+        if (grantHash) {
+          const matched = Array.from(enrollmentGrants.values()).find(
+            (g) =>
+              g.workspace_id === wid &&
+              g.target_label === label &&
+              g.grant_token_hash === grantHash &&
+              !g.consumed_at &&
+              Date.parse(g.expires_at) > Date.now()
+          );
+          if (!matched) {
+            return new Response(JSON.stringify({ message: 'INVALID_ENROLLMENT_GRANT' }), { status: 403 });
+          }
+          matched.consumed_at = new Date().toISOString();
+          matched.consumed_by_device = did;
+          grantId = matched.grant_id;
+        } else if (label !== 'مهران' || wsDevs.length > 0) {
+          return new Response(JSON.stringify({ message: 'ENROLLMENT_GRANT_REQUIRED' }), { status: 403 });
+        }
+        trustedDevices.set(`${wid}:${did}`, {
+          workspace_id: wid,
+          device_id: did,
+          device_label: label,
+          device_secret_hash: hash,
+          role,
+          status: 'active',
+        });
+        return new Response(
+          JSON.stringify({ ok: true, workspaceId: wid, deviceId: did, deviceLabel: label, role, grantId }),
+          { status: 200 }
+        );
+      }
+
       if (u.pathname.endsWith('/holoo_apex_trusted_devices')) {
         if (method === 'GET') {
           const wid = (u.searchParams.get('workspace_id') || '').replace(/^eq\./, '');
           const did = (u.searchParams.get('device_id') || '').replace(/^eq\./, '');
-          const row = trustedDevices.get(`${wid}:${did}`);
-          return new Response(JSON.stringify(row ? [row] : []), { status: 200 });
+          const lbl = (u.searchParams.get('device_label') || '').replace(/^eq\./, '');
+          if (did) {
+            const row = trustedDevices.get(`${wid}:${did}`);
+            return new Response(JSON.stringify(row ? [row] : []), { status: 200 });
+          }
+          if (lbl) {
+            const rows = Array.from(trustedDevices.values()).filter(
+              (d) => d.workspace_id === wid && d.device_label === lbl && d.status === 'active'
+            );
+            return new Response(JSON.stringify(rows), { status: 200 });
+          }
+          return new Response('[]', { status: 200 });
         }
         if (method === 'POST') {
           trustedDevices.set(`${body.workspace_id}:${body.device_id}`, {
@@ -531,28 +615,68 @@ async function main() {
       deviceSecret: devA.secret,
       enrollmentCode: 'AUDIT-ENROLL-2026',
     });
-    const loginB = await sim.callWorker('/api/supabase/auth/device/login', 'POST', {
+    const rogueSecondAdmin = await sim.callWorker('/api/supabase/auth/device/login', 'POST', {
+      workspaceId: 'atlasris_main',
+      deviceLabel: 'مهران',
+      deviceInstanceId: 'dev_rogue_mehran_99',
+      deviceSecret: 'rogue_secret_key_0123456789abcdef',
+      enrollmentCode: 'AUDIT-ENROLL-2026',
+    });
+    const ungrantedCollab = await sim.callWorker('/api/supabase/auth/device/login', 'POST', {
       workspaceId: 'atlasris_main',
       deviceLabel: devB.label,
       deviceInstanceId: devB.id,
       deviceSecret: devB.secret,
       enrollmentCode: 'AUDIT-ENROLL-2026',
     });
+    const grantB = await sim.callWorker(
+      '/api/supabase/auth/device/enrollment-grant',
+      'POST',
+      { targetLabel: devB.label },
+      loginA.cookie
+    );
+    const grantC = await sim.callWorker(
+      '/api/supabase/auth/device/enrollment-grant',
+      'POST',
+      { targetLabel: devC.label },
+      loginA.cookie
+    );
+    const loginB = await sim.callWorker('/api/supabase/auth/device/login', 'POST', {
+      workspaceId: 'atlasris_main',
+      deviceLabel: devB.label,
+      deviceInstanceId: devB.id,
+      deviceSecret: devB.secret,
+      enrollmentCode: String((grantB.json as { enrollmentGrantToken?: string }).enrollmentGrantToken || ''),
+    });
     const loginC = await sim.callWorker('/api/supabase/auth/device/login', 'POST', {
       workspaceId: 'atlasris_main',
       deviceLabel: devC.label,
       deviceInstanceId: devC.id,
       deviceSecret: devC.secret,
-      enrollmentCode: 'AUDIT-ENROLL-2026',
+      enrollmentCode: String((grantC.json as { enrollmentGrantToken?: string }).enrollmentGrantToken || ''),
+    });
+    const replayGrantAttempt = await sim.callWorker('/api/supabase/auth/device/login', 'POST', {
+      workspaceId: 'atlasris_main',
+      deviceLabel: devB.label,
+      deviceInstanceId: 'dev_replay_ehsan_02',
+      deviceSecret: 'replay_secret_key_0123456789abcdef',
+      enrollmentCode: String((grantB.json as { enrollmentGrantToken?: string }).enrollmentGrantToken || ''),
     });
 
-    await runTest('3-Device Enrollment: Devices A (admin), B (accountant), C (store_clerk) receive distinct server roles', () => {
+    await runTest('3-Device Enrollment: Single admin bootstrap, single-use admin grants, rogue admin/replay blocked, distinct roles', () => {
       assert.equal(loginA.status, 200);
       assert.equal(loginA.json.role, 'admin');
+      assert.equal(rogueSecondAdmin.status, 403);
+      assert.equal(rogueSecondAdmin.json.code, 'DEVICE_LABEL_ALREADY_ACTIVE');
+      assert.equal(ungrantedCollab.status, 403);
+      assert.equal(ungrantedCollab.json.code, 'ENROLLMENT_GRANT_REQUIRED');
+      assert.equal(grantB.status, 200);
+      assert.equal(grantC.status, 200);
       assert.equal(loginB.status, 200);
       assert.equal(loginB.json.role, 'accountant');
       assert.equal(loginC.status, 200);
       assert.equal(loginC.json.role, 'store_clerk');
+      assert.equal(replayGrantAttempt.status, 403);
     });
 
     const sampleVoucher = (id: string, num: number, amt: number): Voucher => ({

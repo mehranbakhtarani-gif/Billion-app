@@ -11,7 +11,12 @@ import {
   planAtomicInvoiceCommit,
   verifyVoucherIntegrityHash,
 } from '../src/lib/accountingEngine';
-import { getOrCreateTrustedDeviceSecret } from '../src/lib/deviceAuth';
+import {
+  DeviceSecureKeystoreError,
+  getOrCreateProtectedTrustedDeviceSecret,
+  getOrCreateTrustedDeviceSecret,
+  setTestOnlyDeviceSecretFallbackForTests,
+} from '../src/lib/deviceAuth';
 import { resequenceNewVoucherMutations } from '../src/hooks/useDualCloudSync';
 import { Account, Party, Product, Voucher } from '../src/types/accounting';
 import worker from '../worker/index.js';
@@ -33,11 +38,10 @@ const ACCOUNTS: Account[] = [
 ];
 
 // ============================================================================
-// PART 1: 16-DIGIT / >9e15 IRR BIGINT PRECISION AUDIT (NO IEEE-754 DRIFT)
+// PART 1: EXACT SAFE-INTEGER IRR BOUNDARY AUDIT (UP TO Number.MAX_SAFE_INTEGER)
 // ============================================================================
 {
-  const giantHalf = 6_000_000_000_000_000; // 6e15
-  // Note: 6e15 + 6e15 = 1.2e16 (> Number.MAX_SAFE_INTEGER 9.007e15), where float drops +1!
+  const giantHalf = 4_500_000_000_000_000; // 4.5e15; total 4.5e15 + 4.5e15 + 1 <= Number.MAX_SAFE_INTEGER
   const balancedLargeVoucher: Voucher = {
     id: 'vch_big_balanced',
     ownerId: 'ws1',
@@ -47,15 +51,15 @@ const ACCOUNTS: Account[] = [
     description: 'ثبت کلان دقیق با BigInt',
     voucherType: 'opening',
     status: 'permanent',
-    totalDebit: 6_000_000_000_000_000,
-    totalCredit: 6_000_000_000_000_000,
+    totalDebit: giantHalf,
+    totalCredit: giantHalf,
     lines: [
       { accountCode: '10101', accountTitle: 'صندوق مرکزی', description: 'دارایی نقد', debit: giantHalf, credit: 0 },
       { accountCode: '50101', accountTitle: 'سرمایه', description: 'سرمایه اولیه', debit: 0, credit: giantHalf },
     ],
   };
 
-  // Second voucher bringing total turnover to > 12 quadrillion (> MAX_SAFE_INTEGER) + 1 Rial odd imbalance
+  // Second voucher bringing total turnover to 9,000,000,000,000,001 (<= MAX_SAFE_INTEGER) + 1 Rial odd imbalance
   const oddImbalanceVoucher: Voucher = {
     id: 'vch_big_imbalance',
     ownerId: 'ws1',
@@ -65,14 +69,14 @@ const ACCOUNTS: Account[] = [
     description: 'آزمون کشف اختلاف ۱ ریالی در جمع کلان',
     voucherType: 'general',
     status: 'permanent',
-    totalDebit: 6_000_000_000_000_001,
-    totalCredit: 6_000_000_000_000_000,
+    totalDebit: giantHalf + 1,
+    totalCredit: giantHalf,
     lines: [
       {
         accountCode: '10201',
         accountTitle: 'بانک ملت',
         description: 'بدهکار + ۱ ریال',
-        debit: 6_000_000_000_000_001,
+        debit: giantHalf + 1,
         credit: 0,
       },
       {
@@ -80,7 +84,7 @@ const ACCOUNTS: Account[] = [
         accountTitle: 'فروش کالا',
         description: 'بستانکار',
         debit: 0,
-        credit: 6_000_000_000_000_000,
+        credit: giantHalf,
       },
     ],
   };
@@ -103,8 +107,33 @@ const ACCOUNTS: Account[] = [
   });
 
   const tbCheck = auditWithDrift.checks.find((c) => c.id === 'trial-balance');
-  assert.equal(tbCheck?.status, 'error', 'BigInt Trial Balance audit MUST catch 1-Rial drift even above 9e15');
+  assert.equal(tbCheck?.status, 'error', 'Trial Balance audit MUST catch 1-Rial drift up to 9e15');
   assert.equal(auditWithDrift.checks.find((c) => c.id === 'voucher-balance')?.discrepancyAmount, 1);
+
+  assert.throws(
+    () =>
+      computeTrialBalance(ACCOUNTS, [
+        {
+          ...balancedLargeVoucher,
+          totalDebit: 6_000_000_000_000_000,
+          totalCredit: 6_000_000_000_000_000,
+          lines: [
+            { accountCode: '10101', accountTitle: 'صندوق مرکزی', description: 'د', debit: 6_000_000_000_000_000, credit: 0 },
+            { accountCode: '50101', accountTitle: 'سرمایه', description: 'ب', debit: 0, credit: 6_000_000_000_000_000 },
+          ],
+        },
+        {
+          ...oddImbalanceVoucher,
+          totalDebit: 6_000_000_000_000_000,
+          totalCredit: 6_000_000_000_000_000,
+          lines: [
+            { accountCode: '10101', accountTitle: 'صندوق مرکزی', description: 'د', debit: 6_000_000_000_000_000, credit: 0 },
+            { accountCode: '50101', accountTitle: 'سرمایه', description: 'ب', debit: 0, credit: 6_000_000_000_000_000 },
+          ],
+        },
+      ]),
+    /MAX_SAFE_INTEGER|بازه ایمن/
+  );
 
   // Verify exact Hamilton proportional allocation in planAtomicInvoiceCommit (0 Rial residual drift)
   const prodA: Product = {
@@ -193,10 +222,30 @@ const ACCOUNTS: Account[] = [
   assert.ok(!deviceAuthSource.includes('localStorage.setItem'), 'Plaintext device secret must NEVER be written to localStorage');
   assert.ok(deviceAuthSource.includes('localStorage.removeItem'), 'Legacy plaintext localStorage key must be purged on migration');
 
-  const s1 = getOrCreateTrustedDeviceSecret('atlasris_main', 'dev_unit_node_01');
-  const s2 = getOrCreateTrustedDeviceSecret('atlasris_main', 'dev_unit_node_01');
-  assert.match(s1, /^[a-f0-9]{64}$/);
-  assert.equal(s1, s2, 'In-memory fallback must remain stable within session');
+  // Production policy MUST fail closed when IndexedDB/WebCrypto wrapping storage is unavailable
+  await assert.rejects(
+    () => getOrCreateProtectedTrustedDeviceSecret('atlasris_main', 'dev_unit_node_01'),
+    (err: unknown) =>
+      err instanceof DeviceSecureKeystoreError &&
+      err.code === 'DEVICE_SECURE_KEYSTORE_UNAVAILABLE'
+  );
+  assert.throws(
+    () => getOrCreateTrustedDeviceSecret('atlasris_main', 'dev_unit_node_01'),
+    (err: unknown) =>
+      err instanceof DeviceSecureKeystoreError &&
+      err.code === 'DEVICE_SECURE_KEYSTORE_UNAVAILABLE'
+  );
+
+  // Isolated test-only fallback works ONLY when explicitly enabled in non-browser test runtime
+  setTestOnlyDeviceSecretFallbackForTests(true);
+  try {
+    const s1 = getOrCreateTrustedDeviceSecret('atlasris_main', 'dev_unit_node_01');
+    const s2 = getOrCreateTrustedDeviceSecret('atlasris_main', 'dev_unit_node_01');
+    assert.match(s1, /^[a-f0-9]{64}$/);
+    assert.equal(s1, s2, 'Isolated test-only secret store must remain stable within test session');
+  } finally {
+    setTestOnlyDeviceSecretFallbackForTests(false);
+  }
 }
 
 // ============================================================================
@@ -219,6 +268,7 @@ type DbRecordRow = {
 async function runThreeDeviceConcurrencySimulation() {
   const originalFetch = globalThis.fetch;
   const trustedDevices = new Map<string, Record<string, unknown>>();
+  const enrollmentGrants = new Map<string, Record<string, unknown>>();
   const sessions = new Map<string, Record<string, unknown>>();
   const records = new Map<string, DbRecordRow>(); // `${wid}:${col}:${id}`
   const voucherCounters = new Map<string, number>(); // `${wid}:${fy}` -> last_number
@@ -250,12 +300,76 @@ const env = {
       return jsonResp({ allowed: true });
     }
 
+    if (u.pathname === '/rest/v1/holoo_apex_enrollment_grants') {
+      if (method === 'POST') {
+        const body = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+        enrollmentGrants.set(String(body.grant_id), { ...body, consumed_at: null, consumed_by_device: null });
+        return new Response(null, { status: 201 });
+      }
+      return jsonResp([]);
+    }
+
+    if (u.pathname === '/rest/v1/rpc/holoo_enroll_trusted_device' && method === 'POST') {
+      const args = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+      const wid = String(args.p_workspace_id);
+      const did = String(args.p_device_id);
+      const label = String(args.p_device_label);
+      const hash = String(args.p_device_secret_hash);
+      const role = label === 'مهران' ? 'admin' : label === 'احسان' ? 'accountant' : 'store_clerk';
+      const grantHash = args.p_grant_token_hash ? String(args.p_grant_token_hash) : '';
+      const wsDevs = Array.from(trustedDevices.values()).filter((d) => d.workspace_id === wid);
+      if (wsDevs.some((d) => d.device_id === did)) {
+        return jsonResp({ message: 'DEVICE_ALREADY_REGISTERED' }, 409);
+      }
+      if (wsDevs.some((d) => d.device_label === label && d.status === 'active')) {
+        return jsonResp({ message: 'DEVICE_LABEL_ALREADY_ACTIVE' }, 409);
+      }
+      let grantId: string | null = null;
+      if (grantHash) {
+        const matched = Array.from(enrollmentGrants.values()).find(
+          (g) =>
+            g.workspace_id === wid &&
+            g.target_label === label &&
+            g.grant_token_hash === grantHash &&
+            !g.consumed_at &&
+            Date.parse(String(g.expires_at)) > Date.now()
+        );
+        if (!matched) {
+          return jsonResp({ message: 'INVALID_ENROLLMENT_GRANT' }, 403);
+        }
+        matched.consumed_at = new Date().toISOString();
+        matched.consumed_by_device = did;
+        grantId = String(matched.grant_id);
+      } else if (label !== 'مهران' || wsDevs.length > 0) {
+        return jsonResp({ message: 'ENROLLMENT_GRANT_REQUIRED' }, 403);
+      }
+      trustedDevices.set(`${wid}:${did}`, {
+        workspace_id: wid,
+        device_id: did,
+        device_label: label,
+        device_secret_hash: hash,
+        role,
+        status: 'active',
+      });
+      return jsonResp({ ok: true, workspaceId: wid, deviceId: did, deviceLabel: label, role, grantId });
+    }
+
     if (u.pathname === '/rest/v1/holoo_apex_trusted_devices') {
       if (method === 'GET') {
         const wid = (u.searchParams.get('workspace_id') || '').replace(/^eq\./, '');
         const did = (u.searchParams.get('device_id') || '').replace(/^eq\./, '');
-        const hit = trustedDevices.get(`${wid}:${did}`);
-        return jsonResp(hit ? [hit] : []);
+        const lbl = (u.searchParams.get('device_label') || '').replace(/^eq\./, '');
+        if (did) {
+          const hit = trustedDevices.get(`${wid}:${did}`);
+          return jsonResp(hit ? [hit] : []);
+        }
+        if (lbl) {
+          const hits = Array.from(trustedDevices.values()).filter(
+            (d) => d.workspace_id === wid && d.device_label === lbl && d.status === 'active'
+          );
+          return jsonResp(hits);
+        }
+        return jsonResp([]);
       }
       if (method === 'POST') {
         const body = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
@@ -441,7 +555,11 @@ const env = {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
 
-  const enrollAndLogin = async (label: 'مهران' | 'احسان' | 'مغازه', deviceInstanceId: string) => {
+  const enrollAndLogin = async (
+    label: 'مهران' | 'احسان' | 'مغازه',
+    deviceInstanceId: string,
+    enrollmentCode: string
+  ) => {
     const secret = crypto.randomBytes(32).toString('hex');
     const resp = await worker.fetch(
       mkReq('/api/supabase/auth/device/login', 'POST', {
@@ -449,7 +567,7 @@ const env = {
         deviceLabel: label,
         deviceInstanceId,
         deviceSecret: secret,
-        enrollmentCode: env.DEVICE_ENROLLMENT_SECRET,
+        enrollmentCode,
       }),
       env,
       ctx
@@ -460,10 +578,24 @@ const env = {
   };
 
   try {
-    // 1. Enroll all 3 real physical devices
-    const devMehran = await enrollAndLogin('مهران', 'dev_mehran_01');
-    const devEhsan = await enrollAndLogin('احسان', 'dev_ehsan_02');
-    const devShop = await enrollAndLogin('مغازه', 'dev_maghazeh_03');
+    // 1. Enroll all 3 real physical devices (مهران bootstrap -> issues single-use grants for احسان & مغازه)
+    const devMehran = await enrollAndLogin('مهران', 'dev_mehran_01', env.DEVICE_ENROLLMENT_SECRET);
+    const grantEhsanResp = await worker.fetch(
+      mkReq('/api/supabase/auth/device/enrollment-grant', 'POST', { targetLabel: 'احسان' }, devMehran.cookie),
+      env,
+      ctx
+    );
+    assert.equal(grantEhsanResp.status, 200);
+    const grantEhsan = ((await grantEhsanResp.json()) as { enrollmentGrantToken: string }).enrollmentGrantToken;
+    const grantShopResp = await worker.fetch(
+      mkReq('/api/supabase/auth/device/enrollment-grant', 'POST', { targetLabel: 'مغازه' }, devMehran.cookie),
+      env,
+      ctx
+    );
+    assert.equal(grantShopResp.status, 200);
+    const grantShop = ((await grantShopResp.json()) as { enrollmentGrantToken: string }).enrollmentGrantToken;
+    const devEhsan = await enrollAndLogin('احسان', 'dev_ehsan_02', grantEhsan);
+    const devShop = await enrollAndLogin('مغازه', 'dev_maghazeh_03', grantShop);
 
     // Verify spoofing attempt against مهران is strictly rejected
     const spoofResp = await worker.fetch(

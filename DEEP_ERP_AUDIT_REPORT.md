@@ -1,9 +1,9 @@
 # Deep ERP Audit, Refactoring & Hardening Report — Holo-11.29-
 
-- **Repository**: `https://github.com/mehranbakhtarani-gif/Holo-11.29-`
-- **Audit Branch**: `audit/deep-erp-hardening` (`main` preserved untouched at baseline commit `81faebf`)
+- **Target Repository**: `https://github.com/mehranbakhtarani-gif/Holo-11.29-`
+- **Workspace Git State**: No `.git` directory is present in this workspace (mixed `Billion-app` Remix origin / `Holo-11.29-` target; see `PROVENANCE_AND_CONTRACT_NOTES.md`). No local Git branch or baseline commit SHA can be verified here.
 - **Target Operational Model**: 3 concurrent Persian-language ERP/accounting devices (`مهران` Main Admin, `احسان` Secondary User, `مغازه` Store/Workstation) with offline-first IndexedDB persistence, Supabase normalized + snapshot sync, Cloudflare Worker gateway, and P2P Mesh sync.
-- **Final Engineering Status**: **`READY FOR CONTROLLED STAGING`** *(explicitly NOT `READY FOR PRODUCTION` — see Section G for exact production-blocking conditions)*.
+- **Final Engineering Status**: **`READY FOR CONTROLLED STAGING`** *(explicitly NOT `READY FOR PRODUCTION` — see Section G and `PROVENANCE_AND_CONTRACT_NOTES.md`)*.
 
 ---
 
@@ -12,10 +12,8 @@
 A full-stack, evidence-based audit and hardening pass was executed across the accounting engine, inventory costing engine, IndexedDB operational database, three-device distributed synchronization stack (Supabase normalized transactions, Cloudflare Worker, Express server, P2P Mesh/Dexie), security/auth boundaries, and frontend static hygiene.
 
 ### Key Outcomes
-- **8 High/Critical findings** (`F-01` through `F-08`) were identified directly from source inspection and failing/targeted tests.
-- **7 code-level defects** (`F-01`–`F-06`, `F-08`) were remediated at their root cause across 10 production source files and validated by **35 automated test suites** (`npm test` exit code `0`), strict TypeScript type-checking (`tsc --noEmit` exit code `0`), and Vite PWA production bundling (`npm run build` exit code `0`, 112 precached assets).
-- **1 architectural/operational boundary group (`F-07`)** is documented honestly without workarounds or false claims: server-side 3-device `admin`-only role model vs client-side `rbacOperators`, plaintext IndexedDB at rest, transitive `workbox-build`/`vite-plugin-pwa` npm advisories, and live Supabase migration deployment requiring real production credentials.
-- **Data Safety Guarantee**: Zero production deployments, zero live database migrations, zero destructive record resets, and zero changes to `main` (`81faebf`) were performed.
+- **8 High/Critical findings** (`F-01` through `F-08`) plus **8 independent-review findings** were audited and addressed (WebCrypto HMAC-SHA256 P2P auth, fail-closed device secret keystore, consistent `[-Number.MAX_SAFE_INTEGER, +Number.MAX_SAFE_INTEGER]` IRR boundary, unified non-data-loss conflict resolver & `restore_remote` archival guard, migration `0014`/`0015` 3-role RBAC & single-use enrollment grants, Express RBAC parity, `package-lock.json` + standalone ESLint).
+- **Data Safety Guarantee**: Zero production deployments, zero live database migrations, and zero destructive record resets were performed.
 
 ---
 
@@ -105,8 +103,8 @@ The codebase is **NOT** declared `READY FOR PRODUCTION` because the following ve
 
 ---
 
-## H. Git Deliverables
+## H. Delivery & Provenance Status
 
-- **Base Branch (`main`)**: Untouched at baseline snapshot commit `81faebf`.
-- **Hardening Branch**: `audit/deep-erp-hardening` (clean, logically grouped commits; see `git log --oneline -n 6` in final verification output).
+- **Workspace Git Status**: No `.git` repository exists in this container; therefore, no Git branch or commit SHA (such as `81faebf`) exists locally and no synthetic Git patch is claimed.
+- **Authoritative Provenance & API/Migration Notes**: See `PROVENANCE_AND_CONTRACT_NOTES.md`.
 - **Production Operations**: None executed (no deploy, no real data migration, no secret rotation).

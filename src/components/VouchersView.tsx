@@ -55,7 +55,7 @@ import {
   roundCurrency,
 } from '../lib/currency';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
-import { sumIrr, toExactIrr } from '../lib/moneyMath';
+import { parseUiIrrDraftOrZero, sumIrr } from '../lib/moneyMath';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
 import { detectVoucherAnomalies } from '../lib/smartIntelligence';
@@ -887,8 +887,8 @@ export const VouchersView: React.FC<{
   };
 
   // Exact integer Rial totals (guarantees 100% alignment with validateVoucherPayload integer rounding)
-  const totalDebit = sumIrr(lines.map((l) => Math.max(0, toExactIrr(l.debit))));
-  const totalCredit = sumIrr(lines.map((l) => Math.max(0, toExactIrr(l.credit))));
+  const totalDebit = sumIrr(lines.map((l) => Math.max(0, parseUiIrrDraftOrZero(l.debit))));
+  const totalCredit = sumIrr(lines.map((l) => Math.max(0, parseUiIrrDraftOrZero(l.credit))));
   const balanceDiff = totalDebit - totalCredit;
   const foreignTotalDebit = roundCurrency(
     lines.reduce((s, l) => s + (Number.isFinite(Number(l.foreignDebit)) ? Math.max(0, Number(l.foreignDebit)) : 0), 0),
@@ -922,10 +922,10 @@ export const VouchersView: React.FC<{
     setLines((prev) => {
       if (idx >= prev.length) return prev;
       const otherDebit = sumIrr(
-        prev.map((l, i) => (i === idx ? 0 : Math.max(0, toExactIrr(l.debit))))
+        prev.map((l, i) => (i === idx ? 0 : Math.max(0, parseUiIrrDraftOrZero(l.debit))))
       );
       const otherCredit = sumIrr(
-        prev.map((l, i) => (i === idx ? 0 : Math.max(0, toExactIrr(l.credit))))
+        prev.map((l, i) => (i === idx ? 0 : Math.max(0, parseUiIrrDraftOrZero(l.credit))))
       );
       const diff = otherDebit - otherCredit;
       if (diff === 0) return prev;
@@ -950,8 +950,8 @@ export const VouchersView: React.FC<{
 
   const appendBalancedLine = () => {
     setLines((prev) => {
-      const curD = sumIrr(prev.map((l) => Math.max(0, toExactIrr(l.debit))));
-      const curC = sumIrr(prev.map((l) => Math.max(0, toExactIrr(l.credit))));
+      const curD = sumIrr(prev.map((l) => Math.max(0, parseUiIrrDraftOrZero(l.debit))));
+      const curC = sumIrr(prev.map((l) => Math.max(0, parseUiIrrDraftOrZero(l.credit))));
       const diff = curD - curC;
       const curFxD = roundCurrency(
         prev.reduce((s, l) => s + (Number.isFinite(Number(l.foreignDebit)) ? Math.max(0, Number(l.foreignDebit)) : 0), 0),

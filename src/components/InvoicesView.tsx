@@ -73,7 +73,7 @@ import {
   toPersianDigits,
 } from '../lib/format';
 import { fuzzyFilterAndRank, normalizeFuzzyText } from '../lib/fuzzySearch';
-import { mulQtyByIrr, percentOfIrr, toExactIrr } from '../lib/moneyMath';
+import { mulQtyByIrr, parseUiIrrDraftOrZero, percentOfIrr } from '../lib/moneyMath';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
 import { usePinnedRows } from '../hooks/usePinnedRows';
@@ -828,9 +828,9 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
           };
         }
 
-        const safeUnitIrr = Math.max(0, toExactIrr(rawUnitPrice));
+        const safeUnitIrr = Math.max(0, parseUiIrrDraftOrZero(rawUnitPrice));
         const gross = mulQtyByIrr(safeQty, safeUnitIrr);
-        const safeDiscount = Math.min(gross, Math.max(0, toExactIrr(rawDiscount)));
+        const safeDiscount = Math.min(gross, Math.max(0, parseUiIrrDraftOrZero(rawDiscount)));
         const net = Math.max(0, gross - safeDiscount);
         const vat =
           invoiceType !== 'waste' && applyVat && !prod.vatExempt ? percentOfIrr(net, 10) : 0;
@@ -895,9 +895,9 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   const totalWeightKg = Math.round(computedItems.reduce((s, i) => s + i.quantity, 0) * 100) / 100;
   const totalCartons = Math.round(computedItems.reduce((s, i) => s + (i.cartonCount ?? 0), 0) * 100) / 100;
   const totalBobbins = computedItems.reduce((s, i) => s + (i.bobbinCount ?? 0), 0);
-  const safePaidCash = Math.max(0, toExactIrr(paidCash));
-  const safePaidBank = Math.max(0, toExactIrr(paidBank));
-  const safePaidCheque = Math.max(0, toExactIrr(paidCheque));
+  const safePaidCash = Math.max(0, parseUiIrrDraftOrZero(paidCash));
+  const safePaidBank = Math.max(0, parseUiIrrDraftOrZero(paidBank));
+  const safePaidCheque = Math.max(0, parseUiIrrDraftOrZero(paidCheque));
   const totalPaid = invoiceType === 'waste' ? 0 : safePaidCash + safePaidBank + safePaidCheque;
   const creditAmount = invoiceType === 'waste' ? 0 : Math.max(0, grandTotal - totalPaid);
 

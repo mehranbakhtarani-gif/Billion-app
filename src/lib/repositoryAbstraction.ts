@@ -139,26 +139,28 @@ export class IndexedDbLocalRepository implements LocalRepositoryAdapter {
 
   public async listPendingOutbox(): Promise<DurableSyncOperation[]> {
     const idbOps = await listPendingSyncOutboxOperations();
-    return idbOps.map((row) => {
-      const cached = this.payloadCache.get(row.operationId);
-      if (cached) return cached;
-      return {
-        operationId: row.operationId,
-        workspaceId: row.workspaceId,
-        deviceId: row.deviceId,
-        entityKind: 'vouchers',
-        entityId: row.operationId,
-        baseRevision: Math.max(0, row.clientRevision - 1),
-        clientRevision: row.clientRevision,
-        payloadHashSha256: row.payloadHash,
-        payload: {},
-        createdAt: row.createdAt,
-        retryCount: row.retryCount,
-        nextRetryAtMs: row.nextRetryAt ? Date.parse(row.nextRetryAt) || 0 : 0,
-        status: row.status === 'conflict' ? 'conflict_requires_review' : row.status,
-        lastError: row.lastError,
-      };
-    });
+    return idbOps
+      .filter((row) => row.status === 'pending' || row.status === 'conflict')
+      .map((row) => {
+        const cached = this.payloadCache.get(row.operationId);
+        if (cached) return cached;
+        return {
+          operationId: row.operationId,
+          workspaceId: row.workspaceId,
+          deviceId: row.deviceId,
+          entityKind: 'vouchers',
+          entityId: row.operationId,
+          baseRevision: Math.max(0, row.clientRevision - 1),
+          clientRevision: row.clientRevision,
+          payloadHashSha256: row.payloadHash,
+          payload: {},
+          createdAt: row.createdAt,
+          retryCount: row.retryCount,
+          nextRetryAtMs: row.nextRetryAt ? Date.parse(row.nextRetryAt) || 0 : 0,
+          status: row.status === 'conflict' ? ('conflict_requires_review' as const) : ('pending' as const),
+          lastError: row.lastError,
+        };
+      });
   }
 
   public async updateOutbox(op: DurableSyncOperation): Promise<void> {

@@ -28,10 +28,12 @@ import { getFiscalYearEndShamsiDate, isValidJalaliDate } from './jalaliCalendar'
 import { checkOfflineQuotaAvailability } from './offlineInventoryQuota';
 import {
   allocateProportionalIrr,
+  assertSafeIrrNumber,
   assertStrictIntegerIrr,
   isStrictSafeIntegerIrr,
   mulDivRoundIrr,
   mulQtyByIrr,
+  toExactIrrBigInt,
 } from './moneyMath';
 
 export interface LedgerFilterOptions {
@@ -91,10 +93,8 @@ export function computeTrialBalance(
         periodDebit: 0n,
         periodCredit: 0n,
       };
-      const rawD = Number(line.debit);
-      const rawC = Number(line.credit);
-      const d = Number.isFinite(rawD) ? BigInt(Math.round(rawD)) : 0n;
-      const c = Number.isFinite(rawC) ? BigInt(Math.round(rawC)) : 0n;
+      const d = toExactIrrBigInt(line.debit ?? 0);
+      const c = toExactIrrBigInt(line.credit ?? 0);
       if (isOpening) {
         prev.openingDebit += d;
         prev.openingCredit += c;
@@ -116,14 +116,14 @@ export function computeTrialBalance(
       accountCode: code,
       accountTitle: acc?.title ?? `حساب ${code}`,
       category: acc?.category ?? 'asset',
-      openingDebit: Number(vals.openingDebit),
-      openingCredit: Number(vals.openingCredit),
-      periodDebit: Number(vals.periodDebit),
-      periodCredit: Number(vals.periodCredit),
-      totalDebit: Number(totalDebitBig),
-      totalCredit: Number(totalCreditBig),
-      balanceDebit: diffBig > 0n ? Number(diffBig) : 0,
-      balanceCredit: diffBig < 0n ? Number(-diffBig) : 0,
+      openingDebit: assertSafeIrrNumber(vals.openingDebit, `مانده بدهکار افتتاحیه حساب ${code}`),
+      openingCredit: assertSafeIrrNumber(vals.openingCredit, `مانده بستانکار افتتاحیه حساب ${code}`),
+      periodDebit: assertSafeIrrNumber(vals.periodDebit, `گردش بدهکار دوره حساب ${code}`),
+      periodCredit: assertSafeIrrNumber(vals.periodCredit, `گردش بستانکار دوره حساب ${code}`),
+      totalDebit: assertSafeIrrNumber(totalDebitBig, `جمع بدهکار حساب ${code}`),
+      totalCredit: assertSafeIrrNumber(totalCreditBig, `جمع بستانکار حساب ${code}`),
+      balanceDebit: diffBig > 0n ? assertSafeIrrNumber(diffBig, `مانده بدهکار حساب ${code}`) : 0,
+      balanceCredit: diffBig < 0n ? assertSafeIrrNumber(-diffBig, `مانده بستانکار حساب ${code}`) : 0,
     });
   });
 
@@ -158,8 +158,8 @@ export function computeIncomeStatement(trialRows: TrialBalanceRow[]): IncomeStat
   const expenseRows: { code: string; title: string; amount: number }[] = [];
 
   for (const row of trialRows) {
-    const balD = BigInt(Math.round(Number(row.balanceDebit) || 0));
-    const balC = BigInt(Math.round(Number(row.balanceCredit) || 0));
+    const balD = toExactIrrBigInt(row.balanceDebit ?? 0);
+    const balC = toExactIrrBigInt(row.balanceCredit ?? 0);
     const netCreditBig = balC - balD;
     const netDebitBig = balD - balC;
     if (row.category === 'revenue') {
@@ -182,7 +182,11 @@ export function computeIncomeStatement(trialRows: TrialBalanceRow[]): IncomeStat
         operatingExpensesBig += netDebitBig;
       }
       if (netDebitBig !== 0n) {
-        expenseRows.push({ code: row.accountCode, title: row.accountTitle, amount: Number(netDebitBig) });
+        expenseRows.push({
+          code: row.accountCode,
+          title: row.accountTitle,
+          amount: assertSafeIrrNumber(netDebitBig, `هزینه حساب ${row.accountCode}`),
+        });
       }
     }
   }
@@ -191,17 +195,17 @@ export function computeIncomeStatement(trialRows: TrialBalanceRow[]): IncomeStat
   const grossProfitBig = netSalesBig - cogsBig;
   const operatingProfitBig = grossProfitBig - operatingExpensesBig;
   const netProfitBig = operatingProfitBig + otherRevenueBig - nonOperatingExpensesBig;
-  const grossSales = Number(grossSalesBig);
-  const salesReturns = Number(salesReturnsBig);
-  const otherRevenue = Number(otherRevenueBig);
-  const fxGain = Number(fxGainBig);
-  const netSales = Number(netSalesBig);
-  const cogs = Number(cogsBig);
-  const grossProfit = Number(grossProfitBig);
-  const operatingExpenses = Number(operatingExpensesBig);
-  const nonOperatingExpenses = Number(nonOperatingExpensesBig);
-  const operatingProfit = Number(operatingProfitBig);
-  const netProfit = Number(netProfitBig);
+  const grossSales = assertSafeIrrNumber(grossSalesBig, 'فروش ناخالص');
+  const salesReturns = assertSafeIrrNumber(salesReturnsBig, 'برگشت از فروش');
+  const otherRevenue = assertSafeIrrNumber(otherRevenueBig, 'سایر درآمدها');
+  const fxGain = assertSafeIrrNumber(fxGainBig, 'سود تسعیر ارز');
+  const netSales = assertSafeIrrNumber(netSalesBig, 'فروش خالص');
+  const cogs = assertSafeIrrNumber(cogsBig, 'بهای تمام‌شده کالای فروش‌رفته');
+  const grossProfit = assertSafeIrrNumber(grossProfitBig, 'سود ناخالص');
+  const operatingExpenses = assertSafeIrrNumber(operatingExpensesBig, 'هزینه‌های عملیاتی');
+  const nonOperatingExpenses = assertSafeIrrNumber(nonOperatingExpensesBig, 'هزینه‌های غیرعملیاتی');
+  const operatingProfit = assertSafeIrrNumber(operatingProfitBig, 'سود عملیاتی');
+  const netProfit = assertSafeIrrNumber(netProfitBig, 'سود خالص');
   const grossMarginPct = netSales > 0 ? (grossProfit / netSales) * 100 : 0;
   const netMarginPct = netSales > 0 ? (netProfit / netSales) * 100 : 0;
 
@@ -244,8 +248,10 @@ export function computeBalanceSheet(trialRows: TrialBalanceRow[]): BalanceSheetS
   const equity: { code: string; title: string; amount: number }[] = [];
 
   for (const row of trialRows) {
-    const netDebit = Number(BigInt(Math.round(Number(row.balanceDebit) || 0)) - BigInt(Math.round(Number(row.balanceCredit) || 0)));
-    const netCredit = Number(BigInt(Math.round(Number(row.balanceCredit) || 0)) - BigInt(Math.round(Number(row.balanceDebit) || 0)));
+    const netDebitBig = toExactIrrBigInt(row.balanceDebit ?? 0) - toExactIrrBigInt(row.balanceCredit ?? 0);
+    const netCreditBig = -netDebitBig;
+    const netDebit = assertSafeIrrNumber(netDebitBig, `ترازنامه بدهکار حساب ${row.accountCode}`);
+    const netCredit = assertSafeIrrNumber(netCreditBig, `ترازنامه بستانکار حساب ${row.accountCode}`);
     if (row.category === 'asset' && netDebit !== 0) {
       assets.push({ code: row.accountCode, title: row.accountTitle, amount: netDebit });
     } else if (row.category === 'liability' && netCredit !== 0) {
@@ -273,22 +279,22 @@ export function computeBalanceSheet(trialRows: TrialBalanceRow[]): BalanceSheetS
   }
 
   let totalAssetsBig = 0n;
-  for (const a of assets) totalAssetsBig += BigInt(Math.round(Number(a.amount) || 0));
+  for (const a of assets) totalAssetsBig += toExactIrrBigInt(a.amount);
   let totalLiabilitiesBig = 0n;
-  for (const l of liabilities) totalLiabilitiesBig += BigInt(Math.round(Number(l.amount) || 0));
+  for (const l of liabilities) totalLiabilitiesBig += toExactIrrBigInt(l.amount);
   let totalEquityBig = 0n;
-  for (const e of equity) totalEquityBig += BigInt(Math.round(Number(e.amount) || 0));
+  for (const e of equity) totalEquityBig += toExactIrrBigInt(e.amount);
   const diffBig = totalAssetsBig - (totalLiabilitiesBig + totalEquityBig);
 
   return {
     assets,
     liabilities,
     equity,
-    totalAssets: Number(totalAssetsBig),
-    totalLiabilities: Number(totalLiabilitiesBig),
-    totalEquity: Number(totalEquityBig),
+    totalAssets: assertSafeIrrNumber(totalAssetsBig, 'جمع دارایی‌ها'),
+    totalLiabilities: assertSafeIrrNumber(totalLiabilitiesBig, 'جمع بدهی‌ها'),
+    totalEquity: assertSafeIrrNumber(totalEquityBig, 'جمع حقوق صاحبان سهام'),
     currentPeriodProfit: income.netProfit,
-    difference: Number(diffBig),
+    difference: assertSafeIrrNumber(diffBig, 'اختلاف ترازنامه'),
     isBalanced: diffBig === 0n,
   };
 }
@@ -861,16 +867,16 @@ export function computeAuditReport(input: {
     targetModule: 'invoices',
   });
 
-  // 5. Trial Balance equality (BigInt-exact to catch 1-Rial drift even above Number.MAX_SAFE_INTEGER / 9e15)
+  // 5. Trial Balance equality (BigInt-exact within strict safe-integer boundary)
   let totDBig = 0n;
   let totCBig = 0n;
   let balDBig = 0n;
   let balCBig = 0n;
   for (const r of trialBalance) {
-    totDBig += BigInt(Math.round(Number(r.totalDebit) || 0));
-    totCBig += BigInt(Math.round(Number(r.totalCredit) || 0));
-    balDBig += BigInt(Math.round(Number(r.balanceDebit) || 0));
-    balCBig += BigInt(Math.round(Number(r.balanceCredit) || 0));
+    totDBig += toExactIrrBigInt(r.totalDebit ?? 0);
+    totCBig += toExactIrrBigInt(r.totalCredit ?? 0);
+    balDBig += toExactIrrBigInt(r.balanceDebit ?? 0);
+    balCBig += toExactIrrBigInt(r.balanceCredit ?? 0);
   }
   const turnDiffBig = totDBig - totCBig;
   const balDiffBig = balDBig - balCBig;
@@ -890,7 +896,7 @@ export function computeAuditReport(input: {
     details: tbBalanced
       ? []
       : [`اختلاف گردش: ${turnDiffBig.toString()}`, `اختلاف مانده: ${balDiffBig.toString()}`],
-    discrepancyAmount: Number(maxTbDiffBig),
+    discrepancyAmount: assertSafeIrrNumber(maxTbDiffBig, 'اختلاف تراز آزمایشی'),
     probableCause: !tbBalanced ? 'وجود حداقل یک سند ناتراز در دوره مالی جاری.' : undefined,
     suggestedFix: !tbBalanced ? 'کنترل «تراز دوبل اسناد» را بررسی و سند ناتراز را اصلاح کنید.' : undefined,
     targetModule: 'reports',

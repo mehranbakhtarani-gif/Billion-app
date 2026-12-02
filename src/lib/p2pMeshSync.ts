@@ -5,7 +5,6 @@ import {
   type MeshSyncEventLog,
   type MeshSyncOutboxItem,
 } from './localFolderDexieDb';
-import { computeDeterministicHash256 } from './moneyMath';
 
 // ==================== TYPES ====================
 
@@ -514,19 +513,28 @@ export function getOtherMeshPeerIds(myPeerId: MeshDevicePeerId): MeshDevicePeerI
   return MESH_DEVICES.map((d) => d.peerId).filter((id) => id !== myPeerId);
 }
 
-/** Deterministic lightweight mesh auth tag derived from shared private mesh passphrase */
-export function computeMeshAuthTag(passphrase: string, namespace = 'holoo-mesh-v1'): string {
-  const input = `${namespace}::${passphrase.trim()}`;
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  for (let i = 0; i < input.length; i++) {
-    const c = input.charCodeAt(i);
-    h1 ^= c;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 ^= (c + i) & 0xff;
-    h2 = Math.imul(h2, 0x85ebca6b);
+async function computeStrictSha256Hex(content: string): Promise<string> {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('P2P_AUTH_CRYPTO_UNAVAILABLE: WebCrypto subtle API unavailable');
   }
-  return `mtag_${(h1 >>> 0).toString(16)}_${(h2 >>> 0).toString(16)}`;
+  const bytes = new TextEncoder().encode(content);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Cryptographic mesh peer authentication tag derived strictly via WebCrypto HMAC-SHA256.
+ * Legacy non-cryptographic `mtag_*` tags are no longer generated or accepted.
+ */
+export async function computeMeshAuthTag(
+  passphrase: string,
+  namespace = 'holoo-mesh-v2'
+): Promise<string> {
+  const hmacHex = await computeWebCryptoHmacSha256(
+    passphrase,
+    `auth-tag::${namespace}::v2`
+  );
+  return `htag2_${hmacHex}`;
 }
 
 /** Constant-time string equality check to resist timing side-channels on MAC/authTag checks */
@@ -565,27 +573,30 @@ function canonicalizeVectorClock(clock: Record<string, number> | undefined): str
     .join(',');
 }
 
-function canonicalizeRelayEnvelopesDigest(relays: MeshRelayEnvelope[] | undefined): string {
+async function canonicalizeRelayEnvelopesDigest(
+  relays: MeshRelayEnvelope[] | undefined
+): Promise<string> {
   if (!Array.isArray(relays) || relays.length === 0) return '0';
-  const parts = relays.map(
-    (r) =>
-      `${r.operationId}|${r.originDeviceId}|${r.payloadHash}|${computeDeterministicHash256(r.snapshotJson || '')}|${(r.deliveredToPeers || []).slice().sort().join(',')}|${(r.requiredPeers || []).slice().sort().join(',')}`
+  const parts = await Promise.all(
+    relays.map(async (r) => {
+      const snapDigest = await computeStrictSha256Hex(r.snapshotJson || '');
+      return `${r.operationId}|${r.originDeviceId}|${r.payloadHash}|${snapDigest}|${(r.deliveredToPeers || []).slice().sort().join(',')}|${(r.requiredPeers || []).slice().sort().join(',')}`;
+    })
   );
-  return computeDeterministicHash256(parts.join('\n'));
+  return computeStrictSha256Hex(parts.join('\n'));
 }
 
 export type UnsignedMeshWireMessage = MeshWireMessageBody & Omit<MeshEnvelopeSecurityFields, 'mac'>;
 
 /**
- * Computes a double-keyed 256-bit HMAC-style message authentication code binding
+ * Computes a WebCrypto HMAC-SHA256 message authentication code binding
  * every security-critical field of a MeshWireMessage (including nonce, timestamp,
- * peer ID, vector clock, snapshot payload, and relay envelopes).
+ * peer ID, vector clock, snapshot SHA-256 digest, and relay envelopes).
  */
-export function computeMeshMessageMac(
+export async function computeMeshMessageMac(
   passphrase: string,
   msg: UnsignedMeshWireMessage
-): string {
-  const key = passphrase.trim();
+): Promise<string> {
   let bodyCanonical = '';
 
   if (msg.type === 'mesh:hello') {
@@ -599,10 +610,10 @@ export function computeMeshMessageMac(
   } else if (msg.type === 'mesh:request_state') {
     bodyCanonical = 'req';
   } else if (msg.type === 'mesh:state_payload') {
-    const snapDigest = computeDeterministicHash256(
+    const snapDigest = await computeStrictSha256Hex(
       typeof msg.snapshotJson === 'string' ? msg.snapshotJson : ''
     );
-    const relayDigest = canonicalizeRelayEnvelopesDigest(msg.relayEnvelopes);
+    const relayDigest = await canonicalizeRelayEnvelopesDigest(msg.relayEnvelopes);
     const batchIds = Array.isArray(msg.batchedOperationIds)
       ? msg.batchedOperationIds.join(',')
       : '';
@@ -623,7 +634,7 @@ export function computeMeshMessageMac(
   }
 
   const envelopeCanonical = [
-    'holoo-mesh-mac-v2',
+    'holoo-mesh-hmac-sha256-v2',
     msg.type,
     msg.fromPeerId,
     msg.authTag,
@@ -632,16 +643,16 @@ export function computeMeshMessageMac(
     bodyCanonical,
   ].join('\u001f');
 
-  const innerDigest = computeDeterministicHash256(`ipad:${key}:${envelopeCanonical}`);
-  return `mmac2_${computeDeterministicHash256(`opad:${key}:${innerDigest}`)}`;
+  const hmacHex = await computeWebCryptoHmacSha256(passphrase, envelopeCanonical);
+  return `hmac2_${hmacHex}`;
 }
 
-/** Signs an outgoing MeshWireMessageBody with a fresh 128-bit nonce, timestamp, and 256-bit keyed MAC */
-export function signMeshMessageEnvelope<T extends MeshWireMessageBody>(
+/** Signs an outgoing MeshWireMessageBody with a fresh 128-bit nonce, timestamp, and WebCrypto HMAC-SHA256 MAC */
+export async function signMeshMessageEnvelope<T extends MeshWireMessageBody>(
   passphrase: string,
   body: T,
   nowMs = Date.now()
-): T & MeshEnvelopeSecurityFields {
+): Promise<T & MeshEnvelopeSecurityFields> {
   const nonce = generateMeshNonce();
   const sentAtMs = Math.trunc(nowMs);
   const unsigned = {
@@ -649,7 +660,7 @@ export function signMeshMessageEnvelope<T extends MeshWireMessageBody>(
     nonce,
     sentAtMs,
   };
-  const mac = computeMeshMessageMac(passphrase, unsigned as UnsignedMeshWireMessage);
+  const mac = await computeMeshMessageMac(passphrase, unsigned as UnsignedMeshWireMessage);
   return {
     ...unsigned,
     mac,
@@ -758,14 +769,14 @@ export class MeshReplayGuard {
  * Note: MAC is verified BEFORE recording the nonce so an attacker cannot pollute
  * the replay cache with forged packets.
  */
-export function verifyMeshMessageEnvelope(params: {
+export async function verifyMeshMessageEnvelope(params: {
   passphrase: string;
   expectedPeerId: MeshDevicePeerId;
   raw: unknown;
   replayGuard: MeshReplayGuard;
   nowMs?: number;
   maxPayloadBytes?: number;
-}): MeshVerifyResult {
+}): Promise<MeshVerifyResult> {
   const {
     passphrase,
     expectedPeerId,
@@ -784,21 +795,25 @@ export function verifyMeshMessageEnvelope(params: {
     return { ok: false, reason: 'invalid_peer', detail: 'Sender peerId is not allowlisted or mismatches connection' };
   }
 
-  const expectedTag = computeMeshAuthTag(passphrase);
-  if (typeof msg.authTag !== 'string' || !constantTimeEqual(msg.authTag, expectedTag)) {
-    return { ok: false, reason: 'auth_tag_mismatch', detail: 'Shared passphrase authTag mismatch' };
+  const expectedTag = await computeMeshAuthTag(passphrase);
+  if (
+    typeof msg.authTag !== 'string' ||
+    !msg.authTag.startsWith('htag2_') ||
+    !constantTimeEqual(msg.authTag, expectedTag)
+  ) {
+    return { ok: false, reason: 'auth_tag_mismatch', detail: 'Shared passphrase HMAC authTag mismatch' };
   }
 
   if (
     typeof msg.nonce !== 'string' ||
     typeof msg.sentAtMs !== 'number' ||
     typeof msg.mac !== 'string' ||
-    !msg.mac.startsWith('mmac2_')
+    !msg.mac.startsWith('hmac2_')
   ) {
     return {
       ok: false,
       reason: 'missing_security_fields',
-      detail: 'Missing nonce, sentAtMs, or keyed MAC v2',
+      detail: 'Missing nonce, sentAtMs, or HMAC-SHA256 MAC v2',
     };
   }
 
@@ -826,12 +841,12 @@ export function verifyMeshMessageEnvelope(params: {
     };
   }
 
-  const expectedMac = computeMeshMessageMac(passphrase, msg as UnsignedMeshWireMessage);
+  const expectedMac = await computeMeshMessageMac(passphrase, msg as UnsignedMeshWireMessage);
   if (!constantTimeEqual(msg.mac, expectedMac)) {
     return {
       ok: false,
       reason: 'mac_mismatch',
-      detail: 'Message MAC verification failed (possible forgery or tampering)',
+      detail: 'Message HMAC-SHA256 verification failed (possible forgery or tampering)',
     };
   }
 
@@ -880,7 +895,7 @@ export class HolooPeerMeshManager {
   private peerLastStateSent = new Map<MeshDevicePeerId, { hash: string; sentAt: number }>();
   private myPeerId: MeshDevicePeerId;
   private passphrase: string;
-  private authTag: string;
+  private cachedAuthTag: string | null = null;
   private replayGuard = new MeshReplayGuard();
   private callbacks: MeshSyncCallbacks;
   private batchConfig: MeshBatchConfig;
@@ -899,7 +914,6 @@ export class HolooPeerMeshManager {
   ) {
     this.myPeerId = myPeerId;
     this.passphrase = passphrase.trim();
-    this.authTag = computeMeshAuthTag(this.passphrase);
     this.callbacks = callbacks;
     this.batchConfig = { ...DEFAULT_MESH_BATCH_CONFIG, ...(batchConfig || {}) };
     this.batcher = new MeshUpdateBatcher((batch) => {
@@ -916,6 +930,12 @@ export class HolooPeerMeshManager {
         lastError: null,
       });
     }
+  }
+
+  private async getAuthTag(): Promise<string> {
+    if (this.cachedAuthTag) return this.cachedAuthTag;
+    this.cachedAuthTag = await computeMeshAuthTag(this.passphrase);
+    return this.cachedAuthTag;
   }
 
   public start(): void {
@@ -1263,16 +1283,18 @@ export class HolooPeerMeshManager {
       return false;
     }
 
-    const msg = signMeshMessageEnvelope(this.passphrase, {
+    const authTag = await this.getAuthTag();
+    const msg = await signMeshMessageEnvelope(this.passphrase, {
       type: 'mesh:hello',
       fromPeerId: this.myPeerId,
-      authTag: this.authTag,
+      authTag,
       updatedAt: local.updatedAt,
       payloadHash: local.payloadHash,
       vectorClock: local.vectorClock,
       pendingRelayIds: relaysForPeer.map((r) => r.operationId),
       batchedCount: opts?.batchedCount && opts.batchedCount > 1 ? opts.batchedCount : undefined,
     });
+    if (!conn.open) return false;
     try {
       conn.send(msg);
       this.peerLastHelloSent.set(remotePeerId, { hash: local.payloadHash, sentAt: nowMs });
@@ -1321,10 +1343,11 @@ export class HolooPeerMeshManager {
     );
 
     const wireSnapshotJson = await encryptMeshPayloadAesGcm(this.passphrase, local.snapshotJson);
-    const msg = signMeshMessageEnvelope(this.passphrase, {
+    const authTag = await this.getAuthTag();
+    const msg = await signMeshMessageEnvelope(this.passphrase, {
       type: 'mesh:state_payload',
       fromPeerId: this.myPeerId,
-      authTag: this.authTag,
+      authTag,
       updatedAt: local.updatedAt,
       payloadHash: local.payloadHash,
       vectorClock: local.vectorClock,
@@ -1332,6 +1355,7 @@ export class HolooPeerMeshManager {
       relayEnvelopes,
       batchedOperationIds: batchedOpIds.length > 0 ? batchedOpIds : undefined,
     });
+    if (!conn.open) return false;
     try {
       conn.send(msg);
       this.peerLastStateSent.set(remotePeerId, { hash: local.payloadHash, sentAt: nowMs });
@@ -1366,8 +1390,8 @@ export class HolooPeerMeshManager {
   ): Promise<void> {
     if (!raw || typeof raw !== 'object') return;
 
-    // Strict cryptographic envelope check: allowlist + passphrase + 256-bit MAC + ±5m window + nonce replay guard + size cap
-    const verification = verifyMeshMessageEnvelope({
+    // Strict cryptographic envelope check: allowlist + HMAC-SHA256 passphrase tag & MAC + ±5m window + nonce replay guard + size cap
+    const verification = await verifyMeshMessageEnvelope({
       passphrase: this.passphrase,
       expectedPeerId: remotePeerId,
       raw,
@@ -1449,13 +1473,15 @@ export class HolooPeerMeshManager {
       }
 
       if (decision.shouldRequestRemoteState && conn.open) {
-        conn.send(
-          signMeshMessageEnvelope(this.passphrase, {
-            type: 'mesh:request_state',
-            fromPeerId: this.myPeerId,
-            authTag: this.authTag,
-          })
-        );
+        const authTag = await this.getAuthTag();
+        const reqEnvelope = await signMeshMessageEnvelope(this.passphrase, {
+          type: 'mesh:request_state',
+          fromPeerId: this.myPeerId,
+          authTag,
+        });
+        if (conn.open) {
+          conn.send(reqEnvelope);
+        }
       }
 
       if (decision.shouldSendLocalState) {
@@ -1485,16 +1511,18 @@ export class HolooPeerMeshManager {
         this.peerLastAckedHash.set(remotePeerId, msg.payloadHash);
         this.updatePeerState(remotePeerId, { lastSyncedAt: nowIso });
         if (conn.open) {
-          conn.send(
-            signMeshMessageEnvelope(this.passphrase, {
-              type: 'mesh:ack',
-              fromPeerId: this.myPeerId,
-              authTag: this.authTag,
-              receivedOperationIds: receivedOpIds,
-              payloadHash: msg.payloadHash,
-              syncedAt: nowIso,
-            })
-          );
+          const authTag = await this.getAuthTag();
+          const ackEnvelope = await signMeshMessageEnvelope(this.passphrase, {
+            type: 'mesh:ack',
+            fromPeerId: this.myPeerId,
+            authTag,
+            receivedOperationIds: receivedOpIds,
+            payloadHash: msg.payloadHash,
+            syncedAt: nowIso,
+          });
+          if (conn.open) {
+            conn.send(ackEnvelope);
+          }
         }
       } catch (err) {
         this.emitSyncEvent({

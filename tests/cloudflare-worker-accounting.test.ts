@@ -10,7 +10,8 @@ const env = {
   DEVICE_ENROLLMENT_SECRET: 'HOLO-ENROLL-TEST',
 };
 const calls: Array<{ url: string; method: string; body?: Record<string, unknown> }> = [];
-const trustedDevices = new Map<string, { device_id: string; device_label: string; device_secret_hash: string; status: string }>();
+const trustedDevices = new Map<string, { workspace_id: string; device_id: string; device_label: string; device_secret_hash: string; role: string; status: string }>();
+const enrollmentGrants = new Map<string, { grant_id: string; workspace_id: string; target_label: string; target_role: string; grant_token_hash: string; expires_at: string; consumed_at: string | null; consumed_by_device: string | null }>();
 const deviceSessions = new Map<string, {
   session_id: string;
   workspace_id: string;
@@ -35,6 +36,68 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       headers: { 'content-type': 'application/json' },
     });
   }
+  if (url.includes('holoo_apex_enrollment_grants')) {
+    if (method === 'POST' && body) {
+      enrollmentGrants.set(String(body.grant_id), {
+        grant_id: String(body.grant_id),
+        workspace_id: String(body.workspace_id),
+        target_label: String(body.target_label),
+        target_role: String(body.target_role),
+        grant_token_hash: String(body.grant_token_hash),
+        expires_at: String(body.expires_at),
+        consumed_at: null,
+        consumed_by_device: null,
+      });
+      return new Response('[]', { status: 201, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+  }
+  if (url.includes('/rpc/holoo_enroll_trusted_device') && method === 'POST' && body) {
+    const wid = String(body.p_workspace_id);
+    const did = String(body.p_device_id);
+    const label = String(body.p_device_label);
+    const hash = String(body.p_device_secret_hash);
+    const role = label === 'مهران' ? 'admin' : label === 'احسان' ? 'accountant' : 'store_clerk';
+    const grantHash = body.p_grant_token_hash ? String(body.p_grant_token_hash) : '';
+    const wsDevs = Array.from(trustedDevices.values()).filter((d) => d.workspace_id === wid);
+    if (wsDevs.some((d) => d.device_id === did)) {
+      return new Response(JSON.stringify({ message: 'DEVICE_ALREADY_REGISTERED' }), { status: 409, headers: { 'content-type': 'application/json' } });
+    }
+    if (wsDevs.some((d) => d.device_label === label && d.status === 'active')) {
+      return new Response(JSON.stringify({ message: 'DEVICE_LABEL_ALREADY_ACTIVE' }), { status: 409, headers: { 'content-type': 'application/json' } });
+    }
+    let grantId: string | null = null;
+    if (grantHash) {
+      const matched = Array.from(enrollmentGrants.values()).find(
+        (g) =>
+          g.workspace_id === wid &&
+          g.target_label === label &&
+          g.grant_token_hash === grantHash &&
+          !g.consumed_at &&
+          Date.parse(g.expires_at) > Date.now()
+      );
+      if (!matched) {
+        return new Response(JSON.stringify({ message: 'INVALID_ENROLLMENT_GRANT' }), { status: 403, headers: { 'content-type': 'application/json' } });
+      }
+      matched.consumed_at = new Date().toISOString();
+      matched.consumed_by_device = did;
+      grantId = matched.grant_id;
+    } else if (label !== 'مهران' || wsDevs.length > 0) {
+      return new Response(JSON.stringify({ message: 'ENROLLMENT_GRANT_REQUIRED' }), { status: 403, headers: { 'content-type': 'application/json' } });
+    }
+    trustedDevices.set(did, {
+      workspace_id: wid,
+      device_id: did,
+      device_label: label,
+      device_secret_hash: hash,
+      role,
+      status: 'active',
+    });
+    return new Response(JSON.stringify({ ok: true, workspaceId: wid, deviceId: did, deviceLabel: label, role, grantId }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }
   if (url.includes('holoo_apex_trusted_devices')) {
     if (forceTrustedDeviceStoreError) {
       return new Response(JSON.stringify({ message: 'DB error' }), {
@@ -43,22 +106,24 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       });
     }
     if (method === 'GET') {
-      const m = url.match(/device_id=eq\.([^&]+)/);
-      const devId = m ? decodeURIComponent(m[1]) : '';
-      const found = trustedDevices.get(devId);
-      return new Response(JSON.stringify(found ? [found] : []), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
-    }
-    if (method === 'POST' && body) {
-      trustedDevices.set(String(body.device_id), {
-        device_id: String(body.device_id),
-        device_label: String(body.device_label),
-        device_secret_hash: String(body.device_secret_hash),
-        status: String(body.status || 'active'),
-      });
-      return new Response('[]', { status: 201, headers: { 'content-type': 'application/json' } });
+      const mDid = url.match(/device_id=eq\.([^&]+)/);
+      const mLbl = url.match(/device_label=eq\.([^&]+)/);
+      if (mDid) {
+        const found = trustedDevices.get(decodeURIComponent(mDid[1]));
+        return new Response(JSON.stringify(found ? [found] : []), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (mLbl) {
+        const lbl = decodeURIComponent(mLbl[1]);
+        const matched = Array.from(trustedDevices.values()).filter((d) => d.device_label === lbl && d.status === 'active');
+        return new Response(JSON.stringify(matched), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
     }
     return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
   }
@@ -284,12 +349,42 @@ try {
   assert.equal(presenceCall?.body?.device_label, 'مهران');
   assert.equal(presenceCall?.body?.editing_record_key, 'voucher:1405:1');
 
-  const secondDeviceLogin = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
+  // Rogue second device claiming 'مهران' MUST be blocked even with DEVICE_ENROLLMENT_SECRET
+  const rogueAdminAttempt = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
+    workspaceId: 'atlasris_main',
+    deviceLabel: 'مهران',
+    deviceInstanceId: 'dev_rogue_admin_99',
+    deviceSecret: crypto.randomBytes(32).toString('hex'),
+    enrollmentCode: env.DEVICE_ENROLLMENT_SECRET,
+  }), env, context);
+  assert.equal(rogueAdminAttempt.status, 403);
+  assert.equal(((await rogueAdminAttempt.json()) as { code?: string }).code, 'DEVICE_LABEL_ALREADY_ACTIVE');
+
+  // Un-granted second device using global shared secret MUST be blocked
+  const ungrantedStore = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
     workspaceId: 'atlasris_main',
     deviceLabel: 'مغازه',
     deviceInstanceId: 'dev_test_0002',
     deviceSecret: secret2,
     enrollmentCode: env.DEVICE_ENROLLMENT_SECRET,
+  }), env, context);
+  assert.equal(ungrantedStore.status, 403);
+  assert.equal(((await ungrantedStore.json()) as { code?: string }).code, 'ENROLLMENT_GRANT_REQUIRED');
+
+  // Admin مهران issues a single-use grant for مغازه
+  const grantResp = await worker.fetch(request('/api/supabase/auth/device/enrollment-grant', 'POST', {
+    targetLabel: 'مغازه',
+  }, cookie), env, context);
+  assert.equal(grantResp.status, 200);
+  const grantData = await grantResp.json() as { enrollmentGrantToken?: string };
+  assert.ok(grantData.enrollmentGrantToken);
+
+  const secondDeviceLogin = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
+    workspaceId: 'atlasris_main',
+    deviceLabel: 'مغازه',
+    deviceInstanceId: 'dev_test_0002',
+    deviceSecret: secret2,
+    enrollmentCode: grantData.enrollmentGrantToken,
   }), env, context);
   assert.equal(secondDeviceLogin.status, 200);
   const secondDeviceCookie = (secondDeviceLogin.headers.get('set-cookie') || '').split(';')[0];

@@ -195,7 +195,10 @@ export interface SyncOutboxOperation {
   retryCount: number;
   nextRetryAt?: string;
   lastError?: string;
-  status: 'pending' | 'synced' | 'conflict';
+  status: 'pending' | 'synced' | 'conflict' | 'archived_before_remote_restore';
+  archivedAt?: string;
+  preRestoreBackupId?: string;
+  archiveReason?: string;
 }
 
 export interface SyncInboxRecord {
@@ -841,7 +844,7 @@ export async function listPendingSyncOutboxOperations(): Promise<SyncOutboxOpera
 
 export async function markSyncOutboxOperationStatus(
   operationId: string,
-  status: 'synced' | 'conflict'
+  status: 'synced' | 'conflict' | 'archived_before_remote_restore'
 ): Promise<void> {
   if (!isIndexedDbAvailable()) return;
   try {
@@ -856,7 +859,14 @@ export async function markSyncOutboxOperationStatus(
         req.onsuccess = () => {
           const item = req.result as SyncOutboxOperation | undefined;
           if (item) {
-            store.put({ ...item, status, retryCount: item.retryCount + 1 });
+            store.put({
+              ...item,
+              status,
+              retryCount: item.retryCount + 1,
+              ...(status === 'archived_before_remote_restore'
+                ? { archivedAt: new Date().toISOString() }
+                : {}),
+            });
           }
         };
       }
@@ -869,13 +879,68 @@ export async function markSyncOutboxOperationStatus(
   }
 }
 
-export async function clearPendingSyncOutboxOperations(): Promise<void> {
+export async function archivePendingSyncOutboxOperationsBeforeRestore(
+  preRestoreBackupId: string,
+  archiveReason = 'pre_remote_restore_guard'
+): Promise<number> {
+  if (!isIndexedDbAvailable()) return 0;
+  try {
+    const db = await openOperationalDb();
+    const archivedAt = new Date().toISOString();
+    let archivedCount = 0;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['syncOutbox'], 'readwrite');
+      const store = tx.objectStore('syncOutbox');
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const all = (req.result as SyncOutboxOperation[]) || [];
+        for (const item of all) {
+          if (item.status === 'pending' || item.status === 'conflict') {
+            store.put({
+              ...item,
+              status: 'archived_before_remote_restore',
+              archivedAt,
+              preRestoreBackupId,
+              archiveReason,
+            });
+            archivedCount += 1;
+          }
+        }
+      };
+      req.onerror = () => reject(req.error);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return archivedCount;
+  } catch {
+    return 0;
+  }
+}
+
+export async function clearPendingSyncOutboxOperations(options?: {
+  preserveArchived?: boolean;
+}): Promise<void> {
   if (!isIndexedDbAvailable()) return;
+  const preserveArchived = options?.preserveArchived !== false;
   try {
     const db = await openOperationalDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['syncOutbox'], 'readwrite');
-      tx.objectStore('syncOutbox').clear();
+      const store = tx.objectStore('syncOutbox');
+      if (!preserveArchived) {
+        store.clear();
+      } else {
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const all = (req.result as SyncOutboxOperation[]) || [];
+          for (const item of all) {
+            if (item.status !== 'archived_before_remote_restore') {
+              store.delete(item.operationId);
+            }
+          }
+        };
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -1167,11 +1232,12 @@ const OPERATIONAL_STORE_LABELS: Record<OperationalStoreName, string> = {
 
 export interface PreUpdateSafetyBackupRecord {
   id: string;
-  reason: 'pwa_update' | 'schema_migration' | 'manual_guard';
+  reason: 'pwa_update' | 'schema_migration' | 'manual_guard' | 'pre_remote_restore_guard';
   schemaVersion: number;
   sha256: string;
   snapshotJson: string;
   createdAt: string;
+  metadata?: Record<string, unknown>;
 }
 
 /** Saves an immutable pre-update / pre-migration safety backup inside IndexedDB */

@@ -7,7 +7,14 @@ import {
   normalizeFuzzyText,
   stripSeparators,
 } from '../src/lib/fuzzySearch';
-import { mulQtyByIrr, percentOfIrr, sumIrr, toExactIrr } from '../src/lib/moneyMath';
+import {
+  IrrBoundaryError,
+  mulQtyByIrr,
+  parseUiIrrDraftOrZero,
+  percentOfIrr,
+  sumIrr,
+  toExactIrr,
+} from '../src/lib/moneyMath';
 import {
   formatCompactMoney,
   formatMoney,
@@ -203,13 +210,19 @@ test('getHighlightSegments preserves 100% of original string and highlights acro
 // ---------------------------------------------------------------------------
 // 6. Accounting Math & Formatting Hardening
 // ---------------------------------------------------------------------------
-test('toExactIrr parses Persian/Arabic digits, Persian thousands separators, and guards NaN/Infinity', () => {
+test('toExactIrr parses Persian/Arabic digits, empty/null -> 0, and rejects NaN/Infinity/floats/>MAX_SAFE_INTEGER', () => {
   assert.equal(toExactIrr('۱٬۲۵۰٬۰۰۰'), 1250000);
   assert.equal(toExactIrr('١,٢٥٠,٠٠٠'), 1250000);
   assert.equal(toExactIrr(' 450,500 '), 450500);
-  assert.equal(toExactIrr(Number.NaN), 0);
-  assert.equal(toExactIrr(Number.POSITIVE_INFINITY), 0);
-  assert.equal(toExactIrr('not-a-number'), 0);
+  assert.equal(toExactIrr(''), 0);
+  assert.equal(toExactIrr(null), 0);
+  assert.throws(() => toExactIrr(Number.NaN), IrrBoundaryError);
+  assert.throws(() => toExactIrr(Number.POSITIVE_INFINITY), IrrBoundaryError);
+  assert.throws(() => toExactIrr(100.5), IrrBoundaryError);
+  assert.throws(() => toExactIrr('not-a-number'), IrrBoundaryError);
+  assert.throws(() => toExactIrr('9007199254740992'), IrrBoundaryError);
+  assert.equal(parseUiIrrDraftOrZero('not-a-number'), 0);
+  assert.equal(parseUiIrrDraftOrZero('۱٬۲۵۰٬۰۰۰'), 1250000);
 });
 
 test('fixed-point BigInt invoice math avoids IEEE-754 floating-point drift', () => {

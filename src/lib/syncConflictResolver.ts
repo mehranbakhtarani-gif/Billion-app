@@ -1,13 +1,16 @@
 import type { ConflictResolutionPolicy } from './dualCloudSync';
 import { toPersianDigits } from './format';
 import { safeParseJsonObject } from './localFolderDexieDb';
+import { toExactIrrBigInt } from './moneyMath';
+import { computeSnapshotSha256Hex } from './offlineFirstCore';
 import {
   detectMultiDeviceInventoryOversell,
   type InventoryOversellConflictItem,
 } from './offlineInventoryQuota';
+import type { PreUpdateSafetyBackupRecord } from './operationalDb';
 
 export type SyncConflictDefaultMode = 'ask' | 'keep_local' | 'restore_remote';
-export type SyncConflictResolutionChoice = 'keep_local' | 'restore_remote';
+export type SyncConflictResolutionChoice = 'keep_local' | 'restore_remote' | 'merge_safe';
 export type SyncConflictSource = 'supabase' | 'p2p_mesh';
 
 export type AccountingConflictCollection =
@@ -26,6 +29,20 @@ export interface SnapshotEntityCounts {
   total: number;
 }
 
+export interface ConflictingFieldDiff {
+  field: string;
+  label: string;
+  localValue: string;
+  remoteValue: string;
+}
+
+export interface DeletionConflictMetadata {
+  deletedSide: 'local' | 'remote';
+  deletedAt?: string;
+  deletedByDevice?: string;
+  tombstoneSummary?: string;
+}
+
 export interface ConflictingDocPreview {
   collection: AccountingConflictCollection;
   collectionLabel: string;
@@ -34,6 +51,26 @@ export interface ConflictingDocPreview {
   conflictKind: 'modified' | 'local_only' | 'remote_only' | 'deleted_vs_modified';
   localSummary: string;
   remoteSummary: string;
+  fieldDiffs: ConflictingFieldDiff[];
+  localUpdatedAt?: string;
+  remoteUpdatedAt?: string;
+  localDeviceId?: string;
+  remoteDeviceId?: string;
+  deletionMetadata?: DeletionConflictMetadata;
+}
+
+export interface NormalizedDurableConflictView {
+  key: string;
+  collectionName: string;
+  collectionLabel: string;
+  recordId: string;
+  remoteAction: string;
+  remoteVersion: number;
+  localRecord: Record<string, unknown> | null;
+  remoteRecord: Record<string, unknown> | null;
+  remoteDeletedAt?: string | null;
+  detectedAt: string;
+  fieldDiffs: ConflictingFieldDiff[];
 }
 
 export interface AccountingConflictSummary {
@@ -42,9 +79,12 @@ export interface AccountingConflictSummary {
   modifiedCount: number;
   localOnlyCount: number;
   remoteOnlyCount: number;
+  deletedVsModifiedCount: number;
+  hasFinancialConflicts: boolean;
   localCounts: SnapshotEntityCounts;
   remoteCounts: SnapshotEntityCounts;
   previews: ConflictingDocPreview[];
+  allConflicts: ConflictingDocPreview[];
   oversellConflicts?: InventoryOversellConflictItem[];
 }
 
@@ -60,6 +100,8 @@ export interface PendingSyncConflict {
   remoteSnapshotJson: string;
   mergedSnapshotJson?: string;
   summary: AccountingConflictSummary;
+  unacknowledgedLocalCount?: number;
+  unacknowledgedReasons?: string[];
 }
 
 export const SYNC_CONFLICT_DEFAULT_STORAGE_KEY = 'holoo_apex_sync_conflict_default_v1';
@@ -74,6 +116,13 @@ const COLLECTION_META: Array<{
   { key: 'products', label: 'کالا و انبار' },
   { key: 'parties', label: 'طرف‌حساب' },
 ];
+
+const FINANCIAL_COLLECTIONS = new Set<AccountingConflictCollection>([
+  'vouchers',
+  'invoices',
+  'cheques',
+  'products',
+]);
 
 export function loadSyncConflictDefaultMode(): SyncConflictDefaultMode {
   try {
@@ -105,7 +154,7 @@ export function syncConflictModeToCloudPolicy(
 
 export function resolveConflictDecision(mode: SyncConflictDefaultMode): {
   autoResolved: boolean;
-  choice: SyncConflictResolutionChoice | null;
+  choice: 'keep_local' | 'restore_remote' | null;
 } {
   if (mode === 'keep_local') {
     return { autoResolved: true, choice: 'keep_local' };
@@ -178,6 +227,134 @@ function formatMoneyMini(amount: unknown): string {
   return `${toPersianDigits(Math.round(n).toLocaleString('en-US'))} ریال`;
 }
 
+const FIELD_LABELS_FA: Record<string, string> = {
+  voucherNumber: 'شماره سند',
+  number: 'شماره',
+  date: 'تاریخ',
+  description: 'شرح',
+  status: 'وضعیت',
+  totalDebit: 'جمع بدهکار',
+  totalCredit: 'جمع بستانکار',
+  lines: 'تعداد/مبلغ آرتیکل‌ها',
+  invoiceNumber: 'شماره فاکتور',
+  invoiceType: 'نوع فاکتور',
+  partyName: 'طرف‌حساب',
+  subtotal: 'جمع جزء',
+  discount: 'تخفیف',
+  vatAmount: 'مالیات ارزش‌افزوده',
+  grandTotal: 'مبلغ کل',
+  paidCash: 'پرداخت نقدی',
+  paidBank: 'پرداخت بانکی',
+  paidCheque: 'پرداخت چکی',
+  creditAmount: 'مانده نسیه',
+  items: 'اقلام فاکتور',
+  serial: 'سریال چک',
+  sayadiId: 'شناسه صیادی',
+  amount: 'مبلغ',
+  dueDate: 'سررسید',
+  bankName: 'بانک',
+  direction: 'نوع چک',
+  name: 'عنوان',
+  sku: 'کد کالا',
+  stock: 'موجودی انبار',
+  buyPrice: 'قیمت خرید',
+  sellPrice: 'قیمت فروش',
+  salePrice: 'قیمت فروش',
+  warehouse: 'انبار',
+  code: 'کد تفصیلی',
+  openingBalance: 'مانده اول دوره',
+  creditLimit: 'سقف اعتبار',
+  phone: 'تلفن',
+};
+
+function formatFieldDiffValue(field: string, value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (
+    field === 'totalDebit' ||
+    field === 'totalCredit' ||
+    field === 'grandTotal' ||
+    field === 'subtotal' ||
+    field === 'discount' ||
+    field === 'vatAmount' ||
+    field === 'paidCash' ||
+    field === 'paidBank' ||
+    field === 'paidCheque' ||
+    field === 'creditAmount' ||
+    field === 'amount' ||
+    field === 'buyPrice' ||
+    field === 'sellPrice' ||
+    field === 'salePrice' ||
+    field === 'openingBalance' ||
+    field === 'creditLimit'
+  ) {
+    return formatMoneyMini(value);
+  }
+  if (field === 'lines' && Array.isArray(value)) {
+    const sumD = value.reduce((s, ln) => {
+      if (ln && typeof ln === 'object') {
+        return s + (Number((ln as Record<string, unknown>).debit) || 0);
+      }
+      return s;
+    }, 0);
+    return `${toPersianDigits(value.length)} آرتیکل (${formatMoneyMini(sumD)})`;
+  }
+  if (field === 'items' && Array.isArray(value)) {
+    const qtySum = value.reduce((s, it) => {
+      if (it && typeof it === 'object') {
+        return s + (Number((it as Record<string, unknown>).quantity) || 0);
+      }
+      return s;
+    }, 0);
+    return `${toPersianDigits(value.length)} ردیف (تعداد/وزن: ${toPersianDigits(String(qtySum))})`;
+  }
+  if (typeof value === 'number') {
+    return toPersianDigits(String(value));
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'بله' : 'خیر';
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed.length > 48 ? `${trimmed.slice(0, 48)}…` : trimmed;
+  }
+  const s = JSON.stringify(value);
+  return s.length > 48 ? `${s.slice(0, 48)}…` : s;
+}
+
+export function buildRecordFieldDiffs(
+  localRecord: Record<string, unknown> | null | undefined,
+  remoteRecord: Record<string, unknown> | null | undefined
+): ConflictingFieldDiff[] {
+  if (!localRecord || !remoteRecord) return [];
+  const ignoredKeys = new Set([
+    'updatedAt',
+    'createdAt',
+    'deviceId',
+    'uuid',
+    '_version',
+    'exportedAt',
+    'ownerId',
+    'integrityHash',
+  ]);
+  const allKeys = Array.from(
+    new Set([...Object.keys(localRecord), ...Object.keys(remoteRecord)])
+  );
+  const diffs: ConflictingFieldDiff[] = [];
+  for (const field of allKeys) {
+    if (ignoredKeys.has(field)) continue;
+    const lv = localRecord[field];
+    const rv = remoteRecord[field];
+    if (JSON.stringify(lv ?? null) === JSON.stringify(rv ?? null)) continue;
+    diffs.push({
+      field,
+      label: FIELD_LABELS_FA[field] || field,
+      localValue: formatFieldDiffValue(field, lv),
+      remoteValue: formatFieldDiffValue(field, rv),
+    });
+  }
+  return diffs.slice(0, 12);
+}
+
 function describeAccountingRecord(
   collection: AccountingConflictCollection,
   item: Record<string, unknown>
@@ -187,9 +364,10 @@ function describeAccountingRecord(
   if (collection === 'vouchers') {
     const rawNum = item.voucherNumber ?? item.number;
     const num = rawNum != null ? `#${toPersianDigits(String(rawNum))}` : id.slice(0, 8);
-    const desc = typeof item.description === 'string' && item.description.trim()
-      ? item.description.trim().slice(0, 42)
-      : 'سند حسابداری';
+    const desc =
+      typeof item.description === 'string' && item.description.trim()
+        ? item.description.trim().slice(0, 42)
+        : 'سند حسابداری';
     const statusLabel =
       item.status === 'permanent' || item.status === 'final'
         ? 'قطعی'
@@ -255,16 +433,49 @@ function describeAccountingRecord(
 
   // parties
   const partyName = typeof item.name === 'string' ? item.name.trim() : id;
-  const code = item.code ? ` (${toPersianDigits(String(item.code))})` : '';
+  const code = item.code ? ` (${toPersianDigits(String(codeStr(item.code)))})` : '';
   return {
     title: `طرف‌حساب: ${partyName.slice(0, 34)}${code}`,
     summary: `مانده/اعتبار: ${formatMoneyMini(item.openingBalance ?? item.creditLimit ?? 0)}`,
   };
 }
 
+function codeStr(v: unknown): string {
+  return String(v ?? '');
+}
+
+function extractDeletionMeta(
+  deletedSide: 'local' | 'remote',
+  rawTombstone: unknown,
+  deletedRow: Record<string, unknown> | undefined
+): DeletionConflictMetadata {
+  const tomb =
+    rawTombstone && typeof rawTombstone === 'object'
+      ? (rawTombstone as Record<string, unknown>)
+      : {};
+  const deletedAtRaw =
+    (typeof deletedRow?.deletedAt === 'string' && deletedRow.deletedAt) ||
+    (typeof deletedRow?.updatedAt === 'string' && deletedRow.updatedAt) ||
+    (typeof tomb.deletedAt === 'string' && tomb.deletedAt) ||
+    (typeof tomb.updatedAt === 'string' && tomb.updatedAt) ||
+    undefined;
+  const deletedByDevice =
+    (typeof deletedRow?.deviceId === 'string' && deletedRow.deviceId) ||
+    (typeof tomb.deviceId === 'string' && tomb.deviceId) ||
+    (typeof tomb.deletedByDevice === 'string' && tomb.deletedByDevice) ||
+    undefined;
+
+  return {
+    deletedSide,
+    deletedAt: deletedAtRaw,
+    deletedByDevice,
+    tombstoneSummary: deletedSide === 'remote' ? 'سنگ‌قبر حذف از دستگاه مقابل' : 'سنگ‌قبر حذف در این دستگاه',
+  };
+}
+
 /**
  * Compares local and remote accounting workspace snapshots safely (prototype-pollution safe)
- * and builds an actionable Persian summary of conflicting accounting documents.
+ * and builds full record-level & field-level Persian comparison metadata.
  */
 export function analyzeAccountingSnapshotConflict(
   localSnapshotJson: string,
@@ -294,11 +505,12 @@ export function analyzeAccountingSnapshotConflict(
     total: 0,
   };
 
-  const modifiedPreviews: ConflictingDocPreview[] = [];
-  const otherPreviews: ConflictingDocPreview[] = [];
+  const modifiedConflicts: ConflictingDocPreview[] = [];
+  const otherConflicts: ConflictingDocPreview[] = [];
   let modifiedCount = 0;
   let localOnlyCount = 0;
   let remoteOnlyCount = 0;
+  let deletedVsModifiedCount = 0;
 
   const localTombstonesRoot =
     localPayload && typeof localPayload._meshTombstones === 'object' && localPayload._meshTombstones
@@ -315,12 +527,27 @@ export function analyzeAccountingSnapshotConflict(
     const localItems = rawLocalItems.filter((i) => !i.isDeleted);
     const remoteItems = rawRemoteItems.filter((i) => !i.isDeleted);
 
+    const localDeletedRowsById = new Map<string, Record<string, unknown>>();
+    for (const item of rawLocalItems) {
+      if (item.isDeleted) {
+        const id = String(item.id || item.uuid || '');
+        if (id) localDeletedRowsById.set(id, item);
+      }
+    }
+    const remoteDeletedRowsById = new Map<string, Record<string, unknown>>();
+    for (const item of rawRemoteItems) {
+      if (item.isDeleted) {
+        const id = String(item.id || item.uuid || '');
+        if (id) remoteDeletedRowsById.set(id, item);
+      }
+    }
+
     const localDeletedIds = new Set<string>([
-      ...rawLocalItems.filter((i) => Boolean(i.isDeleted)).map((i) => String(i.id || i.uuid || '')),
+      ...localDeletedRowsById.keys(),
       ...Object.keys(localTombstonesRoot[key] || {}),
     ].filter(Boolean));
     const remoteDeletedIds = new Set<string>([
-      ...rawRemoteItems.filter((i) => Boolean(i.isDeleted)).map((i) => String(i.id || i.uuid || '')),
+      ...remoteDeletedRowsById.keys(),
       ...Object.keys(remoteTombstonesRoot[key] || {}),
     ].filter(Boolean));
 
@@ -351,79 +578,122 @@ export function analyzeAccountingSnapshotConflict(
         const remoteSig = normalizeRecordForComparison(remoteItem);
         if (localSig !== remoteSig) {
           modifiedCount += 1;
-          if (modifiedPreviews.length < 8) {
-            const locDesc = describeAccountingRecord(key, localItem);
-            const remDesc = describeAccountingRecord(key, remoteItem);
-            modifiedPreviews.push({
-              collection: key,
-              collectionLabel: label,
-              id,
-              title: locDesc.title,
-              conflictKind: 'modified',
-              localSummary: locDesc.summary,
-              remoteSummary: remDesc.summary,
-            });
-          }
+          const locDesc = describeAccountingRecord(key, localItem);
+          const remDesc = describeAccountingRecord(key, remoteItem);
+          modifiedConflicts.push({
+            collection: key,
+            collectionLabel: label,
+            id,
+            title: locDesc.title,
+            conflictKind: 'modified',
+            localSummary: locDesc.summary,
+            remoteSummary: remDesc.summary,
+            fieldDiffs: buildRecordFieldDiffs(localItem, remoteItem),
+            localUpdatedAt: typeof localItem.updatedAt === 'string' ? localItem.updatedAt : undefined,
+            remoteUpdatedAt: typeof remoteItem.updatedAt === 'string' ? remoteItem.updatedAt : undefined,
+            localDeviceId: typeof localItem.deviceId === 'string' ? localItem.deviceId : undefined,
+            remoteDeviceId: typeof remoteItem.deviceId === 'string' ? remoteItem.deviceId : undefined,
+          });
         }
       } else if (localItem && !remoteItem) {
         if (remoteDeletedIds.has(id)) {
           modifiedCount += 1;
-          if (modifiedPreviews.length < 8) {
-            const locDesc = describeAccountingRecord(key, localItem);
-            modifiedPreviews.push({
-              collection: key,
-              collectionLabel: label,
-              id,
-              title: locDesc.title,
-              conflictKind: 'deleted_vs_modified',
-              localSummary: locDesc.summary,
-              remoteSummary: 'در دستگاه دیگر حذف شده است (تعارض حذف و ویرایش)',
-            });
-          }
+          deletedVsModifiedCount += 1;
+          const locDesc = describeAccountingRecord(key, localItem);
+          const deletionMeta = extractDeletionMeta(
+            'remote',
+            remoteTombstonesRoot[key]?.[id],
+            remoteDeletedRowsById.get(id)
+          );
+          modifiedConflicts.push({
+            collection: key,
+            collectionLabel: label,
+            id,
+            title: locDesc.title,
+            conflictKind: 'deleted_vs_modified',
+            localSummary: locDesc.summary,
+            remoteSummary: 'در دستگاه دیگر حذف شده است (تعارض حذف و ویرایش)',
+            fieldDiffs: [
+              {
+                field: '_deleted',
+                label: 'وضعیت رکورد',
+                localValue: 'موجود و ویرایش‌شده',
+                remoteValue: deletionMeta.deletedAt
+                  ? `حذف‌شده در ${deletionMeta.deletedAt}`
+                  : 'حذف‌شده (تومب‌استون)',
+              },
+            ],
+            localUpdatedAt: typeof localItem.updatedAt === 'string' ? localItem.updatedAt : undefined,
+            remoteUpdatedAt: deletionMeta.deletedAt,
+            localDeviceId: typeof localItem.deviceId === 'string' ? localItem.deviceId : undefined,
+            remoteDeviceId: deletionMeta.deletedByDevice,
+            deletionMetadata: deletionMeta,
+          });
         } else {
           localOnlyCount += 1;
-          if (otherPreviews.length < 8) {
-            const locDesc = describeAccountingRecord(key, localItem);
-            otherPreviews.push({
-              collection: key,
-              collectionLabel: label,
-              id,
-              title: locDesc.title,
-              conflictKind: 'local_only',
-              localSummary: locDesc.summary,
-              remoteSummary: 'در نسخه ابری / همتا وجود ندارد',
-            });
-          }
+          const locDesc = describeAccountingRecord(key, localItem);
+          otherConflicts.push({
+            collection: key,
+            collectionLabel: label,
+            id,
+            title: locDesc.title,
+            conflictKind: 'local_only',
+            localSummary: locDesc.summary,
+            remoteSummary: 'در نسخه ابری / همتا وجود ندارد',
+            fieldDiffs: [],
+            localUpdatedAt: typeof localItem.updatedAt === 'string' ? localItem.updatedAt : undefined,
+            localDeviceId: typeof localItem.deviceId === 'string' ? localItem.deviceId : undefined,
+          });
         }
       } else if (!localItem && remoteItem) {
         if (localDeletedIds.has(id)) {
           modifiedCount += 1;
-          if (modifiedPreviews.length < 8) {
-            const remDesc = describeAccountingRecord(key, remoteItem);
-            modifiedPreviews.push({
-              collection: key,
-              collectionLabel: label,
-              id,
-              title: remDesc.title,
-              conflictKind: 'deleted_vs_modified',
-              localSummary: 'در این دستگاه حذف شده است (تعارض حذف و ویرایش)',
-              remoteSummary: remDesc.summary,
-            });
-          }
+          deletedVsModifiedCount += 1;
+          const remDesc = describeAccountingRecord(key, remoteItem);
+          const deletionMeta = extractDeletionMeta(
+            'local',
+            localTombstonesRoot[key]?.[id],
+            localDeletedRowsById.get(id)
+          );
+          modifiedConflicts.push({
+            collection: key,
+            collectionLabel: label,
+            id,
+            title: remDesc.title,
+            conflictKind: 'deleted_vs_modified',
+            localSummary: 'در این دستگاه حذف شده است (تعارض حذف و ویرایش)',
+            remoteSummary: remDesc.summary,
+            fieldDiffs: [
+              {
+                field: '_deleted',
+                label: 'وضعیت رکورد',
+                localValue: deletionMeta.deletedAt
+                  ? `حذف‌شده در ${deletionMeta.deletedAt}`
+                  : 'حذف‌شده (تومب‌استون)',
+                remoteValue: 'موجود در نسخه مقابل',
+              },
+            ],
+            localUpdatedAt: deletionMeta.deletedAt,
+            remoteUpdatedAt: typeof remoteItem.updatedAt === 'string' ? remoteItem.updatedAt : undefined,
+            localDeviceId: deletionMeta.deletedByDevice,
+            remoteDeviceId: typeof remoteItem.deviceId === 'string' ? remoteItem.deviceId : undefined,
+            deletionMetadata: deletionMeta,
+          });
         } else {
           remoteOnlyCount += 1;
-          if (otherPreviews.length < 8) {
-            const remDesc = describeAccountingRecord(key, remoteItem);
-            otherPreviews.push({
-              collection: key,
-              collectionLabel: label,
-              id,
-              title: remDesc.title,
-              conflictKind: 'remote_only',
-              localSummary: 'در نسخه محلی این دستگاه وجود ندارد',
-              remoteSummary: remDesc.summary,
-            });
-          }
+          const remDesc = describeAccountingRecord(key, remoteItem);
+          otherConflicts.push({
+            collection: key,
+            collectionLabel: label,
+            id,
+            title: remDesc.title,
+            conflictKind: 'remote_only',
+            localSummary: 'در نسخه محلی این دستگاه وجود ندارد',
+            remoteSummary: remDesc.summary,
+            fieldDiffs: [],
+            remoteUpdatedAt: typeof remoteItem.updatedAt === 'string' ? remoteItem.updatedAt : undefined,
+            remoteDeviceId: typeof remoteItem.deviceId === 'string' ? remoteItem.deviceId : undefined,
+          });
         }
       }
     }
@@ -446,12 +716,23 @@ export function analyzeAccountingSnapshotConflict(
     conflictKind: 'modified',
     localSummary: `فروش آفلاین این دستگاه: ${toPersianDigits(String(ov.localSoldQty))} (پایه: ${toPersianDigits(String(ov.baselineStock))})`,
     remoteSummary: `فروش همتا: ${toPersianDigits(String(ov.remoteSoldQty))} · جمع ${toPersianDigits(String(ov.combinedSoldQty))} · کسری ${toPersianDigits(String(ov.shortageQty))}`,
+    fieldDiffs: [
+      {
+        field: 'stock',
+        label: 'موجودی / فروش هم‌زمان',
+        localValue: toPersianDigits(String(ov.localSoldQty)),
+        remoteValue: `${toPersianDigits(String(ov.remoteSoldQty))} (کسری ${toPersianDigits(String(ov.shortageQty))})`,
+      },
+    ],
   }));
 
+  const allConflicts = [...oversellPreviews, ...modifiedConflicts, ...otherConflicts];
+  const previews = allConflicts.slice(0, 8);
   const totalConflictingDocs =
-    modifiedCount + localOnlyCount + remoteOnlyCount ||
-    oversellReport.conflicts.length;
-  const previews = [...oversellPreviews, ...modifiedPreviews, ...otherPreviews].slice(0, 8);
+    modifiedCount + localOnlyCount + remoteOnlyCount || oversellReport.conflicts.length;
+  const hasFinancialConflicts =
+    oversellReport.hasOversellConflict ||
+    allConflicts.some((c) => FINANCIAL_COLLECTIONS.has(c.collection));
 
   return {
     hasConflicts: totalConflictingDocs > 0 || oversellReport.hasOversellConflict,
@@ -459,11 +740,341 @@ export function analyzeAccountingSnapshotConflict(
     modifiedCount,
     localOnlyCount,
     remoteOnlyCount,
+    deletedVsModifiedCount,
+    hasFinancialConflicts,
     localCounts,
     remoteCounts,
     previews,
+    allConflicts,
     ...(oversellReport.hasOversellConflict
       ? { oversellConflicts: oversellReport.conflicts }
       : {}),
+  };
+}
+
+function isVoucherRecordBalanced(v: Record<string, unknown>): boolean {
+  const lines = Array.isArray(v.lines) ? v.lines : [];
+  if (lines.length < 2) return false;
+  try {
+    let sumD = 0n;
+    let sumC = 0n;
+    for (const ln of lines) {
+      if (!ln || typeof ln !== 'object') return false;
+      const obj = ln as Record<string, unknown>;
+      const d = toExactIrrBigInt((obj.debit ?? 0) as number | string | null | undefined);
+      const c = toExactIrrBigInt((obj.credit ?? 0) as number | string | null | undefined);
+      if (d < 0n || c < 0n || (d === 0n && c === 0n) || (d > 0n && c > 0n)) {
+        return false;
+      }
+      sumD += d;
+      sumC += c;
+    }
+    return sumD > 0n && sumD === sumC;
+  } catch {
+    return false;
+  }
+}
+
+export interface SafeManualMergeResult {
+  ok: boolean;
+  mergedSnapshotJson?: string;
+  appliedChoicesCount: number;
+  error?: string;
+}
+
+/**
+ * Safely constructs a merged snapshot JSON when the user picks per-record choices in
+ * `SyncConflictResolutionModal`, validating voucher double-entry balance and multi-device
+ * inventory oversell invariants before committing.
+ */
+export function buildSafeManualMergedSnapshot(input: {
+  localSnapshotJson: string;
+  remoteSnapshotJson: string;
+  recordChoices: Record<string, 'local' | 'remote'>;
+  includeLocalOnly?: boolean;
+  includeRemoteOnly?: boolean;
+}): SafeManualMergeResult {
+  const localRoot = safeParseJsonObject(input.localSnapshotJson);
+  const remoteRoot = safeParseJsonObject(input.remoteSnapshotJson);
+  if (!localRoot || !remoteRoot) {
+    return {
+      ok: false,
+      appliedChoicesCount: 0,
+      error: 'قالب اسنپ‌شات محلی یا ابری برای ادغام دستی معتبر نیست.',
+    };
+  }
+
+  const includeLocalOnly = input.includeLocalOnly !== false;
+  const includeRemoteOnly = input.includeRemoteOnly !== false;
+  const mergedRoot: Record<string, unknown> = { ...localRoot };
+  let appliedChoicesCount = 0;
+
+  for (const { key } of COLLECTION_META) {
+    const localArr = getCollectionArray(localRoot, key).filter((i) => !i.isDeleted);
+    const remoteArr = getCollectionArray(remoteRoot, key).filter((i) => !i.isDeleted);
+
+    const localMap = new Map<string, Record<string, unknown>>();
+    for (const r of localArr) {
+      const id = String(r.id || r.uuid || '');
+      if (id) localMap.set(id, r);
+    }
+    const remoteMap = new Map<string, Record<string, unknown>>();
+    for (const r of remoteArr) {
+      const id = String(r.id || r.uuid || '');
+      if (id) remoteMap.set(id, r);
+    }
+
+    const allIds = Array.from(new Set([...localMap.keys(), ...remoteMap.keys()]));
+    const nextRows: Record<string, unknown>[] = [];
+
+    for (const id of allIds) {
+      const l = localMap.get(id);
+      const r = remoteMap.get(id);
+      const choiceKey = `${key}:${id}`;
+      const chosenSide = input.recordChoices[choiceKey];
+
+      if (l && r) {
+        if (normalizeRecordForComparison(l) === normalizeRecordForComparison(r)) {
+          nextRows.push(l);
+        } else {
+          appliedChoicesCount += 1;
+          nextRows.push(chosenSide === 'remote' ? r : l);
+        }
+      } else if (l && !r) {
+        if (chosenSide === 'remote') {
+          appliedChoicesCount += 1;
+          // User explicitly accepted remote absence/deletion
+        } else if (chosenSide === 'local' || includeLocalOnly) {
+          if (chosenSide === 'local') appliedChoicesCount += 1;
+          nextRows.push(l);
+        }
+      } else if (!l && r) {
+        if (chosenSide === 'local') {
+          appliedChoicesCount += 1;
+          // User explicitly kept local deletion/absence
+        } else if (chosenSide === 'remote' || includeRemoteOnly) {
+          if (chosenSide === 'remote') appliedChoicesCount += 1;
+          nextRows.push(r);
+        }
+      }
+    }
+    mergedRoot[key] = nextRows;
+  }
+
+  // Validate accounting invariants on the merged output before allowing commit
+  const mergedVouchers = getCollectionArray(mergedRoot, 'vouchers');
+  for (const v of mergedVouchers) {
+    if (!isVoucherRecordBalanced(v)) {
+      const vNum = v.voucherNumber ?? v.id ?? '?';
+      return {
+        ok: false,
+        appliedChoicesCount,
+        error: `ادغام دستی متوقف شد: سند #${String(vNum)} در ترکیب انتخاب‌شده تراز دوبل یا مبالغ صحیح ریالی معتبر ندارد.`,
+      };
+    }
+  }
+
+  const oversellCheck = detectMultiDeviceInventoryOversell({
+    localProducts: getCollectionArray(mergedRoot, 'products'),
+    remoteProducts: getCollectionArray(mergedRoot, 'products'),
+    localInvoices: getCollectionArray(mergedRoot, 'invoices'),
+    remoteInvoices: getCollectionArray(mergedRoot, 'invoices'),
+  });
+  if (oversellCheck.hasOversellConflict) {
+    return {
+      ok: false,
+      appliedChoicesCount,
+      error: `ادغام دستی متوقف شد: در نتیجه ترکیبی کسری موجودی کالا («${oversellCheck.conflicts[0]?.productName || ''}») وجود دارد.`,
+    };
+  }
+
+  mergedRoot.exportedAt = new Date().toISOString();
+  return {
+    ok: true,
+    mergedSnapshotJson: JSON.stringify(mergedRoot),
+    appliedChoicesCount,
+  };
+}
+
+export interface UnacknowledgedLocalMutationReport {
+  hasUnacknowledgedMutations: boolean;
+  outboxCount: number;
+  localOnlyCount: number;
+  modifiedCount: number;
+  deletedVsModifiedCount: number;
+  dirtyNormalizedCount: number;
+  reasons: string[];
+}
+
+export function inspectUnacknowledgedLocalMutations(input: {
+  localSnapshotJson: string;
+  remoteSnapshotJson?: string | null;
+  pendingOutboxCount?: number;
+  hasPendingSyncOperation?: boolean;
+  dirtyNormalizedCount?: number;
+}): UnacknowledgedLocalMutationReport {
+  const outboxCount = Math.max(0, Number(input.pendingOutboxCount || 0));
+  const dirtyNormalizedCount = Math.max(0, Number(input.dirtyNormalizedCount || 0));
+  const reasons: string[] = [];
+
+  if (outboxCount > 0) {
+    reasons.push(
+      `${toPersianDigits(outboxCount)} عملیات تاییدنشده در صف آفلاین (sync_outbox) منتظر ارسال است.`
+    );
+  }
+  if (input.hasPendingSyncOperation) {
+    reasons.push('یک تراکنش همگام‌سازی در حال ارسال و تاییدنشده روی این دستگاه ثبت شده است.');
+  }
+  if (dirtyNormalizedCount > 0) {
+    reasons.push(
+      `${toPersianDigits(dirtyNormalizedCount)} تغییر محلی رکوردی هنوز به سرور ارسال نشده است.`
+    );
+  }
+
+  let localOnlyCount = 0;
+  let modifiedCount = 0;
+  let deletedVsModifiedCount = 0;
+  if (input.remoteSnapshotJson) {
+    const diff = analyzeAccountingSnapshotConflict(
+      input.localSnapshotJson,
+      input.remoteSnapshotJson
+    );
+    localOnlyCount = diff.localOnlyCount;
+    modifiedCount = diff.modifiedCount;
+    deletedVsModifiedCount = diff.deletedVsModifiedCount;
+    if (localOnlyCount > 0) {
+      reasons.push(
+        `${toPersianDigits(localOnlyCount)} سند/رکورد فقط روی این دستگاه ایجاد شده و در نسخه ابری وجود ندارد.`
+      );
+    }
+    if (modifiedCount > 0) {
+      reasons.push(
+        `${toPersianDigits(modifiedCount)} سند/رکورد در این دستگاه با نسخه مقابل تفاوت دارد.`
+      );
+    }
+    if (deletedVsModifiedCount > 0) {
+      reasons.push(
+        `${toPersianDigits(deletedVsModifiedCount)} مورد تعارض حذف و ویرایش وجود دارد.`
+      );
+    }
+  }
+
+  const hasUnacknowledgedMutations =
+    outboxCount > 0 ||
+    Boolean(input.hasPendingSyncOperation) ||
+    dirtyNormalizedCount > 0 ||
+    localOnlyCount > 0 ||
+    modifiedCount > 0;
+
+  return {
+    hasUnacknowledgedMutations,
+    outboxCount,
+    localOnlyCount,
+    modifiedCount,
+    deletedVsModifiedCount,
+    dirtyNormalizedCount,
+    reasons,
+  };
+}
+
+export interface SafeRemoteRestoreResult {
+  ok: boolean;
+  preRestoreBackupId?: string;
+  archivedOutboxCount?: number;
+  blockedReason?:
+    | 'UNACKNOWLEDGED_AUTO_RESTORE_BLOCKED'
+    | 'EXPLICIT_CONFIRMATION_REQUIRED'
+    | 'PRE_RESTORE_BACKUP_FAILED'
+    | 'REMOTE_IMPORT_FAILED';
+  error?: string;
+}
+
+/**
+ * Safe remote-restore execution guard used by both useDualCloudSync and useLocalFirstMeshSync:
+ * 1. NEVER allows automatic silent `restore_remote` to discard unacknowledged local mutations.
+ * 2. Requires explicit interactive confirmation whenever unacknowledged local changes exist.
+ * 3. Persists a durable `pre_remote_restore_guard` snapshot BEFORE applying remote state; aborts if persistence fails.
+ * 4. Archives pending outbox items (`archived_before_remote_restore`) instead of deleting them silently.
+ */
+export async function executeSafeRemoteRestore(params: {
+  source: 'dual_cloud' | 'p2p_mesh' | 'explicit_pull';
+  localSnapshotJson: string;
+  remoteSnapshotJson: string;
+  pendingOutboxCount?: number;
+  hasPendingSyncOperation?: boolean;
+  dirtyNormalizedCount?: number;
+  isAutoResolved?: boolean;
+  confirmDiscardUnacknowledged?: boolean;
+  schemaVersion: number;
+  savePreBackup: (rec: PreUpdateSafetyBackupRecord) => Promise<boolean>;
+  archivePendingOutbox: (preRestoreBackupId: string) => Promise<number>;
+  applyRemoteImport: (remoteJson: string) => boolean;
+}): Promise<SafeRemoteRestoreResult> {
+  const unacked = inspectUnacknowledgedLocalMutations({
+    localSnapshotJson: params.localSnapshotJson,
+    remoteSnapshotJson: params.remoteSnapshotJson,
+    pendingOutboxCount: params.pendingOutboxCount,
+    hasPendingSyncOperation: params.hasPendingSyncOperation,
+    dirtyNormalizedCount: params.dirtyNormalizedCount,
+  });
+
+  if (params.isAutoResolved && unacked.hasUnacknowledgedMutations) {
+    return {
+      ok: false,
+      blockedReason: 'UNACKNOWLEDGED_AUTO_RESTORE_BLOCKED',
+      error:
+        'بازگردانی خودکار نسخه مقابل به‌دلیل وجود تغییرات محلی تاییدنشده مسدود شد؛ تایید کاربر الزامی است.',
+    };
+  }
+
+  if (unacked.hasUnacknowledgedMutations && !params.confirmDiscardUnacknowledged) {
+    return {
+      ok: false,
+      blockedReason: 'EXPLICIT_CONFIRMATION_REQUIRED',
+      error:
+        'پیش از جایگزینی نسخه ابری روی تغییرات محلی تاییدنشده، تایید صریح کاربر الزامی است.',
+    };
+  }
+
+  const backupId = `pre_restore_${params.source}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const sha256 = await computeSnapshotSha256Hex(params.localSnapshotJson);
+  const backupSaved = await params.savePreBackup({
+    id: backupId,
+    reason: 'pre_remote_restore_guard',
+    schemaVersion: params.schemaVersion,
+    sha256,
+    snapshotJson: params.localSnapshotJson,
+    createdAt: new Date().toISOString(),
+    metadata: {
+      source: params.source,
+      unacknowledgedReport: unacked,
+    },
+  });
+
+  if (!backupSaved) {
+    return {
+      ok: false,
+      blockedReason: 'PRE_RESTORE_BACKUP_FAILED',
+      error:
+        'ذخیره نسخه پشتیبان ایمنی پیش از بازگردانی ابری ناموفق بود؛ برای جلوگیری از از بین رفتن داده‌های محلی بازگردانی متوقف شد.',
+    };
+  }
+
+  const archivedOutboxCount = await params.archivePendingOutbox(backupId);
+  const imported = params.applyRemoteImport(params.remoteSnapshotJson);
+  if (!imported) {
+    return {
+      ok: false,
+      preRestoreBackupId: backupId,
+      archivedOutboxCount,
+      blockedReason: 'REMOTE_IMPORT_FAILED',
+      error: 'اعمال اسنپ‌شات دریافتی با خطا مواجه شد (نسخه پشتیبان محلی شما محفوظ است).',
+    };
+  }
+
+  return {
+    ok: true,
+    preRestoreBackupId: backupId,
+    archivedOutboxCount,
   };
 }

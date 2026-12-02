@@ -1,29 +1,142 @@
 /**
- * Exact Monetary & Quantity Arithmetic Engine (Zero JavaScript Floating-Point Drift)
+ * Exact Monetary & Quantity Arithmetic Engine (Strict Safe-Integer IRR Policy)
  *
- * All base accounting currency amounts in Holo Apex Offline AI are stored in integer
- * Iranian Rials (IRR). Foreign currencies and inventory weights use scaled fixed-point
- * integer math (`Math.round(x * scale)`) and BigInt intermediates so arithmetic never
- * suffers IEEE-754 drift (e.g. 0.1 + 0.2 !== 0.3 or large 15-digit Rial multiplications).
+ * BOUNDARY POLICY (DOCUMENTED & ENFORCED END-TO-END):
+ * All persisted accounting amounts in Holo Apex Offline AI are stored, serialized in JSON/IDB,
+ * synced across P2P/REST/PostgreSQL, and returned as integer Iranian Rials (IRR) represented as
+ * JavaScript `number` values inside the exact IEEE-754 safe integer domain:
+ *
+ *   [-Number.MAX_SAFE_INTEGER, +Number.MAX_SAFE_INTEGER]
+ *   = [-9,007,199,254,740,991, +9,007,199,254,740,991] IRR (~900 trillion Tomans)
+ *
+ * Because the storage and wire serialization model cannot represent monetary values outside
+ * IEEE-754 safe integers without precision loss, EVERY monetary function in this module
+ * (`toExactIrr`, `toExactIrrBigInt`, `sumIrrBigInt`, `addIrr`, `subIrr`, `sumIrr`,
+ * `mulQtyByIrr`, `mulDivRoundIrr`, `percentOfIrr`, `allocateProportionalIrr`,
+ * `assertStrictIntegerIrr`) enforces the exact boundary invariant:
+ *
+ *   1. No silent rounding or clamping of fractional Rial inputs or non-numeric strings.
+ *   2. Numeric strings are normalized and parsed via `BigInt(...)` BEFORE range validation
+ *      (never passed through floating-point `Number(str)` first).
+ *   3. Any input, aggregate, or result outside `[-Number.MAX_SAFE_INTEGER, +Number.MAX_SAFE_INTEGER]`
+ *      or any `NaN` / `Infinity` / fractional Rial throws `IrrBoundaryError` explicitly.
+ *   4. `BigInt` intermediates remain mandatory for multiplications/divisions/apportionment
+ *      whose intermediate products exceed 2^53 - 1 while inputs and final Rial outputs remain
+ *      within the safe-integer domain.
  */
 
 const QTY_SCALE = 10_000; // 4 decimal places for weighbridge kg accuracy
+const MAX_SAFE_QTY_FOR_SCALING = Math.floor(Number.MAX_SAFE_INTEGER / QTY_SCALE);
 
+export const MAX_SAFE_IRR = Number.MAX_SAFE_INTEGER;
+export const MAX_SAFE_IRR_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+export const MIN_SAFE_IRR_BIGINT = -BigInt(Number.MAX_SAFE_INTEGER);
+
+export class IrrBoundaryError extends RangeError {
+  readonly code = 'ERR_IRR_SAFE_INTEGER_BOUNDARY';
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'IrrBoundaryError';
+  }
+}
+
+function normalizeDigitChars(raw: string): string {
+  return raw
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+    .replace(/[,٬،\s]/g, '')
+    .trim();
+}
+
+export function assertSafeIrrBigInt(value: bigint, fieldLabel = 'مبلغ ریالی'): bigint {
+  if (value < MIN_SAFE_IRR_BIGINT || value > MAX_SAFE_IRR_BIGINT) {
+    throw new IrrBoundaryError(
+      `مقدار «${fieldLabel}» باید عدد صحیح ریالی در بازه ایمن [-9,007,199,254,740,991 تا +9,007,199,254,740,991] باشد.`
+    );
+  }
+  return value === 0n ? 0n : value;
+}
+
+export function assertSafeIrrNumber(
+  value: bigint | number,
+  fieldLabel = 'مبلغ ریالی'
+): number {
+  if (typeof value === 'bigint') {
+    const safeBig = assertSafeIrrBigInt(value, fieldLabel);
+    const num = Number(safeBig);
+    return num === 0 ? 0 : num;
+  }
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    throw new IrrBoundaryError(
+      `مقدار «${fieldLabel}» باید عدد صحیح ریالی معتبر (بدون اعشار و در بازه ایمن MAX_SAFE_INTEGER) باشد.`
+    );
+  }
+  return value === 0 ? 0 : value;
+}
+
+function parseStrictIrrStringToBigInt(
+  raw: string,
+  fieldLabel = 'مبلغ ریالی'
+): bigint {
+  const cleaned = normalizeDigitChars(raw);
+  if (cleaned === '') return 0n;
+  if (!/^-?\d+$/.test(cleaned)) {
+    throw new IrrBoundaryError(
+      `مقدار «${fieldLabel}» باید عدد صحیح ریالی معتبر (بدون اعشار و کاراکتر غیرعددی) باشد.`
+    );
+  }
+  const parsed = BigInt(cleaned);
+  return assertSafeIrrBigInt(parsed, fieldLabel);
+}
+
+function scaleFiniteDecimalToBigInt(
+  value: number,
+  scale: number,
+  fieldLabel: string
+): bigint {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new IrrBoundaryError(`مقدار «${fieldLabel}» نامعتبر یا بی‌نهایت است.`);
+  }
+  const maxMagnitude = Math.floor(Number.MAX_SAFE_INTEGER / scale);
+  if (Math.abs(value) > maxMagnitude) {
+    throw new IrrBoundaryError(
+      `مقدار «${fieldLabel}» برای مقیاس‌گذاری دقیق از سقف ایمن فراتر رفته است.`
+    );
+  }
+  const scaled = Math.round(value * scale);
+  if (!Number.isSafeInteger(scaled)) {
+    throw new IrrBoundaryError(
+      `مقدار «${fieldLabel}» خارج از بازه ایمن عدد صحیح است.`
+    );
+  }
+  return BigInt(scaled === 0 ? 0 : scaled);
+}
+
+/**
+ * Strictly converts an integer Rial input (`number | string | null | undefined`) into an exact
+ * IEEE-754 safe integer `number`.
+ * - `null`, `undefined`, and empty/whitespace-only string map to `0`.
+ * - Strings are parsed to `BigInt` first (never via floating-point `Number(str)` first).
+ * - Rejects floats, `NaN`, `Infinity`, non-numeric strings, and integers outside `MAX_SAFE_INTEGER`.
+ */
 export function toExactIrr(value: number | string | null | undefined): number {
-  if (value === null || value === undefined || value === '') return 0;
-  const n =
-    typeof value === 'string'
-      ? Number(
-          value
-            .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
-            .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
-            .replace(/٫/g, '.')
-            .replace(/[,٬،\s]/g, '')
-            .trim()
-        )
-      : Number(value);
-  if (!Number.isFinite(n)) return 0;
-  return n < 0 ? -Math.round(-n) : Math.round(n);
+  const big = toExactIrrBigInt(value);
+  return assertSafeIrrNumber(big);
+}
+
+/**
+ * Non-authoritative UI-draft keystroke helper ONLY for live React form previews.
+ * Never use in accounting engines, persistence, sync, or imports.
+ */
+export function parseUiIrrDraftOrZero(
+  value: number | string | null | undefined
+): number {
+  try {
+    return toExactIrr(value);
+  } catch {
+    return 0;
+  }
 }
 
 export function isStrictSafeIntegerIrr(value: unknown): boolean {
@@ -31,110 +144,149 @@ export function isStrictSafeIntegerIrr(value: unknown): boolean {
     return Number.isSafeInteger(value);
   }
   if (typeof value === 'string') {
-    const trimmed = value
-      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
-      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
-      .replace(/[,٬،\s]/g, '')
-      .trim();
+    const trimmed = normalizeDigitChars(value);
     if (!/^-?\d+$/.test(trimmed)) return false;
-    const n = Number(trimmed);
-    return Number.isSafeInteger(n);
+    const parsed = BigInt(trimmed);
+    return parsed >= MIN_SAFE_IRR_BIGINT && parsed <= MAX_SAFE_IRR_BIGINT;
   }
   return false;
 }
 
-export function assertStrictIntegerIrr(value: unknown, fieldLabel: string, allowNegative = false): number {
+export function assertStrictIntegerIrr(
+  value: unknown,
+  fieldLabel: string,
+  allowNegative = false
+): number {
   if (value === null || value === undefined || value === '') return 0;
   if (!isStrictSafeIntegerIrr(value)) {
-    throw new Error(`مقدار «${fieldLabel}» باید عدد صحیح ریالی معتبر (بدون اعشار و در بازه ایمن) باشد.`);
+    throw new IrrBoundaryError(
+      `مقدار «${fieldLabel}» باید عدد صحیح ریالی معتبر (بدون اعشار و در بازه ایمن) باشد.`
+    );
   }
   const n = toExactIrr(value as number | string);
   if (!allowNegative && n < 0) {
-    throw new Error(`مقدار «${fieldLabel}» نمی‌تواند منفی باشد.`);
+    throw new IrrBoundaryError(`مقدار «${fieldLabel}» نمی‌تواند منفی باشد.`);
   }
   return n;
 }
 
-export function toExactIrrBigInt(value: number | string | bigint | null | undefined): bigint {
-  if (typeof value === 'bigint') return value;
-  return BigInt(toExactIrr(value));
+export function toExactIrrBigInt(
+  value: number | string | bigint | null | undefined
+): bigint {
+  if (value === null || value === undefined) return 0n;
+  if (typeof value === 'bigint') {
+    return assertSafeIrrBigInt(value);
+  }
+  if (typeof value === 'string') {
+    return parseStrictIrrStringToBigInt(value);
+  }
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) {
+      throw new IrrBoundaryError(
+        'مبلغ ریالی باید عدد صحیح معتبر و در بازه ایمن [-MAX_SAFE_INTEGER, +MAX_SAFE_INTEGER] باشد.'
+      );
+    }
+    return BigInt(value === 0 ? 0 : value);
+  }
+  throw new IrrBoundaryError('نوع داده مبلغ ریالی پشتیبانی نمی‌شود.');
 }
 
-export function sumIrrBigInt(values: readonly number[]): bigint {
+export function sumIrrBigInt(values: readonly (number | bigint)[]): bigint {
   let acc = 0n;
   for (const v of values) {
-    acc += BigInt(toExactIrr(v));
+    acc += toExactIrrBigInt(v);
   }
-  return acc;
+  return assertSafeIrrBigInt(acc, 'جمع مبالغ ریالی');
 }
 
 export function addIrr(...values: number[]): number {
-  let acc = 0n;
-  for (const v of values) {
-    acc += BigInt(toExactIrr(v));
-  }
-  return Number(acc);
+  return assertSafeIrrNumber(sumIrrBigInt(values), 'جمع مبالغ ریالی');
 }
 
 export function subIrr(a: number, b: number): number {
-  return Number(BigInt(toExactIrr(a)) - BigInt(toExactIrr(b)));
+  const diff = toExactIrrBigInt(a) - toExactIrrBigInt(b);
+  return assertSafeIrrNumber(diff, 'تفاضل مبالغ ریالی');
 }
 
 export function sumIrr(values: readonly number[]): number {
-  return Number(sumIrrBigInt(values));
+  return assertSafeIrrNumber(sumIrrBigInt(values), 'جمع مبالغ ریالی');
 }
 
 /**
  * Multiplies a quantity (up to 4 decimal places) by an integer IRR unit price
  * using BigInt fixed-point scaling, then rounds half-away-from-zero to exact integer IRR.
+ * Enforces MAX_SAFE_INTEGER on unitPriceIrr and final Rial output.
  */
 export function mulQtyByIrr(qty: number, unitPriceIrr: number): number {
-  if (!Number.isFinite(qty) || !Number.isFinite(unitPriceIrr)) return 0;
-  const scaledQty = BigInt(Math.round(qty * QTY_SCALE));
-  const price = BigInt(toExactIrr(unitPriceIrr));
+  const scaledQty = scaleFiniteDecimalToBigInt(qty, QTY_SCALE, 'مقدار کالا');
+  const price = toExactIrrBigInt(unitPriceIrr);
+  if (scaledQty === 0n || price === 0n) return 0;
   const product = scaledQty * price;
   const scale = BigInt(QTY_SCALE);
   const half = scale / 2n;
-  if (product >= 0n) {
-    return Number((product + half) / scale);
-  }
-  return Number((product - half) / scale);
+  const rounded =
+    product >= 0n ? (product + half) / scale : (product - half) / scale;
+  return assertSafeIrrNumber(rounded, 'حاصل ضرب مقدار در فی ریالی');
 }
 
 /**
  * Exact BigInt proportional integer division: round(totalIrr * numeratorQty / denominatorQty)
- * Supports up to 4-decimal fractional quantities without IEEE-754 overflow above 2^53-1.
+ * Uses BigInt intermediates so products > 2^53-1 stay exact while inputs & output are verified
+ * strictly within [-Number.MAX_SAFE_INTEGER, +Number.MAX_SAFE_INTEGER].
  */
-export function mulDivRoundIrr(totalIrr: number, numeratorQty: number, denominatorQty: number): number {
-  if (!Number.isFinite(totalIrr) || !Number.isFinite(numeratorQty) || !Number.isFinite(denominatorQty)) return 0;
-  const den = BigInt(Math.round(denominatorQty * QTY_SCALE));
-  if (den === 0n) return 0;
-  const num = BigInt(toExactIrr(totalIrr)) * BigInt(Math.round(numeratorQty * QTY_SCALE));
+export function mulDivRoundIrr(
+  totalIrr: number,
+  numeratorQty: number,
+  denominatorQty: number
+): number {
+  const base = toExactIrrBigInt(totalIrr);
+  const numScaled = scaleFiniteDecimalToBigInt(
+    numeratorQty,
+    QTY_SCALE,
+    'صورت کسر متناسب'
+  );
+  const den = scaleFiniteDecimalToBigInt(
+    denominatorQty,
+    QTY_SCALE,
+    'مخرج کسر متناسب'
+  );
+  if (den === 0n) {
+    throw new IrrBoundaryError('مخرج کسر تقسیم متناسب ریالی نمی‌تواند صفر باشد.');
+  }
+  if (base === 0n || numScaled === 0n) return 0;
+  const num = base * numScaled;
   const absDen = den < 0n ? -den : den;
   const signedNum = den < 0n ? -num : num;
   const half = absDen / 2n;
-  if (signedNum >= 0n) {
-    return Number((signedNum + half) / absDen);
-  }
-  return Number((signedNum - half) / absDen);
+  const rounded =
+    signedNum >= 0n
+      ? (signedNum + half) / absDen
+      : (signedNum - half) / absDen;
+  return assertSafeIrrNumber(rounded, 'حاصل تقسیم متناسب ریالی');
 }
 
 /**
  * Applies a percentage rate (e.g. 10 for 10%, or 0.10 when `rateIsDecimal = true`)
  * to an integer IRR base amount using exact BigInt basis-point scaling.
  */
-export function percentOfIrr(baseIrr: number, rate: number, rateIsDecimal = false): number {
-  if (!Number.isFinite(baseIrr) || !Number.isFinite(rate)) return 0;
+export function percentOfIrr(
+  baseIrr: number,
+  rate: number,
+  rateIsDecimal = false
+): number {
+  const base = toExactIrrBigInt(baseIrr);
+  if (typeof rate !== 'number' || !Number.isFinite(rate)) {
+    throw new IrrBoundaryError('نرخ درصد مالیاتی/تخفیف نامعتبر یا بی‌نهایت است.');
+  }
+  if (base === 0n || rate === 0) return 0;
   const pct = rateIsDecimal ? rate * 100 : rate;
-  const basisPoints = BigInt(Math.round(pct * 10_000)); // 100% = 1,000,000
-  const base = BigInt(toExactIrr(baseIrr));
+  const basisPoints = scaleFiniteDecimalToBigInt(pct, 10_000, 'نرخ درصد'); // 100% = 1,000,000
   const denom = 1_000_000n;
   const half = denom / 2n;
   const num = base * basisPoints;
-  if (num >= 0n) {
-    return Number((num + half) / denom);
-  }
-  return Number((num - half) / denom);
+  const rounded =
+    num >= 0n ? (num + half) / denom : (num - half) / denom;
+  return assertSafeIrrNumber(rounded, 'مبلغ درصدی ریالی');
 }
 
 /**
@@ -149,24 +301,47 @@ export function roundQtyFixed(qty: number, decimals = 4): number {
 /**
  * Allocates an exact integer IRR total across weighted buckets so that:
  *   sum(allocated) === totalIrr   (GUARANTEED 0 Rial residual drift)
- * Uses BigInt Largest Remainder Method (Hamilton apportionment) so large IRR totals (> 2^53-1 product)
- * never suffer floating-point precision loss.
+ * Uses BigInt Largest Remainder Method (Hamilton apportionment) so large IRR products
+ * never suffer floating-point precision loss while honoring strict safe-integer boundaries.
  */
-export function allocateProportionalIrr(totalIrr: number, weights: readonly number[]): number[] {
-  const target = toExactIrr(totalIrr);
-  if (weights.length === 0) return [];
-  const WEIGHT_SCALE = 10_000;
-  const scaledWeights = weights.map((w) =>
-    Number.isFinite(w) && w > 0 ? BigInt(Math.round(w * WEIGHT_SCALE)) : 0n
-  );
-  let weightSum = 0n;
-  for (const w of scaledWeights) weightSum += w;
-  if (weightSum <= 0n || target === 0) {
-    return weights.map(() => 0);
+export function allocateProportionalIrr(
+  totalIrr: number,
+  weights: readonly number[]
+): number[] {
+  const targetBig = toExactIrrBigInt(totalIrr);
+  if (weights.length === 0) {
+    if (targetBig !== 0n) {
+      throw new IrrBoundaryError(
+        'تخصیص مبلغ غیرصفر روی آرایه خالی وزن‌ها ممکن نیست.'
+      );
+    }
+    return [];
   }
 
-  const sign = target < 0 ? -1n : 1n;
-  const absTarget = BigInt(Math.abs(target));
+  const WEIGHT_SCALE = 10_000;
+  const scaledWeights = weights.map((w, idx) => {
+    if (typeof w !== 'number' || !Number.isFinite(w) || w < 0) {
+      throw new IrrBoundaryError(
+        `وزن تسهیم در ردیف ${idx + 1} باید عدد نامنفی متناهی باشد.`
+      );
+    }
+    if (w === 0) return 0n;
+    return scaleFiniteDecimalToBigInt(w, WEIGHT_SCALE, `وزن تسهیم ردیف ${idx + 1}`);
+  });
+
+  let weightSum = 0n;
+  for (const w of scaledWeights) weightSum += w;
+  if (targetBig === 0n) {
+    return weights.map(() => 0);
+  }
+  if (weightSum <= 0n) {
+    throw new IrrBoundaryError(
+      'مجموع وزن‌های تسهیم برای مبلغ غیرصفر باید بزرگ‌تر از صفر باشد.'
+    );
+  }
+
+  const sign = targetBig < 0n ? -1n : 1n;
+  const absTarget = targetBig < 0n ? -targetBig : targetBig;
 
   const exactShares = scaledWeights.map((w, idx) => {
     const numerator = absTarget * w;
@@ -177,7 +352,7 @@ export function allocateProportionalIrr(totalIrr: number, weights: readonly numb
 
   let distributed = 0n;
   for (const item of exactShares) distributed += item.floored;
-  const leftover = Number(absTarget - distributed);
+  const leftover = absTarget - distributed;
 
   const byRemainder = [...exactShares].sort((a, b) => {
     if (b.remainder !== a.remainder) return b.remainder > a.remainder ? 1 : -1;
@@ -188,21 +363,26 @@ export function allocateProportionalIrr(totalIrr: number, weights: readonly numb
   for (const item of exactShares) {
     result[item.idx] = item.floored;
   }
-  for (let i = 0; i < leftover && i < byRemainder.length; i++) {
+  const leftoverNum = Number(leftover);
+  for (let i = 0; i < leftoverNum && i < byRemainder.length; i++) {
     result[byRemainder[i].idx] += 1n;
   }
 
-  return result.map((v) => Number(v * sign));
+  return result.map((v, idx) =>
+    assertSafeIrrNumber(v * sign, `سهم تسهیم ردیف ${idx + 1}`)
+  );
 }
 
 export function isExactIrrBalanced(debitIrr: number, creditIrr: number): boolean {
   return subIrr(debitIrr, creditIrr) === 0;
 }
 
+export { MAX_SAFE_QTY_FOR_SCALING };
+
 /**
  * Deterministic pure-JS FNV/SHA-style 64-bit-x4 hex digest (256-bit fingerprint)
  * that works identically offline in browsers AND Node.js without external APIs.
- * Used as fallback or synchronous seal when Web Crypto async SHA-256 is unavailable.
+ * Note: For P2P/auth cryptographic MACs use WebCrypto HMAC-SHA256 — never this digest.
  */
 export function computeDeterministicHash256(input: string): string {
   const seeds = [
@@ -240,14 +420,17 @@ export function computeDeterministicHash256(input: string): string {
 
 /**
  * Real SHA-256 hex digest using Web Crypto (`crypto.subtle`) when available,
- * with automatic fallback to `computeDeterministicHash256`.
+ * with automatic fallback to `computeDeterministicHash256` ONLY for non-security content seals.
  */
 export async function computeSha256Hex(content: string | Uint8Array): Promise<string> {
   try {
     const subtle = typeof globalThis !== 'undefined' ? globalThis.crypto?.subtle : undefined;
     if (subtle) {
       const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
-      const digest = await subtle.digest('SHA-256', bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+      const digest = await subtle.digest(
+        'SHA-256',
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+      );
       return Array.from(new Uint8Array(digest))
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('');

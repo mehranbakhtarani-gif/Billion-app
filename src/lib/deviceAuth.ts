@@ -20,8 +20,39 @@ const DEVICE_KEYSTORE_DB = 'holoo_apex_device_keystore_v1';
 const DEVICE_KEYSTORE_STORE = 'keys';
 const DEVICE_WRAPPING_KEY_ID = 'device_secret_wrapping_key_v1';
 
-// In-memory fallback for restricted environments (e.g. headless Node tests without IndexedDB)
-const memorySecretFallback = new Map<string, string>();
+// Clearly isolated test-only in-memory secret store (for headless Node unit tests without browser DOM/IndexedDB).
+// NEVER used in production browsers (`typeof window !== 'undefined'`) and NEVER reads/writes localStorage.
+const testOnlyMemorySecretStore = new Map<string, string>();
+let testOnlyMemoryFallbackEnabled = false;
+
+export class DeviceSecureKeystoreError extends Error {
+  public readonly code = 'DEVICE_SECURE_KEYSTORE_UNAVAILABLE';
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'DeviceSecureKeystoreError';
+  }
+}
+
+function isHeadlessTestRuntime(): boolean {
+  return typeof window === 'undefined' && typeof indexedDB === 'undefined';
+}
+
+/**
+ * Explicitly enables or clears the isolated in-memory secret store strictly for headless Node tests.
+ * Fails closed if invoked in a browser runtime.
+ */
+export function setTestOnlyDeviceSecretFallbackForTests(enabled: boolean): void {
+  if (typeof window !== 'undefined') {
+    throw new DeviceSecureKeystoreError(
+      'حالت حافظه موقت تست در محیط مرورگر قابل فعال‌سازی نیست.'
+    );
+  }
+  testOnlyMemoryFallbackEnabled = Boolean(enabled);
+  if (!enabled) {
+    testOnlyMemorySecretStore.clear();
+  }
+}
 
 function generateCryptographicSecretHex(): string {
   const bytes = new Uint8Array(32);
@@ -101,7 +132,8 @@ async function getOrCreateNonExtractableWrappingKey(db: IDBDatabase): Promise<Cr
       false, // non-extractable: scripts cannot export raw wrapping key material
       ['encrypt', 'decrypt']
     );
-    await idbPut(db, DEVICE_WRAPPING_KEY_ID, generated);
+    const stored = await idbPut(db, DEVICE_WRAPPING_KEY_ID, generated);
+    if (!stored) return null;
     return generated;
   } catch {
     return null;
@@ -165,37 +197,43 @@ function purgeLegacyPlaintextSecret(storageKey: string): void {
 }
 
 /**
- * Synchronous in-memory accessor (never persists plaintext secrets to localStorage).
- * Prefer `getOrCreateProtectedTrustedDeviceSecret` for durable WebCrypto-encrypted storage.
+ * Isolated test-only synchronous secret accessor for headless Node unit tests.
+ * Fails closed unless explicitly enabled via `setTestOnlyDeviceSecretFallbackForTests(true)`
+ * in a non-browser runtime. Never reads or persists secrets in `localStorage`.
  */
 export function getOrCreateTrustedDeviceSecret(workspaceId: string, deviceInstanceId: string): string {
+  if (!testOnlyMemoryFallbackEnabled || !isHeadlessTestRuntime()) {
+    throw new DeviceSecureKeystoreError(
+      'دسترسی مستقیم بدون ذخیره‌ساز امن رمزنگاری‌شده دستگاه (IndexedDB + WebCrypto) در محیط عملیاتی مسدود است.'
+    );
+  }
   const memKey = `${workspaceId}:${deviceInstanceId}`;
-  const existingMem = memorySecretFallback.get(memKey);
+  const existingMem = testOnlyMemorySecretStore.get(memKey);
   if (existingMem && /^[a-f0-9]{64}$/.test(existingMem)) {
     return existingMem;
   }
-  const legacyKey = `${TRUSTED_DEVICE_SECRET_PREFIX}${workspaceId}:${deviceInstanceId}`;
-  const legacy = readLegacyPlaintextSecret(legacyKey);
-  if (legacy) {
-    memorySecretFallback.set(memKey, legacy);
-    return legacy;
-  }
   const created = generateCryptographicSecretHex();
-  memorySecretFallback.set(memKey, created);
+  testOnlyMemorySecretStore.set(memKey, created);
   return created;
 }
 
 /**
  * Retrieves or creates the physical device's local 256-bit cryptographic trust secret,
  * sealed inside IndexedDB (`holoo_apex_device_keystore_v1`) with a non-extractable
- * WebCrypto AES-GCM wrapping key. Any legacy plaintext `localStorage` secret is
- * automatically migrated to encrypted IndexedDB and purged from `localStorage`.
+ * WebCrypto AES-GCM wrapping key.
+ *
+ * Fail-Closed Production Policy:
+ * If IndexedDB, non-extractable WebCrypto AES-GCM wrapping, or persistent IDB write is
+ * unavailable, this function FAILS CLOSED with `DeviceSecureKeystoreError` (`DEVICE_SECURE_KEYSTORE_UNAVAILABLE`)
+ * and never falls back to plaintext `localStorage` or unsealed persistence.
+ * Legacy plaintext `localStorage` secrets are migrated only after encrypted IDB storage succeeds,
+ * then immediately purged from `localStorage`.
  */
 export async function getOrCreateProtectedTrustedDeviceSecret(
   workspaceId: string,
-  deviceInstanceId: string
+  deviceInstanceId: string,
+  options?: { allowTestOnlyMemoryFallback?: boolean }
 ): Promise<string> {
-  const memKey = `${workspaceId}:${deviceInstanceId}`;
   const idbSecretKey = `secret:${workspaceId}:${deviceInstanceId}`;
   const legacyStorageKey = `${TRUSTED_DEVICE_SECRET_PREFIX}${workspaceId}:${deviceInstanceId}`;
 
@@ -208,24 +246,25 @@ export async function getOrCreateProtectedTrustedDeviceSecret(
       if (existingEnv && existingEnv.v === 1 && existingEnv.ciphertext) {
         const unsealed = await unsealSecretWithWrappingKey(wrappingKey, existingEnv);
         if (unsealed) {
-          memorySecretFallback.set(memKey, unsealed);
           purgeLegacyPlaintextSecret(legacyStorageKey);
           return unsealed;
         }
       }
 
-      // Migrate any legacy plaintext secret seamlessly without breaking existing device enrollment
+      // Migrate any legacy plaintext secret strictly into sealed AES-GCM IndexedDB and purge localStorage
       const legacySecret = readLegacyPlaintextSecret(legacyStorageKey);
-      const targetSecret = legacySecret || memorySecretFallback.get(memKey) || generateCryptographicSecretHex();
+      const targetSecret = legacySecret || generateCryptographicSecretHex();
       const envelope = await sealSecretWithWrappingKey(wrappingKey, targetSecret);
       if (legacySecret) {
         envelope.migratedAt = new Date().toISOString();
       }
       const saved = await idbPut(db, idbSecretKey, envelope);
-      if (saved) {
-        purgeLegacyPlaintextSecret(legacyStorageKey);
+      if (!saved) {
+        throw new DeviceSecureKeystoreError(
+          'ذخیره کلید رمزنگاری‌شده دستگاه در IndexedDB ناموفق بود؛ برای حفظ امنیت ورود مسدود شد.'
+        );
       }
-      memorySecretFallback.set(memKey, targetSecret);
+      purgeLegacyPlaintextSecret(legacyStorageKey);
       return targetSecret;
     } finally {
       try {
@@ -236,8 +275,22 @@ export async function getOrCreateProtectedTrustedDeviceSecret(
     }
   }
 
-  // Fallback for Node tests or browsers without WebCrypto subtle/IDB
-  return getOrCreateTrustedDeviceSecret(workspaceId, deviceInstanceId);
+  if (db) {
+    try {
+      db.close();
+    } catch {
+      // Ignore close error
+    }
+  }
+
+  // Strictly isolated headless test-only opt-in (never triggered in production or normal browser flows)
+  if (options?.allowTestOnlyMemoryFallback === true && testOnlyMemoryFallbackEnabled && isHeadlessTestRuntime()) {
+    return getOrCreateTrustedDeviceSecret(workspaceId, deviceInstanceId);
+  }
+
+  throw new DeviceSecureKeystoreError(
+    'ذخیره‌ساز امن دستگاه (IndexedDB و کلید غیرقابل استخراج WebCrypto AES-GCM) در دسترس نیست؛ برای جلوگیری از ذخیره ناامن کلید، ورود مسدود شد.'
+  );
 }
 
 /**
@@ -302,4 +355,54 @@ export async function loginWithHolooDevice(
     window.dispatchEvent(new Event('holoo:supabase-device-session'));
   }
   return data as HolooDeviceSession;
+}
+
+export interface HolooEnrollmentGrantResponse {
+  ok: true;
+  grantId: string;
+  workspaceId: string;
+  targetLabel: HolooDeviceLabel;
+  targetRole: HolooDeviceRole;
+  enrollmentGrantToken: string;
+  expiresAt: string;
+}
+
+/**
+ * Admin-only (`مهران`) action to mint a single-use, short-lived enrollment grant
+ * token for onboarding `احسان` or `مغازه` (or replacing a revoked physical device).
+ */
+export async function issueHolooEnrollmentGrant(
+  targetLabel: HolooDeviceLabel,
+  expiresMinutes = 15
+): Promise<HolooEnrollmentGrantResponse> {
+  if (!HOLOO_DEVICE_LABELS.includes(targetLabel)) {
+    throw new Error('نام دستگاه مقصد معتبر نیست.');
+  }
+  const apiBase = await resolveSupabaseApiBaseUrl();
+  if (apiBase === null) {
+    throw new Error('صدور کد ثبت دستگاه در نسخه بدون سرور فعال نیست.');
+  }
+  const apiUrl = apiBase
+    ? `${apiBase.replace(/\/$/, '')}/api/supabase/auth/device/enrollment-grant`
+    : '/api/supabase/auth/device/enrollment-grant';
+
+  const response = await fetch(apiUrl, {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'HolooApex' },
+    body: JSON.stringify({ targetLabel, expiresMinutes }),
+  });
+  const data = (await response.json().catch(() => ({}))) as Partial<HolooEnrollmentGrantResponse> & {
+    error?: string;
+    code?: string;
+  };
+  if (!response.ok || !data.ok || !data.enrollmentGrantToken) {
+    const err = new Error(data.error || `صدور کد ثبت ناموفق بود (HTTP ${response.status}).`) as Error & {
+      code?: string;
+    };
+    err.code = data.code;
+    throw err;
+  }
+  return data as HolooEnrollmentGrantResponse;
 }

@@ -644,6 +644,50 @@ export function enqueueOfflineOutboxItem(item: Omit<OfflineOutboxItem, 'id' | 'q
   return next;
 }
 
+const ARCHIVED_OUTBOX_STORAGE_KEY = 'holoo_apex_archived_outbox_v1';
+
+export interface ArchivedOfflineOutboxEntry extends OfflineOutboxItem {
+  archivedAt: string;
+  preRestoreBackupId: string;
+  archiveReason: string;
+}
+
+export function archiveOfflineOutboxBeforeRestore(
+  preRestoreBackupId: string,
+  archiveReason = 'pre_remote_restore_guard'
+): ArchivedOfflineOutboxEntry[] {
+  const current = loadOfflineOutbox();
+  if (current.length === 0) return [];
+  const archivedAt = new Date().toISOString();
+  const entries: ArchivedOfflineOutboxEntry[] = current.map((item) => ({
+    ...item,
+    archivedAt,
+    preRestoreBackupId,
+    archiveReason,
+  }));
+  try {
+    const prevRaw = localStorage.getItem(ARCHIVED_OUTBOX_STORAGE_KEY);
+    const prev = prevRaw ? (JSON.parse(prevRaw) as ArchivedOfflineOutboxEntry[]) : [];
+    const combined = [...(Array.isArray(prev) ? prev.slice(-40) : []), ...entries];
+    localStorage.setItem(ARCHIVED_OUTBOX_STORAGE_KEY, JSON.stringify(combined));
+    localStorage.removeItem(OUTBOX_STORAGE_KEY);
+  } catch {
+    // ignore storage quota errors
+  }
+  return entries;
+}
+
+export function loadArchivedOfflineOutbox(): ArchivedOfflineOutboxEntry[] {
+  try {
+    const raw = localStorage.getItem(ARCHIVED_OUTBOX_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ArchivedOfflineOutboxEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function clearOfflineOutbox(): void {
   try {
     localStorage.removeItem(OUTBOX_STORAGE_KEY);

@@ -1882,6 +1882,105 @@ async function startServer() {
     }
   }
 
+  app.post('/api/supabase/auth/device/enrollment-grant', async (req: Request, res: Response) => {
+    if (!hasValidCsrfGuard(req)) {
+      res.status(403).json({ error: 'درخواست صدور کد ثبت دستگاه نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' });
+      return;
+    }
+    const ctx = await requireSignedDeviceAdmin(req, res);
+    if (!ctx) return;
+    if (ctx.actor.role !== 'admin') {
+      res.status(403).json({
+        error: 'صدور کد ثبت دستگاه جدید فقط توسط مدیر اصلی (مهران) مجاز است.',
+        code: 'ADMIN_ROLE_REQUIRED',
+      });
+      return;
+    }
+    const targetLabel = String(req.body?.targetLabel || '').trim();
+    const allowedLabels = ['مهران', 'احسان', 'مغازه'];
+    if (!allowedLabels.includes(targetLabel)) {
+      res.status(400).json({
+        error: 'برچسب دستگاه مقصد معتبر نیست (فقط مهران، احسان یا مغازه مجاز است).',
+        code: 'INVALID_DEVICE_LABEL',
+      });
+      return;
+    }
+    const ttlMinutes = Math.min(60, Math.max(1, Number.parseInt(String(req.body?.expiresMinutes || '15'), 10) || 15));
+    try {
+      const activeQ = new URLSearchParams({
+        workspace_id: `eq.${ctx.actor.workspaceId}`,
+        device_label: `eq.${targetLabel}`,
+        status: 'eq.active',
+        select: 'device_id',
+        limit: '1',
+      });
+      const activeResp = await fetch(`${ctx.cfg.baseUrl}/rest/v1/holoo_apex_trusted_devices?${activeQ}`, {
+        headers: buildSupabaseHeaders(ctx.cfg),
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!activeResp.ok) {
+        res.status(503).json({ error: 'بررسی وضعیت دستگاه‌های فعال ناموفق بود.', code: 'TRUSTED_DEVICE_STORE_UNAVAILABLE' });
+        return;
+      }
+      const activeRows = (await activeResp.json().catch(() => [])) as unknown[];
+      if (Array.isArray(activeRows) && activeRows.length > 0) {
+        res.status(409).json({
+          error: `یک دستگاه فعال با عنوان «${targetLabel}» هم‌اکنون ثبت شده است؛ ابتدا باید آن دستگاه لغو شود.`,
+          code: 'DEVICE_LABEL_ALREADY_ACTIVE',
+        });
+        return;
+      }
+      const grantToken = `hgrant_${crypto.randomBytes(24).toString('hex')}`;
+      const grantTokenHash = crypto
+        .createHash('sha256')
+        .update(`${ctx.actor.workspaceId}:${targetLabel}:${grantToken}`)
+        .digest('hex');
+      const grantId = crypto.randomUUID();
+      const nowIso = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000).toISOString();
+      const targetRole = resolveDeviceRole(undefined, targetLabel);
+      const insResp = await fetch(`${ctx.cfg.baseUrl}/rest/v1/holoo_apex_enrollment_grants`, {
+        method: 'POST',
+        headers: buildSupabaseHeaders(ctx.cfg, { Prefer: 'return=minimal' }),
+        body: JSON.stringify({
+          grant_id: grantId,
+          workspace_id: ctx.actor.workspaceId,
+          target_label: targetLabel,
+          target_role: targetRole,
+          grant_token_hash: grantTokenHash,
+          issued_by_device: ctx.actor.deviceId,
+          issued_at: nowIso,
+          expires_at: expiresAt,
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!insResp.ok) {
+        res.status(502).json({ error: 'ثبت کد یک‌بارمصرف دستگاه ناموفق بود.', code: 'GRANT_PERSIST_FAILED' });
+        return;
+      }
+      await writeExpressSecurityAudit(
+        ctx.cfg,
+        ctx.actor.uid,
+        ctx.actor.deviceId,
+        ctx.actor.deviceLabel,
+        'device_grant_issued',
+        'success',
+        `Issued single-use enrollment grant for ${targetLabel}`
+      );
+      res.json({
+        ok: true,
+        grantId,
+        workspaceId: ctx.actor.workspaceId,
+        targetLabel,
+        targetRole,
+        enrollmentGrantToken: grantToken,
+        expiresAt,
+      });
+    } catch {
+      res.status(503).json({ error: 'ارتباط با پایگاه داده کدهای ثبت برقرار نشد.', code: 'TRUSTED_DEVICE_STORE_UNAVAILABLE' });
+    }
+  });
+
   // Trusted device-selection login (مهران / احسان / مغازه) with HMAC-SHA256 signed sbd2 sessions,
   // anti-spoofing per-device secret verification, persistent global rate limiting, and audit logs.
   app.post('/api/supabase/auth/device/login', async (req: Request, res: Response) => {
@@ -1893,7 +1992,7 @@ async function startServer() {
     const deviceLabel = String(req.body?.deviceLabel || '').trim();
     const rawDeviceInstanceId = String(req.body?.deviceInstanceId || '').trim();
     const deviceSecret = String(req.body?.deviceSecret || '').trim();
-    const enrollmentCode = String(req.body?.enrollmentCode || '').trim();
+    const enrollmentCode = String(req.body?.enrollmentGrantToken || req.body?.enrollmentCode || '').trim();
     const allowedLabels = ['مهران', 'احسان', 'مغازه'];
 
     if (
@@ -2020,35 +2119,74 @@ async function startServer() {
           });
           return;
         }
-        if (!safeSecretEqual(enrollmentCode, requiredEnrollCode)) {
-          await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrollment_code_denied', 'Invalid enrollment code');
+        if (!enrollmentCode) {
+          await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrollment_code_denied', 'Missing enrollment code or grant');
           res.status(403).json({ error: 'برای ثبت اولیه این دستگاه جدید، کد تأیید ثبت دستگاه الزامی است.', code: 'ENROLLMENT_CODE_REQUIRED' });
           return;
         }
-        const enrollResp = await fetch(`${cfg.baseUrl}/rest/v1/holoo_apex_trusted_devices`, {
+        const isBootstrapSecretMatch = safeSecretEqual(enrollmentCode, requiredEnrollCode);
+        if (isBootstrapSecretMatch && deviceLabel !== 'مهران') {
+          await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'grant_required_for_non_admin', `Attempted shared secret enrollment for non-admin ${deviceLabel}`);
+          res.status(403).json({
+            error: 'ثبت دستگاه همکار یا فروشگاه فقط با کد یک‌بارمصرف صادرشده توسط مدیر (مهران) مجاز است.',
+            code: 'ENROLLMENT_GRANT_REQUIRED',
+          });
+          return;
+        }
+        const grantTokenHash = isBootstrapSecretMatch
+          ? null
+          : crypto
+              .createHash('sha256')
+              .update(`${workspaceId}:${deviceLabel}:${enrollmentCode}`)
+              .digest('hex');
+        const rpcResp = await fetch(`${cfg.baseUrl}/rest/v1/rpc/holoo_enroll_trusted_device`, {
           method: 'POST',
-          headers: buildSupabaseHeaders(cfg, { Prefer: 'return=minimal' }),
+          headers: buildSupabaseHeaders(cfg),
           body: JSON.stringify({
-            workspace_id: workspaceId,
-            device_id: rawDeviceInstanceId,
-            device_label: deviceLabel,
-            device_secret_hash: secretHash,
-            role: assignedRole,
-            status: 'active',
-            enrolled_ip: ip.slice(0, 64),
-            enrolled_at: nowIso,
-            last_seen_at: nowIso,
+            p_workspace_id: workspaceId,
+            p_device_id: rawDeviceInstanceId,
+            p_device_label: deviceLabel,
+            p_device_secret_hash: secretHash,
+            p_role: assignedRole,
+            p_enrolled_ip: ip.slice(0, 64),
+            p_grant_token_hash: grantTokenHash,
           }),
           signal: AbortSignal.timeout(5000),
         });
-        if (!enrollResp.ok) {
+        if (!rpcResp.ok) {
+          const errBody = (await rpcResp.json().catch(() => ({}))) as { message?: string; details?: string; error?: string };
+          const errMsg = `${errBody.message || ''} ${errBody.details || ''} ${errBody.error || ''}`;
+          if (/DEVICE_LABEL_ALREADY_ACTIVE/i.test(errMsg)) {
+            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'duplicate_label_blocked', `Blocked duplicate active device for ${deviceLabel}`);
+            res.status(403).json({
+              error: `یک دستگاه فعال با عنوان «${deviceLabel}» قبلاً ثبت شده است؛ ثبت همزمان مسدود شد.`,
+              code: 'DEVICE_LABEL_ALREADY_ACTIVE',
+            });
+            return;
+          }
+          if (/ENROLLMENT_GRANT_REQUIRED/i.test(errMsg)) {
+            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'bootstrap_already_completed', 'Blocked ungranted enrollment after initial admin bootstrap');
+            res.status(403).json({
+              error: 'ثبت اولیه فضای کاری قبلاً انجام شده است؛ ثبت دستگاه جدید نیازمند کد یک‌بارمصرف مدیر است.',
+              code: 'ENROLLMENT_GRANT_REQUIRED',
+            });
+            return;
+          }
+          if (/INVALID_ENROLLMENT_GRANT/i.test(errMsg)) {
+            const code = enrollmentCode.startsWith('hgrant_') ? 'INVALID_ENROLLMENT_GRANT' : 'ENROLLMENT_CODE_REQUIRED';
+            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'grant_or_code_denied', 'Invalid enrollment grant or code');
+            res.status(403).json({ error: 'کد ثبت دستگاه یا توکن یک‌بارمصرف نامعتبر یا منقضی است.', code });
+            return;
+          }
           res.status(502).json({
             error: 'ثبت دستگاه جدید در پایگاه داده ناموفق بود.',
             code: 'DEVICE_ENROLL_PERSIST_FAILED',
           });
           return;
         }
-        await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrolled', `First-time trusted device registered (${assignedRole})`);
+        const enrolled = (await rpcResp.json().catch(() => ({}))) as { role?: string };
+        assignedRole = resolveDeviceRole(enrolled?.role, deviceLabel);
+        await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrolled', `Trusted device enrolled via atomic guard (${assignedRole})`);
       }
     } catch {
       res.status(503).json({
@@ -4232,6 +4370,13 @@ async function startServer() {
       res.status(400).json({ error: 'ساختار درخواست ذخیره رکورد معتبر نیست.' });
       return;
     }
+    if (collection === 'rbacOperators' && ctx.actor.role !== 'admin') {
+      res.status(403).json({
+        error: 'تغییر سطوح دسترسی اپراتورها فقط برای مدیر اصلی مجاز است.',
+        code: 'ADMIN_ROLE_REQUIRED',
+      });
+      return;
+    }
     const recCheck = validateAccountingRecordPayload(collection, payload as Record<string, unknown>);
     if (!recCheck.ok) {
       res.status(422).json({ error: recCheck.error, code: recCheck.code || 'INVALID_ACCOUNTING_RECORD' });
@@ -4297,6 +4442,20 @@ async function startServer() {
       expectedVersion < 1
     ) {
       res.status(400).json({ error: 'ساختار حذف رکورد معتبر نیست.' });
+      return;
+    }
+    if (collection === 'rbacOperators' && ctx.actor.role !== 'admin') {
+      res.status(403).json({
+        error: 'تغییر یا حذف اپراتورهای دسترسی فقط برای مدیر اصلی مجاز است.',
+        code: 'ADMIN_ROLE_REQUIRED',
+      });
+      return;
+    }
+    if (collection === 'auditLogs') {
+      res.status(403).json({
+        error: 'حذف لاگ‌های ممیزی مالی مجاز نیست.',
+        code: 'IMMUTABLE_AUDIT_LOG',
+      });
       return;
     }
     try {

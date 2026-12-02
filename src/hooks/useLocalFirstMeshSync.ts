@@ -3,6 +3,7 @@ import { useAccounting } from '../context/AccountingContext';
 import { useOnlineStatus } from './usePWAInstall';
 import {
   appendMeshSyncEventLog,
+  archivePendingDexieOutboxBeforeRestore,
   clearAllDexieOutboxItems,
   clearMeshSyncEventLogs,
   clearStoredDirectoryHandle,
@@ -47,6 +48,8 @@ import { playErrorTone, playSuccessChime, playWarningTone } from '../lib/audioFe
 import { toPersianDigits } from '../lib/format';
 import {
   analyzeAccountingSnapshotConflict,
+  executeSafeRemoteRestore,
+  inspectUnacknowledgedLocalMutations,
   loadSyncConflictDefaultMode,
   resolveConflictDecision,
   saveSyncConflictDefaultMode,
@@ -59,7 +62,12 @@ import {
   resolveEffectiveOperatingMode,
   type OperatingMode,
 } from '../lib/offlineFirstCore';
-import { isInboxOperationProcessed, recordInboxOperation } from '../lib/operationalDb';
+import {
+  isInboxOperationProcessed,
+  OP_DB_VERSION,
+  recordInboxOperation,
+  savePreUpdateSafetyBackup,
+} from '../lib/operationalDb';
 
 const ONBOARDING_DISMISSED_KEY = 'holoo_apex_mesh_onboarding_dismissed_v1';
 const REMOTE_IMPORT_SYNC_EVENT = 'holoo:remote-import-applied';
@@ -453,6 +461,7 @@ export function useLocalFirstMeshSync() {
 
           // Respect interactive or saved-default conflict resolution when concurrent edits collide
           let autoConflictNote: string | null = null;
+          let alreadyImportedBySafeRestore = false;
           const conflictSummary = analyzeAccountingSnapshotConflict(
             localBuilt.snapshotJson,
             snapshotJson
@@ -460,21 +469,36 @@ export function useLocalFirstMeshSync() {
           const hasOversellConflict = Boolean(
             conflictSummary.oversellConflicts && conflictSummary.oversellConflicts.length > 0
           );
+          const pendingDexieRows = await listDexieOutboxItems();
+          const pendingDexieCount = pendingDexieRows.filter(
+            (i) => i.status !== 'synced' && i.status !== 'archived_before_remote_restore'
+          ).length;
+          const unacked = inspectUnacknowledgedLocalMutations({
+            localSnapshotJson: localBuilt.snapshotJson,
+            remoteSnapshotJson: snapshotJson,
+            pendingOutboxCount: pendingDexieCount,
+          });
+          const hasFinancialDocConflict =
+            Boolean(conflictSummary.hasFinancialConflicts) ||
+            hasOversellConflict ||
+            conflictSummary.previews.some(
+              (p) =>
+                p.collection === 'vouchers' ||
+                p.collection === 'invoices' ||
+                p.collection === 'cheques' ||
+                p.collection === 'products' ||
+                p.collection === 'parties'
+            );
+
           if (totalConflicts > 0 || hasOversellConflict) {
             const savedMode = loadSyncConflictDefaultMode();
             const decision = resolveConflictDecision(savedMode);
+            const blockAutoForSafety =
+              !decision.autoResolved ||
+              hasFinancialDocConflict ||
+              (decision.choice === 'restore_remote' && unacked.hasUnacknowledgedMutations);
 
-            const hasFinancialDocConflict =
-              hasOversellConflict ||
-              conflictSummary.previews.some(
-                (p) =>
-                  p.collection === 'vouchers' ||
-                  p.collection === 'invoices' ||
-                  p.collection === 'cheques' ||
-                  p.collection === 'products'
-              );
-
-            if ((!decision.autoResolved || hasFinancialDocConflict) && conflictSummary.hasConflicts) {
+            if (blockAutoForSafety && conflictSummary.hasConflicts) {
               setPendingMeshConflict({
                 id: `mesh_conflict_${Date.now()}`,
                 source: 'p2p_mesh',
@@ -487,6 +511,8 @@ export function useLocalFirstMeshSync() {
                 remoteSnapshotJson: snapshotJson,
                 mergedSnapshotJson: currentMergedJson,
                 summary: conflictSummary,
+                unacknowledgedLocalCount: unacked.outboxCount,
+                unacknowledgedReasons: unacked.reasons,
               });
               playWarningTone();
               showToast(
@@ -516,10 +542,48 @@ export function useLocalFirstMeshSync() {
               logActivity('همگام‌سازی P2P (Mesh)', 'حل خودکار تداخل (حفظ محلی)', autoConflictNote);
               playSuccessChime();
               showToast(autoConflictNote);
-            } else if (decision.autoResolved && !hasFinancialDocConflict && decision.choice === 'restore_remote') {
+            } else if (
+              decision.autoResolved &&
+              !hasFinancialDocConflict &&
+              decision.choice === 'restore_remote'
+            ) {
+              isRemoteUpdateRef.current = true;
+              const safeRestore = await executeSafeRemoteRestore({
+                source: 'p2p_mesh',
+                localSnapshotJson: localBuilt.snapshotJson,
+                remoteSnapshotJson: snapshotJson,
+                pendingOutboxCount: pendingDexieCount,
+                isAutoResolved: true,
+                schemaVersion: OP_DB_VERSION,
+                savePreBackup: savePreUpdateSafetyBackup,
+                archivePendingOutbox: archivePendingDexieOutboxBeforeRestore,
+                applyRemoteImport: (json) => latestImportRef.current(json, { isInternalSync: true }),
+              });
+              if (!safeRestore.ok) {
+                isRemoteUpdateRef.current = false;
+                setPendingMeshConflict({
+                  id: `mesh_conflict_guard_${Date.now()}`,
+                  source: 'p2p_mesh',
+                  sourceLabel: 'همگام‌سازی سه‌دستگاهی PeerJS Mesh',
+                  remoteDeviceLabel: peerLabel,
+                  detectedAt: new Date().toISOString(),
+                  localRevision: vectorClockRef.current[selectedPeerId] || 0,
+                  remoteRevision: Number(remoteClock?.[fromPeerId]) || 0,
+                  localSnapshotJson: localBuilt.snapshotJson,
+                  remoteSnapshotJson: snapshotJson,
+                  mergedSnapshotJson: currentMergedJson,
+                  summary: conflictSummary,
+                  unacknowledgedLocalCount: unacked.outboxCount,
+                  unacknowledgedReasons: unacked.reasons,
+                });
+                playWarningTone();
+                await refreshOutboxAndLogs();
+                return [];
+              }
               currentMergedJson = snapshotJson;
               anyChanged = true;
-              autoConflictNote = `تداخل غیرمالی با «${peerLabel}» طبق تنظیم پیش‌فرض (نسخه همتا) حل شد.`;
+              alreadyImportedBySafeRestore = true;
+              autoConflictNote = `تداخل غیرمالی با «${peerLabel}» پس از ذخیره پشتیبان ایمنی محلی (${safeRestore.preRestoreBackupId}) با نسخه همتا حل شد.`;
             }
           }
 
@@ -539,7 +603,9 @@ export function useLocalFirstMeshSync() {
             // Anti-loop guard: suppress local mutation echo during remote import
             isRemoteUpdateRef.current = true;
             try {
-              const ok = latestImportRef.current(currentMergedJson, { isInternalSync: true });
+              const ok = alreadyImportedBySafeRestore
+                ? true
+                : latestImportRef.current(currentMergedJson, { isInternalSync: true });
               if (ok) {
                 const mergedFp = computePayloadFingerprint(currentMergedJson);
                 lastObservedFingerprintRef.current = mergedFp;
@@ -1251,25 +1317,46 @@ export function useLocalFirstMeshSync() {
   const resolvePendingMeshConflict = useCallback(
     async (
       choice: SyncConflictResolutionChoice,
-      rememberAsDefault: boolean
+      rememberAsDefault: boolean,
+      options?: { mergedSnapshotJson?: string; confirmLocalDiscard?: boolean }
     ): Promise<boolean> => {
       if (!pendingMeshConflict) return false;
       setIsResolvingMeshConflict(true);
       try {
-        if (rememberAsDefault) {
-          saveSyncConflictDefaultMode(choice);
-        }
-        const defaultSuffix = rememberAsDefault
+        const effectiveRemember =
+          rememberAsDefault && (choice === 'keep_local' || choice === 'restore_remote');
+        const defaultSuffix = effectiveRemember
           ? ' و به‌عنوان پیش‌فرض حل تداخلات آینده ذخیره شد'
           : '';
 
         if (choice === 'restore_remote') {
+          const pendingRows = await listDexieOutboxItems();
+          const pendingDexieCount = pendingRows.filter(
+            (i) => i.status !== 'synced' && i.status !== 'archived_before_remote_restore'
+          ).length;
+
           isRemoteUpdateRef.current = true;
           try {
-            const ok = latestImportRef.current(pendingMeshConflict.remoteSnapshotJson, { isInternalSync: true });
-            if (!ok) {
+            const restoreRes = await executeSafeRemoteRestore({
+              source: 'p2p_mesh',
+              localSnapshotJson: exportBackupJson(),
+              remoteSnapshotJson: pendingMeshConflict.remoteSnapshotJson,
+              pendingOutboxCount: Math.max(
+                pendingDexieCount,
+                pendingMeshConflict.unacknowledgedLocalCount || 0
+              ),
+              isAutoResolved: false,
+              confirmDiscardUnacknowledged: Boolean(options?.confirmLocalDiscard),
+              schemaVersion: OP_DB_VERSION,
+              savePreBackup: savePreUpdateSafetyBackup,
+              archivePendingOutbox: archivePendingDexieOutboxBeforeRestore,
+              applyRemoteImport: (remoteJson) =>
+                latestImportRef.current(remoteJson, { isInternalSync: true }),
+            });
+            if (!restoreRes.ok) {
+              isRemoteUpdateRef.current = false;
               playErrorTone();
-              showToast('بازگردانی نسخه همتا ناموفق بود.');
+              showToast(restoreRes.error || 'بازگردانی نسخه همتا ناموفق بود.');
               return false;
             }
             const fp = computePayloadFingerprint(pendingMeshConflict.remoteSnapshotJson);
@@ -1280,16 +1367,88 @@ export function useLocalFirstMeshSync() {
             );
             setDexieRecordCount(savedCount);
             await writeSnapshotToLocalFolder(pendingMeshConflict.remoteSnapshotJson, fp, false);
+            await refreshOutboxAndLogs();
+            if (effectiveRemember) {
+              saveSyncConflictDefaultMode('restore_remote');
+            }
+            setPendingMeshConflict(null);
+            playSuccessChime();
+            const note = `نسخه دریافتی از «${pendingMeshConflict.remoteDeviceLabel}» پس از ذخیره پشتیبان ایمنی (${restoreRes.preRestoreBackupId}) و بایگانی صف محلی (${toPersianDigits(restoreRes.archivedOutboxCount ?? 0)}) بازگردانی شد${defaultSuffix}.`;
+            logActivity('همگام‌سازی P2P (Mesh)', 'حل تداخل توسط کاربر (نسخه همتا)', note);
+            showToast(note);
+            return true;
+          } finally {
+            window.setTimeout(() => {
+              isRemoteUpdateRef.current = false;
+            }, 1600);
+          }
+        }
+
+        if (choice === 'merge_safe') {
+          const mergedJson = options?.mergedSnapshotJson;
+          if (!mergedJson) {
+            playErrorTone();
+            showToast('اسنپ‌شات ادغام امن آماده نشده است.');
+            return false;
+          }
+          isRemoteUpdateRef.current = true;
+          try {
+            const ok = latestImportRef.current(mergedJson, { isInternalSync: true });
+            if (!ok) {
+              isRemoteUpdateRef.current = false;
+              playErrorTone();
+              showToast('اعمال اسنپ‌شات ادغام‌شده روی پایگاه داده محلی ناموفق بود.');
+              return false;
+            }
+            const fp = computePayloadFingerprint(mergedJson);
+            lastObservedFingerprintRef.current = fp;
+            const savedCount = await persistTaggedSnapshotToDexie(mergedJson, activeDeviceIdentity);
+            setDexieRecordCount(savedCount);
+            await writeSnapshotToLocalFolder(mergedJson, fp, false);
           } finally {
             window.setTimeout(() => {
               isRemoteUpdateRef.current = false;
             }, 1600);
           }
 
+          const nextClock = {
+            ...vectorClockRef.current,
+            [activeDeviceIdentity]: (vectorClockRef.current[activeDeviceIdentity] || 0) + 1,
+          };
+          vectorClockRef.current = nextClock;
+          setVectorClock(nextClock);
+          saveVectorClock(nextClock);
+
+          if (selectedPeerId) {
+            const builtMerged = tagSnapshotWithSyncMetadata(mergedJson, activeDeviceIdentity);
+            const opId = `p2p_merge_safe_${Date.now()}`;
+            await enqueueDexieOutboxItem({
+              operationId: opId,
+              target: 'p2p_mesh',
+              originDeviceId: selectedPeerId,
+              summary: 'ارسال نتیجه ادغام امن دستی پس از حل تداخل اسناد',
+              payloadHash: computePayloadFingerprint(builtMerged),
+              snapshotJson: builtMerged,
+              deliveredToPeers: [],
+              requiredPeers: getOtherMeshPeerIds(selectedPeerId),
+              status: 'pending',
+              retryCount: 0,
+              errorMessage: null,
+              voucherCount: latestCountsRef.current.vouchers,
+              invoiceCount: latestCountsRef.current.invoices,
+              productCount: latestCountsRef.current.products,
+            });
+            await refreshOutboxAndLogs();
+            if (isOnline && connectorRef.current) {
+              connectorRef.current.queueLocalUpdate(opId);
+              await connectorRef.current.flushBatchedUpdates(true);
+            }
+          }
+
           setPendingMeshConflict(null);
           playSuccessChime();
-          const note = `نسخه دریافتی از «${pendingMeshConflict.remoteDeviceLabel}» بازگردانی شد${defaultSuffix}.`;
-          logActivity('همگام‌سازی P2P (Mesh)', 'حل تداخل توسط کاربر (نسخه همتا)', note);
+          const note = 'ادغام امن دستی به تفکیک رکورد با موفقیت اعمال و به دستگاه‌های همتا ارسال شد.';
+          logActivity('همگام‌سازی P2P (Mesh)', 'حل تداخل (ادغام امن دستی)', note);
           showToast(note);
           return true;
         }
@@ -1329,6 +1488,9 @@ export function useLocalFirstMeshSync() {
           }
         }
 
+        if (effectiveRemember) {
+          saveSyncConflictDefaultMode('keep_local');
+        }
         setPendingMeshConflict(null);
         playSuccessChime();
         const note = `آخرین تغییر محلی حفظ و برای دستگاه‌های همتا ارسال شد${defaultSuffix}.`;
@@ -1342,6 +1504,7 @@ export function useLocalFirstMeshSync() {
     [
       pendingMeshConflict,
       activeDeviceIdentity,
+      exportBackupJson,
       writeSnapshotToLocalFolder,
       buildTaggedSnapshot,
       selectedPeerId,
@@ -1362,7 +1525,10 @@ export function useLocalFirstMeshSync() {
     [peerStates]
   );
   const pendingOutboxCount = useMemo(
-    () => dexieOutbox.filter((i) => i.status !== 'synced').length,
+    () =>
+      dexieOutbox.filter(
+        (i) => i.status !== 'synced' && i.status !== 'archived_before_remote_restore'
+      ).length,
     [dexieOutbox]
   );
   const selectedDeviceProfile = useMemo(

@@ -238,6 +238,12 @@ try {
         headers: { 'content-type': 'application/json' },
       });
     }
+    if (url.includes('/rpc/holoo_enroll_trusted_device')) {
+      return new Response(JSON.stringify({ message: 'INVALID_ENROLLMENT_GRANT' }), {
+        status: 403,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
     if (url.includes('holoo_apex_trusted_devices')) {
       if (url.includes('dev_revoked_99')) {
         return new Response(JSON.stringify([{

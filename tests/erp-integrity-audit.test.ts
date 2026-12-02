@@ -34,6 +34,7 @@ import {
   verifyLocalBackupIntegrity,
 } from '../src/lib/localBackup';
 import {
+  IrrBoundaryError,
   addIrr,
   allocateProportionalIrr,
   computeDeterministicHash256,
@@ -313,8 +314,9 @@ test('1. Balance Sheet Manual-vs-System Full Verification (Vouchers + Purchase +
 // TEST 2: EXACT MONEY ARITHMETIC (NO IEEE-754 FLOAT DRIFT)
 // ============================================================================
 test('2. Exact BigInt/Fixed-Point Money Math & Zero-Drift Apportionment', () => {
-  assert.equal(toExactIrr(1000.5), 1001);
-  assert.equal(toExactIrr(-1000.5), -1001);
+  assert.throws(() => toExactIrr(1000.5), IrrBoundaryError);
+  assert.throws(() => toExactIrr(-1000.5), IrrBoundaryError);
+  assert.throws(() => toExactIrr('9007199254740992'), IrrBoundaryError);
   assert.equal(addIrr(999_999_999_999, 1), 1_000_000_000_000);
   assert.equal(subIrr(1_000_000_000_000, 1), 999_999_999_999);
   assert.equal(mulQtyByIrr(0.3, 1_000_000), 300_000);

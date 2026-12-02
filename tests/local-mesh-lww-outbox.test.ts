@@ -28,6 +28,12 @@ function runTest(name: string, fn: () => void) {
   console.log(`✓ ${name}`);
 }
 
+async function runAsyncTest(name: string, fn: () => Promise<void>) {
+  await fn();
+  passed += 1;
+  console.log(`✓ ${name}`);
+}
+
 runTest('1. tagSnapshotWithSyncMetadata stamps uuid, deviceId, updatedAt, isDeleted without mutating financials', () => {
   const raw = JSON.stringify({
     profile: { companyName: 'پارس نخ مهران', fiscalYear: '1404', currencyUnit: 'IRT' },
@@ -159,7 +165,7 @@ runTest('3. safeParseJsonObject strips prototype pollution payloads', () => {
   assert.equal(Object.prototype.hasOwnProperty.call(parsed, 'constructor'), false);
 });
 
-runTest('4. 3-device Peer ID allowlist & authTag validation', () => {
+await runAsyncTest('4. 3-device Peer ID allowlist & WebCrypto HMAC authTag validation', async () => {
   assert.equal(MESH_DEVICES.length, 3);
   assert.equal(isValidMeshPeerId('holoo-mesh-mehran-laptop'), true);
   assert.equal(isValidMeshPeerId('holoo-mesh-mehran-phone1'), true);
@@ -170,9 +176,10 @@ runTest('4. 3-device Peer ID allowlist & authTag validation', () => {
   const others = getOtherMeshPeerIds('holoo-mesh-mehran-laptop');
   assert.deepEqual(others, ['holoo-mesh-mehran-phone1', 'holoo-mesh-mehran-phone2']);
 
-  const tagA = computeMeshAuthTag('secret-mesh-pass');
-  const tagB = computeMeshAuthTag('secret-mesh-pass');
-  const tagC = computeMeshAuthTag('different-pass');
+  const tagA = await computeMeshAuthTag('secret-mesh-pass');
+  const tagB = await computeMeshAuthTag('secret-mesh-pass');
+  const tagC = await computeMeshAuthTag('different-pass');
+  assert.match(tagA, /^htag2_[0-9a-f]{64}$/);
   assert.equal(tagA, tagB);
   assert.notEqual(tagA, tagC);
 });

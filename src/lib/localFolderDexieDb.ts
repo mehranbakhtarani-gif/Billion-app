@@ -55,7 +55,12 @@ export interface TaggedLiveRecord {
 }
 
 export type SyncQueueTarget = 'p2p_mesh' | 'local_folder' | 'supabase';
-export type SyncQueueStatus = 'pending' | 'retrying' | 'synced' | 'conflict';
+export type SyncQueueStatus =
+  | 'pending'
+  | 'retrying'
+  | 'synced'
+  | 'conflict'
+  | 'archived_before_remote_restore';
 
 export interface MeshSyncOutboxItem {
   id?: number;
@@ -75,6 +80,8 @@ export interface MeshSyncOutboxItem {
   productCount: number;
   createdAt: string;
   updatedAt: string;
+  archivedAt?: string;
+  preRestoreBackupId?: string;
 }
 
 export interface MeshMetaRecord {
@@ -669,6 +676,38 @@ export async function clearAllDexieOutboxItems(): Promise<void> {
     await db.syncOutbox.clear();
   } catch {
     // ignore
+  }
+}
+
+export async function archivePendingDexieOutboxBeforeRestore(
+  preRestoreBackupId: string
+): Promise<number> {
+  const db = getMeshDexieDb();
+  if (!db) return 0;
+  try {
+    const allRows = await db.syncOutbox.toArray();
+    const pendingRows = allRows.filter(
+      (r) =>
+        r.id != null &&
+        r.status !== 'synced' &&
+        r.status !== 'archived_before_remote_restore'
+    );
+    if (pendingRows.length === 0) return 0;
+    const nowIso = new Date().toISOString();
+    await db.transaction('rw', db.syncOutbox, async () => {
+      for (const row of pendingRows) {
+        if (row.id == null) continue;
+        await db.syncOutbox.update(row.id, {
+          status: 'archived_before_remote_restore',
+          archivedAt: nowIso,
+          preRestoreBackupId,
+          updatedAt: nowIso,
+        });
+      }
+    });
+    return pendingRows.length;
+  } catch {
+    return 0;
   }
 }
 

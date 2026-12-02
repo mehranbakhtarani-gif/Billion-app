@@ -28,6 +28,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: TypeScript check
         run: npm run lint
+      - name: ESLint check
+        run: npm run lint:eslint
       - name: Test suite
         run: npm test
       - name: Production build

@@ -37,7 +37,7 @@ import {
   upsertCustomVoucherTemplate,
 } from '../lib/voucherTemplates';
 import { formatMoney, toPersianDigits } from '../lib/format';
-import { sumIrr, toExactIrr } from '../lib/moneyMath';
+import { parseUiIrrDraftOrZero, sumIrr } from '../lib/moneyMath';
 import { MoneyInput } from './ui/MoneyInput';
 import { SmartSearchCombobox, SmartSearchOption } from './SmartSearchCombobox';
 
@@ -270,7 +270,7 @@ export const VoucherTemplatesManagerModal: React.FC<VoucherTemplatesManagerModal
       sumIrr(
         draftLines.map((l) =>
           l.formula === 'fixed' && l.side === 'debit'
-            ? Math.max(0, toExactIrr(l.fixedAmount ?? 0))
+            ? Math.max(0, parseUiIrrDraftOrZero(l.fixedAmount ?? 0))
             : 0
         )
       ),
@@ -281,7 +281,7 @@ export const VoucherTemplatesManagerModal: React.FC<VoucherTemplatesManagerModal
       sumIrr(
         draftLines.map((l) =>
           l.formula === 'fixed' && l.side === 'credit'
-            ? Math.max(0, toExactIrr(l.fixedAmount ?? 0))
+            ? Math.max(0, parseUiIrrDraftOrZero(l.fixedAmount ?? 0))
             : 0
         )
       ),
@@ -298,14 +298,14 @@ export const VoucherTemplatesManagerModal: React.FC<VoucherTemplatesManagerModal
       const otherDebit = sumIrr(
         prev.map((l, i) =>
           i !== idx && l.formula === 'fixed' && l.side === 'debit'
-            ? Math.max(0, toExactIrr(l.fixedAmount ?? 0))
+            ? Math.max(0, parseUiIrrDraftOrZero(l.fixedAmount ?? 0))
             : 0
         )
       );
       const otherCredit = sumIrr(
         prev.map((l, i) =>
           i !== idx && l.formula === 'fixed' && l.side === 'credit'
-            ? Math.max(0, toExactIrr(l.fixedAmount ?? 0))
+            ? Math.max(0, parseUiIrrDraftOrZero(l.fixedAmount ?? 0))
             : 0
         )
       );

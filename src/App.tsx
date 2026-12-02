@@ -344,6 +344,8 @@ export default function App() {
     conflictDefaultMode,
     setConflictDefaultMode,
     pendingConflict,
+    normalizedConflicts,
+    resolveNormalizedConflict,
     isResolvingConflict,
     resolvePendingConflict,
     dismissPendingConflict,
@@ -366,6 +368,7 @@ export default function App() {
 
   const [sbPasscode, setSbPasscode] = useState('');
   const [deviceEnrollmentCode, setDeviceEnrollmentCode] = useState('');
+  const [openNormalizedConflictReview, setOpenNormalizedConflictReview] = useState(false);
 
   const { prefs: chequeAlertPrefs } = useChequeAlertPreferences();
 
@@ -2068,6 +2071,25 @@ export default function App() {
                           </div>
                         )}
 
+                        {normalizedConflicts.length > 0 && (
+                          <div className="px-2.5 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-[10.5px] text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+                            <span>
+                              {toPersianDigits(normalizedConflicts.length)} تعارض هم‌زمان رکورد در انتظار تصمیم است.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowCloudPopover(false);
+                                setOpenNormalizedConflictReview(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 cursor-pointer"
+                            >
+                              <GitCompareArrows className="w-3 h-3" />
+                              <span>بررسی تعارضات</span>
+                            </button>
+                          </div>
+                        )}
+
                         <div className="flex items-center justify-between gap-1.5 pt-0.5 text-[10.5px]">
                           <button
                             type="button"
@@ -3417,18 +3439,23 @@ export default function App() {
       <MeshInitialSetupModal localMesh={localMesh} />
       <SyncConflictResolutionModal
         conflict={pendingConflict || localMesh.pendingMeshConflict}
+        normalizedConflicts={normalizedConflicts}
+        openNormalizedReview={openNormalizedConflictReview}
+        pendingOutboxCount={pendingConflict ? pendingQueueCount : localMesh.pendingOutboxCount}
         isResolving={isResolvingConflict || localMesh.isResolvingMeshConflict}
-        onResolve={async (choice, rememberAsDefault) => {
+        onResolve={async (choice, rememberAsDefault, options) => {
           if (pendingConflict) {
-            return resolvePendingConflict(choice, rememberAsDefault);
+            return resolvePendingConflict(choice, rememberAsDefault, options);
           }
-          const ok = await localMesh.resolvePendingMeshConflict(choice, rememberAsDefault);
-          if (ok && rememberAsDefault) {
+          const ok = await localMesh.resolvePendingMeshConflict(choice, rememberAsDefault, options);
+          if (ok && rememberAsDefault && choice !== 'merge_safe') {
             setConflictDefaultMode(choice, true);
           }
           return ok;
         }}
+        onResolveNormalizedConflict={resolveNormalizedConflict}
         onDismiss={() => {
+          setOpenNormalizedConflictReview(false);
           if (pendingConflict) {
             dismissPendingConflict();
           } else {

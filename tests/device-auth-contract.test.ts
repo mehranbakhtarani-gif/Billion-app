@@ -64,4 +64,17 @@ assert.ok(server.includes('p_expected_revision: expectedRevision'), 'Node server
 assert.ok(syncClient.includes('expectedRevision'), 'Client must send the expected workspace extension revision');
 assert.ok(extensions.includes('REVISION_CONFLICT'), 'Workspace extension writes must stop after a concurrent revision conflict');
 
+// 5. Migration 0015 enrollment grants & Express single-record RBAC parity
+const grantMigration = fs.readFileSync(
+  path.join(root, 'supabase/migrations/202611300015_secure_enrollment_grants_and_admin_guard.sql'),
+  'utf8'
+);
+assert.ok(grantMigration.includes('idx_holoo_apex_trusted_devices_one_active_per_label'));
+assert.ok(grantMigration.includes('create table if not exists public.holoo_apex_enrollment_grants'));
+assert.ok(grantMigration.includes('create or replace function public.holoo_enroll_trusted_device'));
+assert.ok(server.includes('/api/supabase/auth/device/enrollment-grant') && server.includes('holoo_enroll_trusted_device'));
+assert.ok(worker.includes('/api/supabase/auth/device/enrollment-grant') && worker.includes('holoo_enroll_trusted_device'));
+assert.ok(server.includes("collection === 'rbacOperators' && ctx.actor.role !== 'admin'"));
+assert.ok(server.includes("collection === 'auditLogs'"));
+
 console.log('PASS  signed trusted-device auth and workspace extension contracts');

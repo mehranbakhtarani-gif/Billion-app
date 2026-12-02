@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAccounting } from '../context/AccountingContext';
 import {
   applySupabaseAccountingTransaction,
+  archiveOfflineOutboxBeforeRestore,
   checkSupabaseWorkspaceState,
   clearOfflineOutbox,
   CloudBackupMeta,
@@ -45,21 +46,28 @@ import {
 import { HolooDeviceLabel, loginWithHolooDevice } from '../lib/deviceAuth';
 import { WORKSPACE_EXT_UPDATED_EVENT } from '../context/WorkspaceExtensionsContext';
 import {
+  archivePendingSyncOutboxOperationsBeforeRestore,
   clearPendingSyncOutboxOperations,
   enqueueSyncOutboxOperation,
   isInboxOperationProcessed,
   markSyncOutboxOperationStatus,
+  OP_DB_VERSION,
   recordInboxOperation,
+  savePreUpdateSafetyBackup,
 } from '../lib/operationalDb';
 import { getTodayShamsi, toPersianDigits } from '../lib/format';
 import { playSuccessChime, playWarningTone } from '../lib/audioFeedback';
 import {
   analyzeAccountingSnapshotConflict,
+  buildRecordFieldDiffs,
+  executeSafeRemoteRestore,
   getConflictDefaultModeLabel,
+  inspectUnacknowledgedLocalMutations,
   loadSyncConflictDefaultMode,
   resolveConflictDecision,
   saveSyncConflictDefaultMode,
   syncConflictModeToCloudPolicy,
+  type NormalizedDurableConflictView,
   type PendingSyncConflict,
   type SyncConflictDefaultMode,
   type SyncConflictResolutionChoice,
@@ -260,6 +268,8 @@ function getOrCreateAccountingSyncState(workspaceId: string): NormalizedAccounti
             typeof parsed.baselineCapturedAt === 'string' ? parsed.baselineCapturedAt : undefined,
           known: parsed.known,
           ignoredIds: parsed.ignoredIds && typeof parsed.ignoredIds === 'object' ? parsed.ignoredIds : {},
+          conflicts:
+            parsed.conflicts && typeof parsed.conflicts === 'object' ? parsed.conflicts : {},
           pending: parsed.pending ?? null,
         };
       }
@@ -276,6 +286,53 @@ function saveAccountingSyncState(workspaceId: string, state: NormalizedAccountin
   } catch {
     // ignore storage quota errors
   }
+}
+
+const NORMALIZED_COLLECTION_LABELS: Record<string, string> = {
+  accounts: 'کدینگ حساب‌ها',
+  parties: 'طرف‌حساب‌ها',
+  products: 'کالا و انبار',
+  vouchers: 'اسناد حسابداری',
+  invoices: 'فاکتورها',
+  cheques: 'چک‌های صیادی',
+  employees: 'پرسنل',
+  assets: 'دارایی ثابت',
+  costCenters: 'مراکز هزینه',
+  currencies: 'ارزها',
+  exchangeRates: 'نرخ ارز',
+  importDossiers: 'پرونده‌های واردات',
+  salesOrders: 'سفارش‌ها',
+  subcontractJobs: 'پیمانکاری',
+  rbacOperators: 'اپراتورها',
+  auditLogs: 'گزارش ممیزی',
+};
+
+function buildNormalizedConflictViews(
+  state: NormalizedAccountingSyncState,
+  localSnapshot: Record<string, unknown> | null
+): NormalizedDurableConflictView[] {
+  const views: NormalizedDurableConflictView[] = [];
+  for (const [k, entry] of Object.entries(state.conflicts || {})) {
+    const colRows =
+      localSnapshot && Array.isArray(localSnapshot[entry.collectionName])
+        ? (localSnapshot[entry.collectionName] as Array<Record<string, unknown>>)
+        : [];
+    const localRec = colRows.find((r) => String(r?.id || '') === entry.recordId) || null;
+    views.push({
+      key: k,
+      collectionName: entry.collectionName,
+      collectionLabel: NORMALIZED_COLLECTION_LABELS[entry.collectionName] || entry.collectionName,
+      recordId: entry.recordId,
+      remoteAction: entry.remoteAction,
+      remoteVersion: entry.remoteVersion,
+      localRecord: localRec,
+      remoteRecord: entry.remotePayload ?? null,
+      remoteDeletedAt: entry.remoteDeletedAt,
+      detectedAt: entry.detectedAt,
+      fieldDiffs: buildRecordFieldDiffs(localRec, entry.remotePayload ?? null),
+    });
+  }
+  return views;
 }
 
 function generateOperationUuid(): string {
@@ -474,6 +531,9 @@ export function useDualCloudSync() {
     return savedMode === 'ask' ? loadConflictPolicy() : syncConflictModeToCloudPolicy(savedMode);
   });
   const [pendingConflict, setPendingConflict] = useState<PendingSyncConflict | null>(null);
+  const [normalizedConflicts, setNormalizedConflicts] = useState<NormalizedDurableConflictView[]>(
+    []
+  );
   const [isResolvingConflict, setIsResolvingConflict] = useState(false);
   const [outbox, setOutbox] = useState<OfflineOutboxItem[]>(() => loadOfflineOutbox());
   const [lastSupabaseRevision, setLastSupabaseRevision] = useState<number>(() =>
@@ -496,6 +556,21 @@ export function useDualCloudSync() {
   const pendingOperationRef = useRef<{ hash: string; operationId: string } | null>(null);
   const suppressNextAutoSyncRef = useRef(false);
   const sbBootstrappedActorRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const wid = supabaseWorkspaceId || 'atlasris_main';
+    const state = getOrCreateAccountingSyncState(wid);
+    if (!state.conflicts || Object.keys(state.conflicts).length === 0) {
+      setNormalizedConflicts([]);
+      return;
+    }
+    try {
+      const localSnap = JSON.parse(exportBackupJson()) as Record<string, unknown>;
+      setNormalizedConflicts(buildNormalizedConflictViews(state, localSnap));
+    } catch {
+      setNormalizedConflicts(buildNormalizedConflictViews(state, null));
+    }
+  }, [supabaseWorkspaceId, exportBackupJson]);
 
   useEffect(() => {
     const onExtUpdated = () => setExtensionsSyncTick((n) => n + 1);
@@ -1127,20 +1202,25 @@ export function useDualCloudSync() {
         setLastSupabaseError(null);
 
         // Check if server detected a revision conflict: ALWAYS halt for human review if financial
-        // documents (vouchers, invoices, cheques) collide OR when user preference is 'ask'.
+        // documents collide, unacknowledged local mutations exist, or user preference is 'ask'.
         if (res.data.status === 'conflict_kept_remote' && res.data.remoteSnapshotJson) {
           const decision = resolveConflictDecision(activeDefaultMode);
           const summary = analyzeAccountingSnapshotConflict(
             snapshotJson,
             res.data.remoteSnapshotJson
           );
-          const hasFinancialDocConflict = summary.previews.some(
-            (p) =>
-              p.collection === 'vouchers' ||
-              p.collection === 'invoices' ||
-              p.collection === 'cheques'
-          );
-          if ((!decision.autoResolved || hasFinancialDocConflict) && summary.hasConflicts) {
+          const unacked = inspectUnacknowledgedLocalMutations({
+            localSnapshotJson: snapshotJson,
+            remoteSnapshotJson: res.data.remoteSnapshotJson,
+            pendingOutboxCount: loadOfflineOutbox().length,
+            hasPendingSyncOperation: Boolean(pendingOperationRef.current),
+          });
+          const mustAskUser =
+            !decision.autoResolved ||
+            summary.hasFinancialConflicts ||
+            (decision.choice === 'restore_remote' && unacked.hasUnacknowledgedMutations);
+
+          if (mustAskUser && (summary.hasConflicts || unacked.hasUnacknowledgedMutations)) {
             const conflictRecord: PendingSyncConflict = {
               id: `sb_conflict_${Date.now()}`,
               source: 'supabase',
@@ -1152,6 +1232,8 @@ export function useDualCloudSync() {
               localSnapshotJson: snapshotJson,
               remoteSnapshotJson: res.data.remoteSnapshotJson,
               summary,
+              unacknowledgedLocalCount: unacked.outboxCount,
+              unacknowledgedReasons: unacked.reasons,
             };
             const note = `تداخل در ${toPersianDigits(summary.totalConflictingDocs)} سند حسابداری با «${conflictRecord.remoteDeviceLabel}» شناسایی شد (توقف خودکار برای تایید کاربر).`;
             setLastConflictNote(note);
@@ -1160,12 +1242,12 @@ export function useDualCloudSync() {
             playWarningTone();
             logActivity('همگام‌سازی Supabase', 'توقف خودکار در تداخل اسناد مالی', note);
             showToast(
-              'تداخل در اسناد مالی شناسایی شد؛ برای جلوگیری از بازنویسی خودکار، لطفاً نسخه نهایی را انتخاب کنید.'
+              'تداخل در اسناد مالی شناسایی شد؛ نسخه محلی و تغییرات تاییدنشده برای جلوگیری از بازنویسی خودکار حفظ شدند و نیاز به انتخاب کاربر دارند.'
             );
             return false;
           }
           // Non-financial conflict with 'keep_local' saved preference: push cleanly using LWW
-          if (decision.autoResolved && !hasFinancialDocConflict && decision.choice === 'keep_local') {
+          if (decision.autoResolved && !summary.hasFinancialConflicts && decision.choice === 'keep_local') {
             const forceOpId = `${operationId}_lww`;
             const forceRes = await pushSnapshotToSupabase({
               idToken: effectiveToken,
@@ -1193,6 +1275,82 @@ export function useDualCloudSync() {
         });
         const stamp = `${getTodayShamsi()} · ${timeStr}`;
 
+        if (res.data.status === 'conflict_kept_remote') {
+          if (res.data.remoteSnapshotJson) {
+            suppressNextAutoSyncRef.current = true;
+            const restoreRes = await executeSafeRemoteRestore({
+              source: 'dual_cloud',
+              localSnapshotJson: snapshotJson,
+              remoteSnapshotJson: res.data.remoteSnapshotJson,
+              pendingOutboxCount: loadOfflineOutbox().length,
+              hasPendingSyncOperation: Boolean(pendingOperationRef.current),
+              isAutoResolved: true,
+              confirmDiscardUnacknowledged: false,
+              schemaVersion: OP_DB_VERSION,
+              savePreBackup: savePreUpdateSafetyBackup,
+              archivePendingOutbox: async (preRestoreBackupId) => {
+                archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
+                return archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+              },
+              applyRemoteImport: (remoteJson) =>
+                importBackupJson(remoteJson, { isInternalSync: true }),
+            });
+            if (!restoreRes.ok) {
+              suppressNextAutoSyncRef.current = false;
+              const summary = analyzeAccountingSnapshotConflict(
+                snapshotJson,
+                res.data.remoteSnapshotJson
+              );
+              const unacked = inspectUnacknowledgedLocalMutations({
+                localSnapshotJson: snapshotJson,
+                remoteSnapshotJson: res.data.remoteSnapshotJson,
+                pendingOutboxCount: loadOfflineOutbox().length,
+                hasPendingSyncOperation: Boolean(pendingOperationRef.current),
+              });
+              setPendingConflict({
+                id: `sb_conflict_guard_${Date.now()}`,
+                source: 'supabase',
+                sourceLabel: 'سرور ابری Supabase PostgreSQL',
+                remoteDeviceLabel: res.data.remoteDeviceLabel || 'دستگاه دیگر',
+                detectedAt: new Date().toISOString(),
+                localRevision: lastSupabaseRevisionRef.current,
+                remoteRevision: res.data.serverRevision,
+                localSnapshotJson: snapshotJson,
+                remoteSnapshotJson: res.data.remoteSnapshotJson,
+                summary,
+                unacknowledgedLocalCount: unacked.outboxCount,
+                unacknowledgedReasons: unacked.reasons,
+              });
+              showToast(restoreRes.error || 'بازگردانی خودکار نسخه ابری برای حفاظت از داده‌ها متوقف شد.');
+              return false;
+            }
+            const remoteHash = fingerprintWorkspacePayload(res.data.remoteSnapshotJson);
+            lastSbSyncedHashRef.current = remoteHash;
+            notifyRemoteImportApplied('dual_cloud', remoteHash);
+            void recordInboxOperation({
+              operationId: `sb_conflict_remote_r${res.data.serverRevision}_${remoteHash.slice(0, 12)}`,
+              sourceDeviceId: res.data.remoteDeviceLabel || 'supabase_cloud',
+              payloadHash: remoteHash,
+              receivedAt: new Date().toISOString(),
+            });
+          }
+          setLastSupabaseRevision(res.data.serverRevision);
+          saveLastSupabaseRevision(res.data.serverRevision);
+          setLastSupabaseSyncAt(stamp);
+          saveLastSupabaseSyncAt(stamp);
+          setOutbox(loadOfflineOutbox());
+          pendingOperationRef.current = null;
+          if (Array.isArray(res.data.retainedBackups)) {
+            setSupabaseBackups(normalizeSupabaseBackups(res.data.retainedBackups));
+          }
+          const note = `تداخل با «${res.data.remoteDeviceLabel || 'دستگاه دیگر'}» به‌صورت امن حل شد: پشتیبان ایمنی محلی ذخیره و نسخه ابری #${toPersianDigits(res.data.serverRevision)} بازگردانی گردید.`;
+          setLastConflictNote(note);
+          logActivity('همگام‌سازی Supabase', 'حل خودکار ایمن تداخل (نسخه ابری)', note);
+          playSuccessChime();
+          showToast(note);
+          return true;
+        }
+
         setLastSupabaseRevision(res.data.serverRevision);
         saveLastSupabaseRevision(res.data.serverRevision);
         setLastSupabaseSyncAt(stamp);
@@ -1218,25 +1376,6 @@ export function useDualCloudSync() {
               `این نسخه قبلاً با موفقیت در Supabase ثبت شده بود (نسخه #${toPersianDigits(res.data.serverRevision)} — بدون تکرار).`
             );
           }
-        } else if (res.data.status === 'conflict_kept_remote') {
-          const note = `تداخل با «${res.data.remoteDeviceLabel || 'دستگاه دیگر'}» به‌صورت خودکار حل شد: طبق پیش‌فرض ذخیره‌شده، نسخه ابری شماره #${toPersianDigits(res.data.serverRevision)} بازگردانی گردید.`;
-          setLastConflictNote(note);
-          logActivity('همگام‌سازی Supabase', 'حل خودکار تداخل (بازگردانی نسخه ابری)', note);
-          if (res.data.remoteSnapshotJson) {
-            suppressNextAutoSyncRef.current = true;
-            const remoteHash = fingerprintWorkspacePayload(res.data.remoteSnapshotJson);
-            lastSbSyncedHashRef.current = remoteHash;
-            importBackupJson(res.data.remoteSnapshotJson, { isInternalSync: true });
-            notifyRemoteImportApplied('dual_cloud', remoteHash);
-            void recordInboxOperation({
-              operationId: `sb_conflict_remote_r${res.data.serverRevision}_${remoteHash.slice(0, 12)}`,
-              sourceDeviceId: res.data.remoteDeviceLabel || 'supabase_cloud',
-              payloadHash: remoteHash,
-              receivedAt: new Date().toISOString(),
-            });
-          }
-          playSuccessChime();
-          showToast(note);
         } else if (res.data.status === 'conflict_overwrote_remote') {
           lastSbSyncedHashRef.current = snapshotHash;
           const note = `تداخل ویرایش به‌صورت خودکار حل شد: طبق پیش‌فرض ذخیره‌شده، آخرین تغییر محلی شما به‌عنوان نسخه #${toPersianDigits(res.data.serverRevision)} ثبت گردید${pruneNote}.`;
@@ -1304,15 +1443,59 @@ export function useDualCloudSync() {
           if (!silent) showToast('هنوز نسخه‌ای روی Supabase برای این فضای کاری ذخیره نشده است.');
           return false;
         }
-        const pullHash = fingerprintWorkspacePayload(res.snapshotJson);
+        const localSnapshotJson = exportBackupJson();
         const rev = res.revision || 1;
+        const pullHash = fingerprintWorkspacePayload(res.snapshotJson);
         const inboxOpId = `sb_pull_${backupId || 'latest'}_r${rev}_${pullHash.slice(0, 12)}`;
         if (silent && (await isInboxOperationProcessed(inboxOpId))) {
           return true;
         }
+
+        const unacked = inspectUnacknowledgedLocalMutations({
+          localSnapshotJson,
+          remoteSnapshotJson: res.snapshotJson,
+          pendingOutboxCount: loadOfflineOutbox().length,
+          hasPendingSyncOperation: Boolean(pendingOperationRef.current),
+        });
+        if (!backupId && silent && unacked.hasUnacknowledgedMutations) {
+          const summary = analyzeAccountingSnapshotConflict(localSnapshotJson, res.snapshotJson);
+          setPendingConflict({
+            id: `sb_pull_guard_${Date.now()}`,
+            source: 'supabase',
+            sourceLabel: 'دریافت خودکار از Supabase PostgreSQL',
+            remoteDeviceLabel: res.lastDeviceLabel || 'دستگاه دیگر',
+            detectedAt: new Date().toISOString(),
+            localRevision: lastSupabaseRevisionRef.current,
+            remoteRevision: rev,
+            localSnapshotJson,
+            remoteSnapshotJson: res.snapshotJson,
+            summary,
+            unacknowledgedLocalCount: unacked.outboxCount,
+            unacknowledgedReasons: unacked.reasons,
+          });
+          setLastConflictNote('تغییرات محلی تاییدنشده هنگام دریافت خودکار محافظت شدند.');
+          return false;
+        }
+
         suppressNextAutoSyncRef.current = true;
-        const imported = importBackupJson(res.snapshotJson, { isInternalSync: true });
-        if (imported) {
+        const restoreRes = await executeSafeRemoteRestore({
+          source: 'explicit_pull',
+          localSnapshotJson,
+          remoteSnapshotJson: res.snapshotJson,
+          pendingOutboxCount: loadOfflineOutbox().length,
+          hasPendingSyncOperation: Boolean(pendingOperationRef.current),
+          isAutoResolved: silent,
+          confirmDiscardUnacknowledged: !silent,
+          schemaVersion: OP_DB_VERSION,
+          savePreBackup: savePreUpdateSafetyBackup,
+          archivePendingOutbox: async (preRestoreBackupId) => {
+            archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
+            return archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+          },
+          applyRemoteImport: (remoteJson) => importBackupJson(remoteJson, { isInternalSync: true }),
+        });
+
+        if (restoreRes.ok) {
           lastSbSyncedHashRef.current = pullHash;
           notifyRemoteImportApplied('dual_cloud', pullHash);
           void recordInboxOperation({
@@ -1330,21 +1513,22 @@ export function useDualCloudSync() {
           const stamp = `${getTodayShamsi()} · ${timeStr}`;
           setLastSupabaseSyncAt(stamp);
           saveLastSupabaseSyncAt(stamp);
-          clearOfflineOutbox();
-          setOutbox([]);
-          void clearPendingSyncOutboxOperations();
+          setOutbox(loadOfflineOutbox());
           logActivity(
             'همگام‌سازی Supabase',
             backupId ? 'بازیابی از نسخه پشتیبان' : 'دریافت نسخه ابری',
-            `نسخه #${toPersianDigits(rev)} از Supabase PostgreSQL دریافت و بازیابی شد.`
+            `نسخه #${toPersianDigits(rev)} از Supabase PostgreSQL پس از ثبت پشتیبان ایمنی محلی (${restoreRes.preRestoreBackupId}) بازیابی شد.`
           );
           if (!silent) {
-            showToast(`نسخه #${toPersianDigits(rev)} از Supabase PostgreSQL دریافت و بازیابی شد.`);
+            showToast(`نسخه #${toPersianDigits(rev)} از Supabase دریافت و پشتیبان ایمنی محلی نیز ذخیره شد.`);
           }
         } else {
           suppressNextAutoSyncRef.current = false;
+          if (!silent && restoreRes.error) {
+            showToast(restoreRes.error);
+          }
         }
-        return imported;
+        return restoreRes.ok;
       } finally {
         sbInFlightRef.current = false;
         setIsSupabaseSyncing(false);
@@ -1481,6 +1665,7 @@ export function useDualCloudSync() {
       }
 
       saveAccountingSyncState(wid, state);
+      setNormalizedConflicts(buildNormalizedConflictViews(state, localSnapshot));
       if (appliedCount > 0) {
         const mergedJson = JSON.stringify(localSnapshot);
         suppressNextAutoSyncRef.current = true;
@@ -1933,27 +2118,48 @@ export function useDualCloudSync() {
   const resolvePendingConflict = useCallback(
     async (
       choice: SyncConflictResolutionChoice,
-      rememberAsDefault: boolean
+      rememberAsDefault: boolean,
+      options?: { mergedSnapshotJson?: string; confirmLocalDiscard?: boolean }
     ): Promise<boolean> => {
       if (!pendingConflict) return false;
       setIsResolvingConflict(true);
       try {
-        if (rememberAsDefault) {
-          setConflictDefaultMode(choice, true);
-        }
-
-        const defaultSuffix = rememberAsDefault
+        const effectiveRemember = choice !== 'merge_safe' && rememberAsDefault;
+        const defaultSuffix = effectiveRemember
           ? ' و به‌عنوان پیش‌فرض حل تداخلات آینده ذخیره شد'
           : '';
 
         if (choice === 'restore_remote') {
+          const currentLocalJson = exportBackupJson();
           suppressNextAutoSyncRef.current = true;
-          const imported = importBackupJson(pendingConflict.remoteSnapshotJson, { isInternalSync: true });
-          if (!imported) {
+          const restoreRes = await executeSafeRemoteRestore({
+            source: 'dual_cloud',
+            localSnapshotJson: currentLocalJson,
+            remoteSnapshotJson: pendingConflict.remoteSnapshotJson,
+            pendingOutboxCount: loadOfflineOutbox().length,
+            hasPendingSyncOperation: Boolean(pendingOperationRef.current),
+            isAutoResolved: false,
+            confirmDiscardUnacknowledged: options?.confirmLocalDiscard,
+            schemaVersion: OP_DB_VERSION,
+            savePreBackup: savePreUpdateSafetyBackup,
+            archivePendingOutbox: async (preRestoreBackupId) => {
+              archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
+              return archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+            },
+            applyRemoteImport: (remoteJson) =>
+              importBackupJson(remoteJson, { isInternalSync: true }),
+          });
+
+          if (!restoreRes.ok) {
             suppressNextAutoSyncRef.current = false;
-            showToast('بازیابی نسخه ابری ناموفق بود؛ لطفاً دوباره تلاش کنید.');
+            showToast(restoreRes.error || 'بازیابی نسخه ابری متوقف شد.');
             return false;
           }
+
+          if (effectiveRemember) {
+            setConflictDefaultMode('restore_remote', true);
+          }
+
           const resolvedHash = fingerprintWorkspacePayload(pendingConflict.remoteSnapshotJson);
           lastSbSyncedHashRef.current = resolvedHash;
           notifyRemoteImportApplied('dual_cloud', resolvedHash);
@@ -1972,15 +2178,71 @@ export function useDualCloudSync() {
           const stamp = `${getTodayShamsi()} · ${timeStr}`;
           setLastSupabaseSyncAt(stamp);
           saveLastSupabaseSyncAt(stamp);
+          setOutbox(loadOfflineOutbox());
+          pendingOperationRef.current = null;
+          setPendingConflict(null);
+
+          const note = `پشتیبان ایمنی محلی (${restoreRes.preRestoreBackupId}) و آرشیو صف ذخیره شد؛ نسخه ابری #${toPersianDigits(pendingConflict.remoteRevision)} از «${pendingConflict.remoteDeviceLabel}» بازگردانی گردید${defaultSuffix}.`;
+          setLastConflictNote(note);
+          logActivity('همگام‌سازی Supabase', 'حل تداخل توسط کاربر (نسخه ابری با حفاظت داده محلی)', note);
+          playSuccessChime();
+          showToast(note);
+          return true;
+        }
+
+        if (choice === 'merge_safe') {
+          const mergedJson = options?.mergedSnapshotJson;
+          if (!mergedJson) {
+            showToast('اسنپ‌شات ادغام دستی ارائه نشده است.');
+            return false;
+          }
+          if (!isOnline) {
+            showToast('دستگاه آفلاین است؛ ادغام دستی نیازمند همگام‌سازی با سرور یا حالت آنلاین است.');
+            return false;
+          }
+          suppressNextAutoSyncRef.current = true;
+          const imported = importBackupJson(mergedJson, { isInternalSync: true });
+          if (!imported) {
+            suppressNextAutoSyncRef.current = false;
+            showToast('اعمال اسنپ‌شات ادغام‌شده روی پایگاه داده محلی ناموفق بود.');
+            return false;
+          }
+          const mergedHash = fingerprintWorkspacePayload(mergedJson);
+          const opId = `op_resolve_merge_${Date.now().toString(36)}_${mergedHash.slice(0, 12)}`;
+          const pushRes = await pushSnapshotToSupabase({
+            idToken: supabaseSessionToken,
+            operationId: opId,
+            deviceId,
+            deviceLabel,
+            conflictPolicy: 'last_write_wins',
+            clientRevision: pendingConflict.remoteRevision,
+            companyName: profile.companyName,
+            fiscalYear: profile.fiscalYear,
+            voucherCount: vouchers.length,
+            invoiceCount: invoices.length,
+            productCount: products.length,
+            snapshotJson: mergedJson,
+          });
+          if (!pushRes.ok || !pushRes.data) {
+            const errMsg = pushRes.error || 'خطا در ثبت نتیجه ادغام امن روی سرور Supabase';
+            setLastSupabaseError(errMsg);
+            showToast(errMsg);
+            return false;
+          }
+          lastSbSyncedHashRef.current = mergedHash;
+          setLastSupabaseRevision(pushRes.data.serverRevision);
+          saveLastSupabaseRevision(pushRes.data.serverRevision);
+          if (Array.isArray(pushRes.data.retainedBackups)) {
+            setSupabaseBackups(normalizeSupabaseBackups(pushRes.data.retainedBackups));
+          }
           clearOfflineOutbox();
           setOutbox([]);
           pendingOperationRef.current = null;
           void clearPendingSyncOutboxOperations();
           setPendingConflict(null);
-
-          const note = `نسخه ابری شماره #${toPersianDigits(pendingConflict.remoteRevision)} از «${pendingConflict.remoteDeviceLabel}» بازگردانی شد${defaultSuffix}.`;
+          const note = `ادغام امن دستی به تفکیک رکورد با موفقیت اعمال و به‌عنوان نسخه #${toPersianDigits(pushRes.data.serverRevision)} ثبت شد.`;
           setLastConflictNote(note);
-          logActivity('همگام‌سازی Supabase', 'حل تداخل توسط کاربر (نسخه ابری)', note);
+          logActivity('همگام‌سازی Supabase', 'حل تداخل (ادغام امن دستی)', note);
           playSuccessChime();
           showToast(note);
           return true;
@@ -2014,6 +2276,10 @@ export function useDualCloudSync() {
           setLastSupabaseError(errMsg);
           showToast(errMsg);
           return false;
+        }
+
+        if (effectiveRemember) {
+          setConflictDefaultMode('keep_local', true);
         }
 
         lastSbSyncedHashRef.current = localHash;
@@ -2062,6 +2328,112 @@ export function useDualCloudSync() {
       logActivity,
       showToast,
     ]
+  );
+
+  const resolveNormalizedConflict = useCallback(
+    async (conflictKey: string, resolution: 'local' | 'remote'): Promise<boolean> => {
+      const wid = supabaseWorkspaceId || 'atlasris_main';
+      const state = getOrCreateAccountingSyncState(wid);
+      const entry = state.conflicts?.[conflictKey];
+      if (!entry) return false;
+
+      let localSnapshot: Record<string, unknown> | null = null;
+      const rawLocalJson = exportBackupJson();
+      try {
+        localSnapshot = JSON.parse(rawLocalJson) as Record<string, unknown>;
+      } catch {
+        return false;
+      }
+
+      if (resolution === 'remote') {
+        const nextArr = Array.isArray(localSnapshot[entry.collectionName])
+          ? ([...(localSnapshot[entry.collectionName] as Array<Record<string, unknown>>)] as Array<Record<string, unknown>>)
+          : [];
+        const idx = nextArr.findIndex((r) => String(r?.id || '') === entry.recordId);
+        if (entry.remoteAction === 'delete' || entry.remoteDeletedAt || !entry.remotePayload) {
+          if (idx >= 0) nextArr.splice(idx, 1);
+          delete state.known[conflictKey];
+        } else {
+          if (idx >= 0) nextArr[idx] = entry.remotePayload;
+          else nextArr.push(entry.remotePayload);
+          state.known[conflictKey] = {
+            version: entry.remoteVersion,
+            hash: fingerprintWorkspacePayload(JSON.stringify(entry.remotePayload)),
+          };
+        }
+        localSnapshot[entry.collectionName] = nextArr;
+        const targetJson = JSON.stringify(localSnapshot);
+        suppressNextAutoSyncRef.current = true;
+        const restoreRes = await executeSafeRemoteRestore({
+          source: 'dual_cloud',
+          localSnapshotJson: rawLocalJson,
+          remoteSnapshotJson: targetJson,
+          pendingOutboxCount: loadOfflineOutbox().length,
+          isAutoResolved: false,
+          confirmDiscardUnacknowledged: true,
+          schemaVersion: OP_DB_VERSION,
+          savePreBackup: savePreUpdateSafetyBackup,
+          archivePendingOutbox: async (id) => archivePendingSyncOutboxOperationsBeforeRestore(id),
+          applyRemoteImport: (json) => importBackupJson(json, { isInternalSync: true }),
+        });
+        if (!restoreRes.ok) {
+          suppressNextAutoSyncRef.current = false;
+          showToast(restoreRes.error || 'اعمال نسخه سرور ناموفق بود.');
+          return false;
+        }
+        delete state.ignoredIds[conflictKey];
+        if (state.conflicts) delete state.conflicts[conflictKey];
+        saveAccountingSyncState(wid, state);
+        setNormalizedConflicts((prev) => prev.filter((c) => c.key !== conflictKey));
+        showToast(`تعارض رکورد ${entry.recordId} با نسخه سرور حل شد (پشتیبان ایمنی محلی ذخیره گردید).`);
+        return true;
+      }
+
+      // resolution === 'local'
+      const localArr = Array.isArray(localSnapshot[entry.collectionName])
+        ? (localSnapshot[entry.collectionName] as Array<Record<string, unknown>>)
+        : [];
+      const localRec = localArr.find((r) => String(r?.id || '') === entry.recordId) || null;
+      const mutation: SupabaseAccountingMutationInput = localRec
+        ? {
+            collectionName: entry.collectionName,
+            recordId: entry.recordId,
+            action: 'upsert',
+            expectedVersion: entry.remoteVersion,
+            payload: localRec,
+          }
+        : {
+            collectionName: entry.collectionName,
+            recordId: entry.recordId,
+            action: 'delete',
+            expectedVersion: entry.remoteVersion,
+            payload: {},
+          };
+      const txRes = await applySupabaseAccountingTransaction({
+        operationId: generateOperationUuid(),
+        mutations: [mutation],
+      });
+      if (!txRes.ok) {
+        showToast(txRes.error || 'ارسال نسخه محلی برای حل تعارض ناموفق بود.');
+        return false;
+      }
+      const saved = (txRes.records || [])[0];
+      if (saved && !saved.deleted_at) {
+        state.known[conflictKey] = {
+          version: Number(saved.record_version) || entry.remoteVersion + 1,
+          hash: fingerprintWorkspacePayload(JSON.stringify(localRec || {})),
+        };
+      } else {
+        delete state.known[conflictKey];
+      }
+      delete state.ignoredIds[conflictKey];
+      if (state.conflicts) delete state.conflicts[conflictKey];
+      saveAccountingSyncState(wid, state);
+      setNormalizedConflicts((prev) => prev.filter((c) => c.key !== conflictKey));
+      showToast(`نسخه محلی رکورد ${entry.recordId} با موفقیت روی سرور ثبت شد.`);
+      return true;
+    },
+    [supabaseWorkspaceId, exportBackupJson, importBackupJson, showToast]
   );
 
   const dismissPendingConflict = useCallback(() => {
@@ -2163,6 +2535,8 @@ export function useDualCloudSync() {
     conflictDefaultMode,
     setConflictDefaultMode,
     pendingConflict,
+    normalizedConflicts,
+    resolveNormalizedConflict,
     isResolvingConflict,
     resolvePendingConflict,
     dismissPendingConflict,
