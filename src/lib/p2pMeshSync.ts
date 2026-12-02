@@ -397,47 +397,174 @@ function fromBase64Bytes(b64: string): Uint8Array {
   return out;
 }
 
-async function deriveMeshAesKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
+const MESH_KDF_MASTER_SALT = new TextEncoder().encode('holoo-mesh-master-kdf-v3-salt::atlasris');
+const MESH_KDF_ITERATIONS = 100_000;
+const MESH_KEY_CACHE_MAX = 16;
+
+export type MeshHmacDomain = 'auth-tag' | 'envelope-mac' | 'direct-hmac';
+
+const MESH_HMAC_DOMAIN_INFO: Record<MeshHmacDomain, string> = {
+  'auth-tag': 'holoo-mesh-v3:hkdf:auth-tag',
+  'envelope-mac': 'holoo-mesh-v3:hkdf:envelope-mac',
+  'direct-hmac': 'holoo-mesh-v3:hkdf:direct-hmac',
+};
+
+const MESH_AES_DOMAIN_INFO = 'holoo-mesh-v3:hkdf:aes-gcm-payload';
+
+// Bounded in-memory cache of derived non-extractable HKDF CryptoKeys keyed strictly by SHA-256(passphrase) + domain.
+// Raw passphrases are never stored as cache keys.
+const derivedMeshHmacKeyCache = new Map<string, CryptoKey>();
+const derivedMeshMasterKeyCache = new Map<string, CryptoKey>();
+
+async function sha256HexBytes(bytes: Uint8Array): Promise<string> {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('P2P_AUTH_CRYPTO_UNAVAILABLE: WebCrypto subtle API unavailable');
+  }
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes as unknown as BufferSource);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function deriveMeshMasterHkdfKey(passphrase: string): Promise<{ cacheId: string; hkdfKey: CryptoKey }> {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('WebCrypto subtle API unavailable');
+  }
+  const normalized = passphrase.trim();
   const enc = new TextEncoder();
-  const baseKey = await globalThis.crypto.subtle.importKey(
+  const passBytes = enc.encode(normalized);
+  const cacheId = await sha256HexBytes(passBytes);
+
+  const cached = derivedMeshMasterKeyCache.get(cacheId);
+  if (cached) {
+    return { cacheId, hkdfKey: cached };
+  }
+
+  const pbkdf2Key = await globalThis.crypto.subtle.importKey(
     'raw',
-    enc.encode(passphrase.trim()),
+    passBytes,
     'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const masterBits = await globalThis.crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: MESH_KDF_MASTER_SALT as unknown as BufferSource,
+      iterations: MESH_KDF_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    pbkdf2Key,
+    256
+  );
+  const hkdfKey = await globalThis.crypto.subtle.importKey(
+    'raw',
+    masterBits,
+    'HKDF',
     false,
     ['deriveKey']
   );
+
+  if (derivedMeshMasterKeyCache.size >= MESH_KEY_CACHE_MAX) {
+    const oldest = derivedMeshMasterKeyCache.keys().next().value;
+    if (oldest !== undefined) derivedMeshMasterKeyCache.delete(oldest);
+  }
+  derivedMeshMasterKeyCache.set(cacheId, hkdfKey);
+  return { cacheId, hkdfKey };
+}
+
+/**
+ * Derives a domain-separated 256-bit HMAC-SHA256 CryptoKey using PBKDF2-SHA256 (100k iterations)
+ * followed by HKDF-SHA256 expansion with an explicit protocol domain label.
+ */
+async function deriveMeshHmacKey(passphrase: string, domain: MeshHmacDomain): Promise<CryptoKey> {
+  const { cacheId, hkdfKey } = await deriveMeshMasterHkdfKey(passphrase);
+  const domainKeyId = `${cacheId}:${domain}`;
+  const cached = derivedMeshHmacKeyCache.get(domainKeyId);
+  if (cached) {
+    return cached;
+  }
+
+  const enc = new TextEncoder();
+  const info = enc.encode(MESH_HMAC_DOMAIN_INFO[domain]);
+  const salt = enc.encode(`holoo-mesh-v3:salt:${domain}`);
+  const hmacKey = await globalThis.crypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: salt as unknown as BufferSource,
+      info: info as unknown as BufferSource,
+    },
+    hkdfKey,
+    { name: 'HMAC', hash: 'SHA-256', length: 256 },
+    false,
+    ['sign']
+  );
+
+  if (derivedMeshHmacKeyCache.size >= MESH_KEY_CACHE_MAX * 3) {
+    const oldest = derivedMeshHmacKeyCache.keys().next().value;
+    if (oldest !== undefined) derivedMeshHmacKeyCache.delete(oldest);
+  }
+  derivedMeshHmacKeyCache.set(domainKeyId, hmacKey);
+  return hmacKey;
+}
+
+async function deriveMeshAesKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
+  const { hkdfKey } = await deriveMeshMasterHkdfKey(passphrase);
+  const info = new TextEncoder().encode(MESH_AES_DOMAIN_INFO);
   return globalThis.crypto.subtle.deriveKey(
     {
-      name: 'PBKDF2',
-      salt: salt as unknown as BufferSource,
-      iterations: 100_000,
+      name: 'HKDF',
       hash: 'SHA-256',
+      salt: salt as unknown as BufferSource,
+      info: info as unknown as BufferSource,
     },
-    baseKey,
+    hkdfKey,
     { name: 'AES-GCM', length: 256 },
     false,
     ['encrypt', 'decrypt']
   );
 }
 
-/** Computes a true WebCrypto HMAC-SHA256 digest (hex) for cryptographic peer authentication */
-export async function computeWebCryptoHmacSha256(passphrase: string, message: string): Promise<string> {
+/**
+ * Computes a domain-separated WebCrypto HMAC-SHA256 digest (hex) using a key derived via
+ * PBKDF2-SHA256 (100,000 iterations) + HKDF-SHA256. Never imports a raw passphrase directly.
+ */
+export async function computeWebCryptoHmacSha256(
+  passphrase: string,
+  message: string,
+  domain: MeshHmacDomain = 'direct-hmac'
+): Promise<string> {
   if (!globalThis.crypto?.subtle) {
     throw new Error('WebCrypto subtle API unavailable');
   }
-  const enc = new TextEncoder();
-  const key = await globalThis.crypto.subtle.importKey(
-    'raw',
-    enc.encode(passphrase.trim()),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const sig = await globalThis.crypto.subtle.sign('HMAC', key, enc.encode(message));
+  const key = await deriveMeshHmacKey(passphrase, domain);
+  const sig = await globalThis.crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Encrypts a P2P mesh snapshot payload end-to-end with AES-256-GCM (PBKDF2-SHA256 key derivation) */
+/**
+ * Deterministic, unambiguous canonical JSON serializer (RFC 8785-style sorted keys).
+ * Prevents delimiter-injection collisions across message fields containing `|`, `,`, `\n`, or `\u001f`.
+ */
+export function canonicalJsonStringify(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (typeof value === 'number') return Number.isFinite(value) ? JSON.stringify(value) : 'null';
+  if (typeof value === 'string') return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalJsonStringify(item)).join(',')}]`;
+  }
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const sortedKeys = Object.keys(record)
+      .filter((k) => record[k] !== undefined)
+      .sort();
+    const entries = sortedKeys.map((k) => `${JSON.stringify(k)}:${canonicalJsonStringify(record[k])}`);
+    return `{${entries.join(',')}}`;
+  }
+  return JSON.stringify(String(value));
+}
+
+/** Encrypts a P2P mesh snapshot payload end-to-end with AES-256-GCM (PBKDF2+HKDF domain-separated key derivation) */
 export async function encryptMeshPayloadAesGcm(passphrase: string, plaintext: string): Promise<string> {
   if (!globalThis.crypto?.subtle) {
     throw new Error('E2EE_CRYPTO_UNAVAILABLE: محیط مرورگر از رمزنگاری AES-256-GCM پشتیبانی نمی‌کند؛ ارسال بدون رمزنگاری مسدود شد.');
@@ -523,18 +650,21 @@ async function computeStrictSha256Hex(content: string): Promise<string> {
 }
 
 /**
- * Cryptographic mesh peer authentication tag derived strictly via WebCrypto HMAC-SHA256.
- * Legacy non-cryptographic `mtag_*` tags are no longer generated or accepted.
+ * Cryptographic mesh peer authentication tag derived strictly via PBKDF2+HKDF
+ * domain-separated (`auth-tag`) WebCrypto HMAC-SHA256 over canonical JSON.
+ * Legacy raw-key `htag2_*` and non-cryptographic `mtag_*` tags are rejected.
  */
 export async function computeMeshAuthTag(
   passphrase: string,
-  namespace = 'holoo-mesh-v2'
+  namespace = 'holoo-mesh-v3'
 ): Promise<string> {
-  const hmacHex = await computeWebCryptoHmacSha256(
-    passphrase,
-    `auth-tag::${namespace}::v2`
-  );
-  return `htag2_${hmacHex}`;
+  const canonicalInput = canonicalJsonStringify({
+    v: 3,
+    kind: 'mesh_auth_tag',
+    namespace,
+  });
+  const hmacHex = await computeWebCryptoHmacSha256(passphrase, canonicalInput, 'auth-tag');
+  return `htag3_${hmacHex}`;
 }
 
 /** Constant-time string equality check to resist timing side-channels on MAC/authTag checks */
@@ -557,94 +687,100 @@ export function generateMeshNonce(): string {
     globalThis.crypto.getRandomValues(bytes);
     return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   }
-  // Safe fallback for exotic runtimes lacking Web Crypto
-  const t = Date.now().toString(16).padStart(12, '0');
-  const r1 = Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
-  const r2 = Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
-  const r3 = Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
-  return `${t}${r1}${r2}${r3}`.slice(0, 32);
+  throw new Error('P2P_AUTH_CRYPTO_UNAVAILABLE: WebCrypto getRandomValues unavailable for nonce generation');
 }
 
-function canonicalizeVectorClock(clock: Record<string, number> | undefined): string {
-  if (!clock || typeof clock !== 'object') return '';
-  return Object.keys(clock)
-    .sort()
-    .map((k) => `${k}:${Number(clock[k]) || 0}`)
-    .join(',');
+function normalizeVectorClock(clock: Record<string, number> | undefined): Record<string, number> {
+  if (!clock || typeof clock !== 'object') return {};
+  const out: Record<string, number> = {};
+  for (const k of Object.keys(clock).sort()) {
+    const n = Number(clock[k]);
+    out[k] = Number.isFinite(n) ? n : 0;
+  }
+  return out;
 }
 
 async function canonicalizeRelayEnvelopesDigest(
   relays: MeshRelayEnvelope[] | undefined
 ): Promise<string> {
-  if (!Array.isArray(relays) || relays.length === 0) return '0';
-  const parts = await Promise.all(
-    relays.map(async (r) => {
-      const snapDigest = await computeStrictSha256Hex(r.snapshotJson || '');
-      return `${r.operationId}|${r.originDeviceId}|${r.payloadHash}|${snapDigest}|${(r.deliveredToPeers || []).slice().sort().join(',')}|${(r.requiredPeers || []).slice().sort().join(',')}`;
-    })
+  if (!Array.isArray(relays) || relays.length === 0) return 'empty';
+  const structured = await Promise.all(
+    relays.map(async (r) => ({
+      operationId: String(r.operationId ?? ''),
+      originDeviceId: String(r.originDeviceId ?? ''),
+      payloadHash: String(r.payloadHash ?? ''),
+      snapshotSha256: await computeStrictSha256Hex(typeof r.snapshotJson === 'string' ? r.snapshotJson : ''),
+      deliveredToPeers: Array.isArray(r.deliveredToPeers) ? r.deliveredToPeers.map(String).slice().sort() : [],
+      requiredPeers: Array.isArray(r.requiredPeers) ? r.requiredPeers.map(String).slice().sort() : [],
+      createdAt: String(r.createdAt ?? ''),
+      summary: String(r.summary ?? ''),
+    }))
   );
-  return computeStrictSha256Hex(parts.join('\n'));
+  return computeStrictSha256Hex(canonicalJsonStringify(structured));
 }
 
 export type UnsignedMeshWireMessage = MeshWireMessageBody & Omit<MeshEnvelopeSecurityFields, 'mac'>;
 
 /**
- * Computes a WebCrypto HMAC-SHA256 message authentication code binding
- * every security-critical field of a MeshWireMessage (including nonce, timestamp,
- * peer ID, vector clock, snapshot SHA-256 digest, and relay envelopes).
+ * Computes a domain-separated (`envelope-mac`) PBKDF2+HKDF WebCrypto HMAC-SHA256
+ * over an unambiguous canonical JSON representation binding every security-critical
+ * field of a MeshWireMessage (nonce, timestamp, peer ID, vector clock, snapshot SHA-256,
+ * relay envelopes, and operation IDs). Delimiter injection across fields is impossible.
  */
 export async function computeMeshMessageMac(
   passphrase: string,
   msg: UnsignedMeshWireMessage
 ): Promise<string> {
-  let bodyCanonical = '';
+  let bodyStruct: Record<string, unknown> = {};
 
   if (msg.type === 'mesh:hello') {
-    bodyCanonical = [
-      msg.updatedAt || '',
-      msg.payloadHash || '',
-      canonicalizeVectorClock(msg.vectorClock),
-      Array.isArray(msg.pendingRelayIds) ? msg.pendingRelayIds.join(',') : '',
-      String(msg.batchedCount ?? ''),
-    ].join('|');
+    bodyStruct = {
+      updatedAt: msg.updatedAt ?? null,
+      payloadHash: msg.payloadHash ?? null,
+      vectorClock: normalizeVectorClock(msg.vectorClock),
+      pendingRelayIds: Array.isArray(msg.pendingRelayIds) ? msg.pendingRelayIds.map(String) : [],
+      batchedCount: msg.batchedCount ?? null,
+    };
   } else if (msg.type === 'mesh:request_state') {
-    bodyCanonical = 'req';
+    bodyStruct = { request: true };
   } else if (msg.type === 'mesh:state_payload') {
     const snapDigest = await computeStrictSha256Hex(
       typeof msg.snapshotJson === 'string' ? msg.snapshotJson : ''
     );
     const relayDigest = await canonicalizeRelayEnvelopesDigest(msg.relayEnvelopes);
-    const batchIds = Array.isArray(msg.batchedOperationIds)
-      ? msg.batchedOperationIds.join(',')
-      : '';
-    bodyCanonical = [
-      msg.updatedAt || '',
-      msg.payloadHash || '',
-      canonicalizeVectorClock(msg.vectorClock),
-      snapDigest,
+    bodyStruct = {
+      updatedAt: msg.updatedAt ?? null,
+      payloadHash: msg.payloadHash ?? null,
+      vectorClock: normalizeVectorClock(msg.vectorClock),
+      snapshotSha256: snapDigest,
       relayDigest,
-      batchIds,
-    ].join('|');
+      batchedOperationIds: Array.isArray(msg.batchedOperationIds)
+        ? msg.batchedOperationIds.map(String)
+        : [],
+    };
   } else if (msg.type === 'mesh:ack') {
-    bodyCanonical = [
-      Array.isArray(msg.receivedOperationIds) ? msg.receivedOperationIds.join(',') : '',
-      msg.payloadHash || '',
-      msg.syncedAt || '',
-    ].join('|');
+    bodyStruct = {
+      receivedOperationIds: Array.isArray(msg.receivedOperationIds)
+        ? msg.receivedOperationIds.map(String)
+        : [],
+      payloadHash: msg.payloadHash ?? null,
+      syncedAt: msg.syncedAt ?? null,
+    };
   }
 
-  const envelopeCanonical = [
-    'holoo-mesh-hmac-sha256-v2',
-    msg.type,
-    msg.fromPeerId,
-    msg.authTag,
-    msg.nonce,
-    String(msg.sentAtMs),
-    bodyCanonical,
-  ].join('\u001f');
+  const envelopeCanonical = canonicalJsonStringify({
+    v: 3,
+    protocol: 'holoo-mesh-envelope-mac-v3',
+    type: msg.type,
+    fromPeerId: msg.fromPeerId,
+    authTag: msg.authTag,
+    nonce: msg.nonce,
+    sentAtMs: msg.sentAtMs,
+    body: bodyStruct,
+  });
 
-  const hmacHex = await computeWebCryptoHmacSha256(passphrase, envelopeCanonical);
-  return `hmac2_${hmacHex}`;
+  const hmacHex = await computeWebCryptoHmacSha256(passphrase, envelopeCanonical, 'envelope-mac');
+  return `hmac3_${hmacHex}`;
 }
 
 /** Signs an outgoing MeshWireMessageBody with a fresh 128-bit nonce, timestamp, and WebCrypto HMAC-SHA256 MAC */
@@ -798,22 +934,22 @@ export async function verifyMeshMessageEnvelope(params: {
   const expectedTag = await computeMeshAuthTag(passphrase);
   if (
     typeof msg.authTag !== 'string' ||
-    !msg.authTag.startsWith('htag2_') ||
+    !msg.authTag.startsWith('htag3_') ||
     !constantTimeEqual(msg.authTag, expectedTag)
   ) {
-    return { ok: false, reason: 'auth_tag_mismatch', detail: 'Shared passphrase HMAC authTag mismatch' };
+    return { ok: false, reason: 'auth_tag_mismatch', detail: 'Shared passphrase HKDF-HMAC v3 authTag mismatch' };
   }
 
   if (
     typeof msg.nonce !== 'string' ||
     typeof msg.sentAtMs !== 'number' ||
     typeof msg.mac !== 'string' ||
-    !msg.mac.startsWith('hmac2_')
+    !msg.mac.startsWith('hmac3_')
   ) {
     return {
       ok: false,
       reason: 'missing_security_fields',
-      detail: 'Missing nonce, sentAtMs, or HMAC-SHA256 MAC v2',
+      detail: 'Missing nonce, sentAtMs, or HKDF-HMAC-SHA256 MAC v3',
     };
   }
 

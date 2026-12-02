@@ -985,6 +985,7 @@ export interface SafeRemoteRestoreResult {
     | 'UNACKNOWLEDGED_AUTO_RESTORE_BLOCKED'
     | 'EXPLICIT_CONFIRMATION_REQUIRED'
     | 'PRE_RESTORE_BACKUP_FAILED'
+    | 'OUTBOX_ARCHIVE_FAILED'
     | 'REMOTE_IMPORT_FAILED';
   error?: string;
 }
@@ -1060,7 +1061,25 @@ export async function executeSafeRemoteRestore(params: {
     };
   }
 
-  const archivedOutboxCount = await params.archivePendingOutbox(backupId);
+  let archivedOutboxCount = 0;
+  try {
+    const count = await params.archivePendingOutbox(backupId);
+    if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) {
+      throw new Error('invalid_archived_outbox_count');
+    }
+    archivedOutboxCount = count;
+  } catch (err) {
+    return {
+      ok: false,
+      preRestoreBackupId: backupId,
+      blockedReason: 'OUTBOX_ARCHIVE_FAILED',
+      error:
+        err instanceof Error && err.message
+          ? err.message
+          : 'بایگانی ایمن صف عملیات محلی پیش از بازگردانی ناموفق بود؛ برای جلوگیری از حذف داده‌های صف، بازگردانی متوقف شد.',
+    };
+  }
+
   const imported = params.applyRemoteImport(params.remoteSnapshotJson);
   if (!imported) {
     return {

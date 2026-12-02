@@ -29,7 +29,7 @@ import {
   validateVoucherPayload,
 } from './accountingEngine';
 import { runIndependentAuditMode, IndependentAuditReport } from './accountingIntegrityEngine';
-import { subIrr, sumIrr } from './moneyMath';
+import { mulQtyByIrr, subIrr, sumIrr } from './moneyMath';
 
 export interface SandboxWorkspaceSnapshot {
   profile: CompanyProfile;

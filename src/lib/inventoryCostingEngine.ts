@@ -25,10 +25,14 @@ import {
   Product,
 } from '../types/accounting';
 import {
+  addIrr,
   allocateProportionalIrr,
+  assertSafeIrrNumber,
   isStrictSafeIntegerIrr,
   mulDivRoundIrr,
   mulQtyByIrr,
+  subIrr,
+  toExactIrr,
 } from './moneyMath';
 
 export type InventoryMovementKind =
@@ -148,17 +152,18 @@ export function normalizeProductCostState(
 ): ProductInventoryState {
   const method: InventoryCostingMethod = product.costingMethod || defaultMethod;
   const stockQty = roundQty(Number(product.stock) || 0);
-  const buyPrice = Math.max(0, Math.round(Number(product.buyPrice) || 0));
+  const buyPrice = Math.max(0, toExactIrr(product.buyPrice ?? 0));
 
   // Preserve authorized negative inventory deficits verbatim — NEVER silently clamp to 0 without an explicit adjustment event.
   if (stockQty < 0) {
     const signedValueIrr =
-      product.inventoryValueIrr !== undefined && Number.isFinite(product.inventoryValueIrr)
-        ? Math.round(product.inventoryValueIrr)
-        : Math.round(stockQty * buyPrice);
-    const derivedAvg = Math.abs(stockQty) > 0 && signedValueIrr !== 0
-      ? Math.max(0, Math.round(Math.abs(signedValueIrr / stockQty)))
-      : buyPrice;
+      product.inventoryValueIrr !== undefined
+        ? toExactIrr(product.inventoryValueIrr)
+        : -mulQtyByIrr(Math.abs(stockQty), buyPrice);
+    const derivedAvg =
+      Math.abs(stockQty) > 0 && signedValueIrr !== 0
+        ? mulDivRoundIrr(Math.abs(signedValueIrr), 1, Math.abs(stockQty))
+        : buyPrice;
     return {
       productId: product.id,
       costingMethod: method,
@@ -176,11 +181,11 @@ export function normalizeProductCostState(
         ...l,
         originalQty: roundQty(l.originalQty),
         remainingQty: roundQty(l.remainingQty),
-        unitCostIrr: Math.max(0, Math.round(Number(l.unitCostIrr) || 0)),
-        totalCostIrr: Math.max(0, Math.round(Number(l.totalCostIrr) || 0)),
+        unitCostIrr: Math.max(0, toExactIrr(l.unitCostIrr ?? 0)),
+        totalCostIrr: Math.max(0, toExactIrr(l.totalCostIrr ?? 0)),
       }));
     const layerQty = roundQty(cleanLayers.reduce((s, l) => s + l.remainingQty, 0));
-    const layerVal = cleanLayers.reduce((s, l) => s + l.totalCostIrr, 0);
+    const layerVal = cleanLayers.reduce((s, l) => addIrr(s, l.totalCostIrr), 0);
     // Only trust stored layers if they reconcile with current stock quantity (tolerant of 2-decimal display rounding on 3-decimal textile weights)
     if (Math.abs(layerQty - stockQty) < 0.011) {
       return {
@@ -188,16 +193,16 @@ export function normalizeProductCostState(
         costingMethod: method,
         stockQty: layerQty,
         totalValueIrr: layerVal,
-        weightedAvgUnitCostIrr: layerQty > 0 ? Math.round(layerVal / layerQty) : buyPrice,
+        weightedAvgUnitCostIrr: layerQty > 0 ? mulDivRoundIrr(layerVal, 1, layerQty) : buyPrice,
         layers: cleanLayers,
       };
     }
   }
 
   const totalValueIrr =
-    product.inventoryValueIrr !== undefined && Number.isFinite(product.inventoryValueIrr) && stockQty > 0
-      ? Math.max(0, Math.round(product.inventoryValueIrr))
-      : Math.round(stockQty * buyPrice);
+    product.inventoryValueIrr !== undefined && stockQty > 0
+      ? Math.max(0, toExactIrr(product.inventoryValueIrr))
+      : mulQtyByIrr(stockQty, buyPrice);
 
   const layers: InventoryCostLayer[] =
     stockQty > 0
@@ -209,7 +214,7 @@ export function normalizeProductCostState(
             warehouse: product.warehouse,
             originalQty: stockQty,
             remainingQty: stockQty,
-            unitCostIrr: stockQty > 0 ? Math.round(totalValueIrr / stockQty) : buyPrice,
+            unitCostIrr: stockQty > 0 ? mulDivRoundIrr(totalValueIrr, 1, stockQty) : buyPrice,
             totalCostIrr: totalValueIrr,
           },
         ]
@@ -220,7 +225,7 @@ export function normalizeProductCostState(
     costingMethod: method,
     stockQty,
     totalValueIrr,
-    weightedAvgUnitCostIrr: stockQty > 0 ? Math.round(totalValueIrr / stockQty) : buyPrice,
+    weightedAvgUnitCostIrr: stockQty > 0 ? mulDivRoundIrr(totalValueIrr, 1, stockQty) : buyPrice,
     layers,
   };
 }
@@ -301,8 +306,8 @@ export function applyInventoryMovementStep(
     });
 
     stockQty = roundQty(stockQty + qty);
-    totalValueIrr += costIrr;
-    const weightedAvgUnitCostIrr = stockQty > 0 ? Math.round(totalValueIrr / stockQty) : unitCostIrr;
+    totalValueIrr = addIrr(totalValueIrr, costIrr);
+    const weightedAvgUnitCostIrr = stockQty > 0 ? mulDivRoundIrr(totalValueIrr, 1, stockQty) : unitCostIrr;
 
     return {
       nextState: {
@@ -339,14 +344,14 @@ export function applyInventoryMovementStep(
         const take = roundQty(Math.min(layer.remainingQty, remainingToTake));
         const takeCost = allocateLayerCostIrr(layer, take);
         layer.remainingQty = roundQty(Math.max(0, layer.remainingQty - take));
-        layer.totalCostIrr = Math.max(0, layer.totalCostIrr - takeCost);
+        layer.totalCostIrr = Math.max(0, subIrr(layer.totalCostIrr, takeCost));
         remainingToTake = roundQty(Math.max(0, remainingToTake - take));
-        totalIssuedIrr += takeCost;
+        totalIssuedIrr = addIrr(totalIssuedIrr, takeCost);
 
         consumed.push({
           layerId: layer.layerId,
           qty: take,
-          unitCostIrr: take > 0 ? Math.round(takeCost / take) : layer.unitCostIrr,
+          unitCostIrr: take > 0 ? mulDivRoundIrr(takeCost, 1, take) : layer.unitCostIrr,
           totalCostIrr: takeCost,
         });
       }
@@ -355,7 +360,7 @@ export function applyInventoryMovementStep(
       if (remainingToTake > 0.00005) {
         const fallbackUnit = state.weightedAvgUnitCostIrr;
         const extraCost = mulQtyByIrr(remainingToTake, fallbackUnit);
-        totalIssuedIrr += extraCost;
+        totalIssuedIrr = addIrr(totalIssuedIrr, extraCost);
         consumed.push({
           layerId: 'authorized_negative_stock',
           qty: remainingToTake,
@@ -367,8 +372,9 @@ export function applyInventoryMovementStep(
       const activeLayers = layers.filter((l) => l.remainingQty > 0.00005);
       const nextStock = roundQty(stockQty - qty);
       // Preserve signed valuation when authorized negative stock goes below zero so GL 10501 reconciles exactly
-      const nextVal = nextStock < 0 ? totalValueIrr - totalIssuedIrr : Math.max(0, totalValueIrr - totalIssuedIrr);
-      const nextAvg = nextStock > 0 ? Math.round(nextVal / nextStock) : state.weightedAvgUnitCostIrr;
+      const nextVal =
+        nextStock < 0 ? subIrr(totalValueIrr, totalIssuedIrr) : Math.max(0, subIrr(totalValueIrr, totalIssuedIrr));
+      const nextAvg = nextStock > 0 ? mulDivRoundIrr(nextVal, 1, nextStock) : state.weightedAvgUnitCostIrr;
 
       return {
         nextState: {
@@ -380,7 +386,7 @@ export function applyInventoryMovementStep(
         },
         inventoryDeltaIrr: -totalIssuedIrr,
         cogsOrCostIrr: totalIssuedIrr,
-        effectiveUnitCostIrr: qty > 0 ? Math.round(totalIssuedIrr / qty) : state.weightedAvgUnitCostIrr,
+        effectiveUnitCostIrr: qty > 0 ? mulDivRoundIrr(totalIssuedIrr, 1, qty) : state.weightedAvgUnitCostIrr,
         purchaseReturnVarianceIrr: 0,
         consumedLayers: consumed,
       };
@@ -394,7 +400,7 @@ export function applyInventoryMovementStep(
         : stockQty > 0
           ? mulDivRoundIrr(totalValueIrr, qty, stockQty)
           : mulQtyByIrr(qty, state.weightedAvgUnitCostIrr);
-    const effectiveUnitCostIrr = qty > 0 ? Math.round(totalIssuedIrr / qty) : state.weightedAvgUnitCostIrr;
+    const effectiveUnitCostIrr = qty > 0 ? mulDivRoundIrr(totalIssuedIrr, 1, qty) : state.weightedAvgUnitCostIrr;
 
     // Also deplete shadow layers proportionally so stockQty === sum(layers.remainingQty)
     let rem = qty;
@@ -408,25 +414,26 @@ export function applyInventoryMovementStep(
     }
     const activeLayers = layers.filter((l) => l.remainingQty > 0.00005);
     const nextStock = roundQty(stockQty - qty);
-    const nextVal = nextStock < 0 ? totalValueIrr - totalIssuedIrr : Math.max(0, totalValueIrr - totalIssuedIrr);
+    const nextVal =
+      nextStock < 0 ? subIrr(totalValueIrr, totalIssuedIrr) : Math.max(0, subIrr(totalValueIrr, totalIssuedIrr));
     // Synchronize shadow layer values to exact pool value when single/remaining layers exist
     if (activeLayers.length > 0) {
       let runningLayerVal = 0;
       for (let i = 0; i < activeLayers.length; i++) {
         const isLast = i === activeLayers.length - 1;
         const val = isLast
-          ? Math.max(0, nextVal - runningLayerVal)
+          ? Math.max(0, subIrr(nextVal, runningLayerVal))
           : nextStock > 0
             ? mulDivRoundIrr(nextVal, activeLayers[i].remainingQty, nextStock)
             : 0;
         activeLayers[i].totalCostIrr = val;
         activeLayers[i].unitCostIrr =
-          activeLayers[i].remainingQty > 0 ? Math.round(val / activeLayers[i].remainingQty) : effectiveUnitCostIrr;
-        runningLayerVal += val;
+          activeLayers[i].remainingQty > 0 ? mulDivRoundIrr(val, 1, activeLayers[i].remainingQty) : effectiveUnitCostIrr;
+        runningLayerVal = addIrr(runningLayerVal, val);
       }
     }
 
-    const nextAvg = nextStock > 0 ? Math.round(nextVal / nextStock) : effectiveUnitCostIrr;
+    const nextAvg = nextStock > 0 ? mulDivRoundIrr(nextVal, 1, nextStock) : effectiveUnitCostIrr;
 
     return {
       nextState: {
@@ -471,9 +478,9 @@ export function applyInventoryMovementStep(
           restoreQty >= alloc.qty - 0.00005
             ? alloc.totalCostIrr
             : mulDivRoundIrr(alloc.totalCostIrr, restoreQty, alloc.qty);
-        const restoreUnit = restoreQty > 0 ? Math.round(restoreVal / restoreQty) : alloc.unitCostIrr;
+        const restoreUnit = restoreQty > 0 ? mulDivRoundIrr(restoreVal, 1, restoreQty) : alloc.unitCostIrr;
 
-        restoredCostIrr += restoreVal;
+        restoredCostIrr = addIrr(restoredCostIrr, restoreVal);
         restoredLayerEntries.push({
           layerId: `ret_${movement.id}_${i}`,
           date: movement.date,
@@ -491,7 +498,7 @@ export function applyInventoryMovementStep(
         const fallbackUnit =
           movement.unitCostIrr ?? refHistory?.unitCostIrr ?? state.weightedAvgUnitCostIrr;
         const extraVal = mulQtyByIrr(remainingToRestore, fallbackUnit);
-        restoredCostIrr += extraVal;
+        restoredCostIrr = addIrr(restoredCostIrr, extraVal);
         restoredLayerEntries.push({
           layerId: `ret_${movement.id}_extra`,
           date: movement.date,
@@ -507,8 +514,8 @@ export function applyInventoryMovementStep(
       // Prepend restored historical layers to front of FIFO queue (earliest-available)
       const nextLayers = [...restoredLayerEntries.reverse(), ...layers];
       const nextStock = roundQty(stockQty + qty);
-      const nextVal = totalValueIrr + restoredCostIrr;
-      const nextAvg = nextStock > 0 ? Math.round(nextVal / nextStock) : state.weightedAvgUnitCostIrr;
+      const nextVal = addIrr(totalValueIrr, restoredCostIrr);
+      const nextAvg = nextStock > 0 ? mulDivRoundIrr(nextVal, 1, nextStock) : state.weightedAvgUnitCostIrr;
 
       return {
         nextState: {
@@ -520,7 +527,7 @@ export function applyInventoryMovementStep(
         },
         inventoryDeltaIrr: restoredCostIrr,
         cogsOrCostIrr: restoredCostIrr,
-        effectiveUnitCostIrr: qty > 0 ? Math.round(restoredCostIrr / qty) : state.weightedAvgUnitCostIrr,
+        effectiveUnitCostIrr: qty > 0 ? mulDivRoundIrr(restoredCostIrr, 1, qty) : state.weightedAvgUnitCostIrr,
         purchaseReturnVarianceIrr: 0,
       };
     }
@@ -528,18 +535,18 @@ export function applyInventoryMovementStep(
     // Moving Weighted Average or snapshot-based historical recovery
     const historicalUnitCost =
       movement.unitCostIrr !== undefined && movement.unitCostIrr > 0
-        ? Math.round(movement.unitCostIrr)
+        ? toExactIrr(movement.unitCostIrr)
         : refHistory?.unitCostIrr !== undefined && refHistory.unitCostIrr > 0
-          ? Math.round(refHistory.unitCostIrr)
+          ? toExactIrr(refHistory.unitCostIrr)
           : state.weightedAvgUnitCostIrr;
     restoredCostIrr =
       movement.totalCostIrr !== undefined && movement.totalCostIrr > 0
-        ? movement.totalCostIrr
+        ? toExactIrr(movement.totalCostIrr)
         : mulQtyByIrr(qty, historicalUnitCost);
 
     const nextStock = roundQty(stockQty + qty);
-    const nextVal = totalValueIrr + restoredCostIrr;
-    const nextAvg = nextStock > 0 ? Math.round(nextVal / nextStock) : historicalUnitCost;
+    const nextVal = addIrr(totalValueIrr, restoredCostIrr);
+    const nextAvg = nextStock > 0 ? mulDivRoundIrr(nextVal, 1, nextStock) : historicalUnitCost;
 
     const restoredLayer: InventoryCostLayer = {
       layerId: `ret_${movement.id}`,
@@ -548,7 +555,7 @@ export function applyInventoryMovementStep(
       warehouse: movement.warehouse,
       originalQty: qty,
       remainingQty: qty,
-      unitCostIrr: qty > 0 ? Math.round(restoredCostIrr / qty) : historicalUnitCost,
+      unitCostIrr: qty > 0 ? mulDivRoundIrr(restoredCostIrr, 1, qty) : historicalUnitCost,
       totalCostIrr: restoredCostIrr,
     };
 
@@ -562,7 +569,7 @@ export function applyInventoryMovementStep(
       },
       inventoryDeltaIrr: restoredCostIrr,
       cogsOrCostIrr: restoredCostIrr,
-      effectiveUnitCostIrr: qty > 0 ? Math.round(restoredCostIrr / qty) : historicalUnitCost,
+      effectiveUnitCostIrr: qty > 0 ? mulDivRoundIrr(restoredCostIrr, 1, qty) : historicalUnitCost,
       purchaseReturnVarianceIrr: 0,
     };
   }
@@ -577,7 +584,7 @@ export function applyInventoryMovementStep(
 
     const invoiceReturnNetIrr =
       movement.totalCostIrr !== undefined
-        ? movement.totalCostIrr
+        ? toExactIrr(movement.totalCostIrr)
         : mulQtyByIrr(qty, movement.unitCostIrr ?? state.weightedAvgUnitCostIrr);
 
     let remainingToRemove = qty;
@@ -593,9 +600,9 @@ export function applyInventoryMovementStep(
           const take = roundQty(Math.min(target.remainingQty, remainingToRemove));
           const takeVal = allocateLayerCostIrr(target, take);
           target.remainingQty = roundQty(Math.max(0, target.remainingQty - take));
-          target.totalCostIrr = Math.max(0, target.totalCostIrr - takeVal);
+          target.totalCostIrr = Math.max(0, subIrr(target.totalCostIrr, takeVal));
           remainingToRemove = roundQty(Math.max(0, remainingToRemove - take));
-          inventoryCostRemovedIrr += takeVal;
+          inventoryCostRemovedIrr = addIrr(inventoryCostRemovedIrr, takeVal);
         }
       }
 
@@ -606,15 +613,15 @@ export function applyInventoryMovementStep(
         const take = roundQty(Math.min(layer.remainingQty, remainingToRemove));
         const takeVal = allocateLayerCostIrr(layer, take);
         layer.remainingQty = roundQty(Math.max(0, layer.remainingQty - take));
-        layer.totalCostIrr = Math.max(0, layer.totalCostIrr - takeVal);
+        layer.totalCostIrr = Math.max(0, subIrr(layer.totalCostIrr, takeVal));
         remainingToRemove = roundQty(Math.max(0, remainingToRemove - take));
-        inventoryCostRemovedIrr += takeVal;
+        inventoryCostRemovedIrr = addIrr(inventoryCostRemovedIrr, takeVal);
       }
 
       const activeLayers = layers.filter((l) => l.remainingQty > 0.00005);
       const nextStock = roundQty(stockQty - qty);
-      const nextVal = Math.max(0, totalValueIrr - inventoryCostRemovedIrr);
-      const nextAvg = nextStock > 0 ? Math.round(nextVal / nextStock) : state.weightedAvgUnitCostIrr;
+      const nextVal = Math.max(0, subIrr(totalValueIrr, inventoryCostRemovedIrr));
+      const nextAvg = nextStock > 0 ? mulDivRoundIrr(nextVal, 1, nextStock) : state.weightedAvgUnitCostIrr;
 
       return {
         nextState: {
@@ -626,8 +633,8 @@ export function applyInventoryMovementStep(
         },
         inventoryDeltaIrr: -inventoryCostRemovedIrr,
         cogsOrCostIrr: inventoryCostRemovedIrr,
-        effectiveUnitCostIrr: qty > 0 ? Math.round(inventoryCostRemovedIrr / qty) : state.weightedAvgUnitCostIrr,
-        purchaseReturnVarianceIrr: invoiceReturnNetIrr - inventoryCostRemovedIrr,
+        effectiveUnitCostIrr: qty > 0 ? mulDivRoundIrr(inventoryCostRemovedIrr, 1, qty) : state.weightedAvgUnitCostIrr,
+        purchaseReturnVarianceIrr: subIrr(invoiceReturnNetIrr, inventoryCostRemovedIrr),
       };
     }
 
@@ -649,8 +656,8 @@ export function applyInventoryMovementStep(
     }
     const activeLayers = layers.filter((l) => l.remainingQty > 0.00005);
     const nextStock = roundQty(stockQty - qty);
-    const nextVal = Math.max(0, totalValueIrr - inventoryCostRemovedIrr);
-    const nextAvg = nextStock > 0 ? Math.round(nextVal / nextStock) : state.weightedAvgUnitCostIrr;
+    const nextVal = Math.max(0, subIrr(totalValueIrr, inventoryCostRemovedIrr));
+    const nextAvg = nextStock > 0 ? mulDivRoundIrr(nextVal, 1, nextStock) : state.weightedAvgUnitCostIrr;
 
     if (activeLayers.length > 0 && nextStock > 0) {
       const layerShares = allocateProportionalIrr(
@@ -677,8 +684,8 @@ export function applyInventoryMovementStep(
       },
       inventoryDeltaIrr: -inventoryCostRemovedIrr,
       cogsOrCostIrr: inventoryCostRemovedIrr,
-      effectiveUnitCostIrr: qty > 0 ? Math.round(inventoryCostRemovedIrr / qty) : nextAvg,
-      purchaseReturnVarianceIrr: invoiceReturnNetIrr - inventoryCostRemovedIrr,
+      effectiveUnitCostIrr: qty > 0 ? mulDivRoundIrr(inventoryCostRemovedIrr, 1, qty) : nextAvg,
+      purchaseReturnVarianceIrr: subIrr(invoiceReturnNetIrr, inventoryCostRemovedIrr),
     };
   }
 
@@ -736,9 +743,10 @@ export function recalculateInventoryLedger(input: {
     });
 
   // -------- PERIODIC WEIGHTED AVERAGE MODE --------
+  const safeOpeningValueIrr = assertSafeIrrNumber(openingValueIrr, 'ارزش موجودی اول دوره');
   if (costingMethod === 'periodic_average') {
     let availableQty = roundQty(openingQty);
-    let availableValueIrr = Math.round(openingValueIrr);
+    let availableValueIrr = safeOpeningValueIrr;
     let totalPurchasesQty = 0;
     let totalPurchasesValueIrr = 0;
     let totalNetOutQty = 0;
@@ -760,10 +768,10 @@ export function recalculateInventoryLedger(input: {
             ? m.totalCostIrr
             : mulQtyByIrr(q, m.unitCostIrr ?? 0);
         availableQty = roundQty(availableQty + q);
-        availableValueIrr += val;
+        availableValueIrr = addIrr(availableValueIrr, val);
         if (m.kind === 'purchase') {
           totalPurchasesQty = roundQty(totalPurchasesQty + q);
-          totalPurchasesValueIrr += val;
+          totalPurchasesValueIrr = addIrr(totalPurchasesValueIrr, val);
         }
       } else if (m.kind === 'purchase_return') {
         const val =
@@ -781,7 +789,7 @@ export function recalculateInventoryLedger(input: {
           );
         }
         availableQty = roundQty(availableQty - q);
-        availableValueIrr = availableValueIrr - val;
+        availableValueIrr = subIrr(availableValueIrr, val);
       } else if (m.kind === 'sale') {
         totalSalesQty = roundQty(totalSalesQty + q);
         totalNetOutQty = roundQty(totalNetOutQty + q);
@@ -800,7 +808,6 @@ export function recalculateInventoryLedger(input: {
       );
     }
 
-    const periodicExactAvg = availableQty > 0 ? availableValueIrr / availableQty : 0;
     const periodicUnitCostIrr = availableQty > 0 ? mulDivRoundIrr(availableValueIrr, 1, availableQty) : 0;
     const endingQty = roundQty(availableQty - totalNetOutQty);
     const totalOutCostIrr =
@@ -809,12 +816,12 @@ export function recalculateInventoryLedger(input: {
         : availableQty > 0
           ? mulDivRoundIrr(availableValueIrr, totalNetOutQty, availableQty)
           : 0;
-    const endingValueIrr = availableValueIrr - totalOutCostIrr;
+    const endingValueIrr = subIrr(availableValueIrr, totalOutCostIrr);
 
     // Pass 2: Build auditable Kardex with exact residual conservation on the last outflow
     const kardex: InventoryKardexEntry[] = [];
     let runningQty = roundQty(openingQty);
-    let runningVal = Math.round(openingValueIrr);
+    let runningVal = safeOpeningValueIrr;
     let totalCogsIrr = 0;
     let totalWasteCostIrr = 0;
 
@@ -823,10 +830,10 @@ export function recalculateInventoryLedger(input: {
       if (m.kind === 'opening' || m.kind === 'purchase' || m.kind === 'surplus') {
         const val =
           m.totalCostIrr !== undefined
-            ? Math.round(m.totalCostIrr)
+            ? toExactIrr(m.totalCostIrr)
             : mulQtyByIrr(q, m.unitCostIrr ?? 0);
         runningQty = roundQty(runningQty + q);
-        runningVal += val;
+        runningVal = addIrr(runningVal, val);
         kardex.push({
           movementId: m.id,
           date: m.date,
@@ -836,7 +843,7 @@ export function recalculateInventoryLedger(input: {
           inQty: q,
           outQty: 0,
           balanceQty: roundQty(runningQty),
-          unitCostIrr: q > 0 ? Math.round(val / q) : 0,
+          unitCostIrr: q > 0 ? mulDivRoundIrr(val, 1, q) : 0,
           inValueIrr: val,
           outValueIrr: 0,
           balanceValueIrr: runningVal,
@@ -846,10 +853,10 @@ export function recalculateInventoryLedger(input: {
       } else if (m.kind === 'purchase_return') {
         const val =
           m.totalCostIrr !== undefined
-            ? Math.round(m.totalCostIrr)
+            ? toExactIrr(m.totalCostIrr)
             : mulQtyByIrr(q, m.unitCostIrr ?? periodicUnitCostIrr);
         runningQty = roundQty(runningQty - q);
-        runningVal = Math.max(0, runningVal - val);
+        runningVal = Math.max(0, subIrr(runningVal, val));
         kardex.push({
           movementId: m.id,
           date: m.date,
@@ -859,7 +866,7 @@ export function recalculateInventoryLedger(input: {
           inQty: 0,
           outQty: q,
           balanceQty: roundQty(runningQty),
-          unitCostIrr: q > 0 ? Math.round(val / q) : periodicUnitCostIrr,
+          unitCostIrr: q > 0 ? mulDivRoundIrr(val, 1, q) : periodicUnitCostIrr,
           inValueIrr: 0,
           outValueIrr: val,
           balanceValueIrr: runningVal,
@@ -872,11 +879,11 @@ export function recalculateInventoryLedger(input: {
             `موجودی انبار در تاریخ ${m.date} کافی نیست (موجودی: ${roundQty(runningQty)}، خروج: ${roundQty(q)}).`
           );
         }
-        const costIrr = availableQty > 0 ? mulDivRoundIrr(availableValueIrr, q, availableQty) : Math.round(periodicExactAvg * q);
+        const costIrr = availableQty > 0 ? mulDivRoundIrr(availableValueIrr, q, availableQty) : 0;
         runningQty = roundQty(runningQty - q);
-        runningVal = Math.max(0, runningVal - costIrr);
-        if (m.kind === 'sale') totalCogsIrr += costIrr;
-        else totalWasteCostIrr += costIrr;
+        runningVal = Math.max(0, subIrr(runningVal, costIrr));
+        if (m.kind === 'sale') totalCogsIrr = addIrr(totalCogsIrr, costIrr);
+        else totalWasteCostIrr = addIrr(totalWasteCostIrr, costIrr);
         kardex.push({
           movementId: m.id,
           date: m.date,
@@ -894,10 +901,10 @@ export function recalculateInventoryLedger(input: {
           purchaseReturnVarianceIrr: 0,
         });
       } else if (m.kind === 'sale_return') {
-        const costIrr = availableQty > 0 ? mulDivRoundIrr(availableValueIrr, q, availableQty) : Math.round(periodicExactAvg * q);
+        const costIrr = availableQty > 0 ? mulDivRoundIrr(availableValueIrr, q, availableQty) : 0;
         runningQty = roundQty(runningQty + q);
-        runningVal += costIrr;
-        totalCogsIrr -= costIrr;
+        runningVal = addIrr(runningVal, costIrr);
+        totalCogsIrr = subIrr(totalCogsIrr, costIrr);
         kardex.push({
           movementId: m.id,
           date: m.date,
@@ -918,9 +925,9 @@ export function recalculateInventoryLedger(input: {
     }
 
     // Absorb any ±1..N IRR integer rounding residual onto totalCogsIrr so conservation === 0
-    const residual = availableValueIrr - (totalCogsIrr + totalWasteCostIrr + endingValueIrr);
+    const residual = subIrr(availableValueIrr, addIrr(totalCogsIrr, totalWasteCostIrr, endingValueIrr));
     if (residual !== 0 && totalSalesQty > 0) {
-      totalCogsIrr += residual;
+      totalCogsIrr = addIrr(totalCogsIrr, residual);
     }
 
     const finalLayers: InventoryCostLayer[] =
@@ -933,7 +940,7 @@ export function recalculateInventoryLedger(input: {
               warehouse,
               originalQty: endingQty,
               remainingQty: endingQty,
-              unitCostIrr: endingQty > 0 ? Math.round(endingValueIrr / endingQty) : periodicUnitCostIrr,
+              unitCostIrr: endingQty > 0 ? mulDivRoundIrr(endingValueIrr, 1, endingQty) : periodicUnitCostIrr,
               totalCostIrr: endingValueIrr,
             },
           ]
@@ -957,7 +964,7 @@ export function recalculateInventoryLedger(input: {
       totalCogsIrr,
       totalWasteCostIrr,
       totalPurchaseReturnVarianceIrr: 0,
-      conservationDeltaIrr: availableValueIrr - (totalCogsIrr + totalWasteCostIrr + endingValueIrr),
+      conservationDeltaIrr: subIrr(availableValueIrr, addIrr(totalCogsIrr, totalWasteCostIrr, endingValueIrr)),
     };
   }
 
@@ -966,8 +973,8 @@ export function recalculateInventoryLedger(input: {
     productId,
     costingMethod,
     stockQty: roundQty(openingQty),
-    totalValueIrr: Math.round(openingValueIrr),
-    weightedAvgUnitCostIrr: openingQty > 0 ? Math.round(openingValueIrr / openingQty) : 0,
+    totalValueIrr: safeOpeningValueIrr,
+    weightedAvgUnitCostIrr: openingQty > 0 ? mulDivRoundIrr(safeOpeningValueIrr, 1, openingQty) : 0,
     layers:
       openingQty > 0
         ? [
@@ -978,8 +985,8 @@ export function recalculateInventoryLedger(input: {
               warehouse,
               originalQty: roundQty(openingQty),
               remainingQty: roundQty(openingQty),
-              unitCostIrr: openingQty > 0 ? Math.round(openingValueIrr / openingQty) : 0,
-              totalCostIrr: Math.round(openingValueIrr),
+              unitCostIrr: openingQty > 0 ? mulDivRoundIrr(safeOpeningValueIrr, 1, openingQty) : 0,
+              totalCostIrr: safeOpeningValueIrr,
             },
           ]
         : [],
@@ -997,7 +1004,7 @@ export function recalculateInventoryLedger(input: {
   let totalCogsIrr = 0;
   let totalWasteCostIrr = 0;
   let totalPurchaseReturnVarianceIrr = 0;
-  let netInflowsIrr = Math.round(openingValueIrr);
+  let netInflowsIrr = safeOpeningValueIrr;
   let netOutflowsIrr = 0;
 
   for (const m of sorted) {
@@ -1119,7 +1126,7 @@ export function planWarehouseTransfer(input: {
       warehouse: toWarehouse,
       originalQty: take,
       remainingQty: take,
-      unitCostIrr: take > 0 ? Math.round(takeCost / take) : layer.unitCostIrr,
+      unitCostIrr: take > 0 ? mulDivRoundIrr(takeCost, 1, take) : layer.unitCostIrr,
       totalCostIrr: takeCost,
     });
   }

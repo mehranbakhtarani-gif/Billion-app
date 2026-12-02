@@ -883,13 +883,24 @@ export async function archivePendingSyncOutboxOperationsBeforeRestore(
   preRestoreBackupId: string,
   archiveReason = 'pre_remote_restore_guard'
 ): Promise<number> {
-  if (!isIndexedDbAvailable()) return 0;
+  if (!isIndexedDbAvailable()) {
+    // In browser runtimes, IndexedDB unavailability must fail closed rather than silently skipping archival.
+    if (typeof window !== 'undefined') {
+      const err = new Error(
+        'OUTBOX_ARCHIVE_FAILED: IndexedDB برای بایگانی ایمن صف syncOutbox در دسترس نیست؛ بازگردانی ابری متوقف شد.'
+      ) as Error & { code?: string };
+      err.code = 'OUTBOX_ARCHIVE_FAILED';
+      throw err;
+    }
+    return 0;
+  }
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openOperationalDb();
+    db = await openOperationalDb();
     const archivedAt = new Date().toISOString();
     let archivedCount = 0;
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(['syncOutbox'], 'readwrite');
+      const tx = db!.transaction(['syncOutbox'], 'readwrite');
       const store = tx.objectStore('syncOutbox');
       const req = store.getAll();
       req.onsuccess = () => {
@@ -907,14 +918,27 @@ export async function archivePendingSyncOutboxOperationsBeforeRestore(
           }
         }
       };
-      req.onerror = () => reject(req.error);
+      req.onerror = () => reject(req.error || new Error('syncOutbox_read_failed'));
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error || new Error('syncOutbox_archive_tx_failed'));
+      tx.onabort = () => reject(tx.error || new Error('syncOutbox_archive_tx_aborted'));
     });
-    db.close();
     return archivedCount;
-  } catch {
-    return 0;
+  } catch (cause) {
+    const err = new Error(
+      `OUTBOX_ARCHIVE_FAILED: بایگانی ایمن صف همگام‌سازی (syncOutbox) در IndexedDB ناموفق بود؛ عملیات بازگردانی متوقف شد (${cause instanceof Error ? cause.message : 'idb_error'}).`
+    ) as Error & { code?: string; cause?: unknown };
+    err.code = 'OUTBOX_ARCHIVE_FAILED';
+    err.cause = cause;
+    throw err;
+  } finally {
+    if (db) {
+      try {
+        db.close();
+      } catch {
+        // Ignore close error
+      }
+    }
   }
 }
 

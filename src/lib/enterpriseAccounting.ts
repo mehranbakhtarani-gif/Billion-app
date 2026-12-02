@@ -25,7 +25,18 @@ import {
 } from './currency';
 import { getTodayShamsi } from './format';
 import { diffShamsiDays } from './chequeAlerts';
-import { allocateProportionalIrr, assertStrictIntegerIrr, mulDivRoundIrr } from './moneyMath';
+import {
+  addIrr,
+  allocateProportionalIrr,
+  assertSafeIrrNumber,
+  assertStrictIntegerIrr,
+  mulDivRoundIrr,
+  mulQtyByIrr,
+  percentOfIrr,
+  subIrr,
+  sumIrrBigInt,
+  toExactIrr,
+} from './moneyMath';
 
 export const PRICING_TIER_LABELS: Record<PartyPricingTier, { label: string; defaultDiscountPct: number }> = {
   standard: { label: 'تیپ ۱ — نرخ پایه بازار', defaultDiscountPct: 0 },
@@ -185,8 +196,8 @@ export function calculateLandedCostAllocation(
     if (c.isRecoverableVat) totalRecoverableVatBig += BigInt(amt);
     else totalLandedCostsBig += BigInt(amt);
   }
-  const totalRecoverableVatIrr = Number(totalRecoverableVatBig);
-  const totalLandedCostsIrr = Number(totalLandedCostsBig);
+  const totalRecoverableVatIrr = assertSafeIrrNumber(totalRecoverableVatBig, 'جمع مالیات ارزش افزوده قابل استرداد واردات');
+  const totalLandedCostsIrr = assertSafeIrrNumber(totalLandedCostsBig, 'جمع هزینه‌های ترخیص و حمل واردات');
 
   const enriched = items.map((it) => {
     if (!Number.isFinite(it.weightKg) || it.weightKg < 0) {
@@ -206,7 +217,10 @@ export function calculateLandedCostAllocation(
     enriched.reduce((s, i) => s + i.foreignTotal, 0),
     2
   );
-  const totalFobIrr = Number(enriched.reduce((s, i) => s + BigInt(i.fobIrr), 0n));
+  const totalFobIrr = assertSafeIrrNumber(
+    sumIrrBigInt(enriched.map((i) => i.fobIrr)),
+    'جمع ارزش ارزی FOB واردات'
+  );
   const weights = enriched.map((i) => (method === 'weight' ? i.weightKg : i.foreignTotal));
   const basisTotal = weights.reduce((s, w) => s + w, 0);
   const allocatedShares =
@@ -214,7 +228,7 @@ export function calculateLandedCostAllocation(
 
   const computedItems: ImportDossierItem[] = enriched.map((item, idx) => {
     const share = allocatedShares[idx] ?? 0;
-    const totalItemLandedIrr = item.fobIrr + share;
+    const totalItemLandedIrr = addIrr(item.fobIrr, share);
     const finalUnitCostIrr =
       item.weightKg > 0 ? mulDivRoundIrr(totalItemLandedIrr, 1, item.weightKg) : 0;
 
@@ -239,7 +253,7 @@ export function calculateLandedCostAllocation(
     totalFobIrr,
     totalLandedCostsIrr,
     totalRecoverableVatIrr,
-    grandTotalLandedIrr: totalFobIrr + totalLandedCostsIrr,
+    grandTotalLandedIrr: addIrr(totalFobIrr, totalLandedCostsIrr),
   };
 }
 
@@ -336,7 +350,7 @@ export function computeFxRevaluationReport(
       };
 
       existing.netForeign = roundCurrency(existing.netForeign + fxDr - fxCr, 2);
-      existing.netIrr += (line.debit || 0) - (line.credit || 0);
+      existing.netIrr = addIrr(existing.netIrr, subIrr(toExactIrr(line.debit ?? 0), toExactIrr(line.credit ?? 0)));
       buckets.set(key, existing);
     }
   }
@@ -349,7 +363,7 @@ export function computeFxRevaluationReport(
     // For net debit (asset > 0): higher revalued IRR = FX Gain (+).
     // For net credit (liability < 0): less negative revalued IRR = FX Gain (+), more negative = FX Loss (-).
     // In both signed cases: diff = revaluedIrr - b.netIrr!
-    const revaluationDiffIrr = Math.round(revaluedIrr - b.netIrr);
+    const revaluationDiffIrr = subIrr(revaluedIrr, b.netIrr);
     rows.push({
       key,
       accountCode: b.accountCode,
@@ -469,13 +483,16 @@ export function computeBrokerCommissions(
 
   return brokers.map((b) => {
     const matched = validSales.filter((inv) => inv.intermediaryId === b.id);
-    const totalSalesIrr = matched.reduce((s, i) => s + Math.max(0, i.subtotal - i.discount), 0);
+    const totalSalesIrr = matched.reduce(
+      (s, i) => addIrr(s, Math.max(0, subIrr(toExactIrr(i.subtotal), toExactIrr(i.discount)))),
+      0
+    );
     const totalWeightKg = matched.reduce(
       (s, i) => s + i.items.reduce((is, it) => is + (it.quantity || 0), 0),
       0
     );
     const rate = b.commissionRate ?? 1.5;
-    const commissionAmountIrr = Math.round((totalSalesIrr * rate) / 100);
+    const commissionAmountIrr = percentOfIrr(totalSalesIrr, rate);
     return {
       partyId: b.id,
       partyCode: b.code,
@@ -684,36 +701,37 @@ export function computeCollectionBasedCommissions(params: {
           const chStats = customerChequeStats.get(inv.partyId);
           const totalCh = chStats ? chStats.cleared + chStats.pending + chStats.bounced : 0;
           if (totalCh > 0 && chStats) {
-            invClearedCh = Math.round((paidCh * chStats.cleared) / totalCh);
-            invBouncedCh = Math.round((paidCh * chStats.bounced) / totalCh);
-            invPendingCh = Math.max(0, paidCh - invClearedCh - invBouncedCh);
+            invClearedCh = mulDivRoundIrr(paidCh, chStats.cleared, totalCh);
+            invBouncedCh = mulDivRoundIrr(paidCh, chStats.bounced, totalCh);
+            invPendingCh = Math.max(0, subIrr(paidCh, addIrr(invClearedCh, invBouncedCh)));
           } else {
             // Cheque entered on invoice without cleared status yet -> stays pending until cleared
             invPendingCh = paidCh;
           }
         }
-        const creditPart = Math.max(0, inv.creditAmount || 0);
+        const creditPart = Math.max(0, toExactIrr(inv.creditAmount ?? 0));
         const allocatedLater = customerCreditAllocation.get(inv.partyId)?.get(inv.id) ?? 0;
         invLaterCredit = Math.min(creditPart, allocatedLater);
-        invOpenCredit = Math.max(0, creditPart - invLaterCredit);
+        invOpenCredit = Math.max(0, subIrr(creditPart, invLaterCredit));
       }
 
-      const invCollected = Math.min(grandTotal, invCashBank + invClearedCh + invLaterCredit);
+      const invCollected = Math.min(grandTotal, addIrr(invCashBank, invClearedCh, invLaterCredit));
       const ratio = grandTotal > 0 ? Math.min(1, invCollected / grandTotal) : 0;
-      const totalAccrualComm = Math.round((commissionBase * rate) / 100);
-      const earnedComm = Math.round((commissionBase * ratio * rate) / 100);
-      const pendingComm = Math.max(0, totalAccrualComm - earnedComm);
+      const totalAccrualComm = percentOfIrr(commissionBase, rate);
+      const earnedComm =
+        grandTotal > 0 ? mulDivRoundIrr(totalAccrualComm, invCollected, grandTotal) : 0;
+      const pendingComm = Math.max(0, subIrr(totalAccrualComm, earnedComm));
 
-      totalSalesBaseIrr += commissionBase;
-      totalGrandSalesIrr += grandTotal;
+      totalSalesBaseIrr = addIrr(totalSalesBaseIrr, commissionBase);
+      totalGrandSalesIrr = addIrr(totalGrandSalesIrr, grandTotal);
       totalWeightKg += weight;
-      actualCollectedIrr += invCollected;
-      cashBankCollectedIrr += invCashBank;
-      clearedChequesIrr += invClearedCh;
-      laterCreditCollectedIrr += invLaterCredit;
-      pendingChequesIrr += invPendingCh;
-      bouncedChequesIrr += invBouncedCh;
-      openCreditIrr += invOpenCredit;
+      actualCollectedIrr = addIrr(actualCollectedIrr, invCollected);
+      cashBankCollectedIrr = addIrr(cashBankCollectedIrr, invCashBank);
+      clearedChequesIrr = addIrr(clearedChequesIrr, invClearedCh);
+      laterCreditCollectedIrr = addIrr(laterCreditCollectedIrr, invLaterCredit);
+      pendingChequesIrr = addIrr(pendingChequesIrr, invPendingCh);
+      bouncedChequesIrr = addIrr(bouncedChequesIrr, invBouncedCh);
+      openCreditIrr = addIrr(openCreditIrr, invOpenCredit);
 
       return {
         invoiceId: inv.id,
@@ -739,16 +757,16 @@ export function computeCollectionBasedCommissions(params: {
     });
 
     // Deduct sale returns proportionally from commission
-    const returnCommissionDeduction = Math.round((totalReturnsBaseIrr * rate) / 100);
-    const netSalesBaseIrr = Math.max(0, totalSalesBaseIrr - totalReturnsBaseIrr);
-    const rawAccrualComm = invoiceDetails.reduce((s, d) => s + d.totalAccrualCommissionIrr, 0);
-    const rawEarnedComm = invoiceDetails.reduce((s, d) => s + d.earnedCommissionIrr, 0);
-    const totalAccrualCommissionIrr = Math.max(0, rawAccrualComm - returnCommissionDeduction);
-    const earnedCommissionIrr = Math.max(0, rawEarnedComm - returnCommissionDeduction);
-    const pendingCommissionIrr = Math.max(0, totalAccrualCommissionIrr - earnedCommissionIrr);
+    const returnCommissionDeduction = percentOfIrr(totalReturnsBaseIrr, rate);
+    const netSalesBaseIrr = Math.max(0, subIrr(totalSalesBaseIrr, totalReturnsBaseIrr));
+    const rawAccrualComm = invoiceDetails.reduce((s, d) => addIrr(s, d.totalAccrualCommissionIrr), 0);
+    const rawEarnedComm = invoiceDetails.reduce((s, d) => addIrr(s, d.earnedCommissionIrr), 0);
+    const totalAccrualCommissionIrr = Math.max(0, subIrr(rawAccrualComm, returnCommissionDeduction));
+    const earnedCommissionIrr = Math.max(0, subIrr(rawEarnedComm, returnCommissionDeduction));
+    const pendingCommissionIrr = Math.max(0, subIrr(totalAccrualCommissionIrr, earnedCommissionIrr));
     const alreadySettledIrr = settledByBroker.get(broker.id) ?? 0;
-    const remainingPayableIrr = Math.max(0, earnedCommissionIrr - alreadySettledIrr);
-    const remainingAccrualPayableIrr = Math.max(0, totalAccrualCommissionIrr - alreadySettledIrr);
+    const remainingPayableIrr = Math.max(0, subIrr(earnedCommissionIrr, alreadySettledIrr));
+    const remainingAccrualPayableIrr = Math.max(0, subIrr(totalAccrualCommissionIrr, alreadySettledIrr));
     const collectionRatioPct =
       totalGrandSalesIrr > 0
         ? Math.min(100, Math.round((actualCollectedIrr / totalGrandSalesIrr) * 1000) / 10)
@@ -957,9 +975,9 @@ export function buildMoadianInvoiceJson(
       cartonCount: it.cartonCount ?? 0,
       lotNumber: it.lotNumber ?? '',
       fee: it.unitPrice,
-      prdis: Math.round(it.quantity * it.unitPrice),
+      prdis: mulQtyByIrr(it.quantity, it.unitPrice),
       dis: it.discount,
-      adis: Math.max(0, Math.round(it.quantity * it.unitPrice) - it.discount),
+      adis: Math.max(0, subIrr(mulQtyByIrr(it.quantity, it.unitPrice), toExactIrr(it.discount))),
       vra: it.vatAmount > 0 ? 10 : 0,
       vam: it.vatAmount,
       tsstam: it.lineTotal,

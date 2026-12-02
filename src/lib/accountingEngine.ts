@@ -27,12 +27,17 @@ import {
 import { getFiscalYearEndShamsiDate, isValidJalaliDate } from './jalaliCalendar';
 import { checkOfflineQuotaAvailability } from './offlineInventoryQuota';
 import {
+  addIrr,
   allocateProportionalIrr,
+  assertSafeIrrBigInt,
   assertSafeIrrNumber,
   assertStrictIntegerIrr,
   isStrictSafeIntegerIrr,
   mulDivRoundIrr,
   mulQtyByIrr,
+  subIrr,
+  sumIrrBigInt,
+  toExactIrr,
   toExactIrrBigInt,
 } from './moneyMath';
 
@@ -1555,7 +1560,10 @@ export function buildInvoiceVoucherLines(
       });
     }
 
-    const netRevenue = Number(BigInt(Math.round(invoice.grandTotal)) - BigInt(Math.round(invoice.vatAmount)));
+    const grandTotalIrr = assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل فاکتور فروش', false);
+    const vatAmountIrr = assertStrictIntegerIrr(invoice.vatAmount, 'مالیات ارزش افزوده فروش', false);
+    const cogsIrr = assertStrictIntegerIrr(cogsTotal, 'بهای تمام‌شده کالای فروش‌رفته', false);
+    const netRevenue = subIrr(grandTotalIrr, vatAmountIrr);
     if (netRevenue > 0) {
       lines.push({
         accountCode: '60101',
@@ -1566,23 +1574,23 @@ export function buildInvoiceVoucherLines(
         credit: netRevenue,
       });
     }
-    if (invoice.vatAmount > 0) {
+    if (vatAmountIrr > 0) {
       lines.push({
         accountCode: '30301',
         accountTitle: 'مالیات بر ارزش افزوده فروش (۱۰٪)',
         description: `مالیات ارزش افزوده فاکتور ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.vatAmount),
+        credit: vatAmountIrr,
       });
     }
 
-    if (cogsTotal > 0) {
+    if (cogsIrr > 0) {
       lines.push({
         accountCode: '70101',
         accountTitle: 'بهای تمام‌شده کالای فروش‌رفته',
         costCenterId: invoice.costCenterId,
         description: `بهای تمام‌شده اقلام فاکتور ${invoice.invoiceNumber}`,
-        debit: Math.round(cogsTotal),
+        debit: cogsIrr,
         credit: 0,
       });
       lines.push({
@@ -1590,11 +1598,17 @@ export function buildInvoiceVoucherLines(
         accountTitle: 'موجودی انبار مرکزی',
         description: `خروج کالا از ${invoice.warehouse}`,
         debit: 0,
-        credit: Math.round(cogsTotal),
+        credit: cogsIrr,
       });
     }
   } else if (invoice.invoiceType === 'purchase') {
-    const netPurchase = Number(BigInt(Math.round(invoice.grandTotal)) - BigInt(Math.round(invoice.vatAmount)));
+    const grandTotalIrr = assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل فاکتور خرید', false);
+    const vatAmountIrr = assertStrictIntegerIrr(invoice.vatAmount, 'مالیات ارزش افزوده خرید', false);
+    const paidCashIrr = assertStrictIntegerIrr(invoice.paidCash, 'پرداخت نقدی خرید', false);
+    const paidBankIrr = assertStrictIntegerIrr(invoice.paidBank, 'پرداخت بانکی خرید', false);
+    const paidChequeIrr = assertStrictIntegerIrr(invoice.paidCheque, 'پرداخت چکی خرید', false);
+    const creditAmountIrr = assertStrictIntegerIrr(invoice.creditAmount, 'مانده نسیه خرید', false);
+    const netPurchase = subIrr(grandTotalIrr, vatAmountIrr);
     lines.push({
       accountCode: '10501',
       accountTitle: 'موجودی انبار مرکزی',
@@ -1603,34 +1617,34 @@ export function buildInvoiceVoucherLines(
       debit: netPurchase,
       credit: 0,
     });
-    if (invoice.vatAmount > 0) {
+    if (vatAmountIrr > 0) {
       lines.push({
         accountCode: '30302',
         accountTitle: 'مالیات بر ارزش افزوده خرید',
         description: `مالیات خرید فاکتور ${invoice.invoiceNumber}`,
-        debit: Math.round(invoice.vatAmount),
+        debit: vatAmountIrr,
         credit: 0,
       });
     }
-    if (invoice.paidCash > 0) {
+    if (paidCashIrr > 0) {
       lines.push({
         accountCode: '10101',
         accountTitle: 'صندوق مرکزی شرکت',
         description: `پرداخت نقدی فاکتور خرید ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.paidCash),
+        credit: paidCashIrr,
       });
     }
-    if (invoice.paidBank > 0) {
+    if (paidBankIrr > 0) {
       lines.push({
         accountCode: '10201',
         accountTitle: 'بانک ملت — حساب جاری شرکتی',
         description: `حواله بانکی فاکتور خرید ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.paidBank),
+        credit: paidBankIrr,
       });
     }
-    if (invoice.paidCheque > 0) {
+    if (paidChequeIrr > 0) {
       lines.push({
         accountCode: '30201',
         accountTitle: 'اسناد پرداختنی تجاری (چک‌های صادره)',
@@ -1638,10 +1652,10 @@ export function buildInvoiceVoucherLines(
         partyName: invoice.partyName,
         description: `چک صادره بابت خرید ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.paidCheque),
+        credit: paidChequeIrr,
       });
     }
-    if (invoice.creditAmount > 0) {
+    if (creditAmountIrr > 0) {
       lines.push({
         accountCode: '30101',
         accountTitle: 'بستانکاران و تأمین‌کنندگان',
@@ -1649,11 +1663,17 @@ export function buildInvoiceVoucherLines(
         partyName: invoice.partyName,
         description: `مانده نسیه فاکتور خرید ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.creditAmount),
+        credit: creditAmountIrr,
       });
     }
   } else if (invoice.invoiceType === 'sale_return') {
-    const netRet = Number(BigInt(Math.round(invoice.grandTotal)) - BigInt(Math.round(invoice.vatAmount)));
+    const grandTotalIrr = assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل برگشت از فروش', false);
+    const vatAmountIrr = assertStrictIntegerIrr(invoice.vatAmount, 'مالیات برگشت از فروش', false);
+    const paidCashIrr = assertStrictIntegerIrr(invoice.paidCash, 'استرداد نقدی برگشت فروش', false);
+    const paidBankIrr = assertStrictIntegerIrr(invoice.paidBank, 'استرداد بانکی برگشت فروش', false);
+    const paidChequeIrr = assertStrictIntegerIrr(invoice.paidCheque, 'استرداد چکی برگشت فروش', false);
+    const cogsIrr = assertStrictIntegerIrr(cogsTotal, 'بهای تمام‌شده برگشت از فروش', false);
+    const netRet = subIrr(grandTotalIrr, vatAmountIrr);
     lines.push({
       accountCode: '60201',
       accountTitle: 'برگشت از فروش کالا',
@@ -1662,34 +1682,34 @@ export function buildInvoiceVoucherLines(
       debit: netRet,
       credit: 0,
     });
-    if (invoice.vatAmount > 0) {
+    if (vatAmountIrr > 0) {
       lines.push({
         accountCode: '30301',
         accountTitle: 'مالیات بر ارزش افزوده فروش (۱۰٪)',
         description: `کاهش مالیات بابت برگشت فروش ${invoice.invoiceNumber}`,
-        debit: Math.round(invoice.vatAmount),
+        debit: vatAmountIrr,
         credit: 0,
       });
     }
-    if (invoice.paidCash > 0) {
+    if (paidCashIrr > 0) {
       lines.push({
         accountCode: '10101',
         accountTitle: 'صندوق مرکزی شرکت',
         description: `استرداد نقدی بابت برگشت فروش ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.paidCash),
+        credit: paidCashIrr,
       });
     }
-    if (invoice.paidBank > 0) {
+    if (paidBankIrr > 0) {
       lines.push({
         accountCode: '10201',
         accountTitle: 'بانک ملت — حساب جاری شرکتی',
         description: `استرداد بانکی بابت برگشت فروش ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.paidBank),
+        credit: paidBankIrr,
       });
     }
-    if (invoice.paidCheque > 0) {
+    if (paidChequeIrr > 0) {
       lines.push({
         accountCode: '30201',
         accountTitle: 'اسناد پرداختنی تجاری (چک‌های صادره)',
@@ -1697,18 +1717,18 @@ export function buildInvoiceVoucherLines(
         partyName: invoice.partyName,
         description: `چک استردادی بابت برگشت فروش ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.paidCheque),
+        credit: paidChequeIrr,
       });
     }
     const creditPartBig =
-      BigInt(Math.round(invoice.grandTotal)) -
-      BigInt(Math.round(invoice.paidCash)) -
-      BigInt(Math.round(invoice.paidBank)) -
-      BigInt(Math.round(invoice.paidCheque));
+      BigInt(grandTotalIrr) -
+      BigInt(paidCashIrr) -
+      BigInt(paidBankIrr) -
+      BigInt(paidChequeIrr);
     if (creditPartBig < 0n) {
       throw new Error('مجموع استرداد نقدی، بانکی و چک برگشت از فروش نمی‌تواند از جمع کل فاکتور بیشتر باشد.');
     }
-    const creditPart = Number(creditPartBig);
+    const creditPart = assertSafeIrrNumber(creditPartBig, 'بستانکاری مشتری بابت برگشت فروش');
     if (creditPart > 0) {
       lines.push({
         accountCode: '10401',
@@ -1720,12 +1740,12 @@ export function buildInvoiceVoucherLines(
         credit: creditPart,
       });
     }
-    if (cogsTotal > 0) {
+    if (cogsIrr > 0) {
       lines.push({
         accountCode: '10501',
         accountTitle: 'موجودی انبار مرکزی',
         description: `بازگشت کالا به انبار — ${invoice.invoiceNumber}`,
-        debit: Math.round(cogsTotal),
+        debit: cogsIrr,
         credit: 0,
       });
       lines.push({
@@ -1733,49 +1753,54 @@ export function buildInvoiceVoucherLines(
         accountTitle: 'بهای تمام‌شده کالای فروش‌رفته',
         description: `تعدیل بهای تمام‌شده برگشت فروش ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(cogsTotal),
+        credit: cogsIrr,
       });
     }
   } else if (invoice.invoiceType === 'purchase_return') {
-    const netRet = Number(BigInt(Math.round(invoice.grandTotal)) - BigInt(Math.round(invoice.vatAmount)));
-    if (invoice.paidCash > 0) {
+    const grandTotalIrr = assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل برگشت از خرید', false);
+    const vatAmountIrr = assertStrictIntegerIrr(invoice.vatAmount, 'مالیات برگشت از خرید', false);
+    const paidCashIrr = assertStrictIntegerIrr(invoice.paidCash, 'دریافت نقدی برگشت خرید', false);
+    const paidBankIrr = assertStrictIntegerIrr(invoice.paidBank, 'دریافت بانکی برگشت خرید', false);
+    const paidChequeIrr = assertStrictIntegerIrr(invoice.paidCheque, 'دریافت چکی برگشت خرید', false);
+    const netRet = subIrr(grandTotalIrr, vatAmountIrr);
+    if (paidCashIrr > 0) {
       lines.push({
         accountCode: '10101',
         accountTitle: 'صندوق مرکزی شرکت',
         description: `دریافت نقدی بابت برگشت خرید ${invoice.invoiceNumber}`,
-        debit: Math.round(invoice.paidCash),
+        debit: paidCashIrr,
         credit: 0,
       });
     }
-    if (invoice.paidBank > 0) {
+    if (paidBankIrr > 0) {
       lines.push({
         accountCode: '10201',
         accountTitle: 'بانک ملت — حساب جاری شرکتی',
         description: `دریافت بانکی بابت برگشت خرید ${invoice.invoiceNumber}`,
-        debit: Math.round(invoice.paidBank),
+        debit: paidBankIrr,
         credit: 0,
       });
     }
-    if (invoice.paidCheque > 0) {
+    if (paidChequeIrr > 0) {
       lines.push({
         accountCode: '10301',
         accountTitle: 'اسناد دریافتنی نزد صندوق',
         partyId: invoice.partyId,
         partyName: invoice.partyName,
         description: `چک دریافتی بابت برگشت خرید ${invoice.invoiceNumber}`,
-        debit: Math.round(invoice.paidCheque),
+        debit: paidChequeIrr,
         credit: 0,
       });
     }
     const creditPartBig =
-      BigInt(Math.round(invoice.grandTotal)) -
-      BigInt(Math.round(invoice.paidCash)) -
-      BigInt(Math.round(invoice.paidBank)) -
-      BigInt(Math.round(invoice.paidCheque));
+      BigInt(grandTotalIrr) -
+      BigInt(paidCashIrr) -
+      BigInt(paidBankIrr) -
+      BigInt(paidChequeIrr);
     if (creditPartBig < 0n) {
       throw new Error('مجموع دریافتی نقدی، بانکی و چک برگشت از خرید نمی‌تواند از جمع کل فاکتور بیشتر باشد.');
     }
-    const creditPart = Number(creditPartBig);
+    const creditPart = assertSafeIrrNumber(creditPartBig, 'کاهش بدهی برگشت خرید');
     if (creditPart > 0) {
       lines.push({
         accountCode: '30101',
@@ -1787,8 +1812,8 @@ export function buildInvoiceVoucherLines(
         credit: 0,
       });
     }
-    const variance = Math.round(purchaseReturnVarianceIrr || 0);
-    const invCredit = Number(BigInt(netRet) - BigInt(variance));
+    const variance = assertStrictIntegerIrr(purchaseReturnVarianceIrr || 0, 'انحراف قیمت برگشت خرید', true);
+    const invCredit = subIrr(netRet, variance);
     if (invCredit < 0) {
       throw new Error('انحراف قیمت برگشت از خرید نمی‌تواند از خالص مبلغ برگشتی بیشتر باشد.');
     }
@@ -1818,17 +1843,18 @@ export function buildInvoiceVoucherLines(
         credit: 0,
       });
     }
-    if (invoice.vatAmount > 0) {
+    if (vatAmountIrr > 0) {
       lines.push({
         accountCode: '30302',
         accountTitle: 'مالیات بر ارزش افزوده خرید',
         description: `تعدیل مالیات خرید — ${invoice.invoiceNumber}`,
         debit: 0,
-        credit: Math.round(invoice.vatAmount),
+        credit: vatAmountIrr,
       });
     }
   } else if (invoice.invoiceType === 'waste') {
-    const wasteCost = cogsTotal > 0 ? cogsTotal : Math.max(0, invoice.subtotal - invoice.discount);
+    const subtotalNet = Math.max(0, subIrr(toExactIrr(invoice.subtotal), toExactIrr(invoice.discount)));
+    const wasteCost = cogsTotal > 0 ? assertStrictIntegerIrr(cogsTotal, 'بهای تمام‌شده ضایعات', false) : subtotalNet;
     if (wasteCost > 0) {
       lines.push({
         accountCode: '80401',
@@ -1972,16 +1998,16 @@ export function computeInvoiceProfitability(
         (!fyPrefix || (typeof inv.date === 'string' && inv.date.startsWith(fyPrefix)))
     )
     .map((inv) => {
-      const netSales = Math.max(0, inv.subtotal - inv.discount);
+      const netSales = Math.max(0, subIrr(toExactIrr(inv.subtotal), toExactIrr(inv.discount)));
       const cogs = inv.items.reduce((s, it) => {
         if (it.totalCostIrr !== undefined && Number.isFinite(it.totalCostIrr)) {
-          return s + Math.round(it.totalCostIrr);
+          return addIrr(s, toExactIrr(it.totalCostIrr));
         }
         const prod = productMap.get(it.productId);
         const unitCost = it.unitCostSnapshot !== undefined ? it.unitCostSnapshot : (prod?.buyPrice ?? 0);
-        return s + Math.round(it.quantity * unitCost);
+        return addIrr(s, mulQtyByIrr(it.quantity, unitCost));
       }, 0);
-      const grossProfit = netSales - cogs;
+      const grossProfit = subIrr(netSales, cogs);
       const marginPct = netSales > 0 ? (grossProfit / netSales) * 100 : 0;
       return {
         invoiceId: inv.id,
@@ -2453,19 +2479,15 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
         totalDebitBig += BigInt(d);
         totalCreditBig += BigInt(c);
       }
-      if (
-        totalDebitBig > BigInt(Number.MAX_SAFE_INTEGER) ||
-        totalCreditBig > BigInt(Number.MAX_SAFE_INTEGER)
-      ) {
-        throw new Error('سرریز عدد صحیح امن (MAX_SAFE_INTEGER) در جمع سند اتوماتیک فاکتور.');
-      }
+      assertSafeIrrBigInt(totalDebitBig, 'جمع بدهکار سند اتوماتیک فاکتور');
+      assertSafeIrrBigInt(totalCreditBig, 'جمع بستانکار سند اتوماتیک فاکتور');
       if (totalDebitBig !== totalCreditBig) {
         throw new Error(
           `خطای تراز سند اتوماتیک فاکتور (بدهکار: ${totalDebitBig.toString()} / بستانکار: ${totalCreditBig.toString()}). عملیات به صورت کامل لغو شد.`
         );
       }
-      const totalDebit = Number(totalDebitBig);
-      const totalCredit = Number(totalCreditBig);
+      const totalDebit = assertSafeIrrNumber(totalDebitBig, 'جمع بدهکار سند اتوماتیک فاکتور');
+      const totalCredit = assertSafeIrrNumber(totalCreditBig, 'جمع بستانکار سند اتوماتیک فاکتور');
       const isFx = Boolean(payload.currencyCode && payload.currencyCode !== 'IRR' && Number(payload.exchangeRate) > 0);
       const vType: Voucher['voucherType'] =
         payload.invoiceType === 'purchase' || payload.invoiceType === 'purchase_return'
@@ -2836,18 +2858,16 @@ export function validateVoucherPayload(input: {
     });
   });
 
-  if (
-    totalDebitBig > BigInt(Number.MAX_SAFE_INTEGER) ||
-    totalCreditBig > BigInt(Number.MAX_SAFE_INTEGER)
-  ) {
+  const debitOverflow = totalDebitBig > BigInt(Number.MAX_SAFE_INTEGER);
+  const creditOverflow = totalCreditBig > BigInt(Number.MAX_SAFE_INTEGER);
+  if (debitOverflow || creditOverflow) {
     errors.push(
       'جمع مبالغ سند حسابداری از سقف ایمن عدد صحیح جاوااسکریپت (MAX_SAFE_INTEGER) فراتر رفته است.'
     );
   }
-  const totalDebit =
-    totalDebitBig <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(totalDebitBig) : Number.MAX_SAFE_INTEGER;
-  const totalCredit =
-    totalCreditBig <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(totalCreditBig) : Number.MAX_SAFE_INTEGER;
+  // Never silently clamp overflowing totals to Number.MAX_SAFE_INTEGER; fail closed with 0 when invalid.
+  const totalDebit = debitOverflow ? 0 : assertSafeIrrNumber(totalDebitBig, 'جمع بدهکار سند');
+  const totalCredit = creditOverflow ? 0 : assertSafeIrrNumber(totalCreditBig, 'جمع بستانکار سند');
   if (totalDebitBig <= 0n || totalCreditBig <= 0n) {
     errors.push('جمع مبالغ سند حسابداری باید بزرگ‌تر از صفر ریال باشد.');
   } else if (totalDebitBig !== totalCreditBig) {
@@ -3504,8 +3524,8 @@ export function computeCashFlowStatement(
       const isLast = i === counterparts.length - 1;
       const portion = isLast
         ? remainingCash
-        : Math.min(remainingCash, Math.round((Math.abs(voucherCashNet) * weight) / totalWeight));
-      remainingCash -= portion;
+        : Math.min(remainingCash, mulDivRoundIrr(Math.abs(voucherCashNet), weight, totalWeight));
+      remainingCash = subIrr(remainingCash, portion);
       if (portion === 0) continue;
 
       const signedAmount = isInflow ? portion : -portion;
@@ -3594,19 +3614,20 @@ export function computeVatSummaryReport(
   let purchasesVat = 0;
 
   for (const inv of active) {
-    const net = Math.max(0, Math.round(inv.subtotal - inv.discount));
+    const net = Math.max(0, subIrr(toExactIrr(inv.subtotal), toExactIrr(inv.discount)));
+    const vatIrr = toExactIrr(inv.vatAmount);
     if (inv.invoiceType === 'sale') {
-      salesNet += net;
-      salesVat += Math.round(inv.vatAmount);
+      salesNet = addIrr(salesNet, net);
+      salesVat = addIrr(salesVat, vatIrr);
     } else if (inv.invoiceType === 'sale_return') {
-      salesReturnsNet += net;
-      salesVat -= Math.round(inv.vatAmount);
+      salesReturnsNet = addIrr(salesReturnsNet, net);
+      salesVat = subIrr(salesVat, vatIrr);
     } else if (inv.invoiceType === 'purchase') {
-      purchasesNet += net;
-      purchasesVat += Math.round(inv.vatAmount);
+      purchasesNet = addIrr(purchasesNet, net);
+      purchasesVat = addIrr(purchasesVat, vatIrr);
     } else if (inv.invoiceType === 'purchase_return') {
-      purchaseReturnsNet += net;
-      purchasesVat -= Math.round(inv.vatAmount);
+      purchaseReturnsNet = addIrr(purchaseReturnsNet, net);
+      purchasesVat = subIrr(purchasesVat, vatIrr);
     }
   }
 
@@ -4214,17 +4235,17 @@ export function planInvoiceCancellation(input: {
             last.totalCostIrr = Math.max(0, last.totalCostIrr + drift);
             last.unitCostIrr =
               last.remainingQty > 0
-                ? Math.round(last.totalCostIrr / last.remainingQty)
+                ? mulDivRoundIrr(last.totalCostIrr, 1, last.remainingQty)
                 : last.unitCostIrr;
           }
         }
         nextWeightedAvg =
-          nextQty > 0 ? Math.round(nextTotalValueIrr / nextQty) : currentState.weightedAvgUnitCostIrr;
+          nextQty > 0 ? mulDivRoundIrr(nextTotalValueIrr, 1, nextQty) : currentState.weightedAvgUnitCostIrr;
       } else {
         nextQty = roundQty(currentState.stockQty - agg.qty);
-        nextTotalValueIrr = Math.max(0, currentState.totalValueIrr - targetRemovalCostIrr);
+        nextTotalValueIrr = Math.max(0, subIrr(currentState.totalValueIrr, targetRemovalCostIrr));
         nextWeightedAvg =
-          nextQty > 0 ? Math.round(nextTotalValueIrr / nextQty) : currentState.weightedAvgUnitCostIrr;
+          nextQty > 0 ? mulDivRoundIrr(nextTotalValueIrr, 1, nextQty) : currentState.weightedAvgUnitCostIrr;
         nextLayers =
           nextQty > 0
             ? [
@@ -4251,7 +4272,7 @@ export function planInvoiceCancellation(input: {
         warehouse: prod.warehouse,
         qty: agg.qty,
         totalCostIrr: restoreCost,
-        unitCostIrr: agg.qty > 0 ? Math.round(restoreCost / agg.qty) : prod.buyPrice,
+        unitCostIrr: agg.qty > 0 ? mulDivRoundIrr(restoreCost, 1, agg.qty) : prod.buyPrice,
         sourceRefId: `cancel_${invoice.id}`,
         allowNegativeStock: true,
       });
@@ -4291,15 +4312,13 @@ export function planInvoiceCancellation(input: {
     }));
     const totalDebitBig = revLines.reduce((s, l) => s + BigInt(l.debit), 0n);
     const totalCreditBig = revLines.reduce((s, l) => s + BigInt(l.credit), 0n);
-    if (
-      totalDebitBig !== totalCreditBig ||
-      totalDebitBig <= 0n ||
-      totalDebitBig > BigInt(Number.MAX_SAFE_INTEGER)
-    ) {
+    assertSafeIrrBigInt(totalDebitBig, 'جمع بدهکار سند معکوس ابطال فاکتور');
+    assertSafeIrrBigInt(totalCreditBig, 'جمع بستانکار سند معکوس ابطال فاکتور');
+    if (totalDebitBig !== totalCreditBig || totalDebitBig <= 0n) {
       throw new Error('خطا در تراز سند معکوس ابطال فاکتور.');
     }
-    const totalDebit = Number(totalDebitBig);
-    const totalCredit = Number(totalCreditBig);
+    const totalDebit = assertSafeIrrNumber(totalDebitBig, 'جمع بدهکار سند معکوس ابطال فاکتور');
+    const totalCredit = assertSafeIrrNumber(totalCreditBig, 'جمع بستانکار سند معکوس ابطال فاکتور');
     const baseRev: Voucher = {
       id: reversalVoucherId,
       ownerId,
@@ -4647,9 +4666,15 @@ export function planBulkStocktakingWithCostLayers(input: {
 
   let voucher: Voucher | null = null;
   if (voucherLines.length >= 2) {
-    const totalDebit = voucherLines.reduce((s, l) => s + Math.round(Number(l.debit) || 0), 0);
-    const totalCredit = voucherLines.reduce((s, l) => s + Math.round(Number(l.credit) || 0), 0);
-    if (totalDebit !== totalCredit || totalDebit <= 0) {
+    const totalDebitBig = sumIrrBigInt(
+      voucherLines.map((l) => assertStrictIntegerIrr(l.debit, 'مبلغ بدهکار سند انبارگردانی', false))
+    );
+    const totalCreditBig = sumIrrBigInt(
+      voucherLines.map((l) => assertStrictIntegerIrr(l.credit, 'مبلغ بستانکار سند انبارگردانی', false))
+    );
+    const totalDebit = assertSafeIrrNumber(totalDebitBig, 'جمع بدهکار سند انبارگردانی');
+    const totalCredit = assertSafeIrrNumber(totalCreditBig, 'جمع بستانکار سند انبارگردانی');
+    if (totalDebitBig !== totalCreditBig || totalDebitBig <= 0n) {
       throw new Error('سند تجمیعی انبارگردانی تراز نیست؛ کل عملیات لغو شد.');
     }
     const baseVoucher: Voucher = {

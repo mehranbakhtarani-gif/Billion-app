@@ -652,6 +652,21 @@ export interface ArchivedOfflineOutboxEntry extends OfflineOutboxItem {
   archiveReason: string;
 }
 
+export class OutboxArchiveError extends Error {
+  public readonly code = 'OUTBOX_ARCHIVE_FAILED';
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'OutboxArchiveError';
+  }
+}
+
+/**
+ * Fail-closed pre-restore outbox archival for localStorage offline outbox.
+ * Persists and verifies the archived entries BEFORE removing the live outbox key.
+ * If storage write or readback verification fails (e.g. QuotaExceededError),
+ * the live outbox is preserved completely untouched and `OutboxArchiveError` is thrown.
+ */
 export function archiveOfflineOutboxBeforeRestore(
   preRestoreBackupId: string,
   archiveReason = 'pre_remote_restore_guard'
@@ -665,14 +680,41 @@ export function archiveOfflineOutboxBeforeRestore(
     preRestoreBackupId,
     archiveReason,
   }));
+  let prev: ArchivedOfflineOutboxEntry[] = [];
   try {
     const prevRaw = localStorage.getItem(ARCHIVED_OUTBOX_STORAGE_KEY);
-    const prev = prevRaw ? (JSON.parse(prevRaw) as ArchivedOfflineOutboxEntry[]) : [];
-    const combined = [...(Array.isArray(prev) ? prev.slice(-40) : []), ...entries];
-    localStorage.setItem(ARCHIVED_OUTBOX_STORAGE_KEY, JSON.stringify(combined));
+    if (prevRaw) {
+      const parsed = JSON.parse(prevRaw);
+      if (Array.isArray(parsed)) {
+        prev = parsed as ArchivedOfflineOutboxEntry[];
+      }
+    }
+  } catch (err) {
+    throw new OutboxArchiveError(
+      `خواندن آرشیو قبلی صف آفلاین ناموفق بود؛ عملیات بازگردانی برای حفظ داده‌های صف متوقف شد (${err instanceof Error ? err.message : 'storage_read_error'}).`
+    );
+  }
+
+  const combined = [...prev.slice(-40), ...entries];
+  const serialized = JSON.stringify(combined);
+  try {
+    localStorage.setItem(ARCHIVED_OUTBOX_STORAGE_KEY, serialized);
+    const verifiedRaw = localStorage.getItem(ARCHIVED_OUTBOX_STORAGE_KEY);
+    if (verifiedRaw !== serialized) {
+      throw new Error('archive_verification_mismatch');
+    }
+  } catch (err) {
+    throw new OutboxArchiveError(
+      `ذخیره آرشیو صف آفلاین پیش از بازگردانی ابری ناموفق بود (احتمال پر شدن حافظه مرورگر)؛ صف اصلی بدون تغییر حفظ شد (${err instanceof Error ? err.message : 'storage_write_error'}).`
+    );
+  }
+
+  try {
     localStorage.removeItem(OUTBOX_STORAGE_KEY);
-  } catch {
-    // ignore storage quota errors
+  } catch (err) {
+    throw new OutboxArchiveError(
+      `پاکسازی صف آفلاین پس از آرشیو ناموفق بود (${err instanceof Error ? err.message : 'storage_remove_error'}).`
+    );
   }
   return entries;
 }

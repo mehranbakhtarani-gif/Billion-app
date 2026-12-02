@@ -921,6 +921,82 @@ async function startServer() {
     return DEVICE_ROLE_BY_LABEL[label] || 'store_clerk';
   }
 
+  type CollectionAction = 'read' | 'upsert' | 'delete';
+  const ALL_RBAC_ACCOUNTING_COLLECTIONS = [
+    'accounts',
+    'parties',
+    'products',
+    'vouchers',
+    'invoices',
+    'cheques',
+    'employees',
+    'assets',
+    'costCenters',
+    'currencies',
+    'exchangeRates',
+    'importDossiers',
+    'salesOrders',
+    'subcontractJobs',
+    'rbacOperators',
+    'auditLogs',
+  ] as const;
+  const RBAC_COLLECTION_MATRIX: Record<TrustedDeviceRole, Record<CollectionAction, Set<string>>> = {
+    admin: {
+      read: new Set(ALL_RBAC_ACCOUNTING_COLLECTIONS),
+      upsert: new Set(ALL_RBAC_ACCOUNTING_COLLECTIONS),
+      delete: new Set(ALL_RBAC_ACCOUNTING_COLLECTIONS.filter((c) => c !== 'auditLogs')),
+    },
+    accountant: {
+      read: new Set(ALL_RBAC_ACCOUNTING_COLLECTIONS.filter((c) => c !== 'rbacOperators')),
+      upsert: new Set([
+        'accounts', 'parties', 'products', 'vouchers', 'invoices', 'cheques',
+        'employees', 'assets', 'costCenters', 'currencies', 'exchangeRates',
+        'importDossiers', 'salesOrders', 'subcontractJobs', 'auditLogs',
+      ]),
+      delete: new Set([
+        'parties', 'products', 'vouchers', 'invoices', 'cheques',
+        'salesOrders', 'costCenters', 'exchangeRates',
+      ]),
+    },
+    store_clerk: {
+      read: new Set([
+        'accounts', 'parties', 'products', 'vouchers', 'invoices',
+        'cheques', 'salesOrders', 'costCenters', 'currencies', 'exchangeRates',
+      ]),
+      upsert: new Set([
+        'parties', 'products', 'vouchers', 'invoices', 'cheques', 'salesOrders', 'auditLogs',
+      ]),
+      delete: new Set(['salesOrders']),
+    },
+  };
+  function canRoleReadCollection(role: TrustedDeviceRole | undefined, collection: string): boolean {
+    if (!role) return false;
+    return Boolean(RBAC_COLLECTION_MATRIX[role]?.read?.has(collection));
+  }
+  function checkCollectionPermission(
+    role: TrustedDeviceRole | undefined,
+    collection: string,
+    action: CollectionAction
+  ): { error: string; code: string } | null {
+    if (collection === 'auditLogs' && action === 'delete') {
+      return { error: 'حذف لاگ‌های ممیزی مالی مجاز نیست.', code: 'IMMUTABLE_AUDIT_LOG' };
+    }
+    if (collection === 'rbacOperators' && role !== 'admin') {
+      return {
+        error: 'دسترسی یا تغییر سطوح دسترسی اپراتورها فقط برای مدیر اصلی مجاز است.',
+        code: 'ADMIN_ROLE_REQUIRED',
+      };
+    }
+    const policy = role ? RBAC_COLLECTION_MATRIX[role] : undefined;
+    if (!policy || !policy[action] || !policy[action].has(collection)) {
+      return {
+        error: `نقش دستگاه (${role || 'unknown'}) مجاز به انجام عملیات ${action} روی مجموعه ${collection} نیست.`,
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      };
+    }
+    return null;
+  }
+
   function signSignedDeviceToken(payloadObj: {
     v: 2;
     sid: string;
@@ -1905,6 +1981,11 @@ async function startServer() {
       });
       return;
     }
+    const expectedDeviceId = req.body?.expectedDeviceId ? String(req.body.expectedDeviceId).trim() : null;
+    if (expectedDeviceId !== null && !/^[A-Za-z0-9_-]{6,64}$/.test(expectedDeviceId)) {
+      res.status(400).json({ error: 'شناسه دستگاه مقصد نامعتبر است.', code: 'INVALID_EXPECTED_DEVICE_ID' });
+      return;
+    }
     const ttlMinutes = Math.min(60, Math.max(1, Number.parseInt(String(req.body?.expiresMinutes || '15'), 10) || 15));
     try {
       const activeQ = new URLSearchParams({
@@ -1945,8 +2026,10 @@ async function startServer() {
         body: JSON.stringify({
           grant_id: grantId,
           workspace_id: ctx.actor.workspaceId,
+          grant_kind: 'admin_issued',
           target_label: targetLabel,
           target_role: targetRole,
+          expected_device_id: expectedDeviceId,
           grant_token_hash: grantTokenHash,
           issued_by_device: ctx.actor.deviceId,
           issued_at: nowIso,
@@ -1973,11 +2056,89 @@ async function startServer() {
         workspaceId: ctx.actor.workspaceId,
         targetLabel,
         targetRole,
+        expectedDeviceId,
         enrollmentGrantToken: grantToken,
         expiresAt,
       });
     } catch {
       res.status(503).json({ error: 'ارتباط با پایگاه داده کدهای ثبت برقرار نشد.', code: 'TRUSTED_DEVICE_STORE_UNAVAILABLE' });
+    }
+  });
+
+  app.get('/api/supabase/auth/devices', async (req: Request, res: Response) => {
+    const ctx = await requireSignedDeviceAdmin(req, res, true);
+    if (!ctx) return;
+    try {
+      const q = new URLSearchParams({
+        workspace_id: `eq.${ctx.actor.workspaceId}`,
+        select: 'device_id,device_label,role,status,enrolled_at,last_seen_at',
+        order: 'enrolled_at.asc',
+        limit: '50',
+      });
+      const resp = await fetch(`${ctx.cfg.baseUrl}/rest/v1/holoo_apex_trusted_devices?${q}`, {
+        headers: buildSupabaseHeaders(ctx.cfg),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!resp.ok) {
+        res.status(503).json({ error: 'خواندن فهرست دستگاه‌های مجاز ناموفق بود.', code: 'TRUSTED_DEVICE_STORE_UNAVAILABLE' });
+        return;
+      }
+      res.json({ ok: true, devices: await resp.json() });
+    } catch {
+      res.status(503).json({ error: 'ارتباط با پایگاه داده دستگاه‌های مجاز برقرار نشد.', code: 'TRUSTED_DEVICE_STORE_UNAVAILABLE' });
+    }
+  });
+
+  app.post('/api/supabase/auth/device/revoke', async (req: Request, res: Response) => {
+    const ctx = await requireSignedDeviceAdmin(req, res, true);
+    if (!ctx) return;
+    const targetDeviceId = String(req.body?.deviceId || '').trim();
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(targetDeviceId)) {
+      res.status(400).json({ error: 'شناسه دستگاه مقصد معتبر نیست.', code: 'INVALID_DEVICE_ID' });
+      return;
+    }
+    if (targetDeviceId === ctx.actor.deviceId) {
+      res.status(400).json({ error: 'امکان لغو دسترسی دستگاه فعال مدیر جاری وجود ندارد.', code: 'CANNOT_REVOKE_SELF' });
+      return;
+    }
+    try {
+      const revQ = new URLSearchParams({
+        workspace_id: `eq.${ctx.actor.workspaceId}`,
+        device_id: `eq.${targetDeviceId}`,
+      });
+      const revResp = await fetch(`${ctx.cfg.baseUrl}/rest/v1/holoo_apex_trusted_devices?${revQ}`, {
+        method: 'PATCH',
+        headers: buildSupabaseHeaders(ctx.cfg, { Prefer: 'return=representation' }),
+        body: JSON.stringify({ status: 'revoked' }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!revResp.ok) {
+        res.status(502).json({ error: 'لغو دسترسی دستگاه در پایگاه داده ناموفق بود.', code: 'DEVICE_REVOKE_FAILED' });
+        return;
+      }
+      const updated = (await revResp.json().catch(() => [])) as unknown[];
+      if (!Array.isArray(updated) || updated.length === 0) {
+        res.status(404).json({ error: 'دستگاه موردنظر یافت نشد.', code: 'DEVICE_NOT_FOUND' });
+        return;
+      }
+      await fetch(`${ctx.cfg.baseUrl}/rest/v1/holoo_apex_device_sessions?${revQ}`, {
+        method: 'PATCH',
+        headers: buildSupabaseHeaders(ctx.cfg, { Prefer: 'return=minimal' }),
+        body: JSON.stringify({ revoked_at: new Date().toISOString() }),
+        signal: AbortSignal.timeout(4000),
+      }).catch(() => undefined);
+      await writeExpressSecurityAudit(
+        ctx.cfg,
+        ctx.actor.uid,
+        ctx.actor.deviceId,
+        ctx.actor.deviceLabel,
+        'device_revoked',
+        'success',
+        `Revoked device ${targetDeviceId}`
+      );
+      res.json({ ok: true, revokedDeviceId: targetDeviceId });
+    } catch {
+      res.status(503).json({ error: 'ارتباط با پایگاه داده دستگاه‌های مجاز برقرار نشد.', code: 'TRUSTED_DEVICE_STORE_UNAVAILABLE' });
     }
   });
 
@@ -2110,35 +2271,27 @@ async function startServer() {
           }
         ).catch(() => undefined);
       } else {
-        const requiredEnrollCode = String(process.env.DEVICE_ENROLLMENT_SECRET || '').trim();
-        if (!requiredEnrollCode) {
-          await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrollment_secret_missing', 'Server missing DEVICE_ENROLLMENT_SECRET');
-          res.status(503).json({
-            error: 'کد ثبت اولیه دستگاه روی سرور پیکربندی نشده است؛ ثبت دستگاه جدید مسدود شد.',
-            code: 'ENROLLMENT_SECRET_NOT_CONFIGURED',
-          });
-          return;
-        }
         if (!enrollmentCode) {
-          await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrollment_code_denied', 'Missing enrollment code or grant');
-          res.status(403).json({ error: 'برای ثبت اولیه این دستگاه جدید، کد تأیید ثبت دستگاه الزامی است.', code: 'ENROLLMENT_CODE_REQUIRED' });
-          return;
-        }
-        const isBootstrapSecretMatch = safeSecretEqual(enrollmentCode, requiredEnrollCode);
-        if (isBootstrapSecretMatch && deviceLabel !== 'مهران') {
-          await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'grant_required_for_non_admin', `Attempted shared secret enrollment for non-admin ${deviceLabel}`);
+          await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrollment_grant_missing', 'Missing single-use bootstrap or admin enrollment grant');
           res.status(403).json({
-            error: 'ثبت دستگاه همکار یا فروشگاه فقط با کد یک‌بارمصرف صادرشده توسط مدیر (مهران) مجاز است.',
+            error: 'برای ثبت اولیه هر دستگاه جدید، توکن یک‌بارمصرف ثبت (Out-of-Band Bootstrap یا مجوز مدیر) الزامی است.',
             code: 'ENROLLMENT_GRANT_REQUIRED',
           });
           return;
         }
-        const grantTokenHash = isBootstrapSecretMatch
-          ? null
-          : crypto
-              .createHash('sha256')
-              .update(`${workspaceId}:${deviceLabel}:${enrollmentCode}`)
-              .digest('hex');
+        const legacySharedSecret = String(process.env.DEVICE_ENROLLMENT_SECRET || '').trim();
+        if (legacySharedSecret && safeSecretEqual(enrollmentCode, legacySharedSecret)) {
+          await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'shared_secret_bootstrap_blocked', 'Rejected legacy shared DEVICE_ENROLLMENT_SECRET attempt');
+          res.status(403).json({
+            error: 'ثبت دستگاه با رمز اشتراکی ثابت مسدود است؛ لطفاً از توکن یک‌بارمصرف اختصاصی فضای کاری استفاده کنید.',
+            code: 'SHARED_BOOTSTRAP_SECRET_DISABLED',
+          });
+          return;
+        }
+        const grantTokenHash = crypto
+          .createHash('sha256')
+          .update(`${workspaceId}:${deviceLabel}:${enrollmentCode}`)
+          .digest('hex');
         const rpcResp = await fetch(`${cfg.baseUrl}/rest/v1/rpc/holoo_enroll_trusted_device`, {
           method: 'POST',
           headers: buildSupabaseHeaders(cfg),
@@ -2164,18 +2317,44 @@ async function startServer() {
             });
             return;
           }
-          if (/ENROLLMENT_GRANT_REQUIRED/i.test(errMsg)) {
-            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'bootstrap_already_completed', 'Blocked ungranted enrollment after initial admin bootstrap');
+          if (/DEVICE_ALREADY_REGISTERED/i.test(errMsg)) {
+            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'duplicate_device_blocked', `Blocked duplicate device id ${rawDeviceInstanceId}`);
+            res.status(409).json({
+              error: 'این شناسه دستگاه قبلاً ثبت شده است.',
+              code: 'DEVICE_ALREADY_REGISTERED',
+            });
+            return;
+          }
+          if (/BOOTSTRAP_DEVICE_MISMATCH/i.test(errMsg)) {
+            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'bootstrap_device_mismatch', 'Device ID did not match out-of-band bootstrap grant');
             res.status(403).json({
-              error: 'ثبت اولیه فضای کاری قبلاً انجام شده است؛ ثبت دستگاه جدید نیازمند کد یک‌بارمصرف مدیر است.',
+              error: 'شناسه این دستگاه با دستگاه مجازِ تعریف‌شده در توکن راه‌اندازی اولیه مطابقت ندارد.',
+              code: 'BOOTSTRAP_DEVICE_MISMATCH',
+            });
+            return;
+          }
+          if (/BOOTSTRAP_ALREADY_COMPLETED/i.test(errMsg)) {
+            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'bootstrap_already_completed', 'Workspace already bootstrapped');
+            res.status(403).json({
+              error: 'راه‌اندازی اولیه این فضای کاری قبلاً تکمیل شده است؛ ثبت دستگاه جدید نیازمند مجوز مدیر است.',
+              code: 'BOOTSTRAP_ALREADY_COMPLETED',
+            });
+            return;
+          }
+          if (/ENROLLMENT_GRANT_REQUIRED/i.test(errMsg)) {
+            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrollment_grant_required', 'Missing required single-use grant');
+            res.status(403).json({
+              error: 'برای ثبت دستگاه جدید، توکن یک‌بارمصرف معتبر الزامی است.',
               code: 'ENROLLMENT_GRANT_REQUIRED',
             });
             return;
           }
-          if (/INVALID_ENROLLMENT_GRANT/i.test(errMsg)) {
-            const code = enrollmentCode.startsWith('hgrant_') ? 'INVALID_ENROLLMENT_GRANT' : 'ENROLLMENT_CODE_REQUIRED';
-            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'grant_or_code_denied', 'Invalid enrollment grant or code');
-            res.status(403).json({ error: 'کد ثبت دستگاه یا توکن یک‌بارمصرف نامعتبر یا منقضی است.', code });
+          if (/INVALID_ENROLLMENT_GRANT|INVALID_BOOTSTRAP_GRANT/i.test(errMsg)) {
+            await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'invalid_grant_denied', 'Invalid, expired, or already-consumed grant');
+            res.status(403).json({
+              error: 'توکن یک‌بارمصرف ثبت دستگاه نامعتبر، منقضی یا قبلاً مصرف شده است.',
+              code: 'INVALID_ENROLLMENT_GRANT',
+            });
             return;
           }
           res.status(502).json({
@@ -2186,7 +2365,7 @@ async function startServer() {
         }
         const enrolled = (await rpcResp.json().catch(() => ({}))) as { role?: string };
         assignedRole = resolveDeviceRole(enrolled?.role, deviceLabel);
-        await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrolled', `Trusted device enrolled via atomic guard (${assignedRole})`);
+        await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_enroll', 'enrolled', `Trusted device enrolled via single-use grant (${assignedRole})`);
       }
     } catch {
       res.status(503).json({
@@ -3045,6 +3224,13 @@ async function startServer() {
       res.status(401).json({ error: 'برای مشاهده پشتیبان‌های Supabase ابتدا فضای کاری مستقل Supabase را متصل کنید.' });
       return;
     }
+    if (verified.authSource === 'supabase_device' && verified.role === 'store_clerk') {
+      res.status(403).json({
+        error: 'مشاهده نسخه‌های پشتیبان ابری برای دستگاه فروشگاه مجاز نیست.',
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      });
+      return;
+    }
 
     try {
       const currentUrl = `${cfg.baseUrl}/rest/v1/${encodeURIComponent(cfg.tableName)}?owner_id=eq.${encodeURIComponent(verified.uid)}&select=revision,last_device_id,last_device_label,updated_at&limit=1`;
@@ -3241,6 +3427,13 @@ async function startServer() {
       res.status(401).json({ error: 'احراز هویت مستقل Supabase الزامی است.' });
       return;
     }
+    if (verified.authSource === 'supabase_device' && verified.role !== 'admin') {
+      res.status(403).json({
+        error: 'حذف نسخه پشتیبان ابری فقط توسط دستگاه مدیر اصلی (مهران) مجاز است.',
+        code: 'ADMIN_ROLE_REQUIRED',
+      });
+      return;
+    }
 
     const backupId = String(req.params.backupId || req.query.backupId || '').trim();
     const requiredPrefix = `${verified.uid}__bak__`;
@@ -3280,6 +3473,13 @@ async function startServer() {
     const verified = await resolveSupabaseActor(req);
     if (!verified || !isValidSafeId(verified.uid)) {
       res.status(401).json({ error: 'برای خواندن از Supabase ابتدا اتصال مستقل Supabase را فعال کنید.' });
+      return;
+    }
+    if (verified.authSource === 'supabase_device' && verified.role === 'store_clerk') {
+      res.status(403).json({
+        error: 'دریافت اسنپ‌شات کامل یا پشتیبان ابری برای دستگاه فروشگاه مجاز نیست.',
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      });
       return;
     }
 
@@ -3355,6 +3555,13 @@ async function startServer() {
     const verified = await resolveSupabaseActor(req);
     if (!verified || !isValidSafeId(verified.uid)) {
       res.status(401).json({ error: 'احراز هویت مستقل Supabase برای همگام‌سازی الزامی است.' });
+      return;
+    }
+    if (verified.authSource === 'supabase_device' && verified.role === 'store_clerk') {
+      res.status(403).json({
+        error: 'بازنویسی کامل اسنپ‌شات ابری برای دستگاه فروشگاه مجاز نیست.',
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      });
       return;
     }
 
@@ -3839,6 +4046,13 @@ async function startServer() {
   app.post('/api/supabase/workspace-extensions', async (req: Request, res: Response) => {
     const ctx = await requireSignedDeviceAdmin(req, res);
     if (!ctx) return;
+    if (ctx.actor.role === 'store_clerk') {
+      res.status(403).json({
+        error: 'تغییر تنظیمات فضای کاری برای دستگاه فروشگاه مجاز نیست.',
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      });
+      return;
+    }
     const payload = req.body?.payload;
     const expectedRevision = req.body?.expectedRevision;
     if (
@@ -3991,6 +4205,13 @@ async function startServer() {
   app.get('/api/supabase/snapshots', async (req: Request, res: Response) => {
     const ctx = await requireSignedDeviceAdmin(req, res);
     if (!ctx) return;
+    if (ctx.actor.role === 'store_clerk') {
+      res.status(403).json({
+        error: 'دسترسی به آرشیو Snapshot ابری برای دستگاه فروشگاه مجاز نیست.',
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      });
+      return;
+    }
     try {
       const q = new URLSearchParams({
         workspace_id: `eq.${ctx.actor.workspaceId}`,
@@ -4015,6 +4236,13 @@ async function startServer() {
   app.post('/api/supabase/snapshots', async (req: Request, res: Response) => {
     const ctx = await requireSignedDeviceAdmin(req, res);
     if (!ctx) return;
+    if (ctx.actor.role === 'store_clerk') {
+      res.status(403).json({
+        error: 'ساخت Snapshot ابری برای دستگاه فروشگاه مجاز نیست.',
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      });
+      return;
+    }
     try {
       const records: Array<Record<string, unknown>> = [];
       for (let offset = 0; offset < 20_000; offset += 1000) {
@@ -4113,6 +4341,13 @@ async function startServer() {
   app.get('/api/supabase/snapshots/:snapshotId', async (req: Request, res: Response) => {
     const ctx = await requireSignedDeviceAdmin(req, res);
     if (!ctx) return;
+    if (ctx.actor.role === 'store_clerk') {
+      res.status(403).json({
+        error: 'دسترسی به آرشیو Snapshot ابری برای دستگاه فروشگاه مجاز نیست.',
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      });
+      return;
+    }
     const snapshotId = String(req.params.snapshotId || '').toLowerCase();
     if (!/^[0-9a-f-]{36}$/.test(snapshotId)) {
       res.status(400).json({ error: 'شناسه Snapshot معتبر نیست.' });
@@ -4183,9 +4418,19 @@ async function startServer() {
   app.get('/api/supabase/accounting/migration/inventory', async (req: Request, res: Response) => {
     const ctx = await requireSignedDeviceAdmin(req, res);
     if (!ctx) return;
+    if (ctx.actor.role === 'store_clerk') {
+      res.status(403).json({
+        error: 'مشاهده گزارش موجودی رکوردهای حسابداری برای دستگاه فروشگاه مجاز نیست.',
+        code: 'INSUFFICIENT_DEVICE_ROLE',
+      });
+      return;
+    }
     try {
+      const readableCollections = ACCOUNTING_COLLECTIONS.filter((name) =>
+        canRoleReadCollection(ctx.actor.role, name)
+      );
       const counts = await Promise.all(
-        ACCOUNTING_COLLECTIONS.map(async (name) => {
+        readableCollections.map(async (name) => {
           const q = new URLSearchParams({
             select: 'record_id',
             workspace_id: `eq.${ctx.actor.workspaceId}`,
@@ -4241,9 +4486,13 @@ async function startServer() {
         res.status(502).json({ error: 'خواندن تغییرات ناموفق بود.' });
         return;
       }
-      const rows = (await resp.json().catch(() => [])) as Array<{ event_id: string | number }>;
-      const events = rows.slice(0, limit);
-      const last = events[events.length - 1];
+      const rows = (await resp.json().catch(() => [])) as Array<{
+        event_id: string | number;
+        collection_name?: string;
+      }>;
+      const rawPage = rows.slice(0, limit);
+      const last = rawPage[rawPage.length - 1];
+      const events = rawPage.filter((ev) => canRoleReadCollection(ctx.actor.role, String(ev?.collection_name || '')));
       res.json({
         ok: true,
         events,
@@ -4262,6 +4511,11 @@ async function startServer() {
     const collection = String(req.params.collection || '');
     if (!(ACCOUNTING_COLLECTIONS as readonly string[]).includes(collection)) {
       res.status(400).json({ error: 'نام مجموعه معتبر نیست.' });
+      return;
+    }
+    const readPermErr = checkCollectionPermission(ctx.actor.role, collection, 'read');
+    if (readPermErr) {
+      res.status(403).json(readPermErr);
       return;
     }
     const limit = Math.min(200, Math.max(1, Number.parseInt(String(req.query.limit || '100'), 10) || 100));
@@ -4322,6 +4576,11 @@ async function startServer() {
       res.status(400).json({ error: 'شناسه مجموعه یا رکورد معتبر نیست.' });
       return;
     }
+    const readOnePermErr = checkCollectionPermission(ctx.actor.role, collection, 'read');
+    if (readOnePermErr) {
+      res.status(403).json(readOnePermErr);
+      return;
+    }
     try {
       const q = new URLSearchParams({
         workspace_id: `eq.${ctx.actor.workspaceId}`,
@@ -4370,11 +4629,9 @@ async function startServer() {
       res.status(400).json({ error: 'ساختار درخواست ذخیره رکورد معتبر نیست.' });
       return;
     }
-    if (collection === 'rbacOperators' && ctx.actor.role !== 'admin') {
-      res.status(403).json({
-        error: 'تغییر سطوح دسترسی اپراتورها فقط برای مدیر اصلی مجاز است.',
-        code: 'ADMIN_ROLE_REQUIRED',
-      });
+    const upsertPermErr = checkCollectionPermission(ctx.actor.role, collection, 'upsert');
+    if (upsertPermErr) {
+      res.status(403).json(upsertPermErr);
       return;
     }
     const recCheck = validateAccountingRecordPayload(collection, payload as Record<string, unknown>);
@@ -4392,21 +4649,28 @@ async function startServer() {
         headers: buildSupabaseHeaders(ctx.cfg),
         body: JSON.stringify({
           p_workspace_id: ctx.actor.workspaceId,
+          p_device_id: ctx.actor.deviceId,
+          p_operation_id: operationId,
+          p_operation_type: 'accounting_record_upsert',
+          p_request_hash: hash,
           p_collection_name: collection,
           p_record_id: recordId,
-          p_action: 'upsert',
           p_expected_version: expectedVersion,
           p_payload: payload,
           p_fiscal_year: req.body?.fiscalYear || null,
           p_sequence_no: req.body?.sequenceNo ?? null,
-          p_device_id: ctx.actor.deviceId,
-          p_operation_id: operationId,
-          p_request_hash: hash,
         }),
         signal: AbortSignal.timeout(10000),
       });
       if (!resp.ok) {
         const pgErr = await extractSafePostgrestError(resp);
+        if (pgErr.code === '42501') {
+          res.status(403).json({
+            error: 'سطح دسترسی دستگاه در پایگاه داده برای این عملیات مجاز نیست.',
+            code: 'INSUFFICIENT_DEVICE_ROLE',
+          });
+          return;
+        }
         if (pgErr.isVoucherSequenceConflict) {
           res.status(409).json({
             error: 'شماره سند در این سال مالی قبلاً توسط دستگاه دیگری ثبت شده است.',
@@ -4444,18 +4708,9 @@ async function startServer() {
       res.status(400).json({ error: 'ساختار حذف رکورد معتبر نیست.' });
       return;
     }
-    if (collection === 'rbacOperators' && ctx.actor.role !== 'admin') {
-      res.status(403).json({
-        error: 'تغییر یا حذف اپراتورهای دسترسی فقط برای مدیر اصلی مجاز است.',
-        code: 'ADMIN_ROLE_REQUIRED',
-      });
-      return;
-    }
-    if (collection === 'auditLogs') {
-      res.status(403).json({
-        error: 'حذف لاگ‌های ممیزی مالی مجاز نیست.',
-        code: 'IMMUTABLE_AUDIT_LOG',
-      });
+    const deletePermErr = checkCollectionPermission(ctx.actor.role, collection, 'delete');
+    if (deletePermErr) {
+      res.status(403).json(deletePermErr);
       return;
     }
     try {
@@ -4468,21 +4723,28 @@ async function startServer() {
         headers: buildSupabaseHeaders(ctx.cfg),
         body: JSON.stringify({
           p_workspace_id: ctx.actor.workspaceId,
+          p_device_id: ctx.actor.deviceId,
+          p_operation_id: operationId,
+          p_operation_type: 'accounting_record_delete',
+          p_request_hash: hash,
           p_collection_name: collection,
           p_record_id: recordId,
-          p_action: 'delete',
           p_expected_version: expectedVersion,
           p_payload: null,
           p_fiscal_year: null,
           p_sequence_no: null,
-          p_device_id: ctx.actor.deviceId,
-          p_operation_id: operationId,
-          p_request_hash: hash,
         }),
         signal: AbortSignal.timeout(10000),
       });
       if (!resp.ok) {
         const pgCode = await extractSafePostgrestCode(resp);
+        if (pgCode === '42501') {
+          res.status(403).json({
+            error: 'سطح دسترسی دستگاه در پایگاه داده برای حذف این رکورد مجاز نیست.',
+            code: 'INSUFFICIENT_DEVICE_ROLE',
+          });
+          return;
+        }
         if (pgCode === '40001' || resp.status === 409) {
           res.status(409).json({ error: 'تعارض نسخه هنگام حذف رکورد رخ داد.', code: 'VERSION_CONFLICT' });
           return;
@@ -4577,12 +4839,10 @@ async function startServer() {
         res.status(400).json({ error: 'ساختار تغییر رکورد معتبر نیست.' });
         return;
       }
-      if (m.collectionName === 'rbacOperators' && ctx.actor.role !== 'admin') {
-        res.status(403).json({ error: 'تغییر سطوح دسترسی اپراتورها فقط برای مدیر اصلی مجاز است.', code: 'ADMIN_ROLE_REQUIRED' });
-        return;
-      }
-      if (m.collectionName === 'auditLogs' && (m.action || 'upsert') === 'delete') {
-        res.status(403).json({ error: 'حذف لاگ‌های ممیزی مالی مجاز نیست.', code: 'IMMUTABLE_AUDIT_LOG' });
+      const mutAction = (m.action || 'upsert') as 'upsert' | 'delete';
+      const batchPermErr = checkCollectionPermission(ctx.actor.role, String(m.collectionName), mutAction);
+      if (batchPermErr) {
+        res.status(403).json(batchPermErr);
         return;
       }
       const key = `${m.collectionName}:${m.recordId}`;
@@ -4591,7 +4851,7 @@ async function startServer() {
         return;
       }
       seen.add(key);
-      if ((m.action || 'upsert') === 'upsert') {
+      if (mutAction === 'upsert') {
         if (!m.payload || typeof m.payload !== 'object' || Array.isArray(m.payload)) {
           res.status(400).json({ error: 'محتوای رکورد معتبر نیست.' });
           return;
@@ -4635,6 +4895,13 @@ async function startServer() {
       });
       if (!resp.ok) {
         const pgErr = await extractSafePostgrestError(resp);
+        if (pgErr.code === '42501') {
+          res.status(403).json({
+            error: 'سطح دسترسی دستگاه در پایگاه داده برای این تراکنش مجاز نیست.',
+            code: 'INSUFFICIENT_DEVICE_ROLE',
+          });
+          return;
+        }
         if (pgErr.isVoucherSequenceConflict) {
           res.status(409).json({
             error: 'شماره سند در این سال مالی قبلاً توسط دستگاه دیگری ثبت شده است.',
