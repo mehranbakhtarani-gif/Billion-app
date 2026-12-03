@@ -4637,6 +4637,10 @@ async function startServer() {
       res.status(400).json({ error: 'ساختار درخواست ذخیره رکورد معتبر نیست.' });
       return;
     }
+    if (collection === 'auditLogs' && expectedVersion > 0) {
+      res.status(403).json({ error: 'سوابق ممیزی فقط قابل افزودن هستند و ویرایش آن‌ها مجاز نیست.', code: 'IMMUTABLE_AUDIT_LOG' });
+      return;
+    }
     const upsertPermErr = checkCollectionPermission(ctx.actor.role, collection, 'upsert');
     if (upsertPermErr) {
       res.status(403).json(upsertPermErr);
@@ -4848,6 +4852,10 @@ async function startServer() {
         return;
       }
       const mutAction = (m.action || 'upsert') as 'upsert' | 'delete';
+      if (m.collectionName === 'auditLogs' && mutAction === 'upsert' && m.expectedVersion > 0) {
+        res.status(403).json({ error: 'سوابق ممیزی فقط قابل افزودن هستند و ویرایش آن‌ها مجاز نیست.', code: 'IMMUTABLE_AUDIT_LOG' });
+        return;
+      }
       const batchPermErr = checkCollectionPermission(ctx.actor.role, String(m.collectionName), mutAction);
       if (batchPermErr) {
         res.status(403).json(batchPermErr);

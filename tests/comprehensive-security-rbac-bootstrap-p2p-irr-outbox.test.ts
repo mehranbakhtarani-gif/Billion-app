@@ -2,7 +2,7 @@
  * Comprehensive Security & Financial Integrity Regression Suite
  *
  * Covers every requirement from the independent ERP hardening audit:
- * 1. Complete 3-Role × 16-Collection Server-Side RBAC Parity (Cloudflare Worker, Express, Migration 0015 SQL)
+ * 1. Complete 3-Role × 16-Collection Server-Side RBAC Parity (Cloudflare Worker, Express, Migration 0015 RBAC + 0016 append-only audit trigger)
  * 2. Out-of-Band Pre-Registered First-Admin Bootstrap (anti-race, no shared secret, device binding, expiry, replay)
  * 3. P2P Mesh Cryptographic Security (weak passphrase rejection, workspace-scoped KDF, key domain separation,
  *    delimiter collision resistance, fail-closed missing WebCrypto, tamper/replay/skew/downgrade rejection)
@@ -537,6 +537,35 @@ console.log('=== Running Comprehensive Security, RBAC, Bootstrap, P2P, IRR & Out
           allowUpsert ? 200 : 403,
           `[Worker RBAC] ${role} PUT /records/${col}/rec_1 expected ${allowUpsert ? 200 : 403}, got ${putResp.status}`
         );
+        if (col === 'auditLogs' && allowUpsert) {
+          const updateAuditResp = await worker.fetch(
+            workerReq(
+              `/api/supabase/accounting/records/${col}/rec_1`,
+              'PUT',
+              { operationId: crypto.randomUUID(), expectedVersion: 1, payload: sampleValidPayload(col, 'rec_1') },
+              cookie
+            ),
+            env,
+            CTX
+          );
+          assert.equal(updateAuditResp.status, 403, `[Worker RBAC] ${role} must not update an existing audit log`);
+          assert.equal((await updateAuditResp.json()).code, 'IMMUTABLE_AUDIT_LOG');
+          const batchUpdateAuditResp = await worker.fetch(
+            workerReq(
+              '/api/supabase/accounting/transactions',
+              'POST',
+              {
+                operationId: crypto.randomUUID(),
+                mutations: [{ collectionName: 'auditLogs', recordId: 'rec_1', action: 'upsert', expectedVersion: 1, payload: sampleValidPayload('auditLogs', 'rec_1') }],
+              },
+              cookie
+            ),
+            env,
+            CTX
+          );
+          assert.equal(batchUpdateAuditResp.status, 403, `[Worker RBAC] ${role} batch must not update an existing audit log`);
+          assert.equal((await batchUpdateAuditResp.json()).code, 'IMMUTABLE_AUDIT_LOG');
+        }
 
         // Batch /transactions DELETE
         const delResp = await worker.fetch(
@@ -1881,5 +1910,18 @@ console.log('=== Running Comprehensive Security, RBAC, Bootstrap, P2P, IRR & Out
 
   console.log('PASS  Part 5: Fail-closed outbox archival verification & remote restore recovery integrity');
 }
+
+
+  // 1B. Append-only audit log: database trigger is the authoritative backstop for every write path.
+  const auditMigration = fs.readFileSync(
+    new URL('../supabase/migrations/202611300016_immutable_audit_logs.sql', import.meta.url),
+    'utf8',
+  );
+  assert.match(auditMigration, /create trigger holoo_apex_records_immutable_audit_logs\\s+before update or delete on public\\.holoo_apex_records/i);
+  assert.match(auditMigration, /old\\.collection_name = 'auditLogs' or new\\.collection_name = 'auditLogs'/i);
+  assert.match(auditMigration, /raise exception 'IMMUTABLE_AUDIT_LOG' using errcode = '42501'/i);
+  const expressSource = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+  assert.match(expressSource, /collection === 'auditLogs' && expectedVersion > 0[\\s\\S]{0,240}IMMUTABLE_AUDIT_LOG/);
+  console.log('PASS  Part 1B: Existing audit logs are append-only in Worker, Express, and PostgreSQL');
 
 console.log('ALL COMPREHENSIVE SECURITY & INTEGRITY REGRESSION TESTS PASSED!');

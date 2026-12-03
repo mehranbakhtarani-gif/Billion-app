@@ -114,7 +114,7 @@ const sbBase = (env) => {
   }
 };
 
-// Canonical 3-role × 16-collection RBAC matrix (identical to server.ts & migration 0015)
+// Canonical 3-role × 16-collection RBAC matrix (identical to server.ts; append-only audit log enforced in DB migration 0016)
 const DEVICE_ROLE_BY_LABEL = { مهران: 'admin', احسان: 'accountant', مغازه: 'store_clerk' };
 const VALID_DEVICE_ROLES = new Set(['admin', 'accountant', 'store_clerk']);
 const resolveDeviceRole = (storedRole, label) => {
@@ -1774,6 +1774,9 @@ async function accountingRoutes(req, u, env, reply) {
         return reply({ error: 'ساختار تغییر رکورد معتبر نیست.' }, 400);
       }
       const mutAction = m.action || 'upsert';
+      if (m.collectionName === 'auditLogs' && mutAction === 'upsert' && m.expectedVersion > 0) {
+        return reply({ error: 'سوابق ممیزی فقط قابل افزودن هستند و ویرایش آن‌ها مجاز نیست.', code: 'IMMUTABLE_AUDIT_LOG' }, 403);
+      }
       const batchPermErr = checkCollectionPermission(actor.role, String(m.collectionName), mutAction);
       if (batchPermErr) return reply(batchPermErr, 403);
       const k = m.collectionName + ':' + m.recordId;
@@ -1970,6 +1973,9 @@ async function accountingRoutes(req, u, env, reply) {
         Array.isArray(payload)
       ) {
         return reply({ error: 'ساختار درخواست ذخیره رکورد معتبر نیست.' }, 400);
+      }
+      if (collection === 'auditLogs' && expectedVersion > 0) {
+        return reply({ error: 'سوابق ممیزی فقط قابل افزودن هستند و ویرایش آن‌ها مجاز نیست.', code: 'IMMUTABLE_AUDIT_LOG' }, 403);
       }
       const upsertPermErr = checkCollectionPermission(actor.role, collection, 'upsert');
       if (upsertPermErr) return reply(upsertPermErr, 403);
