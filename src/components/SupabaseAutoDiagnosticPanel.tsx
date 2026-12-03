@@ -18,8 +18,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { DualCloudSyncController } from '../hooks/useDualCloudSync';
-import type { SupabaseRemediationItem } from '../lib/dualCloudSync';
-import { detectOptionalBackendServer, isJsonHttpResponse } from '../lib/staticRuntimeGuard';
+import { getSupabaseWorkerBaseUrl, type SupabaseRemediationItem } from '../lib/dualCloudSync';
+import { detectCloudflareWorkerBackend, detectOptionalBackendServer, isJsonHttpResponse } from '../lib/staticRuntimeGuard';
 import { toPersianDigits } from '../lib/format';
 
 const snappySpring = {
@@ -33,6 +33,7 @@ interface BrowserProbeResult {
   checkedAt: string;
   navigatorOnline: boolean;
   expressReachable: boolean;
+  workerReachable: boolean | null;
   expressLatencyMs: number | null;
   httpStatus: number | null;
 }
@@ -82,9 +83,13 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
       let expressLatencyMs: number | null = null;
       let httpStatus: number | null = null;
 
+      let workerReachable: boolean | null = null;
       try {
-        const hasBackend = await detectOptionalBackendServer();
-        if (hasBackend) {
+        const [hasExpress, hasWorker] = await Promise.all([
+          detectOptionalBackendServer(),
+          detectCloudflareWorkerBackend(getSupabaseWorkerBaseUrl()),
+        ]);
+        if (hasExpress) {
           const resp = await fetch('/api/health', {
             method: 'GET',
             cache: 'no-store',
@@ -96,23 +101,26 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
             Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - started)
           );
         }
+        workerReachable = hasWorker;
       } catch {
         expressReachable = false;
+        workerReachable = false;
         expressLatencyMs = null;
       } finally {
         setBrowserProbe({
           checkedAt: new Date().toISOString(),
           navigatorOnline: navOnline,
           expressReachable,
+          workerReachable,
           expressLatencyMs,
           httpStatus,
         });
         setIsProbingBrowser(false);
       }
 
-      if (expressReachable) {
-        await dualCloud.runServerTest(silent);
-      }
+      // runServerTest resolves Express vs Cloudflare Worker independently.
+      // It also returns an explicit standalone-PWA check when neither backend is configured.
+      await dualCloud.runServerTest(silent);
     },
     [dualCloud]
   );
@@ -142,33 +150,36 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
         const navOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
         const started = typeof performance !== 'undefined' ? performance.now() : Date.now();
         try {
-          const hasBackend = await detectOptionalBackendServer();
-          if (!hasBackend) {
-            setBrowserProbe({
-              checkedAt: new Date().toISOString(),
-              navigatorOnline: navOnline,
-              expressReachable: false,
-              expressLatencyMs: null,
-              httpStatus: null,
-            });
-            return;
+          const [hasExpress, hasWorker] = await Promise.all([
+            detectOptionalBackendServer(),
+            detectCloudflareWorkerBackend(getSupabaseWorkerBaseUrl()),
+          ]);
+          let expressOk = false;
+          let status: number | null = null;
+          let latency: number | null = null;
+          if (hasExpress) {
+            const resp = await fetch('/api/health', { method: 'GET', cache: 'no-store' });
+            status = resp.status;
+            expressOk = resp.ok && isJsonHttpResponse(resp);
+            latency = Math.max(
+              1,
+              Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - started)
+            );
           }
-          const resp = await fetch('/api/health', { method: 'GET', cache: 'no-store' });
           setBrowserProbe({
             checkedAt: new Date().toISOString(),
             navigatorOnline: navOnline,
-            expressReachable: resp.ok && isJsonHttpResponse(resp),
-            expressLatencyMs: Math.max(
-              1,
-              Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - started)
-            ),
-            httpStatus: resp.status,
+            expressReachable: expressOk,
+            workerReachable: hasWorker,
+            expressLatencyMs: latency,
+            httpStatus: status,
           });
         } catch {
           setBrowserProbe({
             checkedAt: new Date().toISOString(),
             navigatorOnline: navOnline,
             expressReachable: false,
+            workerReachable: false,
             expressLatencyMs: null,
             httpStatus: null,
           });
@@ -200,7 +211,7 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
           'اطلاعات شما تا زمان اتصال مجدد با امنیت کامل در IndexedDB محلی نگهداری می‌شود.',
         ],
       });
-    } else if (browserProbe && !browserProbe.expressReachable && !isStandaloneStaticPwa) {
+    } else if (browserProbe && !browserProbe.expressReachable && !browserProbe.workerReachable && !isStandaloneStaticPwa) {
       list.push({
         id: 'express_backend_down',
         severity: 'critical',
@@ -240,7 +251,11 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
   const isRunning = isProbingBrowser || dualCloud.isTestingServer;
   const overallHealthy =
     Boolean(testResult?.ok) &&
-    (browserProbe ? browserProbe.navigatorOnline && browserProbe.expressReachable : true) &&
+    (browserProbe
+      ? browserProbe.navigatorOnline &&
+        (browserProbe.expressReachable || browserProbe.workerReachable === true ||
+          testResult?.checks.some((check) => check.id === 'standalone_static_pwa'))
+      : true) &&
     combinedRemediations.every((r) => r.severity === 'info');
 
   const handleCopySafeSummary = async () => {
@@ -248,6 +263,7 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
       generatedAt: new Date().toISOString(),
       browserOnline: browserProbe?.navigatorOnline ?? (typeof navigator !== 'undefined' ? navigator.onLine : true),
       expressReachable: browserProbe?.expressReachable ?? null,
+      workerReachable: browserProbe?.workerReachable ?? null,
       expressLatencyMs: browserProbe?.expressLatencyMs ?? null,
       projectRef: testResult?.projectRef ?? dualCloud.supabaseStatus.projectRef ?? null,
       keyRole: effectiveKeyRole ?? 'unknown',
@@ -312,7 +328,7 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-5">
-              بررسی خودکار وضعیت اینترنت، دسترسی سرور Express، نقش کلید API در RLS، پایداری شبکه Supabase و سلامت جداول PostgreSQL
+              بررسی اینترنت، سرور Express یا Cloudflare Worker، نقش کلید API، دسترسی Supabase و سلامت جدول‌ها
             </p>
           </div>
         </div>
@@ -372,16 +388,20 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
             <div className="mt-1.5 flex items-baseline justify-between gap-2">
               <span
                 className={`text-xs font-bold ${
-                  browserProbe?.expressReachable === false || browserProbe?.navigatorOnline === false
+                  (browserProbe?.expressReachable === false && browserProbe?.workerReachable !== true) || browserProbe?.navigatorOnline === false
                     ? 'text-rose-700 dark:text-rose-400'
                     : 'text-emerald-700 dark:text-emerald-400'
                 }`}
               >
                 {browserProbe?.navigatorOnline === false
                   ? 'آفلاین'
-                  : browserProbe?.expressReachable === false
-                    ? 'سرور در دسترس نیست'
-                    : 'متصل و پاسخگو'}
+                  : browserProbe?.expressReachable || browserProbe?.workerReachable === true
+                    ? 'سرور یا Worker پاسخگو است'
+                    : testResult?.checks.some((check) => check.id === 'standalone_static_pwa')
+                      ? 'حالت مستقل محلی'
+                      : browserProbe
+                        ? 'سرور و Worker در دسترس نیستند'
+                        : 'وضعیت بررسی نشده'}
               </span>
               <span className="font-code text-[11px] tabular-nums text-slate-500">
                 {browserProbe?.expressLatencyMs != null
