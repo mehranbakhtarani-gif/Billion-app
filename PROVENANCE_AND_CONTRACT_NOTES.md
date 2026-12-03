@@ -3,71 +3,61 @@
 ## 1. Repository & Workspace Provenance (Verified State)
 - **Target Integration Repository**: `https://github.com/mehranbakhtarani-gif/Holo-11.29-`
 - **Observed Workspace Origin**: Mixed origin between a `Billion-app` Remix baseline and `Holo-11.29-` target code:
-  - Pre-existing workspace files contained `Billion-app` / `Billion.co` origin markers (`vite.config.ts` originally had `base: '/Billion-app/'`, `index.html` retains `#billion-splash` and `Holo Accounting • Billion.co`, `vite.config.ts` PWA manifest uses `Billion.co`, `metadata.json` starts with `Remix Remix ...`).
+  - Pre-existing workspace files contained `Billion-app` / `Billion.co` origin markers (`index.html` retains `#billion-splash` and `Holo Accounting • Billion.co`, `vite.config.ts` PWA manifest uses `Billion.co`, `metadata.json` starts with `Remix Remix ...`).
   - Pre-existing migrations (`supabase/migrations/202611300001`–`0013`) and tests (`tests/enterprise-mesh-atomicity-audit.test.ts`) target `Holo-11.29-`.
-  - **Reconciliation Applied**: `vite.config.ts` `base` was updated from `'/Billion-app/'` to `'/Holo-11.29-/'` so GitHub Pages subpath assets align with `https://github.com/mehranbakhtarani-gif/Holo-11.29-` and `tests/enterprise-mesh-atomicity-audit.test.ts`. If integrating into a `Billion-app` subpath instead, update `vite.config.ts` `base` and `tests/enterprise-mesh-atomicity-audit.test.ts` accordingly.
+  - `vite.config.ts` uses `base: '/Holo-11.29-/'`.
 - **Git Repository & Baseline Commit Status**:
   - There is **NO `.git` directory** in `/app/applet`.
-  - Consequently, no local Git branches (`main`, `audit/deep-erp-hardening`, `audit/fix-holo-1.12`) exist in this workspace, no baseline commit SHA (including prior unverified references to `81faebf`) can be verified from Git history, and **no unified Git patch is generated or included** (none is fabricated without a verified baseline).
+  - Consequently, no local Git branch, commit SHA, or unified Git patch exists in this workspace, and **no Git patch is fabricated** (see `PATCH_STATUS.txt`).
+- **Verification Runtime Disclosure**:
+  - All local verification commands ran on **Node.js `v22.23.5`** and **npm `10.9.9`** (Node `24.12.0` is unavailable in this container; `html2canvas-pro@2.6.6` prints an `EBADENGINE` warning for `node >= 24.0.0`).
 
 ---
 
-## 2. Summary of Hardening & Review Remediations Implemented
+## 2. Breaking & Behavioral API Contract Changes
 
-### 2.1 Cryptographic P2P Mesh Authentication (`src/lib/p2pMeshSync.ts`, `src/hooks/useLocalFirstMeshSync.ts`)
-- Replaced legacy custom MAC (`computeMeshMessageMac` / `mmac2_`) and custom FNV-style tag (`computeMeshAuthTag` / `mtag_`) with WebCrypto HMAC-SHA256 (`htag2_` for quick verification tags, `hmac2_` for signed envelopes).
-- `signMeshMessageEnvelope` and `verifyMeshMessageEnvelope` are now `async` (`Promise`-returning).
-- Legacy weak tags (`mtag_`, `mmac2_`) are rejected unconditionally (no downgrade compatibility).
+### 2.1 Complete 3-Role × 16-Collection RBAC (`worker/index.js`, `server.ts`, Migration `0015`)
+- **Identical `RBAC_COLLECTION_MATRIX`** enforced in Cloudflare Worker, Express, and PostgreSQL RPCs:
+  - `admin` (`مهران`): Read/Upsert all 16 collections; Delete 15 collections (`auditLogs` is immutable — `403 IMMUTABLE_AUDIT_LOG`). Full access to backups, snapshots, workspace extensions, reset, migration inventory, and device management (`/auth/devices`, `/auth/device/revoke`, `/auth/device/enrollment-grant`).
+  - `accountant` (`احسان`): Read/Upsert 15 collections (denied `rbacOperators`); Delete 8 collections (`parties`, `products`, `vouchers`, `invoices`, `cheques`, `salesOrders`, `costCenters`, `exchangeRates`). Read/create backups/snapshots/extensions/migration inventory; denied `DELETE /backups`, `DELETE /snapshots/:id`, `POST /reset`, and all admin device management routes.
+  - `store_clerk` (`مغازه`): Read 10 operational collections (`accounts`, `parties`, `products`, `vouchers`, `invoices`, `cheques`, `salesOrders`, `costCenters`, `currencies`, `exchangeRates`); Upsert 7 collections (`parties`, `products`, `vouchers`, `invoices`, `cheques`, `salesOrders`, `auditLogs`); Delete only `salesOrders`. Denied `/pull`, `/sync`, `/backups`, `/snapshots`, `/workspace-extensions`, `/reset`, `/migration/inventory`, and all admin device management routes.
+- **Change Feed Filtering**: `GET /api/supabase/accounting/changes` omits events from collections the caller's role cannot read while advancing `nextCursor` cleanly.
+- **PostgreSQL `42501` Error Mapping**: Database-level RBAC denials (`SQLSTATE 42501`) return HTTP `403 INSUFFICIENT_DEVICE_ROLE` in both Worker and Express.
 
-### 2.2 Fail-Closed Device Secret Keystore (`src/lib/deviceAuth.ts`)
-- `getOrCreateProtectedTrustedDeviceSecret` now fails closed with `DeviceSecureKeystoreError` (`code: 'DEVICE_SECURE_KEYSTORE_UNAVAILABLE'`) whenever a browser lacks IndexedDB or WebCrypto AES-GCM key wrapping support.
-- Removed silent production fallback to plaintext `localStorage` (`getOrCreateTrustedDeviceSecret`).
-- Isolated `setTestOnlyDeviceSecretFallbackForTests` strictly to Node/headless test harnesses.
-- Added client helper `issueHolooEnrollmentGrant` for `POST /api/supabase/auth/device/enrollment-grant`.
+### 2.2 Out-of-Band First-Admin Bootstrap (`supabase/migrations/202611300015_secure_enrollment_grants_and_admin_guard.sql`, `worker/index.js`, `server.ts`)
+- **Breaking Change**: Reusable `DEVICE_ENROLLMENT_SECRET` is **explicitly disabled** for device enrollment. Any login attempt submitting `DEVICE_ENROLLMENT_SECRET` returns `403 SHARED_BOOTSTRAP_SECRET_DISABLED`.
+- **New First-Admin Onboarding Flow**:
+  1. Workspace operator provisions a single-use, time-bounded `initial_admin_bootstrap` grant out-of-band in Supabase SQL Editor (`service_role`) via `public.holoo_provision_workspace_bootstrap_grant(p_workspace_id, p_grant_token_hash, p_expected_device_id, p_ttl_minutes)`.
+  2. Unique partial index `idx_holoo_one_bootstrap_grant_per_workspace` guarantees at most one active bootstrap grant per workspace.
+  3. First admin device (`مهران`) enrolls by submitting that one-time token (hashed as `SHA-256(workspaceId + ':' + deviceLabel + ':' + token)`). `holoo_enroll_trusted_device` enforces `pg_advisory_xact_lock`, `BOOTSTRAP_DEVICE_MISMATCH` (if `expected_device_id` does not match), `BOOTSTRAP_ALREADY_COMPLETED` (if workspace already has any device), expiry, and single-use consumption.
+  4. Subsequent devices (`احسان`, `مغازه`) enroll via admin-issued `POST /api/supabase/auth/device/enrollment-grant` tokens (`admin_issued`).
 
-### 2.3 Consistent Safe-Integer IRR Monetary Boundary (`src/lib/moneyMath.ts`, `src/lib/accountingEngine.ts`)
-- Standardized and documented one consistent boundary policy across `toExactIrr`, `addIrr`, `subIrr`, `sumIrr`, `mulQtyByIrr`, `mulDivRoundIrr`, `percentOfIrr`, `allocateProportionalIrr`, and ledger/voucher computations:
-  - **Boundary**: Every monetary input, intermediate result exported as `number`, and aggregate must be a safe finite integer within `[-Number.MAX_SAFE_INTEGER, +Number.MAX_SAFE_INTEGER]` (`±9,007,199,254,740,991` IRR).
-  - Fractional or out-of-range values fail explicitly with `IrrBoundaryError` (`code: 'ERR_IRR_SAFE_INTEGER_BOUNDARY'`) rather than clamping or converting silently.
-  - Intermediate keystroke UI fields use `parseUiIrrDraftOrZero` safely before strict validation.
+### 2.3 P2P Mesh Protocol v3 (`src/lib/p2pMeshSync.ts`, `src/hooks/useLocalFirstMeshSync.ts`)
+- **Breaking Protocol Change**: Upgraded from v2 (`htag2_`/`hmac2_`) to **v3 (`htag3_`/`hmac3_`)**.
+- **Passphrase Policy**: Enforces ≥12 chars and ≥40 estimated entropy bits (`MeshWeakPassphraseError`). Legacy weak/default passphrases are rejected.
+- **Workspace-Scoped KDF & Domain Separation**: Derives distinct keys per `workspaceId` and per purpose (`auth-tag`, `envelope-mac`, `aes-gcm`, `direct-hmac`) via PBKDF2-SHA256 + HKDF-SHA256.
+- **Canonical JSON MAC & Fail-Closed CSPRNG**: Eliminates delimiter collision attacks and removes all `Math.random()` fallbacks (`P2P_AUTH_CRYPTO_UNAVAILABLE`).
 
-### 2.4 Unified Conflict Resolution & Non-Data-Loss `restore_remote` (`SyncConflictResolutionModal.tsx`, `syncConflictResolver.ts`, `useDualCloudSync.ts`, `useLocalFirstMeshSync.ts`, `operationalDb.ts`, `localFolderDexieDb.ts`, `App.tsx`)
-- Extended the single existing `SyncConflictResolutionModal.tsx` (no duplicate modal) with:
-  - **Snapshot Summary + Record-Level Field Diffs + Normalized Conflicts tabs** (`allConflicts`, `fieldDiffs`, `hasFinancialConflicts`).
-  - **Deletion Conflict Metadata** (`DeletionConflictMetadata` distinguishing `deleted_vs_modified` vs `modified_vs_deleted`).
-  - **Validated Manual Merge (`merge_safe`)** via `buildSafeManualMergedSnapshot`, keeping merged financial vouchers/invoices validated before persistence and disabling `rememberAsDefault` for manual merges (`rememberAsDefault` only persists after conflict resolution succeeds).
-  - **Non-Data-Loss `restore_remote` Guard**: Before replacing local data on `restore_remote`, `executeSafeRemoteRestore` inspects unacknowledged local mutations (`inspectUnacknowledgedLocalMutations`), requires explicit user confirmation when unacked local changes exist, writes a safety snapshot (`pre_remote_restore_guard`), and archives (never deletes) pending outbox rows with status `'archived_before_remote_restore'` in both `operationalDb.ts` and `localFolderDexieDb.ts`.
-  - **Durable Conflict Review**: `useDualCloudSync` hydrates and persists unresolved normalized conflicts (`state.conflicts`) across boots/sessions and exposes conflict review in the Cloud status UI.
+### 2.4 Consistent Safe-Integer IRR Monetary Boundary (`src/lib/moneyMath.ts`, `accountingEngine.ts`, `enterpriseAccounting.ts`, `inventoryCostingEngine.ts`, `sandboxEngine.ts`, `iranStatutoryParams.ts`)
+- Every IRR input, intermediate export, and report/payroll/inventory/landed-cost aggregate enforces finite safe integers in `[-Number.MAX_SAFE_INTEGER, +Number.MAX_SAFE_INTEGER]`, throwing `IrrBoundaryError` (`ERR_IRR_SAFE_INTEGER_BOUNDARY`) on overflow or fractional Rials.
 
-### 2.5 Admin-Only Enrollment Grants & Express/Worker RBAC Parity (`supabase/migrations/202611300015_secure_enrollment_grants_and_admin_guard.sql`, `worker/index.js`, `server.ts`)
-- **Migration `0015`** (additive on top of `0014`, keeping `0001`–`0013` untouched):
-  - Enforces a unique active trusted device per `(workspace_id, device_label)` via `idx_holoo_apex_trusted_devices_one_active_per_label`.
-  - Adds `public.holoo_apex_enrollment_grants` (RLS enabled, client roles denied).
-  - Adds atomic transactional RPC `public.holoo_enroll_trusted_device` protected by `pg_advisory_xact_lock`, preventing duplicate device IDs (`DEVICE_ALREADY_REGISTERED`), duplicate active labels (`DEVICE_LABEL_ALREADY_ACTIVE`), ungranted non-bootstrap enrollments (`ENROLLMENT_GRANT_REQUIRED`), and invalid/expired/reused grants (`INVALID_ENROLLMENT_GRANT`).
-  - Only a single ungranted bootstrap enrollment is permitted when the workspace has **zero** trusted devices AND `device_label = 'مهران'`.
-- **Worker & Express Auth API Changes**:
-  - New endpoint `POST /api/supabase/auth/device/enrollment-grant`: requires authenticated `admin` (`مهران`) session + `X-Requested-With: HolooApex`; mints short-lived single-use `hgrant_...` grant token stored hashed (`SHA-256`) in `holoo_apex_enrollment_grants`.
-  - `POST /api/supabase/auth/device/login`: enforces `enrollmentGrantToken` / admin grant checks via `rpc/holoo_enroll_trusted_device` for non-admin labels or post-bootstrap enrollments (blocking shared `DEVICE_ENROLLMENT_SECRET` privilege bypass).
-  - Single-record Express routes (`PUT`/`DELETE /api/supabase/accounting/records/:collection/:recordId`) now enforce `ADMIN_ROLE_REQUIRED` on `rbacOperators` mutations and `IMMUTABLE_AUDIT_LOG` on `auditLogs` deletes, matching `/transactions` and Cloudflare Worker parity.
-
-### 2.6 Tooling, ESLint & Lockfile Hygiene (`package.json`, `package-lock.json`, `eslint.config.mjs`, `.github/workflows/ci.yml`)
-- Added `tests/autonomous-deep-erp-audit-regression.test.ts` to `npm test`.
-- Added standalone ESLint v10 flat configuration (`/eslint.config.mjs`) and `"lint:eslint": "eslint worker/index.js eslint.config.mjs"` script (plus CI workflow integration), fixing 8 ESLint errors in `worker/index.js`.
-- Generated deterministic `package-lock.json` containing zero Firebase packages.
+### 2.5 Fail-Closed Outbox Archival & Remote Restore (`src/lib/syncConflictResolver.ts`, `dualCloudSync.ts`, `operationalDb.ts`, `localFolderDexieDb.ts`, `useDualCloudSync.ts`)
+- `archivePendingSyncOutboxOperationsBeforeRestore`, `archivePendingDexieOutboxBeforeRestore`, and `archiveOfflineOutboxBeforeRestore` now return structured `OutboxArchiveResult` objects and **fail closed** (`OUTBOX_ARCHIVE_IDB_UNAVAILABLE`, `OUTBOX_ARCHIVE_TX_FAILED`, `OUTBOX_ARCHIVE_INCOMPLETE`) whenever storage is unavailable, a transaction aborts, or post-commit verification detects remaining pending rows (`verifiedRemainingPendingCount !== 0` or `archivedCount < expectedCount`).
+- `executeSafeRemoteRestore` aborts BEFORE `applyRemoteImport` on any archival verification failure, and catches `applyRemoteImport` errors/false returns with `blockedReason: 'REMOTE_IMPORT_FAILED'` and `recoverableBackupPreserved: true` while preserving both the safety backup and archived outbox items.
 
 ---
 
 ## 3. Database Assumptions & Execution Prerequisites
-1. **Unapplied Migrations**: Neither `supabase/migrations/202611300014_device_rbac_and_inventory_guards.sql` nor `supabase/migrations/202611300015_secure_enrollment_grants_and_admin_guard.sql` has been executed against any live Supabase database in this offline environment.
-2. **Required Execution Order**: Apply `202611300001` through `202611300015` sequentially on Supabase PostgreSQL before deploying the updated `worker/index.js` / `server.ts`.
-3. **Bootstrap Assumption**: When onboarding a clean workspace, device `'مهران'` (`admin`) must enroll first; `'احسان'` (`accountant`) and `'مغازه'` (`store_clerk`) must enroll using single-use `hgrant_...` tokens issued by `'مهران'`. Existing already-active trusted devices in `holoo_apex_trusted_devices` continue authenticating with their existing `deviceSecret` hash (and trigger in `0014` preserves/aligns their roles safely without deleting rows).
+1. **Unapplied Migrations**: Neither `0014` nor `0015` has been applied to any live Supabase instance from this isolated container.
+2. **Required Order**: Apply `202611300001` through `202611300015` sequentially on Supabase PostgreSQL before deploying `worker/index.js` or `server.ts`.
+3. **Existing Active Devices**: Previously enrolled trusted devices in `holoo_apex_trusted_devices` continue authenticating with their existing `deviceSecret` hash (trigger in `0014` aligns roles safely without dropping rows).
 
 ---
 
 ## 4. Backward-Compatibility Risks & Unresolved Issues
-1. **P2P Protocol Break**: Peers running older `mtag_`/`mmac2_` message authentication will fail WebCrypto HMAC verification (`htag2_`/`hmac2_`). Upgrade all 3 devices together.
-2. **Legacy Browser Storage Deprecation**: Browsers/WebViews lacking IndexedDB or WebCrypto AES-GCM key wrapping will throw `DeviceSecureKeystoreError` instead of falling back to plaintext `localStorage`.
-3. **Strict Safe-Integer Range (`MAX_SAFE_INTEGER`)**: Monetary totals exceeding `9,007,199,254,740,991` IRR or fractional Rial values throw `IrrBoundaryError` explicitly; multi-quadrillion IRR ledgers would require full end-to-end string/BigInt serialization across DB, API, IndexedDB, exports, and React state.
-4. **IndexedDB Plaintext at Rest**: Client IndexedDB stores (`operationalDb.ts` and `localFolderDexieDb.ts`) still persist accounting records in plaintext on local disk (device secrets, offline backups, and P2P payloads are encrypted). Full-disk OS encryption or client-side IDB encryption remains a product security decision.
-5. **Lockfile & Transitive Advisory Hygiene**: `bun.lock` still exists alongside `package-lock.json` (recommended to remove `bun.lock` if the repo standardizes purely on `npm ci`); transitive `vite-plugin-pwa`/`workbox-build` dependencies report pre-existing `npm audit` advisories (`glob`, `minimatch`, `cross-spawn`).
-6. **Live Verification Pending**: Real Supabase SQL migration execution, Cloudflare Worker staging deployment, 3-device live TLS smoke testing, and real Chromium/Android PWA visual/hardware verification remain unexecuted in this container environment.
+1. **P2P Protocol v3 Upgrade**: All 3 devices must be upgraded together; v1/v2 peers (`mtag_`, `mmac_`, `htag2_`, `hmac2_`) are intentionally rejected.
+2. **Legacy Shared-Secret Enrollment Clients**: Any deployment script still relying on `DEVICE_ENROLLMENT_SECRET` for first-admin enrollment will receive `403 SHARED_BOOTSTRAP_SECRET_DISABLED` and must transition to `holoo_provision_workspace_bootstrap_grant`.
+3. **Strict `MAX_SAFE_INTEGER` Cap**: Totals exceeding `9,007,199,254,740,991` IRR throw `IrrBoundaryError` explicitly; supporting multi-quadrillion IRR ledgers end-to-end would require string/BigInt serialization across DB, API, IndexedDB, exports, and React state.
+4. **IndexedDB Plaintext at Rest**: Client IndexedDB accounting records remain plaintext on local workstation disk (device secrets, offline backups, and P2P wire payloads are encrypted).
+5. **Lockfile & Advisory Hygiene**: `bun.lock` remains alongside `package-lock.json`, and `npm audit` reports pre-existing transitive advisories (4 moderate, 1 high) in build/tooling dependencies.
+6. **Unexecuted Live Verification**: Live Supabase SQL migration execution, Cloudflare Worker staging deployment, real 3-physical-device E2E verification, Node.js `24.12.0` CI execution, and real browser visual QA remain unexecuted in this container.

@@ -332,7 +332,7 @@ await runAsyncTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forger
     vouchers: [{ id: 'v1', voucherNumber: 101, totalDebit: 50_000_000, totalCredit: 50_000_000 }],
   });
 
-  assert.match(AUTH_TAG, /^htag2_[0-9a-f]{64}$/);
+  assert.match(AUTH_TAG, /^htag3_[0-9a-f]{64}$/);
 
   const signed: MeshWireMessage = await signMeshMessageEnvelope(
     PASS,
@@ -349,7 +349,7 @@ await runAsyncTest('3. P2P Mesh rejects replay attacks, 1-byte tampering, forger
     },
     baseNow
   );
-  assert.match(signed.mac, /^hmac2_[0-9a-f]{64}$/);
+  assert.match(signed.mac, /^hmac3_[0-9a-f]{64}$/);
 
   // 1) Legitimate fresh message passes
   const firstCheck = await verifyMeshMessageEnvelope({

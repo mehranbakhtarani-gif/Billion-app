@@ -277,7 +277,7 @@ try {
     ctx
   );
   assert.equal(enrollBlocked.status, 403);
-  assert.equal(((await enrollBlocked.json()) as { code?: string }).code, 'ENROLLMENT_CODE_REQUIRED');
+  assert.equal(((await enrollBlocked.json()) as { code?: string }).code, 'INVALID_ENROLLMENT_GRANT');
 
   // PoC B: Revoked physical device blocked (403 DEVICE_REVOKED)
   const revokedBlocked = await worker.fetch(

@@ -153,12 +153,13 @@ for (const contract of [
   'async function accountingRoutes',
   'holoo_apply_accounting_batch',
   'rpc/holoo_reserve_voucher_number',
-  'p_operation_id:op,p_request_hash:hash',
+  'p_operation_id: op',
+  'p_request_hash: hash',
   'api/supabase/accounting/transactions',
   'api/supabase/accounting/migration/inventory',
   'api/supabase/accounting/changes',
-  'const m=path.match',
-  'authSource:"supabase_device"',
+  'path.match',
+  "authSource: 'supabase_device'",
 ]) {
   assert.ok(worker.includes(contract), `Missing Cloudflare Worker accounting contract: ${contract}`);
 }

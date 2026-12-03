@@ -661,18 +661,84 @@ export class OutboxArchiveError extends Error {
   }
 }
 
+export interface OfflineOutboxArchiveResult {
+  ok: boolean;
+  expectedCount: number;
+  archivedCount: number;
+  verifiedRemainingPendingCount: number;
+  preRestoreBackupId: string;
+  entries: ArchivedOfflineOutboxEntry[];
+  code?: 'OUTBOX_ARCHIVE_STORAGE_FAILED' | 'OUTBOX_ARCHIVE_INCOMPLETE';
+  error?: string;
+}
+
 /**
  * Fail-closed pre-restore outbox archival for localStorage offline outbox.
- * Persists and verifies the archived entries BEFORE removing the live outbox key.
+ * Persists and verifies the archived entries BEFORE removing the live outbox key,
+ * then re-reads live outbox to verify zero remaining pending items.
  * If storage write or readback verification fails (e.g. QuotaExceededError),
- * the live outbox is preserved completely untouched and `OutboxArchiveError` is thrown.
+ * the live outbox is preserved completely untouched and a failing result is returned.
  */
 export function archiveOfflineOutboxBeforeRestore(
   preRestoreBackupId: string,
   archiveReason = 'pre_remote_restore_guard'
-): ArchivedOfflineOutboxEntry[] {
-  const current = loadOfflineOutbox();
-  if (current.length === 0) return [];
+): OfflineOutboxArchiveResult {
+  let current: OfflineOutboxItem[];
+  try {
+    if (typeof localStorage === 'undefined') {
+      return {
+        ok: true,
+        expectedCount: 0,
+        archivedCount: 0,
+        verifiedRemainingPendingCount: 0,
+        preRestoreBackupId,
+        entries: [],
+      };
+    }
+    const rawCurrent = localStorage.getItem(OUTBOX_STORAGE_KEY);
+    if (!rawCurrent) {
+      current = [];
+    } else {
+      const parsed = JSON.parse(rawCurrent);
+      if (!Array.isArray(parsed)) {
+        return {
+          ok: false,
+          expectedCount: -1,
+          archivedCount: 0,
+          verifiedRemainingPendingCount: -1,
+          preRestoreBackupId,
+          entries: [],
+          code: 'OUTBOX_ARCHIVE_STORAGE_FAILED',
+          error: 'ساختار صف آفلاین (localStorage) نامعتبر است؛ بازگردانی برای حفظ داده‌ها متوقف شد.',
+        };
+      }
+      current = parsed as OfflineOutboxItem[];
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      expectedCount: -1,
+      archivedCount: 0,
+      verifiedRemainingPendingCount: -1,
+      preRestoreBackupId,
+      entries: [],
+      code: 'OUTBOX_ARCHIVE_STORAGE_FAILED',
+      error: `خواندن صف آفلاین پیش از بایگانی ناموفق بود (${err instanceof Error ? err.message : 'storage_read_error'}).`,
+    };
+  }
+
+  const expectedCount = current.length;
+  if (expectedCount === 0) {
+    return {
+      ok: true,
+      expectedCount: 0,
+      archivedCount: 0,
+      verifiedRemainingPendingCount: 0,
+      preRestoreBackupId,
+      entries: [],
+    };
+  }
+
   const archivedAt = new Date().toISOString();
   const entries: ArchivedOfflineOutboxEntry[] = current.map((item) => ({
     ...item,
@@ -680,6 +746,7 @@ export function archiveOfflineOutboxBeforeRestore(
     preRestoreBackupId,
     archiveReason,
   }));
+
   let prev: ArchivedOfflineOutboxEntry[] = [];
   try {
     const prevRaw = localStorage.getItem(ARCHIVED_OUTBOX_STORAGE_KEY);
@@ -690,9 +757,16 @@ export function archiveOfflineOutboxBeforeRestore(
       }
     }
   } catch (err) {
-    throw new OutboxArchiveError(
-      `خواندن آرشیو قبلی صف آفلاین ناموفق بود؛ عملیات بازگردانی برای حفظ داده‌های صف متوقف شد (${err instanceof Error ? err.message : 'storage_read_error'}).`
-    );
+    return {
+      ok: false,
+      expectedCount,
+      archivedCount: 0,
+      verifiedRemainingPendingCount: expectedCount,
+      preRestoreBackupId,
+      entries: [],
+      code: 'OUTBOX_ARCHIVE_STORAGE_FAILED',
+      error: `خواندن آرشیو قبلی صف آفلاین ناموفق بود؛ عملیات بازگردانی برای حفظ داده‌های صف متوقف شد (${err instanceof Error ? err.message : 'storage_read_error'}).`,
+    };
   }
 
   const combined = [...prev.slice(-40), ...entries];
@@ -704,27 +778,67 @@ export function archiveOfflineOutboxBeforeRestore(
       throw new Error('archive_verification_mismatch');
     }
   } catch (err) {
-    throw new OutboxArchiveError(
-      `ذخیره آرشیو صف آفلاین پیش از بازگردانی ابری ناموفق بود (احتمال پر شدن حافظه مرورگر)؛ صف اصلی بدون تغییر حفظ شد (${err instanceof Error ? err.message : 'storage_write_error'}).`
-    );
+    return {
+      ok: false,
+      expectedCount,
+      archivedCount: 0,
+      verifiedRemainingPendingCount: expectedCount,
+      preRestoreBackupId,
+      entries: [],
+      code: 'OUTBOX_ARCHIVE_STORAGE_FAILED',
+      error: `ذخیره آرشیو صف آفلاین پیش از بازگردانی ابری ناموفق بود (احتمال پر شدن حافظه مرورگر)؛ صف اصلی بدون تغییر حفظ شد (${err instanceof Error ? err.message : 'storage_write_error'}).`,
+    };
   }
 
   try {
     localStorage.removeItem(OUTBOX_STORAGE_KEY);
   } catch (err) {
-    throw new OutboxArchiveError(
-      `پاکسازی صف آفلاین پس از آرشیو ناموفق بود (${err instanceof Error ? err.message : 'storage_remove_error'}).`
-    );
+    return {
+      ok: false,
+      expectedCount,
+      archivedCount: entries.length,
+      verifiedRemainingPendingCount: expectedCount,
+      preRestoreBackupId,
+      entries,
+      code: 'OUTBOX_ARCHIVE_INCOMPLETE',
+      error: `پاکسازی صف آفلاین پس از آرشیو ناموفق بود (${err instanceof Error ? err.message : 'storage_remove_error'}).`,
+    };
   }
-  return entries;
+
+  const verifiedRemainingPendingCount = loadOfflineOutbox().length;
+  if (verifiedRemainingPendingCount > 0 || entries.length < expectedCount) {
+    return {
+      ok: false,
+      expectedCount,
+      archivedCount: entries.length,
+      verifiedRemainingPendingCount,
+      preRestoreBackupId,
+      entries,
+      code: 'OUTBOX_ARCHIVE_INCOMPLETE',
+      error: `پس از بایگانی صف آفلاین همچنان ${verifiedRemainingPendingCount} عملیات تاییدنشده باقی مانده است؛ بازگردانی متوقف شد.`,
+    };
+  }
+
+  return {
+    ok: true,
+    expectedCount,
+    archivedCount: entries.length,
+    verifiedRemainingPendingCount: 0,
+    preRestoreBackupId,
+    entries,
+  };
 }
 
-export function loadArchivedOfflineOutbox(): ArchivedOfflineOutboxEntry[] {
+export function loadArchivedOfflineOutbox(preRestoreBackupId?: string): ArchivedOfflineOutboxEntry[] {
   try {
     const raw = localStorage.getItem(ARCHIVED_OUTBOX_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ArchivedOfflineOutboxEntry[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    const rows = parsed as ArchivedOfflineOutboxEntry[];
+    return preRestoreBackupId
+      ? rows.filter((r) => r.preRestoreBackupId === preRestoreBackupId)
+      : rows;
   } catch {
     return [];
   }

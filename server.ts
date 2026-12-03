@@ -4079,6 +4079,14 @@ async function startServer() {
         signal: AbortSignal.timeout(10000),
       });
       if (!resp.ok) {
+        const pgCode = await extractSafePostgrestCode(resp);
+        if (pgCode === '42501') {
+          res.status(403).json({
+            error: 'سطح دسترسی دستگاه در پایگاه داده برای تغییر تنظیمات فضای کاری مجاز نیست.',
+            code: 'INSUFFICIENT_DEVICE_ROLE',
+          });
+          return;
+        }
         res.status(502).json({ error: 'ذخیره تنظیمات فضای کاری ناموفق بود.' });
         return;
       }

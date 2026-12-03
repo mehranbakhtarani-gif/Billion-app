@@ -169,25 +169,23 @@ function createThreeDeviceMockEnv() {
         if (wsDevs.some((d) => d.device_label === label && d.status === 'active')) {
           return new Response(JSON.stringify({ message: 'DEVICE_LABEL_ALREADY_ACTIVE' }), { status: 409 });
         }
-        let grantId: string | null = null;
-        if (grantHash) {
-          const matched = Array.from(enrollmentGrants.values()).find(
-            (g) =>
-              g.workspace_id === wid &&
-              g.target_label === label &&
-              g.grant_token_hash === grantHash &&
-              !g.consumed_at &&
-              Date.parse(g.expires_at) > Date.now()
-          );
-          if (!matched) {
-            return new Response(JSON.stringify({ message: 'INVALID_ENROLLMENT_GRANT' }), { status: 403 });
-          }
-          matched.consumed_at = new Date().toISOString();
-          matched.consumed_by_device = did;
-          grantId = matched.grant_id;
-        } else if (label !== 'مهران' || wsDevs.length > 0) {
+        if (!grantHash) {
           return new Response(JSON.stringify({ message: 'ENROLLMENT_GRANT_REQUIRED' }), { status: 403 });
         }
+        const matched = Array.from(enrollmentGrants.values()).find(
+          (g) =>
+            g.workspace_id === wid &&
+            g.target_label === label &&
+            g.grant_token_hash === grantHash &&
+            !g.consumed_at &&
+            Date.parse(g.expires_at) > Date.now()
+        );
+        if (!matched) {
+          return new Response(JSON.stringify({ message: 'INVALID_ENROLLMENT_GRANT' }), { status: 403 });
+        }
+        matched.consumed_at = new Date().toISOString();
+        matched.consumed_by_device = did;
+        const grantId = matched.grant_id;
         trustedDevices.set(`${wid}:${did}`, {
           workspace_id: wid,
           device_id: did,
@@ -407,6 +405,7 @@ function createThreeDeviceMockEnv() {
     events,
     backups,
     snapshots,
+    enrollmentGrants,
     installFetchMock,
     restoreFetch,
     callWorker,
@@ -608,12 +607,24 @@ async function main() {
     const devB = { id: 'dev_ehsan_02', label: 'احسان', secret: 'ehsan_secret_key_0123456789abcdef0' };
     const devC = { id: 'dev_store_03', label: 'مغازه', secret: 'store_secret_key_0123456789abcdef0' };
 
+    const bootstrapTokenA = 'hboot_audit_mehran_prereg_01';
+    sim.enrollmentGrants.set('grant_boot_mehran_01', {
+      grant_id: 'grant_boot_mehran_01',
+      workspace_id: 'atlasris_main',
+      target_label: 'مهران',
+      target_role: 'admin',
+      grant_token_hash: crypto.createHash('sha256').update(`atlasris_main:مهران:${bootstrapTokenA}`).digest('hex'),
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+      consumed_at: null,
+      consumed_by_device: null,
+    });
+
     const loginA = await sim.callWorker('/api/supabase/auth/device/login', 'POST', {
       workspaceId: 'atlasris_main',
       deviceLabel: devA.label,
       deviceInstanceId: devA.id,
       deviceSecret: devA.secret,
-      enrollmentCode: 'AUDIT-ENROLL-2026',
+      enrollmentCode: bootstrapTokenA,
     });
     const rogueSecondAdmin = await sim.callWorker('/api/supabase/auth/device/login', 'POST', {
       workspaceId: 'atlasris_main',
@@ -627,7 +638,6 @@ async function main() {
       deviceLabel: devB.label,
       deviceInstanceId: devB.id,
       deviceSecret: devB.secret,
-      enrollmentCode: 'AUDIT-ENROLL-2026',
     });
     const grantB = await sim.callWorker(
       '/api/supabase/auth/device/enrollment-grant',
@@ -667,7 +677,7 @@ async function main() {
       assert.equal(loginA.status, 200);
       assert.equal(loginA.json.role, 'admin');
       assert.equal(rogueSecondAdmin.status, 403);
-      assert.equal(rogueSecondAdmin.json.code, 'DEVICE_LABEL_ALREADY_ACTIVE');
+      assert.equal(rogueSecondAdmin.json.code, 'SHARED_BOOTSTRAP_SECRET_DISABLED');
       assert.equal(ungrantedCollab.status, 403);
       assert.equal(ungrantedCollab.json.code, 'ENROLLMENT_GRANT_REQUIRED');
       assert.equal(grantB.status, 200);

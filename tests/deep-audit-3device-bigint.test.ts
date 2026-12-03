@@ -268,7 +268,22 @@ type DbRecordRow = {
 async function runThreeDeviceConcurrencySimulation() {
   const originalFetch = globalThis.fetch;
   const trustedDevices = new Map<string, Record<string, unknown>>();
-  const enrollmentGrants = new Map<string, Record<string, unknown>>();
+  const bootstrapTokenMehran = 'hboot_bigint_mehran_01';
+  const enrollmentGrants = new Map<string, Record<string, unknown>>([
+    [
+      'grant_boot_bigint_01',
+      {
+        grant_id: 'grant_boot_bigint_01',
+        workspace_id: 'atlasris_main',
+        target_label: 'مهران',
+        target_role: 'admin',
+        grant_token_hash: crypto.createHash('sha256').update(`atlasris_main:مهران:${bootstrapTokenMehran}`).digest('hex'),
+        expires_at: new Date(Date.now() + 600_000).toISOString(),
+        consumed_at: null,
+        consumed_by_device: null,
+      },
+    ],
+  ]);
   const sessions = new Map<string, Record<string, unknown>>();
   const records = new Map<string, DbRecordRow>(); // `${wid}:${col}:${id}`
   const voucherCounters = new Map<string, number>(); // `${wid}:${fy}` -> last_number
@@ -324,25 +339,23 @@ const env = {
       if (wsDevs.some((d) => d.device_label === label && d.status === 'active')) {
         return jsonResp({ message: 'DEVICE_LABEL_ALREADY_ACTIVE' }, 409);
       }
-      let grantId: string | null = null;
-      if (grantHash) {
-        const matched = Array.from(enrollmentGrants.values()).find(
-          (g) =>
-            g.workspace_id === wid &&
-            g.target_label === label &&
-            g.grant_token_hash === grantHash &&
-            !g.consumed_at &&
-            Date.parse(String(g.expires_at)) > Date.now()
-        );
-        if (!matched) {
-          return jsonResp({ message: 'INVALID_ENROLLMENT_GRANT' }, 403);
-        }
-        matched.consumed_at = new Date().toISOString();
-        matched.consumed_by_device = did;
-        grantId = String(matched.grant_id);
-      } else if (label !== 'مهران' || wsDevs.length > 0) {
+      if (!grantHash) {
         return jsonResp({ message: 'ENROLLMENT_GRANT_REQUIRED' }, 403);
       }
+      const matched = Array.from(enrollmentGrants.values()).find(
+        (g) =>
+          g.workspace_id === wid &&
+          g.target_label === label &&
+          g.grant_token_hash === grantHash &&
+          !g.consumed_at &&
+          Date.parse(String(g.expires_at)) > Date.now()
+      );
+      if (!matched) {
+        return jsonResp({ message: 'INVALID_ENROLLMENT_GRANT' }, 403);
+      }
+      matched.consumed_at = new Date().toISOString();
+      matched.consumed_by_device = did;
+      const grantId = String(matched.grant_id);
       trustedDevices.set(`${wid}:${did}`, {
         workspace_id: wid,
         device_id: did,
@@ -578,8 +591,8 @@ const env = {
   };
 
   try {
-    // 1. Enroll all 3 real physical devices (مهران bootstrap -> issues single-use grants for احسان & مغازه)
-    const devMehran = await enrollAndLogin('مهران', 'dev_mehran_01', env.DEVICE_ENROLLMENT_SECRET);
+    // 1. Enroll all 3 real physical devices (مهران out-of-band bootstrap -> issues single-use grants for احسان & مغازه)
+    const devMehran = await enrollAndLogin('مهران', 'dev_mehran_01', bootstrapTokenMehran);
     const grantEhsanResp = await worker.fetch(
       mkReq('/api/supabase/auth/device/enrollment-grant', 'POST', { targetLabel: 'احسان' }, devMehran.cookie),
       env,

@@ -330,12 +330,100 @@ export function saveSelectedMeshPeerId(peerId: MeshDevicePeerId): void {
 }
 
 export const LEGACY_INSECURE_MESH_PASSPHRASE = 'holoo-apex-private-mesh';
+export const MESH_PROTOCOL_VERSION = 'v3' as const;
+export const DEFAULT_MESH_WORKSPACE_ID = 'atlasris_main';
+export const MIN_MESH_PASSPHRASE_LENGTH = 12;
+export const MIN_MESH_PASSPHRASE_ENTROPY_BITS = 40;
 
-export function isWeakMeshPassphrase(passphrase: string): boolean {
-  const clean = (passphrase || '').trim();
-  return clean.length < 10 || clean === LEGACY_INSECURE_MESH_PASSPHRASE;
+const COMMON_WEAK_MESH_PASSPHRASES = new Set([
+  LEGACY_INSECURE_MESH_PASSPHRASE,
+  'password',
+  'password123',
+  'password1234',
+  '123456789012',
+  '000000000000',
+  'qwertyuiop12',
+  'admin1234567',
+  'letmein12345',
+  'holoo1234567',
+]);
+
+export class MeshWeakPassphraseError extends Error {
+  public readonly code = 'WEAK_MESH_PASSPHRASE' as const;
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'MeshWeakPassphraseError';
+  }
 }
 
+/**
+ * Estimates effective Shannon entropy (bits) of a passphrase using character frequency distribution.
+ */
+export function estimatePassphraseEntropyBits(passphrase: string): number {
+  const clean = (passphrase || '').trim();
+  if (!clean.length) return 0;
+  const counts = new Map<string, number>();
+  for (const ch of clean) {
+    counts.set(ch, (counts.get(ch) || 0) + 1);
+  }
+  let bitsPerChar = 0;
+  const len = clean.length;
+  for (const count of counts.values()) {
+    const p = count / len;
+    bitsPerChar -= p * Math.log2(p);
+  }
+  return bitsPerChar * len;
+}
+
+/**
+ * Evaluates whether a P2P mesh pairing passphrase fails minimum cryptographic strength rules:
+ * - Minimum length: 12 characters
+ * - Rejects legacy public literal and common weak passwords
+ * - Requires at least 6 unique characters (blocks repeated characters like "aaaaaaaaaaaa")
+ * - Requires >= 2 character classes (lower/upper/digit/symbol) unless length >= 20
+ * - Requires >= 40 bits of Shannon character-distribution entropy
+ */
+export function isWeakMeshPassphrase(passphrase: string): boolean {
+  const clean = (passphrase || '').trim();
+  if (clean.length < MIN_MESH_PASSPHRASE_LENGTH) return true;
+  if (COMMON_WEAK_MESH_PASSPHRASES.has(clean.toLowerCase())) return true;
+  if (new Set(clean).size < 6) return true;
+  let classes = 0;
+  if (/[a-z]/.test(clean)) classes += 1;
+  if (/[A-Z]/.test(clean)) classes += 1;
+  if (/[0-9]/.test(clean)) classes += 1;
+  if (/[^A-Za-z0-9]/.test(clean)) classes += 1;
+  if (classes < 2 && clean.length < 20) return true;
+  if (estimatePassphraseEntropyBits(clean) < MIN_MESH_PASSPHRASE_ENTROPY_BITS) return true;
+  return false;
+}
+
+/**
+ * Fail-closed passphrase strength assertion called before any P2P key derivation or persistence.
+ */
+export function assertStrongMeshPassphrase(passphrase: string): string {
+  const clean = typeof passphrase === 'string' ? passphrase.trim() : '';
+  if (isWeakMeshPassphrase(clean)) {
+    throw new MeshWeakPassphraseError(
+      `WEAK_MESH_PASSPHRASE: کلید امنیتی شبکه همتا باید حداقل ${MIN_MESH_PASSPHRASE_LENGTH} کاراکتر، دارای تنوع کافی کاراکتر و آنتروپی معتبر باشد.`
+    );
+  }
+  return clean;
+}
+
+export function normalizeMeshWorkspaceId(workspaceId?: string): string {
+  const clean = (workspaceId ?? DEFAULT_MESH_WORKSPACE_ID).trim();
+  if (!/^[A-Za-z0-9_-]{3,48}$/.test(clean)) {
+    throw new Error('INVALID_MESH_WORKSPACE_ID: شناسه فضای کاری برای جداسازی کلیدهای P2P معتبر نیست.');
+  }
+  return clean;
+}
+
+/**
+ * Generates a 128-bit cryptographically random pairing passphrase strictly via WebCrypto CSPRNG.
+ * Fails closed when `crypto.getRandomValues` is unavailable (zero non-crypto fallback).
+ */
 export function generateSecureMeshPassphrase(): string {
   if (typeof globalThis !== 'undefined' && globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
     const bytes = new Uint8Array(16);
@@ -343,18 +431,17 @@ export function generateSecureMeshPassphrase(): string {
     const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
     return `hx-${hex.slice(0, 8)}-${hex.slice(8, 16)}-${hex.slice(16, 24)}-${hex.slice(24, 32)}`;
   }
-  const rand = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${Math.random().toString(36).slice(2, 10)}`;
-  return `hx-${rand}`;
+  throw new Error('P2P_AUTH_CRYPTO_UNAVAILABLE: WebCrypto getRandomValues unavailable for secure passphrase generation');
 }
 
 export function loadMeshPassphrase(): string {
   try {
     const raw = localStorage.getItem(MESH_PASSPHRASE_KEY);
-    if (raw && raw.trim().length >= 4 && raw.trim() !== LEGACY_INSECURE_MESH_PASSPHRASE) {
+    if (raw && !isWeakMeshPassphrase(raw)) {
       return raw.trim();
     }
     // Auto-generate and persist a unique per-workspace cryptographic pairing passphrase
-    // instead of falling back to a hardcoded public literal.
+    // instead of falling back to a hardcoded public literal or weak legacy passphrase.
     const generated = generateSecureMeshPassphrase();
     localStorage.setItem(MESH_PASSPHRASE_KEY, generated);
     return generated;
@@ -364,13 +451,11 @@ export function loadMeshPassphrase(): string {
 }
 
 export function saveMeshPassphrase(passphrase: string): void {
+  const clean = assertStrongMeshPassphrase(passphrase);
   try {
-    const clean = passphrase.trim();
-    if (clean.length >= 4) {
-      localStorage.setItem(MESH_PASSPHRASE_KEY, clean);
-    }
+    localStorage.setItem(MESH_PASSPHRASE_KEY, clean);
   } catch {
-    // ignore
+    // ignore storage quota errors when running in restricted environments
   }
 }
 
@@ -397,22 +482,50 @@ function fromBase64Bytes(b64: string): Uint8Array {
   return out;
 }
 
-const MESH_KDF_MASTER_SALT = new TextEncoder().encode('holoo-mesh-master-kdf-v3-salt::atlasris');
-const MESH_KDF_ITERATIONS = 100_000;
+/**
+ * Documented P2P Mesh v3 Cryptographic KDF Parameters:
+ * - Stage 1 (Slow Password Stretching): PBKDF2-HMAC-SHA256
+ *     * Iterations: 100,000
+ *     * Output IKM length: 256 bits
+ *     * Salt: UTF-8("holoo-mesh-master-kdf-v3::ws:<workspaceId>") — bound to both protocol version (`v3`) and workspace ID.
+ * - Stage 2 (Domain-Separated Subkey Expansion): HKDF-SHA256
+ *     * HMAC Salt: UTF-8("holoo-mesh-v3::ws:<workspaceId>::salt:<domain>")
+ *     * HMAC Info: UTF-8("holoo-mesh-v3::ws:<workspaceId>::hkdf:<domain>")
+ *     * AES-GCM Info: UTF-8("holoo-mesh-v3::ws:<workspaceId>::hkdf:aes-gcm-payload") with per-message 128-bit random HKDF salt + 96-bit IV
+ *     * Distinct key domains: `auth-tag`, `envelope-mac`, `direct-hmac`, `aes-gcm-payload`
+ */
+export const MESH_KDF_PARAMS = {
+  protocolVersion: MESH_PROTOCOL_VERSION,
+  pbkdf2Hash: 'SHA-256' as const,
+  pbkdf2Iterations: 100_000,
+  pbkdf2OutputBits: 256,
+  hkdfHash: 'SHA-256' as const,
+  hmacLengthBits: 256,
+  aesKeyLengthBits: 256,
+} as const;
+
 const MESH_KEY_CACHE_MAX = 16;
 
 export type MeshHmacDomain = 'auth-tag' | 'envelope-mac' | 'direct-hmac';
 
-const MESH_HMAC_DOMAIN_INFO: Record<MeshHmacDomain, string> = {
-  'auth-tag': 'holoo-mesh-v3:hkdf:auth-tag',
-  'envelope-mac': 'holoo-mesh-v3:hkdf:envelope-mac',
-  'direct-hmac': 'holoo-mesh-v3:hkdf:direct-hmac',
-};
+function buildMasterPbkdf2Salt(workspaceId: string): Uint8Array {
+  return new TextEncoder().encode(`holoo-mesh-master-kdf-${MESH_PROTOCOL_VERSION}::ws:${workspaceId}`);
+}
 
-const MESH_AES_DOMAIN_INFO = 'holoo-mesh-v3:hkdf:aes-gcm-payload';
+function buildHkdfDomainSalt(workspaceId: string, domain: MeshHmacDomain): Uint8Array {
+  return new TextEncoder().encode(`holoo-mesh-${MESH_PROTOCOL_VERSION}::ws:${workspaceId}::salt:${domain}`);
+}
 
-// Bounded in-memory cache of derived non-extractable HKDF CryptoKeys keyed strictly by SHA-256(passphrase) + domain.
-// Raw passphrases are never stored as cache keys.
+function buildHkdfDomainInfo(workspaceId: string, domain: MeshHmacDomain): Uint8Array {
+  return new TextEncoder().encode(`holoo-mesh-${MESH_PROTOCOL_VERSION}::ws:${workspaceId}::hkdf:${domain}`);
+}
+
+function buildHkdfAesInfo(workspaceId: string): Uint8Array {
+  return new TextEncoder().encode(`holoo-mesh-${MESH_PROTOCOL_VERSION}::ws:${workspaceId}::hkdf:aes-gcm-payload`);
+}
+
+// Bounded in-memory cache of derived non-extractable HKDF CryptoKeys keyed strictly by
+// protocol version + workspaceId + SHA-256(passphrase) + domain. Raw passphrases are never cache keys.
 const derivedMeshHmacKeyCache = new Map<string, CryptoKey>();
 const derivedMeshMasterKeyCache = new Map<string, CryptoKey>();
 
@@ -424,18 +537,23 @@ async function sha256HexBytes(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function deriveMeshMasterHkdfKey(passphrase: string): Promise<{ cacheId: string; hkdfKey: CryptoKey }> {
+async function deriveMeshMasterHkdfKey(
+  passphrase: string,
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
+): Promise<{ cacheId: string; workspaceId: string; hkdfKey: CryptoKey }> {
+  const cleanPass = assertStrongMeshPassphrase(passphrase);
+  const ws = normalizeMeshWorkspaceId(workspaceId);
   if (!globalThis.crypto?.subtle) {
-    throw new Error('WebCrypto subtle API unavailable');
+    throw new Error('P2P_AUTH_CRYPTO_UNAVAILABLE: WebCrypto subtle API unavailable');
   }
-  const normalized = passphrase.trim();
   const enc = new TextEncoder();
-  const passBytes = enc.encode(normalized);
-  const cacheId = await sha256HexBytes(passBytes);
+  const passBytes = enc.encode(cleanPass);
+  const passDigest = await sha256HexBytes(passBytes);
+  const cacheId = `${MESH_PROTOCOL_VERSION}:${ws}:${passDigest}`;
 
   const cached = derivedMeshMasterKeyCache.get(cacheId);
   if (cached) {
-    return { cacheId, hkdfKey: cached };
+    return { cacheId, workspaceId: ws, hkdfKey: cached };
   }
 
   const pbkdf2Key = await globalThis.crypto.subtle.importKey(
@@ -445,15 +563,16 @@ async function deriveMeshMasterHkdfKey(passphrase: string): Promise<{ cacheId: s
     false,
     ['deriveBits']
   );
+  const masterSalt = buildMasterPbkdf2Salt(ws);
   const masterBits = await globalThis.crypto.subtle.deriveBits(
     {
       name: 'PBKDF2',
-      salt: MESH_KDF_MASTER_SALT as unknown as BufferSource,
-      iterations: MESH_KDF_ITERATIONS,
-      hash: 'SHA-256',
+      salt: masterSalt as unknown as BufferSource,
+      iterations: MESH_KDF_PARAMS.pbkdf2Iterations,
+      hash: MESH_KDF_PARAMS.pbkdf2Hash,
     },
     pbkdf2Key,
-    256
+    MESH_KDF_PARAMS.pbkdf2OutputBits
   );
   const hkdfKey = await globalThis.crypto.subtle.importKey(
     'raw',
@@ -468,33 +587,36 @@ async function deriveMeshMasterHkdfKey(passphrase: string): Promise<{ cacheId: s
     if (oldest !== undefined) derivedMeshMasterKeyCache.delete(oldest);
   }
   derivedMeshMasterKeyCache.set(cacheId, hkdfKey);
-  return { cacheId, hkdfKey };
+  return { cacheId, workspaceId: ws, hkdfKey };
 }
 
 /**
- * Derives a domain-separated 256-bit HMAC-SHA256 CryptoKey using PBKDF2-SHA256 (100k iterations)
- * followed by HKDF-SHA256 expansion with an explicit protocol domain label.
+ * Derives a workspace-scoped, domain-separated 256-bit HMAC-SHA256 CryptoKey using
+ * PBKDF2-SHA256 (100,000 iterations) followed by HKDF-SHA256 expansion.
  */
-async function deriveMeshHmacKey(passphrase: string, domain: MeshHmacDomain): Promise<CryptoKey> {
-  const { cacheId, hkdfKey } = await deriveMeshMasterHkdfKey(passphrase);
+async function deriveMeshHmacKey(
+  passphrase: string,
+  domain: MeshHmacDomain,
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
+): Promise<CryptoKey> {
+  const { cacheId, workspaceId: ws, hkdfKey } = await deriveMeshMasterHkdfKey(passphrase, workspaceId);
   const domainKeyId = `${cacheId}:${domain}`;
   const cached = derivedMeshHmacKeyCache.get(domainKeyId);
   if (cached) {
     return cached;
   }
 
-  const enc = new TextEncoder();
-  const info = enc.encode(MESH_HMAC_DOMAIN_INFO[domain]);
-  const salt = enc.encode(`holoo-mesh-v3:salt:${domain}`);
+  const info = buildHkdfDomainInfo(ws, domain);
+  const salt = buildHkdfDomainSalt(ws, domain);
   const hmacKey = await globalThis.crypto.subtle.deriveKey(
     {
       name: 'HKDF',
-      hash: 'SHA-256',
+      hash: MESH_KDF_PARAMS.hkdfHash,
       salt: salt as unknown as BufferSource,
       info: info as unknown as BufferSource,
     },
     hkdfKey,
-    { name: 'HMAC', hash: 'SHA-256', length: 256 },
+    { name: 'HMAC', hash: 'SHA-256', length: MESH_KDF_PARAMS.hmacLengthBits },
     false,
     ['sign']
   );
@@ -507,36 +629,41 @@ async function deriveMeshHmacKey(passphrase: string, domain: MeshHmacDomain): Pr
   return hmacKey;
 }
 
-async function deriveMeshAesKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
-  const { hkdfKey } = await deriveMeshMasterHkdfKey(passphrase);
-  const info = new TextEncoder().encode(MESH_AES_DOMAIN_INFO);
+async function deriveMeshAesKey(
+  passphrase: string,
+  salt: Uint8Array,
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
+): Promise<CryptoKey> {
+  const { workspaceId: ws, hkdfKey } = await deriveMeshMasterHkdfKey(passphrase, workspaceId);
+  const info = buildHkdfAesInfo(ws);
   return globalThis.crypto.subtle.deriveKey(
     {
       name: 'HKDF',
-      hash: 'SHA-256',
+      hash: MESH_KDF_PARAMS.hkdfHash,
       salt: salt as unknown as BufferSource,
       info: info as unknown as BufferSource,
     },
     hkdfKey,
-    { name: 'AES-GCM', length: 256 },
+    { name: 'AES-GCM', length: MESH_KDF_PARAMS.aesKeyLengthBits },
     false,
     ['encrypt', 'decrypt']
   );
 }
 
 /**
- * Computes a domain-separated WebCrypto HMAC-SHA256 digest (hex) using a key derived via
+ * Computes a workspace-scoped, domain-separated WebCrypto HMAC-SHA256 digest (hex) using
  * PBKDF2-SHA256 (100,000 iterations) + HKDF-SHA256. Never imports a raw passphrase directly.
  */
 export async function computeWebCryptoHmacSha256(
   passphrase: string,
   message: string,
-  domain: MeshHmacDomain = 'direct-hmac'
+  domain: MeshHmacDomain = 'direct-hmac',
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
 ): Promise<string> {
   if (!globalThis.crypto?.subtle) {
-    throw new Error('WebCrypto subtle API unavailable');
+    throw new Error('P2P_AUTH_CRYPTO_UNAVAILABLE: WebCrypto subtle API unavailable');
   }
-  const key = await deriveMeshHmacKey(passphrase, domain);
+  const key = await deriveMeshHmacKey(passphrase, domain, workspaceId);
   const sig = await globalThis.crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -564,16 +691,20 @@ export function canonicalJsonStringify(value: unknown): string {
   return JSON.stringify(String(value));
 }
 
-/** Encrypts a P2P mesh snapshot payload end-to-end with AES-256-GCM (PBKDF2+HKDF domain-separated key derivation) */
-export async function encryptMeshPayloadAesGcm(passphrase: string, plaintext: string): Promise<string> {
-  if (!globalThis.crypto?.subtle) {
+/** Encrypts a P2P mesh snapshot payload end-to-end with AES-256-GCM (PBKDF2+HKDF workspace-scoped domain-separated key derivation) */
+export async function encryptMeshPayloadAesGcm(
+  passphrase: string,
+  plaintext: string,
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
+): Promise<string> {
+  if (!globalThis.crypto?.subtle || typeof globalThis.crypto.getRandomValues !== 'function') {
     throw new Error('E2EE_CRYPTO_UNAVAILABLE: محیط مرورگر از رمزنگاری AES-256-GCM پشتیبانی نمی‌کند؛ ارسال بدون رمزنگاری مسدود شد.');
   }
   const salt = new Uint8Array(16);
   const iv = new Uint8Array(12);
   globalThis.crypto.getRandomValues(salt);
   globalThis.crypto.getRandomValues(iv);
-  const key = await deriveMeshAesKey(passphrase, salt);
+  const key = await deriveMeshAesKey(passphrase, salt, workspaceId);
   const cipherBuf = await globalThis.crypto.subtle.encrypt(
     { name: 'AES-GCM', iv },
     key,
@@ -586,11 +717,11 @@ export async function encryptMeshPayloadAesGcm(passphrase: string, plaintext: st
   return `${MESH_E2EE_PREFIX}${toBase64Bytes(combined)}`;
 }
 
-/** Decrypts an AES-256-GCM P2P mesh payload; rejects plaintext downgrade and tampered/wrong-passphrase ciphertext */
+/** Decrypts an AES-256-GCM P2P mesh payload; rejects plaintext downgrade and tampered/wrong-passphrase/wrong-workspace ciphertext */
 export async function decryptMeshPayloadAesGcm(
   passphrase: string,
   payload: string,
-  options?: { allowLegacyPlaintext?: boolean }
+  options?: { allowLegacyPlaintext?: boolean; workspaceId?: string }
 ): Promise<string> {
   if (!payload.startsWith(MESH_E2EE_PREFIX)) {
     if (options?.allowLegacyPlaintext) {
@@ -599,7 +730,7 @@ export async function decryptMeshPayloadAesGcm(
     throw new Error('E2EE_PLAINTEXT_DOWNGRADE_REJECTED: دریافت بسته رمزنگاری‌نشده در شبکه همتا مسدود شد.');
   }
   if (!globalThis.crypto?.subtle) {
-    throw new Error('WebCrypto subtle API unavailable to decrypt E2EE P2P payload');
+    throw new Error('P2P_AUTH_CRYPTO_UNAVAILABLE: WebCrypto subtle API unavailable to decrypt E2EE P2P payload');
   }
   const raw = fromBase64Bytes(payload.slice(MESH_E2EE_PREFIX.length));
   if (raw.length <= 28) {
@@ -608,7 +739,7 @@ export async function decryptMeshPayloadAesGcm(
   const salt = new Uint8Array(raw.subarray(0, 16));
   const iv = new Uint8Array(raw.subarray(16, 28));
   const ciphertext = new Uint8Array(raw.subarray(28));
-  const key = await deriveMeshAesKey(passphrase, salt);
+  const key = await deriveMeshAesKey(passphrase, salt, options?.workspaceId ?? DEFAULT_MESH_WORKSPACE_ID);
   const plainBuf = await globalThis.crypto.subtle.decrypt(
     { name: 'AES-GCM', iv },
     key,
@@ -650,20 +781,23 @@ async function computeStrictSha256Hex(content: string): Promise<string> {
 }
 
 /**
- * Cryptographic mesh peer authentication tag derived strictly via PBKDF2+HKDF
+ * Cryptographic mesh peer authentication tag derived strictly via workspace-scoped PBKDF2+HKDF
  * domain-separated (`auth-tag`) WebCrypto HMAC-SHA256 over canonical JSON.
  * Legacy raw-key `htag2_*` and non-cryptographic `mtag_*` tags are rejected.
  */
 export async function computeMeshAuthTag(
   passphrase: string,
-  namespace = 'holoo-mesh-v3'
+  namespace = 'holoo-mesh-v3',
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
 ): Promise<string> {
+  const ws = normalizeMeshWorkspaceId(workspaceId);
   const canonicalInput = canonicalJsonStringify({
     v: 3,
     kind: 'mesh_auth_tag',
+    workspaceId: ws,
     namespace,
   });
-  const hmacHex = await computeWebCryptoHmacSha256(passphrase, canonicalInput, 'auth-tag');
+  const hmacHex = await computeWebCryptoHmacSha256(passphrase, canonicalInput, 'auth-tag', ws);
   return `htag3_${hmacHex}`;
 }
 
@@ -729,8 +863,10 @@ export type UnsignedMeshWireMessage = MeshWireMessageBody & Omit<MeshEnvelopeSec
  */
 export async function computeMeshMessageMac(
   passphrase: string,
-  msg: UnsignedMeshWireMessage
+  msg: UnsignedMeshWireMessage,
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
 ): Promise<string> {
+  const ws = normalizeMeshWorkspaceId(workspaceId);
   let bodyStruct: Record<string, unknown> = {};
 
   if (msg.type === 'mesh:hello') {
@@ -771,6 +907,7 @@ export async function computeMeshMessageMac(
   const envelopeCanonical = canonicalJsonStringify({
     v: 3,
     protocol: 'holoo-mesh-envelope-mac-v3',
+    workspaceId: ws,
     type: msg.type,
     fromPeerId: msg.fromPeerId,
     authTag: msg.authTag,
@@ -779,15 +916,16 @@ export async function computeMeshMessageMac(
     body: bodyStruct,
   });
 
-  const hmacHex = await computeWebCryptoHmacSha256(passphrase, envelopeCanonical, 'envelope-mac');
+  const hmacHex = await computeWebCryptoHmacSha256(passphrase, envelopeCanonical, 'envelope-mac', ws);
   return `hmac3_${hmacHex}`;
 }
 
-/** Signs an outgoing MeshWireMessageBody with a fresh 128-bit nonce, timestamp, and WebCrypto HMAC-SHA256 MAC */
+/** Signs an outgoing MeshWireMessageBody with a fresh 128-bit nonce, timestamp, and workspace-scoped WebCrypto HMAC-SHA256 MAC */
 export async function signMeshMessageEnvelope<T extends MeshWireMessageBody>(
   passphrase: string,
   body: T,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
 ): Promise<T & MeshEnvelopeSecurityFields> {
   const nonce = generateMeshNonce();
   const sentAtMs = Math.trunc(nowMs);
@@ -796,7 +934,7 @@ export async function signMeshMessageEnvelope<T extends MeshWireMessageBody>(
     nonce,
     sentAtMs,
   };
-  const mac = await computeMeshMessageMac(passphrase, unsigned as UnsignedMeshWireMessage);
+  const mac = await computeMeshMessageMac(passphrase, unsigned as UnsignedMeshWireMessage, workspaceId);
   return {
     ...unsigned,
     mac,
@@ -912,6 +1050,7 @@ export async function verifyMeshMessageEnvelope(params: {
   replayGuard: MeshReplayGuard;
   nowMs?: number;
   maxPayloadBytes?: number;
+  workspaceId?: string;
 }): Promise<MeshVerifyResult> {
   const {
     passphrase,
@@ -920,6 +1059,7 @@ export async function verifyMeshMessageEnvelope(params: {
     replayGuard,
     nowMs = Date.now(),
     maxPayloadBytes = MAX_MESH_SNAPSHOT_BYTES,
+    workspaceId = DEFAULT_MESH_WORKSPACE_ID,
   } = params;
 
   if (!raw || typeof raw !== 'object') {
@@ -931,7 +1071,7 @@ export async function verifyMeshMessageEnvelope(params: {
     return { ok: false, reason: 'invalid_peer', detail: 'Sender peerId is not allowlisted or mismatches connection' };
   }
 
-  const expectedTag = await computeMeshAuthTag(passphrase);
+  const expectedTag = await computeMeshAuthTag(passphrase, 'holoo-mesh-v3', workspaceId);
   if (
     typeof msg.authTag !== 'string' ||
     !msg.authTag.startsWith('htag3_') ||
@@ -977,7 +1117,7 @@ export async function verifyMeshMessageEnvelope(params: {
     };
   }
 
-  const expectedMac = await computeMeshMessageMac(passphrase, msg as UnsignedMeshWireMessage);
+  const expectedMac = await computeMeshMessageMac(passphrase, msg as UnsignedMeshWireMessage, workspaceId);
   if (!constantTimeEqual(msg.mac, expectedMac)) {
     return {
       ok: false,
@@ -1031,6 +1171,7 @@ export class HolooPeerMeshManager {
   private peerLastStateSent = new Map<MeshDevicePeerId, { hash: string; sentAt: number }>();
   private myPeerId: MeshDevicePeerId;
   private passphrase: string;
+  private workspaceId: string;
   private cachedAuthTag: string | null = null;
   private replayGuard = new MeshReplayGuard();
   private callbacks: MeshSyncCallbacks;
@@ -1046,10 +1187,11 @@ export class HolooPeerMeshManager {
     myPeerId: MeshDevicePeerId,
     passphrase: string,
     callbacks: MeshSyncCallbacks,
-    batchConfig?: Partial<MeshBatchConfig>
+    batchConfig?: Partial<MeshBatchConfig> & { workspaceId?: string }
   ) {
     this.myPeerId = myPeerId;
     this.passphrase = passphrase.trim();
+    this.workspaceId = normalizeMeshWorkspaceId(batchConfig?.workspaceId);
     this.callbacks = callbacks;
     this.batchConfig = { ...DEFAULT_MESH_BATCH_CONFIG, ...(batchConfig || {}) };
     this.batcher = new MeshUpdateBatcher((batch) => {
@@ -1070,7 +1212,7 @@ export class HolooPeerMeshManager {
 
   private async getAuthTag(): Promise<string> {
     if (this.cachedAuthTag) return this.cachedAuthTag;
-    this.cachedAuthTag = await computeMeshAuthTag(this.passphrase);
+    this.cachedAuthTag = await computeMeshAuthTag(this.passphrase, 'holoo-mesh-v3', this.workspaceId);
     return this.cachedAuthTag;
   }
 
@@ -1420,16 +1562,21 @@ export class HolooPeerMeshManager {
     }
 
     const authTag = await this.getAuthTag();
-    const msg = await signMeshMessageEnvelope(this.passphrase, {
-      type: 'mesh:hello',
-      fromPeerId: this.myPeerId,
-      authTag,
-      updatedAt: local.updatedAt,
-      payloadHash: local.payloadHash,
-      vectorClock: local.vectorClock,
-      pendingRelayIds: relaysForPeer.map((r) => r.operationId),
-      batchedCount: opts?.batchedCount && opts.batchedCount > 1 ? opts.batchedCount : undefined,
-    });
+    const msg = await signMeshMessageEnvelope(
+      this.passphrase,
+      {
+        type: 'mesh:hello',
+        fromPeerId: this.myPeerId,
+        authTag,
+        updatedAt: local.updatedAt,
+        payloadHash: local.payloadHash,
+        vectorClock: local.vectorClock,
+        pendingRelayIds: relaysForPeer.map((r) => r.operationId),
+        batchedCount: opts?.batchedCount && opts.batchedCount > 1 ? opts.batchedCount : undefined,
+      },
+      Date.now(),
+      this.workspaceId
+    );
     if (!conn.open) return false;
     try {
       conn.send(msg);
@@ -1478,19 +1625,24 @@ export class HolooPeerMeshManager {
       ])
     );
 
-    const wireSnapshotJson = await encryptMeshPayloadAesGcm(this.passphrase, local.snapshotJson);
+    const wireSnapshotJson = await encryptMeshPayloadAesGcm(this.passphrase, local.snapshotJson, this.workspaceId);
     const authTag = await this.getAuthTag();
-    const msg = await signMeshMessageEnvelope(this.passphrase, {
-      type: 'mesh:state_payload',
-      fromPeerId: this.myPeerId,
-      authTag,
-      updatedAt: local.updatedAt,
-      payloadHash: local.payloadHash,
-      vectorClock: local.vectorClock,
-      snapshotJson: wireSnapshotJson,
-      relayEnvelopes,
-      batchedOperationIds: batchedOpIds.length > 0 ? batchedOpIds : undefined,
-    });
+    const msg = await signMeshMessageEnvelope(
+      this.passphrase,
+      {
+        type: 'mesh:state_payload',
+        fromPeerId: this.myPeerId,
+        authTag,
+        updatedAt: local.updatedAt,
+        payloadHash: local.payloadHash,
+        vectorClock: local.vectorClock,
+        snapshotJson: wireSnapshotJson,
+        relayEnvelopes,
+        batchedOperationIds: batchedOpIds.length > 0 ? batchedOpIds : undefined,
+      },
+      Date.now(),
+      this.workspaceId
+    );
     if (!conn.open) return false;
     try {
       conn.send(msg);
@@ -1526,12 +1678,13 @@ export class HolooPeerMeshManager {
   ): Promise<void> {
     if (!raw || typeof raw !== 'object') return;
 
-    // Strict cryptographic envelope check: allowlist + HMAC-SHA256 passphrase tag & MAC + ±5m window + nonce replay guard + size cap
+    // Strict cryptographic envelope check: allowlist + workspace-scoped HMAC-SHA256 passphrase tag & MAC + ±5m window + nonce replay guard + size cap
     const verification = await verifyMeshMessageEnvelope({
       passphrase: this.passphrase,
       expectedPeerId: remotePeerId,
       raw,
       replayGuard: this.replayGuard,
+      workspaceId: this.workspaceId,
     });
 
     if (!verification.ok) {
@@ -1610,11 +1763,16 @@ export class HolooPeerMeshManager {
 
       if (decision.shouldRequestRemoteState && conn.open) {
         const authTag = await this.getAuthTag();
-        const reqEnvelope = await signMeshMessageEnvelope(this.passphrase, {
-          type: 'mesh:request_state',
-          fromPeerId: this.myPeerId,
-          authTag,
-        });
+        const reqEnvelope = await signMeshMessageEnvelope(
+          this.passphrase,
+          {
+            type: 'mesh:request_state',
+            fromPeerId: this.myPeerId,
+            authTag,
+          },
+          Date.now(),
+          this.workspaceId
+        );
         if (conn.open) {
           conn.send(reqEnvelope);
         }
@@ -1633,7 +1791,9 @@ export class HolooPeerMeshManager {
 
     if (msg.type === 'mesh:state_payload') {
       try {
-        const plainSnapshotJson = await decryptMeshPayloadAesGcm(this.passphrase, msg.snapshotJson);
+        const plainSnapshotJson = await decryptMeshPayloadAesGcm(this.passphrase, msg.snapshotJson, {
+          workspaceId: this.workspaceId,
+        });
         const receivedOpIds = await this.callbacks.onRemoteStateReceived({
           fromPeerId: remotePeerId,
           snapshotJson: plainSnapshotJson,
@@ -1648,14 +1808,19 @@ export class HolooPeerMeshManager {
         this.updatePeerState(remotePeerId, { lastSyncedAt: nowIso });
         if (conn.open) {
           const authTag = await this.getAuthTag();
-          const ackEnvelope = await signMeshMessageEnvelope(this.passphrase, {
-            type: 'mesh:ack',
-            fromPeerId: this.myPeerId,
-            authTag,
-            receivedOperationIds: receivedOpIds,
-            payloadHash: msg.payloadHash,
-            syncedAt: nowIso,
-          });
+          const ackEnvelope = await signMeshMessageEnvelope(
+            this.passphrase,
+            {
+              type: 'mesh:ack',
+              fromPeerId: this.myPeerId,
+              authTag,
+              receivedOperationIds: receivedOpIds,
+              payloadHash: msg.payloadHash,
+              syncedAt: nowIso,
+            },
+            Date.now(),
+            this.workspaceId
+          );
           if (conn.open) {
             conn.send(ackEnvelope);
           }

@@ -11,7 +11,23 @@ const env = {
 };
 const calls: Array<{ url: string; method: string; body?: Record<string, unknown> }> = [];
 const trustedDevices = new Map<string, { workspace_id: string; device_id: string; device_label: string; device_secret_hash: string; role: string; status: string }>();
-const enrollmentGrants = new Map<string, { grant_id: string; workspace_id: string; target_label: string; target_role: string; grant_token_hash: string; expires_at: string; consumed_at: string | null; consumed_by_device: string | null }>();
+const BOOT_ADMIN_TOKEN = 'hboot_test_admin_bootstrap_token_0001';
+const enrollmentGrants = new Map<string, { grant_id: string; workspace_id: string; target_label: string; target_role: string; expected_device_id?: string | null; grant_token_hash: string; expires_at: string; consumed_at: string | null; consumed_by_device: string | null }>([
+  [
+    'grant_initial_admin_01',
+    {
+      grant_id: 'grant_initial_admin_01',
+      workspace_id: 'atlasris_main',
+      target_label: 'مهران',
+      target_role: 'admin',
+      expected_device_id: 'dev_test_0001',
+      grant_token_hash: crypto.createHash('sha256').update(`atlasris_main:مهران:${BOOT_ADMIN_TOKEN}`).digest('hex'),
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+      consumed_at: null,
+      consumed_by_device: null,
+    },
+  ],
+]);
 const deviceSessions = new Map<string, {
   session_id: string;
   workspace_id: string;
@@ -66,25 +82,26 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (wsDevs.some((d) => d.device_label === label && d.status === 'active')) {
       return new Response(JSON.stringify({ message: 'DEVICE_LABEL_ALREADY_ACTIVE' }), { status: 409, headers: { 'content-type': 'application/json' } });
     }
-    let grantId: string | null = null;
-    if (grantHash) {
-      const matched = Array.from(enrollmentGrants.values()).find(
-        (g) =>
-          g.workspace_id === wid &&
-          g.target_label === label &&
-          g.grant_token_hash === grantHash &&
-          !g.consumed_at &&
-          Date.parse(g.expires_at) > Date.now()
-      );
-      if (!matched) {
-        return new Response(JSON.stringify({ message: 'INVALID_ENROLLMENT_GRANT' }), { status: 403, headers: { 'content-type': 'application/json' } });
-      }
-      matched.consumed_at = new Date().toISOString();
-      matched.consumed_by_device = did;
-      grantId = matched.grant_id;
-    } else if (label !== 'مهران' || wsDevs.length > 0) {
+    if (!grantHash) {
       return new Response(JSON.stringify({ message: 'ENROLLMENT_GRANT_REQUIRED' }), { status: 403, headers: { 'content-type': 'application/json' } });
     }
+    const matched = Array.from(enrollmentGrants.values()).find(
+      (g) =>
+        g.workspace_id === wid &&
+        g.target_label === label &&
+        g.grant_token_hash === grantHash &&
+        !g.consumed_at &&
+        Date.parse(g.expires_at) > Date.now()
+    );
+    if (!matched) {
+      return new Response(JSON.stringify({ message: 'INVALID_ENROLLMENT_GRANT' }), { status: 403, headers: { 'content-type': 'application/json' } });
+    }
+    if (matched.expected_device_id && matched.expected_device_id !== did) {
+      return new Response(JSON.stringify({ message: 'BOOTSTRAP_DEVICE_MISMATCH' }), { status: 403, headers: { 'content-type': 'application/json' } });
+    }
+    matched.consumed_at = new Date().toISOString();
+    matched.consumed_by_device = did;
+    const grantId = matched.grant_id;
     trustedDevices.set(did, {
       workspace_id: wid,
       device_id: did,
@@ -257,13 +274,13 @@ try {
   const secret1 = crypto.randomBytes(32).toString('hex');
   const secret2 = crypto.randomBytes(32).toString('hex');
 
-  // 1. Trusted device login issues HMAC-SHA256 signed sbd2 session cookie
+  // 1. Trusted device login issues HMAC-SHA256 signed sbd2 session cookie using out-of-band bootstrap grant
   const login = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
     workspaceId: 'atlasris_main',
     deviceLabel: 'مهران',
     deviceInstanceId: 'dev_test_0001',
     deviceSecret: secret1,
-    enrollmentCode: env.DEVICE_ENROLLMENT_SECRET,
+    enrollmentCode: BOOT_ADMIN_TOKEN,
   }), env, context);
   assert.equal(login.status, 200);
   const loginBody = await login.json() as { ok?: boolean; authMode?: string; workspaceId?: string; deviceId?: string; deviceLabel?: string; sessionId?: string };
@@ -349,7 +366,7 @@ try {
   assert.equal(presenceCall?.body?.device_label, 'مهران');
   assert.equal(presenceCall?.body?.editing_record_key, 'voucher:1405:1');
 
-  // Rogue second device claiming 'مهران' MUST be blocked even with DEVICE_ENROLLMENT_SECRET
+  // Rogue second device claiming 'مهران' using legacy shared DEVICE_ENROLLMENT_SECRET MUST be blocked
   const rogueAdminAttempt = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
     workspaceId: 'atlasris_main',
     deviceLabel: 'مهران',
@@ -358,7 +375,7 @@ try {
     enrollmentCode: env.DEVICE_ENROLLMENT_SECRET,
   }), env, context);
   assert.equal(rogueAdminAttempt.status, 403);
-  assert.equal(((await rogueAdminAttempt.json()) as { code?: string }).code, 'DEVICE_LABEL_ALREADY_ACTIVE');
+  assert.equal(((await rogueAdminAttempt.json()) as { code?: string }).code, 'SHARED_BOOTSTRAP_SECRET_DISABLED');
 
   // Un-granted second device using global shared secret MUST be blocked
   const ungrantedStore = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
@@ -369,7 +386,7 @@ try {
     enrollmentCode: env.DEVICE_ENROLLMENT_SECRET,
   }), env, context);
   assert.equal(ungrantedStore.status, 403);
-  assert.equal(((await ungrantedStore.json()) as { code?: string }).code, 'ENROLLMENT_GRANT_REQUIRED');
+  assert.equal(((await ungrantedStore.json()) as { code?: string }).code, 'SHARED_BOOTSTRAP_SECRET_DISABLED');
 
   // Admin مهران issues a single-use grant for مغازه
   const grantResp = await worker.fetch(request('/api/supabase/auth/device/enrollment-grant', 'POST', {
@@ -494,20 +511,20 @@ try {
   const changes = await worker.fetch(request('/api/supabase/accounting/changes', 'GET', undefined, cookie), env, context);
   assert.equal(changes.status, 200);
 
-  // 12. Fail-closed enrollment & DB outage protections
+  // 12. Fail-closed enrollment & DB outage protections (missing single-use grant always returns 403 ENROLLMENT_GRANT_REQUIRED)
   const envWithoutEnroll = {
     SUPABASE_URL: env.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
     SESSION_SIGNING_SECRET: env.SESSION_SIGNING_SECRET,
   };
-  const missingEnrollSecretResp = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
+  const missingGrantResp = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
     workspaceId: 'atlasris_main',
     deviceLabel: 'احسان',
     deviceInstanceId: 'dev_test_0003',
     deviceSecret: crypto.randomBytes(32).toString('hex'),
   }), envWithoutEnroll, context);
-  assert.equal(missingEnrollSecretResp.status, 503);
-  assert.equal(((await missingEnrollSecretResp.json()) as { code?: string }).code, 'ENROLLMENT_SECRET_NOT_CONFIGURED');
+  assert.equal(missingGrantResp.status, 403);
+  assert.equal(((await missingGrantResp.json()) as { code?: string }).code, 'ENROLLMENT_GRANT_REQUIRED');
 
   forceTrustedDeviceStoreError = true;
   try {

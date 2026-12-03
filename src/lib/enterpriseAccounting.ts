@@ -406,7 +406,7 @@ export function computeReceivablesAging(
   const rows: AgingBucketRow[] = [];
 
   for (const p of parties) {
-    const balance = partyBalances.get(p.id) ?? 0;
+    const balance = toExactIrr(partyBalances.get(p.id) ?? 0);
     if (balance <= 0) continue; // Only positive debtors (مطالبات)
 
     // Match open receivable balance against most recent credit sales invoices (FIFO settlement)
@@ -424,23 +424,24 @@ export function computeReceivablesAging(
 
     for (const inv of salesInvs) {
       if (remaining <= 0) break;
-      const portion = Math.min(remaining, Math.max(inv.creditAmount, inv.grandTotal));
+      const cap = Math.max(toExactIrr(inv.creditAmount ?? 0), toExactIrr(inv.grandTotal ?? 0));
+      const portion = Math.min(remaining, cap);
       if (portion <= 0) continue;
       const age = Math.max(0, diffShamsiDays(inv.date, todayShamsi) ?? 0);
       if (age > maxDays) {
         maxDays = age;
         oldestDate = inv.date;
       }
-      if (age <= 30) b0 += portion;
-      else if (age <= 60) b31 += portion;
-      else if (age <= 90) b61 += portion;
-      else b90 += portion;
-      remaining -= portion;
+      if (age <= 30) b0 = addIrr(b0, portion);
+      else if (age <= 60) b31 = addIrr(b31, portion);
+      else if (age <= 90) b61 = addIrr(b61, portion);
+      else b90 = addIrr(b90, portion);
+      remaining = subIrr(remaining, portion);
     }
 
     // Any residual opening balance older than listed invoices goes to >90 days
     if (remaining > 0) {
-      b90 += remaining;
+      b90 = addIrr(b90, remaining);
       maxDays = Math.max(maxDays, 95);
     }
 
@@ -579,9 +580,10 @@ export function computeCollectionBasedCommissions(params: {
   for (const ch of cheques) {
     if (ch.direction !== 'receivable' || ch.status === 'cancelled') continue;
     const prev = customerChequeStats.get(ch.partyId) ?? { cleared: 0, pending: 0, bounced: 0 };
-    if (ch.status === 'cleared') prev.cleared += ch.amount;
-    else if (ch.status === 'bounced') prev.bounced += ch.amount;
-    else prev.pending += ch.amount; // in_box, deposited, endorsed
+    const amt = toExactIrr(ch.amount ?? 0);
+    if (ch.status === 'cleared') prev.cleared = addIrr(prev.cleared, amt);
+    else if (ch.status === 'bounced') prev.bounced = addIrr(prev.bounced, amt);
+    else prev.pending = addIrr(prev.pending, amt); // in_box, deposited, endorsed
     customerChequeStats.set(ch.partyId, prev);
   }
 
@@ -599,20 +601,20 @@ export function computeCollectionBasedCommissions(params: {
       .filter((inv) => inv.status !== 'settled' && (inv.creditAmount || 0) > 0)
       .sort((a, b) => a.date.localeCompare(b.date));
     const totalOpenCreditInvoiced = openCreditInvoices.reduce(
-      (sum, inv) => sum + Math.max(0, inv.creditAmount || 0),
+      (sum, inv) => addIrr(sum, Math.max(0, toExactIrr(inv.creditAmount ?? 0))),
       0
     );
-    const currentCustomerDebt = Math.max(0, partyBalances.get(customerId) ?? 0);
+    const currentCustomerDebt = Math.max(0, toExactIrr(partyBalances.get(customerId) ?? 0));
     // Any drop in customer debt below total invoiced open credit means subsequent treasury receipts settled older credit
-    let collectedCreditPool = Math.max(0, totalOpenCreditInvoiced - currentCustomerDebt);
+    let collectedCreditPool = Math.max(0, subIrr(totalOpenCreditInvoiced, currentCustomerDebt));
     const allocMap = new Map<string, number>();
     for (const inv of openCreditInvoices) {
       if (collectedCreditPool <= 0) break;
-      const creditPart = Math.max(0, inv.creditAmount || 0);
+      const creditPart = Math.max(0, toExactIrr(inv.creditAmount ?? 0));
       const allocated = Math.min(creditPart, collectedCreditPool);
       if (allocated > 0) {
         allocMap.set(inv.id, allocated);
-        collectedCreditPool -= allocated;
+        collectedCreditPool = subIrr(collectedCreditPool, allocated);
       }
     }
     customerCreditAllocation.set(customerId, allocMap);
@@ -631,7 +633,7 @@ export function computeCollectionBasedCommissions(params: {
     if (!hasCommissionExpense) continue;
     const commissionDebit = v.lines
       .filter((l) => l.accountCode === '80501')
-      .reduce((s, l) => s + (l.debit || 0), 0);
+      .reduce((s, l) => addIrr(s, toExactIrr(l.debit ?? 0)), 0);
     if (commissionDebit <= 0) continue;
 
     // Match broker via line.partyId first, then fallback to description matching broker name
@@ -644,7 +646,7 @@ export function computeCollectionBasedCommissions(params: {
     if (matchedBroker) {
       settledByBroker.set(
         matchedBroker.id,
-        (settledByBroker.get(matchedBroker.id) ?? 0) + commissionDebit
+        addIrr(settledByBroker.get(matchedBroker.id) ?? 0, commissionDebit)
       );
     }
   }
@@ -662,7 +664,13 @@ export function computeCollectionBasedCommissions(params: {
     );
 
     const totalReturnsBaseIrr = matchedReturns.reduce(
-      (s, r) => s + (excludeVat ? Math.max(0, r.subtotal - r.discount) : r.grandTotal),
+      (s, r) =>
+        addIrr(
+          s,
+          excludeVat
+            ? Math.max(0, subIrr(toExactIrr(r.subtotal ?? 0), toExactIrr(r.discount ?? 0)))
+            : toExactIrr(r.grandTotal ?? 0)
+        ),
       0
     );
 
@@ -678,13 +686,16 @@ export function computeCollectionBasedCommissions(params: {
     let openCreditIrr = 0;
 
     const invoiceDetails: BrokerInvoiceCollectionDetail[] = matchedSales.map((inv) => {
-      const grandTotal = Math.max(0, inv.grandTotal || 0);
+      const grandTotal = Math.max(0, toExactIrr(inv.grandTotal ?? 0));
       const commissionBase = excludeVat
-        ? Math.max(0, (inv.subtotal || 0) - (inv.discount || 0))
+        ? Math.max(0, subIrr(toExactIrr(inv.subtotal ?? 0), toExactIrr(inv.discount ?? 0)))
         : grandTotal;
       const weight = inv.items.reduce((sum, it) => sum + (it.quantity || 0), 0);
 
-      let invCashBank = Math.min(grandTotal, (inv.paidCash || 0) + (inv.paidBank || 0));
+      const invCashBank = Math.min(
+        grandTotal,
+        addIrr(toExactIrr(inv.paidCash ?? 0), toExactIrr(inv.paidBank ?? 0))
+      );
       let invClearedCh = 0;
       let invPendingCh = 0;
       let invBouncedCh = 0;
@@ -692,14 +703,14 @@ export function computeCollectionBasedCommissions(params: {
       let invOpenCredit = 0;
 
       if (inv.status === 'settled') {
-        invClearedCh = Math.max(0, inv.paidCheque || 0);
-        invLaterCredit = Math.max(0, grandTotal - invCashBank - invClearedCh);
+        invClearedCh = Math.max(0, toExactIrr(inv.paidCheque ?? 0));
+        invLaterCredit = Math.max(0, subIrr(grandTotal, addIrr(invCashBank, invClearedCh)));
         invOpenCredit = 0;
       } else {
-        const paidCh = Math.max(0, inv.paidCheque || 0);
+        const paidCh = Math.max(0, toExactIrr(inv.paidCheque ?? 0));
         if (paidCh > 0) {
           const chStats = customerChequeStats.get(inv.partyId);
-          const totalCh = chStats ? chStats.cleared + chStats.pending + chStats.bounced : 0;
+          const totalCh = chStats ? addIrr(chStats.cleared, chStats.pending, chStats.bounced) : 0;
           if (totalCh > 0 && chStats) {
             invClearedCh = mulDivRoundIrr(paidCh, chStats.cleared, totalCh);
             invBouncedCh = mulDivRoundIrr(paidCh, chStats.bounced, totalCh);

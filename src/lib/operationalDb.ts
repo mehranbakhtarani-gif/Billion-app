@@ -879,60 +879,197 @@ export async function markSyncOutboxOperationStatus(
   }
 }
 
+export interface OperationalOutboxArchiveResult {
+  ok: boolean;
+  expectedCount: number;
+  archivedCount: number;
+  verifiedRemainingPendingCount: number;
+  preRestoreBackupId: string;
+  code?:
+    | 'OUTBOX_ARCHIVE_IDB_UNAVAILABLE'
+    | 'OUTBOX_ARCHIVE_TX_FAILED'
+    | 'OUTBOX_ARCHIVE_INCOMPLETE';
+  error?: string;
+}
+
+/**
+ * Fail-closed IndexedDB syncOutbox pre-restore archival:
+ * 1. Fails closed when IndexedDB is unavailable (never silently returns 0).
+ * 2. Counts pending/conflict records before archival (`expectedCount`).
+ * 3. Atomically transitions all pending/conflict records to `archived_before_remote_restore`.
+ * 4. Runs a fresh post-commit readonly transaction to verify `verifiedRemainingPendingCount === 0`
+ *    and that all `expectedCount` items were persisted with `preRestoreBackupId`.
+ */
 export async function archivePendingSyncOutboxOperationsBeforeRestore(
   preRestoreBackupId: string,
-  archiveReason = 'pre_remote_restore_guard'
-): Promise<number> {
-  if (!isIndexedDbAvailable()) {
-    // In browser runtimes, IndexedDB unavailability must fail closed rather than silently skipping archival.
-    if (typeof window !== 'undefined') {
-      const err = new Error(
-        'OUTBOX_ARCHIVE_FAILED: IndexedDB برای بایگانی ایمن صف syncOutbox در دسترس نیست؛ بازگردانی ابری متوقف شد.'
-      ) as Error & { code?: string };
-      err.code = 'OUTBOX_ARCHIVE_FAILED';
-      throw err;
-    }
-    return 0;
+  archiveReasonOrOptions:
+    | string
+    | { archiveReason?: string; dbOverride?: IDBDatabase } = 'pre_remote_restore_guard'
+): Promise<OperationalOutboxArchiveResult> {
+  const options =
+    typeof archiveReasonOrOptions === 'string'
+      ? { archiveReason: archiveReasonOrOptions }
+      : archiveReasonOrOptions || {};
+  const archiveReason = options.archiveReason || 'pre_remote_restore_guard';
+  const usingOverride = Boolean(options.dbOverride);
+
+  if (!usingOverride && !isIndexedDbAvailable()) {
+    return {
+      ok: false,
+      expectedCount: -1,
+      archivedCount: 0,
+      verifiedRemainingPendingCount: -1,
+      preRestoreBackupId,
+      code: 'OUTBOX_ARCHIVE_IDB_UNAVAILABLE',
+      error:
+        'OUTBOX_ARCHIVE_IDB_UNAVAILABLE: IndexedDB برای بایگانی ایمن صف syncOutbox در دسترس نیست؛ بازگردانی ابری متوقف شد.',
+    };
   }
+
   let db: IDBDatabase | null = null;
+  let expectedCount = 0;
+  let archivedCount = 0;
+
   try {
-    db = await openOperationalDb();
+    db = options.dbOverride ?? (await openOperationalDb());
     const archivedAt = new Date().toISOString();
-    let archivedCount = 0;
-    await new Promise<void>((resolve, reject) => {
-      const tx = db!.transaction(['syncOutbox'], 'readwrite');
-      const store = tx.objectStore('syncOutbox');
-      const req = store.getAll();
+
+    // 1. Pre-count pending + conflict items before mutation
+    expectedCount = await new Promise<number>((resolve, reject) => {
+      const tx = db!.transaction(['syncOutbox'], 'readonly');
+      const req = tx.objectStore('syncOutbox').getAll();
       req.onsuccess = () => {
         const all = (req.result as SyncOutboxOperation[]) || [];
-        for (const item of all) {
-          if (item.status === 'pending' || item.status === 'conflict') {
-            store.put({
-              ...item,
-              status: 'archived_before_remote_restore',
-              archivedAt,
-              preRestoreBackupId,
-              archiveReason,
-            });
-            archivedCount += 1;
-          }
-        }
+        const pending = all.filter(
+          (item) => item && (item.status === 'pending' || item.status === 'conflict')
+        );
+        resolve(pending.length);
       };
-      req.onerror = () => reject(req.error || new Error('syncOutbox_read_failed'));
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error || new Error('syncOutbox_archive_tx_failed'));
-      tx.onabort = () => reject(tx.error || new Error('syncOutbox_archive_tx_aborted'));
+      req.onerror = () => reject(req.error || new Error('syncOutbox_precount_failed'));
+      tx.onerror = () => reject(tx.error || new Error('syncOutbox_precount_tx_failed'));
+      tx.onabort = () => reject(tx.error || new Error('syncOutbox_precount_tx_aborted'));
     });
-    return archivedCount;
+
+    // 2. Atomic readwrite transaction marking pending/conflict records as archived
+    if (expectedCount > 0) {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db!.transaction(['syncOutbox'], 'readwrite');
+        const store = tx.objectStore('syncOutbox');
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const all = (req.result as SyncOutboxOperation[]) || [];
+          for (const item of all) {
+            if (item && (item.status === 'pending' || item.status === 'conflict')) {
+              const putReq = store.put({
+                ...item,
+                status: 'archived_before_remote_restore',
+                archivedAt,
+                preRestoreBackupId,
+                archiveReason,
+              });
+              putReq.onerror = () => reject(putReq.error || new Error('syncOutbox_put_failed'));
+              archivedCount += 1;
+            }
+          }
+        };
+        req.onerror = () => reject(req.error || new Error('syncOutbox_read_failed'));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('syncOutbox_archive_tx_failed'));
+        tx.onabort = () => reject(tx.error || new Error('syncOutbox_archive_tx_aborted'));
+      });
+    }
+
+    // 3. Fresh post-commit verification query confirming zero remaining pending/conflict items
+    const verification = await new Promise<{
+      remainingPendingCount: number;
+      verifiedArchivedForBackup: number;
+    }>((resolve, reject) => {
+      const tx = db!.transaction(['syncOutbox'], 'readonly');
+      const req = tx.objectStore('syncOutbox').getAll();
+      req.onsuccess = () => {
+        const allAfter = (req.result as SyncOutboxOperation[]) || [];
+        const remainingPendingCount = allAfter.filter(
+          (item) => item && (item.status === 'pending' || item.status === 'conflict')
+        ).length;
+        const verifiedArchivedForBackup = allAfter.filter(
+          (item) =>
+            item &&
+            item.status === 'archived_before_remote_restore' &&
+            item.preRestoreBackupId === preRestoreBackupId
+        ).length;
+        resolve({ remainingPendingCount, verifiedArchivedForBackup });
+      };
+      req.onerror = () => reject(req.error || new Error('syncOutbox_verify_failed'));
+      tx.onerror = () => reject(tx.error || new Error('syncOutbox_verify_tx_failed'));
+      tx.onabort = () => reject(tx.error || new Error('syncOutbox_verify_tx_aborted'));
+    });
+
+    if (
+      verification.remainingPendingCount > 0 ||
+      verification.verifiedArchivedForBackup < expectedCount ||
+      archivedCount < expectedCount
+    ) {
+      return {
+        ok: false,
+        expectedCount,
+        archivedCount: verification.verifiedArchivedForBackup,
+        verifiedRemainingPendingCount: verification.remainingPendingCount,
+        preRestoreBackupId,
+        code: 'OUTBOX_ARCHIVE_INCOMPLETE',
+        error: `OUTBOX_ARCHIVE_INCOMPLETE: تایید بایگانی کامل syncOutbox ناموفق بود (موردانتظار: ${expectedCount}، بایگانی‌شده: ${verification.verifiedArchivedForBackup}، باقیمانده: ${verification.remainingPendingCount}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      expectedCount,
+      archivedCount: verification.verifiedArchivedForBackup,
+      verifiedRemainingPendingCount: 0,
+      preRestoreBackupId,
+    };
   } catch (cause) {
-    const err = new Error(
-      `OUTBOX_ARCHIVE_FAILED: بایگانی ایمن صف همگام‌سازی (syncOutbox) در IndexedDB ناموفق بود؛ عملیات بازگردانی متوقف شد (${cause instanceof Error ? cause.message : 'idb_error'}).`
-    ) as Error & { code?: string; cause?: unknown };
-    err.code = 'OUTBOX_ARCHIVE_FAILED';
-    err.cause = cause;
-    throw err;
+    return {
+      ok: false,
+      expectedCount,
+      archivedCount,
+      verifiedRemainingPendingCount: Math.max(0, expectedCount - archivedCount),
+      preRestoreBackupId,
+      code: 'OUTBOX_ARCHIVE_TX_FAILED',
+      error: `OUTBOX_ARCHIVE_TX_FAILED: بایگانی ایمن صف همگام‌سازی (syncOutbox) در IndexedDB ناموفق بود؛ عملیات بازگردانی متوقف شد (${cause instanceof Error ? cause.message : 'idb_error'}).`,
+    };
   } finally {
-    if (db) {
+    if (db && !usingOverride) {
+      try {
+        db.close();
+      } catch {
+        // Ignore close error
+      }
+    }
+  }
+}
+
+export async function listArchivedSyncOutboxOperations(
+  preRestoreBackupId?: string,
+  options?: { dbOverride?: IDBDatabase }
+): Promise<SyncOutboxOperation[]> {
+  const usingOverride = Boolean(options?.dbOverride);
+  if (!usingOverride && !isIndexedDbAvailable()) return [];
+  let db: IDBDatabase | null = null;
+  try {
+    db = options?.dbOverride ?? (await openOperationalDb());
+    const tx = db.transaction('syncOutbox', 'readonly');
+    const all = await readAllFromStore<SyncOutboxOperation>(tx, 'syncOutbox');
+    return all
+      .filter(
+        (item) =>
+          item.status === 'archived_before_remote_restore' &&
+          (!preRestoreBackupId || item.preRestoreBackupId === preRestoreBackupId)
+      )
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  } catch {
+    return [];
+  } finally {
+    if (db && !usingOverride) {
       try {
         db.close();
       } catch {

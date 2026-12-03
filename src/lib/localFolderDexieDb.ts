@@ -679,50 +679,162 @@ export async function clearAllDexieOutboxItems(): Promise<void> {
   }
 }
 
+export interface DexieOutboxArchiveResult {
+  ok: boolean;
+  expectedCount: number;
+  archivedCount: number;
+  verifiedRemainingPendingCount: number;
+  preRestoreBackupId: string;
+  code?:
+    | 'OUTBOX_ARCHIVE_IDB_UNAVAILABLE'
+    | 'OUTBOX_ARCHIVE_TX_FAILED'
+    | 'OUTBOX_ARCHIVE_INCOMPLETE';
+  error?: string;
+}
+
+export interface DexieSyncOutboxLike {
+  syncOutbox: {
+    toArray(): Promise<MeshSyncOutboxItem[]>;
+    update(
+      key: number,
+      changes: Partial<MeshSyncOutboxItem>
+    ): Promise<number>;
+  };
+  transaction<T>(
+    mode: 'rw',
+    table: unknown,
+    scope: () => Promise<T>
+  ): Promise<T>;
+}
+
+/**
+ * Fail-closed Dexie syncOutbox pre-restore archival:
+ * 1. Always fails closed when Dexie/IndexedDB is unavailable (never silently returns 0).
+ * 2. Counts all non-synced, non-archived items before transaction (`expectedCount`).
+ * 3. Atomically marks them `archived_before_remote_restore` with `preRestoreBackupId`.
+ * 4. Re-queries `syncOutbox` after commit to verify `verifiedRemainingPendingCount === 0`
+ *    and `verifiedArchivedCount >= expectedCount`.
+ */
 export async function archivePendingDexieOutboxBeforeRestore(
-  preRestoreBackupId: string
-): Promise<number> {
-  const db = getMeshDexieDb();
+  preRestoreBackupId: string,
+  options?: { dbOverride?: DexieSyncOutboxLike }
+): Promise<DexieOutboxArchiveResult> {
+  const db: DexieSyncOutboxLike | null = options?.dbOverride ?? getMeshDexieDb();
   if (!db) {
-    if (typeof window !== 'undefined') {
-      const err = new Error(
-        'OUTBOX_ARCHIVE_FAILED: پایگاه‌داده Dexie برای بایگانی ایمن صف همتا در دسترس نیست؛ بازگردانی متوقف شد.'
-      ) as Error & { code?: string };
-      err.code = 'OUTBOX_ARCHIVE_FAILED';
-      throw err;
-    }
-    return 0;
+    return {
+      ok: false,
+      expectedCount: -1,
+      archivedCount: 0,
+      verifiedRemainingPendingCount: -1,
+      preRestoreBackupId,
+      code: 'OUTBOX_ARCHIVE_IDB_UNAVAILABLE',
+      error:
+        'OUTBOX_ARCHIVE_IDB_UNAVAILABLE: پایگاه‌داده Dexie برای بایگانی ایمن صف همتا در دسترس نیست؛ بازگردانی متوقف شد.',
+    };
   }
+
+  let expectedCount = 0;
+  let archivedCount = 0;
+
   try {
-    const nowIso = new Date().toISOString();
-    let archivedCount = 0;
-    await db.transaction('rw', db.syncOutbox, async () => {
-      const allRows = await db.syncOutbox.toArray();
-      const pendingRows = allRows.filter(
-        (r) =>
-          r.id != null &&
-          r.status !== 'synced' &&
-          r.status !== 'archived_before_remote_restore'
-      );
-      for (const row of pendingRows) {
-        if (row.id == null) continue;
-        await db.syncOutbox.update(row.id, {
-          status: 'archived_before_remote_restore',
-          archivedAt: nowIso,
-          preRestoreBackupId,
-          updatedAt: nowIso,
-        });
-        archivedCount += 1;
-      }
-    });
-    return archivedCount;
+    const preRows = await db.syncOutbox.toArray();
+    const prePending = preRows.filter(
+      (r) =>
+        r.status !== 'synced' &&
+        r.status !== 'archived_before_remote_restore'
+    );
+    expectedCount = prePending.length;
+
+    if (expectedCount > 0) {
+      const nowIso = new Date().toISOString();
+      await db.transaction('rw', db.syncOutbox, async () => {
+        const allRows = await db.syncOutbox.toArray();
+        const pendingRows = allRows.filter(
+          (r) =>
+            r.status !== 'synced' &&
+            r.status !== 'archived_before_remote_restore'
+        );
+        for (const row of pendingRows) {
+          if (row.id == null) {
+            continue;
+          }
+          const updated = await db.syncOutbox.update(row.id, {
+            status: 'archived_before_remote_restore',
+            archivedAt: nowIso,
+            preRestoreBackupId,
+            updatedAt: nowIso,
+          });
+          if (updated > 0) {
+            archivedCount += 1;
+          }
+        }
+      });
+    }
+
+    // Fresh post-commit verification query
+    const afterRows = await db.syncOutbox.toArray();
+    const verifiedRemainingPendingCount = afterRows.filter(
+      (r) =>
+        r.status !== 'synced' &&
+        r.status !== 'archived_before_remote_restore'
+    ).length;
+    const verifiedArchivedCount = afterRows.filter(
+      (r) =>
+        r.status === 'archived_before_remote_restore' &&
+        r.preRestoreBackupId === preRestoreBackupId
+    ).length;
+
+    if (
+      verifiedRemainingPendingCount > 0 ||
+      verifiedArchivedCount < expectedCount ||
+      archivedCount < expectedCount
+    ) {
+      return {
+        ok: false,
+        expectedCount,
+        archivedCount: verifiedArchivedCount,
+        verifiedRemainingPendingCount,
+        preRestoreBackupId,
+        code: 'OUTBOX_ARCHIVE_INCOMPLETE',
+        error: `OUTBOX_ARCHIVE_INCOMPLETE: تایید بایگانی کامل صف همتا (Dexie) ناموفق بود (موردانتظار: ${expectedCount}، بایگانی‌شده: ${verifiedArchivedCount}، باقیمانده: ${verifiedRemainingPendingCount}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      expectedCount,
+      archivedCount: verifiedArchivedCount,
+      verifiedRemainingPendingCount: 0,
+      preRestoreBackupId,
+    };
   } catch (cause) {
-    const err = new Error(
-      `OUTBOX_ARCHIVE_FAILED: بایگانی ایمن صف همتا (Dexie syncOutbox) ناموفق بود؛ عملیات بازگردانی متوقف شد (${cause instanceof Error ? cause.message : 'dexie_error'}).`
-    ) as Error & { code?: string; cause?: unknown };
-    err.code = 'OUTBOX_ARCHIVE_FAILED';
-    err.cause = cause;
-    throw err;
+    return {
+      ok: false,
+      expectedCount,
+      archivedCount,
+      verifiedRemainingPendingCount: Math.max(0, expectedCount - archivedCount),
+      preRestoreBackupId,
+      code: 'OUTBOX_ARCHIVE_TX_FAILED',
+      error: `OUTBOX_ARCHIVE_TX_FAILED: بایگانی ایمن صف همتا (Dexie syncOutbox) ناموفق بود؛ عملیات بازگردانی متوقف شد (${cause instanceof Error ? cause.message : 'dexie_error'}).`,
+    };
+  }
+}
+
+export async function listArchivedDexieOutboxItems(
+  preRestoreBackupId?: string,
+  options?: { dbOverride?: Pick<DexieSyncOutboxLike, 'syncOutbox'> }
+): Promise<MeshSyncOutboxItem[]> {
+  const db = options?.dbOverride ?? getMeshDexieDb();
+  if (!db) return [];
+  try {
+    const rows = await db.syncOutbox.toArray();
+    return rows.filter(
+      (r) =>
+        r.status === 'archived_before_remote_restore' &&
+        (!preRestoreBackupId || r.preRestoreBackupId === preRestoreBackupId)
+    );
+  } catch {
+    return [];
   }
 }
 

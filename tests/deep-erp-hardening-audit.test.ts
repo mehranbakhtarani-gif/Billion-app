@@ -830,7 +830,22 @@ function testLwwPermanentVoucherProtectionAndOversellPolicy() {
 
 async function testWorkerThreeDeviceScenariosAndSecurityPocs() {
   const trustedDevices = new Map<string, Record<string, unknown>>();
-  const enrollmentGrants = new Map<string, Record<string, unknown>>();
+  const bootstrapTokenAudit = 'hboot_hardening_mehran_01';
+  const enrollmentGrants = new Map<string, Record<string, unknown>>([
+    [
+      'grant_boot_hardening_01',
+      {
+        grant_id: 'grant_boot_hardening_01',
+        workspace_id: 'atlasris_main',
+        target_label: 'مهران',
+        target_role: 'admin',
+        grant_token_hash: crypto.createHash('sha256').update(`atlasris_main:مهران:${bootstrapTokenAudit}`).digest('hex'),
+        expires_at: new Date(Date.now() + 600_000).toISOString(),
+        consumed_at: null,
+        consumed_by_device: null,
+      },
+    ],
+  ]);
   const sessions = new Map<string, Record<string, unknown>>();
   const records = new Map<string, Record<string, unknown>>();
   const events: Array<Record<string, unknown>> = [];
@@ -878,25 +893,23 @@ async function testWorkerThreeDeviceScenariosAndSecurityPocs() {
       if (wsDevs.some((d) => d.device_label === label && d.status === 'active')) {
         return jsonResp({ message: 'DEVICE_LABEL_ALREADY_ACTIVE' }, 409);
       }
-      let grantId: string | null = null;
-      if (grantHash) {
-        const matched = Array.from(enrollmentGrants.values()).find(
-          (g) =>
-            g.workspace_id === wid &&
-            g.target_label === label &&
-            g.grant_token_hash === grantHash &&
-            !g.consumed_at &&
-            Date.parse(String(g.expires_at)) > Date.now()
-        );
-        if (!matched) {
-          return jsonResp({ message: 'INVALID_ENROLLMENT_GRANT' }, 403);
-        }
-        matched.consumed_at = new Date().toISOString();
-        matched.consumed_by_device = did;
-        grantId = String(matched.grant_id);
-      } else if (label !== 'مهران' || wsDevs.length > 0) {
+      if (!grantHash) {
         return jsonResp({ message: 'ENROLLMENT_GRANT_REQUIRED' }, 403);
       }
+      const matched = Array.from(enrollmentGrants.values()).find(
+        (g) =>
+          g.workspace_id === wid &&
+          g.target_label === label &&
+          g.grant_token_hash === grantHash &&
+          !g.consumed_at &&
+          Date.parse(String(g.expires_at)) > Date.now()
+      );
+      if (!matched) {
+        return jsonResp({ message: 'INVALID_ENROLLMENT_GRANT' }, 403);
+      }
+      matched.consumed_at = new Date().toISOString();
+      matched.consumed_by_device = did;
+      const grantId = String(matched.grant_id);
       trustedDevices.set(`${wid}:${did}`, {
         workspace_id: wid,
         device_id: did,
@@ -1144,9 +1157,9 @@ async function testWorkerThreeDeviceScenariosAndSecurityPocs() {
       ctx
     );
     assert.equal(noEnroll.status, 403);
-    assert.equal(((await noEnroll.json()) as { code?: string }).code, 'ENROLLMENT_CODE_REQUIRED');
+    assert.equal(((await noEnroll.json()) as { code?: string }).code, 'INVALID_ENROLLMENT_GRANT');
 
-    // Enroll مهران (initial admin bootstrap) then issue single-use grants for احسان & مغازه
+    // Enroll مهران (initial out-of-band admin bootstrap) then issue single-use grants for احسان & مغازه
     const enroll = async (label: string, id: string, secret: string, code: string) => {
       const r = await worker.fetch(
         mkReq('/api/supabase/auth/device/login', 'POST', {
@@ -1162,7 +1175,7 @@ async function testWorkerThreeDeviceScenariosAndSecurityPocs() {
       assert.equal(r.status, 200, `Enroll ${label} must succeed`);
       return (r.headers.get('set-cookie') || '').split(';')[0];
     };
-    const cookieMehran = await enroll('مهران', 'dev_mehran_audit', 'secret_mehran_audit_long_enough_2026', ENROLL_SECRET);
+    const cookieMehran = await enroll('مهران', 'dev_mehran_audit', 'secret_mehran_audit_long_enough_2026', bootstrapTokenAudit);
     const mintGrant = async (targetLabel: string) => {
       const gr = await worker.fetch(
         mkReq('/api/supabase/auth/device/enrollment-grant', 'POST', { targetLabel }, cookieMehran),

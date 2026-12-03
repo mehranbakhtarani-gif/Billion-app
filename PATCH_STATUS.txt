@@ -1,0 +1,15 @@
+PATCH_STATUS: NO_GIT_REPOSITORY_PRESENT
+WORKSPACE_PATH: /app/applet
+GIT_DIRECTORY_EXISTS: false
+BASELINE_COMMIT_SHA: unavailable (no .git directory in workspace)
+UNIFIED_GIT_PATCH_INCLUDED: false
+
+EXPLANATION:
+This workspace does not contain a .git directory, Git object database, local branch metadata,
+or verified original baseline commit SHA. In accordance with strict engineering integrity rules:
+- No Git branch or commit was created or claimed.
+- No unified diff / Git patch was fabricated from an unverified baseline.
+- Instead, the complete, exact final source files (preserving relative paths), all migrations,
+  all 37 test suites, lockfile/config files, MANIFEST.json, and SHA256SUMS.txt are packaged in
+  the verified delivery ZIP archive so the repository owner can inspect exact diffs directly
+  against their authoritative `main` branch in GitHub (`Holo-11.29-`).

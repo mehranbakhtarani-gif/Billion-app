@@ -176,10 +176,10 @@ await runAsyncTest('4. 3-device Peer ID allowlist & WebCrypto HMAC authTag valid
   const others = getOtherMeshPeerIds('holoo-mesh-mehran-laptop');
   assert.deepEqual(others, ['holoo-mesh-mehran-phone1', 'holoo-mesh-mehran-phone2']);
 
-  const tagA = await computeMeshAuthTag('secret-mesh-pass');
-  const tagB = await computeMeshAuthTag('secret-mesh-pass');
-  const tagC = await computeMeshAuthTag('different-pass');
-  assert.match(tagA, /^htag2_[0-9a-f]{64}$/);
+  const tagA = await computeMeshAuthTag('Secret-Mesh-Pass#2026');
+  const tagB = await computeMeshAuthTag('Secret-Mesh-Pass#2026');
+  const tagC = await computeMeshAuthTag('Different-Pass#2026');
+  assert.match(tagA, /^htag3_[0-9a-f]{64}$/);
   assert.equal(tagA, tagB);
   assert.notEqual(tagA, tagC);
 });

@@ -60,6 +60,7 @@ import { playSuccessChime, playWarningTone } from '../lib/audioFeedback';
 import {
   analyzeAccountingSnapshotConflict,
   buildRecordFieldDiffs,
+  combineOutboxArchiveResults,
   executeSafeRemoteRestore,
   getConflictDefaultModeLabel,
   inspectUnacknowledgedLocalMutations,
@@ -1289,8 +1290,9 @@ export function useDualCloudSync() {
               schemaVersion: OP_DB_VERSION,
               savePreBackup: savePreUpdateSafetyBackup,
               archivePendingOutbox: async (preRestoreBackupId) => {
-                archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
-                return archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+                const lsRes = archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
+                const idbRes = await archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+                return combineOutboxArchiveResults([lsRes, idbRes], preRestoreBackupId);
               },
               applyRemoteImport: (remoteJson) =>
                 importBackupJson(remoteJson, { isInternalSync: true }),
@@ -1489,8 +1491,9 @@ export function useDualCloudSync() {
           schemaVersion: OP_DB_VERSION,
           savePreBackup: savePreUpdateSafetyBackup,
           archivePendingOutbox: async (preRestoreBackupId) => {
-            archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
-            return archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+            const lsRes = archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
+            const idbRes = await archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+            return combineOutboxArchiveResults([lsRes, idbRes], preRestoreBackupId);
           },
           applyRemoteImport: (remoteJson) => importBackupJson(remoteJson, { isInternalSync: true }),
         });
@@ -2143,8 +2146,9 @@ export function useDualCloudSync() {
             schemaVersion: OP_DB_VERSION,
             savePreBackup: savePreUpdateSafetyBackup,
             archivePendingOutbox: async (preRestoreBackupId) => {
-              archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
-              return archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+              const lsRes = archiveOfflineOutboxBeforeRestore(preRestoreBackupId);
+              const idbRes = await archivePendingSyncOutboxOperationsBeforeRestore(preRestoreBackupId);
+              return combineOutboxArchiveResults([lsRes, idbRes], preRestoreBackupId);
             },
             applyRemoteImport: (remoteJson) =>
               importBackupJson(remoteJson, { isInternalSync: true }),
@@ -2373,7 +2377,11 @@ export function useDualCloudSync() {
           confirmDiscardUnacknowledged: true,
           schemaVersion: OP_DB_VERSION,
           savePreBackup: savePreUpdateSafetyBackup,
-          archivePendingOutbox: async (id) => archivePendingSyncOutboxOperationsBeforeRestore(id),
+          archivePendingOutbox: async (id) => {
+            const lsRes = archiveOfflineOutboxBeforeRestore(id);
+            const idbRes = await archivePendingSyncOutboxOperationsBeforeRestore(id);
+            return combineOutboxArchiveResults([lsRes, idbRes], id);
+          },
           applyRemoteImport: (json) => importBackupJson(json, { isInternalSync: true }),
         });
         if (!restoreRes.ok) {

@@ -977,10 +977,94 @@ export function inspectUnacknowledgedLocalMutations(input: {
   };
 }
 
+export type OutboxArchiveErrorCode =
+  | 'OUTBOX_ARCHIVE_IDB_UNAVAILABLE'
+  | 'OUTBOX_ARCHIVE_TX_FAILED'
+  | 'OUTBOX_ARCHIVE_INCOMPLETE'
+  | 'OUTBOX_ARCHIVE_STORAGE_FAILED'
+  | 'OUTBOX_ARCHIVE_FAILED';
+
+export interface OutboxArchiveResult {
+  ok: boolean;
+  expectedCount: number;
+  archivedCount: number;
+  verifiedRemainingPendingCount: number;
+  preRestoreBackupId: string;
+  code?: OutboxArchiveErrorCode;
+  error?: string;
+}
+
+/**
+ * Aggregates multiple outbox archival stores (e.g. localStorage offline outbox + IndexedDB syncOutbox)
+ * with strict fail-closed semantics: if ANY store fails or leaves remaining pending items, the combined
+ * result fails closed (`ok: false`).
+ */
+export function combineOutboxArchiveResults(
+  results: OutboxArchiveResult[],
+  preRestoreBackupId: string
+): OutboxArchiveResult {
+  let expectedCount = 0;
+  let archivedCount = 0;
+  let verifiedRemainingPendingCount = 0;
+  let hasUnknownCount = false;
+  let firstFailure: OutboxArchiveResult | null = null;
+
+  for (const res of results) {
+    const validCounts =
+      Number.isInteger(res.expectedCount) &&
+      res.expectedCount >= 0 &&
+      Number.isInteger(res.archivedCount) &&
+      res.archivedCount >= 0 &&
+      Number.isInteger(res.verifiedRemainingPendingCount) &&
+      res.verifiedRemainingPendingCount >= 0;
+
+    if (!validCounts) {
+      hasUnknownCount = true;
+    } else {
+      expectedCount += res.expectedCount;
+      archivedCount += res.archivedCount;
+      verifiedRemainingPendingCount += res.verifiedRemainingPendingCount;
+    }
+
+    const storeFailed =
+      !res.ok ||
+      !validCounts ||
+      res.verifiedRemainingPendingCount > 0 ||
+      res.archivedCount < res.expectedCount;
+    if (storeFailed && !firstFailure) {
+      firstFailure = res;
+    }
+  }
+
+  if (firstFailure || hasUnknownCount || verifiedRemainingPendingCount > 0 || archivedCount < expectedCount) {
+    return {
+      ok: false,
+      expectedCount: hasUnknownCount ? -1 : expectedCount,
+      archivedCount,
+      verifiedRemainingPendingCount: hasUnknownCount ? -1 : verifiedRemainingPendingCount,
+      preRestoreBackupId,
+      code: firstFailure?.code ?? 'OUTBOX_ARCHIVE_INCOMPLETE',
+      error:
+        firstFailure?.error ??
+        `بایگانی صف عملیات ناقص ماند (موردانتظار: ${expectedCount}، بایگانی‌شده: ${archivedCount}، باقیمانده: ${verifiedRemainingPendingCount}).`,
+    };
+  }
+
+  return {
+    ok: true,
+    expectedCount,
+    archivedCount,
+    verifiedRemainingPendingCount: 0,
+    preRestoreBackupId,
+  };
+}
+
 export interface SafeRemoteRestoreResult {
   ok: boolean;
   preRestoreBackupId?: string;
   archivedOutboxCount?: number;
+  archiveResult?: OutboxArchiveResult;
+  recoverableBackupPreserved?: boolean;
   blockedReason?:
     | 'UNACKNOWLEDGED_AUTO_RESTORE_BLOCKED'
     | 'EXPLICIT_CONFIRMATION_REQUIRED'
@@ -995,7 +1079,9 @@ export interface SafeRemoteRestoreResult {
  * 1. NEVER allows automatic silent `restore_remote` to discard unacknowledged local mutations.
  * 2. Requires explicit interactive confirmation whenever unacknowledged local changes exist.
  * 3. Persists a durable `pre_remote_restore_guard` snapshot BEFORE applying remote state; aborts if persistence fails.
- * 4. Archives pending outbox items (`archived_before_remote_restore`) instead of deleting them silently.
+ * 4. Archives pending outbox items (`archived_before_remote_restore`) with post-transaction verification;
+ *    aborts BEFORE `applyRemoteImport` if archival fails, is partial, or leaves remaining pending items.
+ * 5. Preserves both pre-restore safety backup and archived outbox items intact if `applyRemoteImport` fails.
  */
 export async function executeSafeRemoteRestore(params: {
   source: 'dual_cloud' | 'p2p_mesh' | 'explicit_pull';
@@ -1008,7 +1094,7 @@ export async function executeSafeRemoteRestore(params: {
   confirmDiscardUnacknowledged?: boolean;
   schemaVersion: number;
   savePreBackup: (rec: PreUpdateSafetyBackupRecord) => Promise<boolean>;
-  archivePendingOutbox: (preRestoreBackupId: string) => Promise<number>;
+  archivePendingOutbox: (preRestoreBackupId: string) => Promise<OutboxArchiveResult | number>;
   applyRemoteImport: (remoteJson: string) => boolean;
 }): Promise<SafeRemoteRestoreResult> {
   const unacked = inspectUnacknowledgedLocalMutations({
@@ -1062,32 +1148,128 @@ export async function executeSafeRemoteRestore(params: {
   }
 
   let archivedOutboxCount = 0;
+  let archiveResult: OutboxArchiveResult;
   try {
-    const count = await params.archivePendingOutbox(backupId);
-    if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) {
-      throw new Error('invalid_archived_outbox_count');
+    const rawArchive = await params.archivePendingOutbox(backupId);
+    if (typeof rawArchive === 'number') {
+      if (!Number.isFinite(rawArchive) || rawArchive < 0) {
+        throw new Error('invalid_archived_outbox_count');
+      }
+      const expectedMin = Math.max(0, Number(params.pendingOutboxCount || 0));
+      if (expectedMin > 0 && rawArchive < expectedMin) {
+        archiveResult = {
+          ok: false,
+          expectedCount: expectedMin,
+          archivedCount: rawArchive,
+          verifiedRemainingPendingCount: expectedMin - rawArchive,
+          preRestoreBackupId: backupId,
+          code: 'OUTBOX_ARCHIVE_INCOMPLETE',
+          error: `بایگانی صف عملیات ناقص است (بایگانی‌شده: ${rawArchive} از ${expectedMin})؛ بازگردانی برای حفظ داده‌ها متوقف شد.`,
+        };
+      } else {
+        archiveResult = {
+          ok: true,
+          expectedCount: Math.max(expectedMin, rawArchive),
+          archivedCount: rawArchive,
+          verifiedRemainingPendingCount: 0,
+          preRestoreBackupId: backupId,
+        };
+      }
+    } else if (rawArchive && typeof rawArchive === 'object') {
+      const validCounts =
+        Number.isInteger(rawArchive.expectedCount) &&
+        rawArchive.expectedCount >= 0 &&
+        Number.isInteger(rawArchive.archivedCount) &&
+        rawArchive.archivedCount >= 0 &&
+        Number.isInteger(rawArchive.verifiedRemainingPendingCount) &&
+        rawArchive.verifiedRemainingPendingCount >= 0;
+      const expectedMin = Math.max(0, Number(params.pendingOutboxCount || 0));
+      const complete =
+        rawArchive.ok === true &&
+        validCounts &&
+        rawArchive.verifiedRemainingPendingCount === 0 &&
+        rawArchive.archivedCount >= rawArchive.expectedCount &&
+        (expectedMin === 0 || rawArchive.archivedCount >= expectedMin);
+
+      archiveResult = complete
+        ? {
+            ...rawArchive,
+            ok: true,
+            preRestoreBackupId: rawArchive.preRestoreBackupId || backupId,
+          }
+        : {
+            ...rawArchive,
+            ok: false,
+            preRestoreBackupId: rawArchive.preRestoreBackupId || backupId,
+            code: rawArchive.code || 'OUTBOX_ARCHIVE_INCOMPLETE',
+            error:
+              rawArchive.error ||
+              'تایید بایگانی کامل صف عملیات محلی پیش از بازگردانی ناموفق بود؛ عملیات بازگردانی متوقف شد.',
+          };
+    } else {
+      throw new Error('invalid_outbox_archive_result');
     }
-    archivedOutboxCount = count;
+
+    if (!archiveResult.ok) {
+      return {
+        ok: false,
+        preRestoreBackupId: backupId,
+        archivedOutboxCount: Math.max(0, Number(archiveResult.archivedCount) || 0),
+        archiveResult,
+        recoverableBackupPreserved: true,
+        blockedReason: 'OUTBOX_ARCHIVE_FAILED',
+        error:
+          archiveResult.error ||
+          'بایگانی ایمن صف عملیات محلی پیش از بازگردانی ناموفق بود؛ برای جلوگیری از حذف داده‌های صف، بازگردانی متوقف شد.',
+      };
+    }
+    archivedOutboxCount = archiveResult.archivedCount;
   } catch (err) {
-    return {
+    const failedResult: OutboxArchiveResult = {
       ok: false,
+      expectedCount: Math.max(0, Number(params.pendingOutboxCount || 0)),
+      archivedCount: 0,
+      verifiedRemainingPendingCount: Math.max(0, Number(params.pendingOutboxCount || 0)),
       preRestoreBackupId: backupId,
-      blockedReason: 'OUTBOX_ARCHIVE_FAILED',
+      code:
+        err instanceof Error && typeof (err as unknown as { code?: unknown }).code === 'string'
+          ? (err as unknown as { code: OutboxArchiveErrorCode }).code
+          : 'OUTBOX_ARCHIVE_FAILED',
       error:
         err instanceof Error && err.message
           ? err.message
           : 'بایگانی ایمن صف عملیات محلی پیش از بازگردانی ناموفق بود؛ برای جلوگیری از حذف داده‌های صف، بازگردانی متوقف شد.',
     };
+    return {
+      ok: false,
+      preRestoreBackupId: backupId,
+      archivedOutboxCount: 0,
+      archiveResult: failedResult,
+      recoverableBackupPreserved: true,
+      blockedReason: 'OUTBOX_ARCHIVE_FAILED',
+      error: failedResult.error,
+    };
   }
 
-  const imported = params.applyRemoteImport(params.remoteSnapshotJson);
+  let imported = false;
+  let importErrorDetail: string | null = null;
+  try {
+    imported = Boolean(params.applyRemoteImport(params.remoteSnapshotJson));
+  } catch (err) {
+    imported = false;
+    importErrorDetail = err instanceof Error && err.message ? err.message : 'remote_import_threw';
+  }
   if (!imported) {
     return {
       ok: false,
       preRestoreBackupId: backupId,
       archivedOutboxCount,
+      archiveResult,
+      recoverableBackupPreserved: true,
       blockedReason: 'REMOTE_IMPORT_FAILED',
-      error: 'اعمال اسنپ‌شات دریافتی با خطا مواجه شد (نسخه پشتیبان محلی شما محفوظ است).',
+      error: importErrorDetail
+        ? `اعمال اسنپ‌شات دریافتی با خطا مواجه شد (${importErrorDetail})؛ نسخه پشتیبان محلی و صف بایگانی‌شده شما محفوظ است.`
+        : 'اعمال اسنپ‌شات دریافتی با خطا مواجه شد (نسخه پشتیبان محلی و صف بایگانی‌شده شما محفوظ است).',
     };
   }
 
@@ -1095,5 +1277,7 @@ export async function executeSafeRemoteRestore(params: {
     ok: true,
     preRestoreBackupId: backupId,
     archivedOutboxCount,
+    archiveResult,
+    recoverableBackupPreserved: true,
   };
 }

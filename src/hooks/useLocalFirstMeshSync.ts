@@ -35,6 +35,7 @@ import {
 import {
   buildRelayEnvelopesFromOutbox,
   getOtherMeshPeerIds,
+  isWeakMeshPassphrase,
   loadMeshPassphrase,
   loadSelectedMeshPeerId,
   loadVectorClock,
@@ -1180,9 +1181,9 @@ export function useLocalFirstMeshSync() {
   const updateMeshPassphrase = useCallback(
     (passphrase: string) => {
       const clean = passphrase.trim();
-      if (clean.length < 4) {
+      if (isWeakMeshPassphrase(clean)) {
         playWarningTone();
-        showToast('کلید امنیتی شبکه ۳ دستگاه باید حداقل ۴ کاراکتر باشد.');
+        showToast('کلید امنیتی شبکه ۳ دستگاه باید حداقل ۱۲ کاراکتر با تنوع کافی (حروف و اعداد/نماد) باشد.');
         return false;
       }
       saveMeshPassphrase(clean);

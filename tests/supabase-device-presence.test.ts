@@ -17,13 +17,13 @@ assert.ok(migration.includes('revoke all on table public.holoo_apex_device_prese
 assert.ok(migration.includes('grant all on table public.holoo_apex_device_presence to service_role'), 'Trusted Worker role must access presence table');
 
 assert.ok(worker.includes('async function devicePresenceRoutes'), 'Worker must implement presence routes');
-assert.ok(worker.includes('heartbeat_at:"gt."+cutoff'), 'Presence reads must filter stale heartbeats');
-assert.ok(worker.includes('device_id:actor.deviceId'), 'Clients must not choose another device identity');
+assert.ok(worker.includes("heartbeat_at: 'gt.' + cutoff"), 'Presence reads must filter stale heartbeats');
+assert.ok(worker.includes('device_id: actor.deviceId'), 'Clients must not choose another device identity');
 assert.ok(worker.includes('typeof d.did'), 'Worker sessions must carry a unique device instance id');
 assert.ok(expressServer.includes('deviceInstanceId'), 'Express login must accept a stable device instance id');
 assert.ok(worker.includes('!/^[A-Za-z0-9_-]{6,64}$/.test(rawDeviceInstanceId)'), 'Worker must strictly require a unique physical device instance id');
 assert.ok(expressServer.includes('!/^[A-Za-z0-9_-]{6,64}$/.test(rawDeviceInstanceId)'), 'Express must strictly require a unique physical device instance id');
-assert.ok(worker.includes('const presenceResponse=await devicePresenceRoutes'), 'Worker must dispatch presence routes');
+assert.ok(worker.includes('const presenceResponse = await devicePresenceRoutes'), 'Worker must dispatch presence routes');
 assert.ok(expressServer.includes("app.get('/api/supabase/presence'"), 'Express backend must expose presence reads');
 assert.ok(expressServer.includes("app.post('/api/supabase/presence'"), 'Express backend must expose presence heartbeats');
 assert.ok(expressServer.includes("app.delete('/api/supabase/presence'"), 'Express backend must expose presence cleanup');

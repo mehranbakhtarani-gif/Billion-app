@@ -313,19 +313,25 @@ export function computePartyBalances(
   vouchers: Voucher[],
   options?: LedgerFilterOptions
 ): Map<string, number> {
-  const balances = new Map<string, number>();
+  const balancesBig = new Map<string, bigint>();
   for (const p of parties) {
-    balances.set(p.id, 0);
+    balancesBig.set(p.id, 0n);
   }
   const scopedVouchers = filterVouchersForReport(vouchers, options);
   for (const v of scopedVouchers) {
     for (const line of v.lines) {
-      if (!line.partyId || !balances.has(line.partyId)) continue;
+      if (!line.partyId || !balancesBig.has(line.partyId)) continue;
       // Exclude cheque tracking accounts (اسناد دریافتنی/پرداختنی) from open party AR/AP balance
       if (line.accountCode.startsWith('103') || line.accountCode.startsWith('302')) continue;
-      const cur = balances.get(line.partyId) ?? 0;
-      balances.set(line.partyId, cur + (Number(line.debit) || 0) - (Number(line.credit) || 0));
+      const cur = balancesBig.get(line.partyId) ?? 0n;
+      const debitBig = toExactIrrBigInt(line.debit ?? 0);
+      const creditBig = toExactIrrBigInt(line.credit ?? 0);
+      balancesBig.set(line.partyId, cur + debitBig - creditBig);
     }
+  }
+  const balances = new Map<string, number>();
+  for (const [partyId, balBig] of balancesBig.entries()) {
+    balances.set(partyId, assertSafeIrrNumber(balBig, `computePartyBalances(${partyId})`));
   }
   return balances;
 }
@@ -351,16 +357,19 @@ export function computeAccountLedger(
   options?: LedgerFilterOptions
 ): LedgerEntry[] {
   const entries: LedgerEntry[] = [];
-  let running = 0;
+  let runningBig = 0n;
   const scoped = filterVouchersForReport(vouchers, options);
   const sorted = [...scoped].sort((a, b) => a.voucherNumber - b.voucherNumber);
   for (const v of sorted) {
     if (toDate && v.date > toDate) continue;
     for (const line of v.lines) {
       if (line.accountCode === accountCode || line.accountCode.startsWith(accountCode)) {
-        const d = Number(line.debit) || 0;
-        const c = Number(line.credit) || 0;
-        running += d - c;
+        const dBig = toExactIrrBigInt(line.debit ?? 0);
+        const cBig = toExactIrrBigInt(line.credit ?? 0);
+        runningBig += dBig - cBig;
+        const d = assertSafeIrrNumber(dBig, 'computeAccountLedger.debit');
+        const c = assertSafeIrrNumber(cBig, 'computeAccountLedger.credit');
+        const running = assertSafeIrrNumber(runningBig, 'computeAccountLedger.runningBalance');
         if (fromDate && v.date < fromDate) continue;
         entries.push({
           voucherId: v.id,
@@ -389,7 +398,7 @@ export function computePartyLedger(
   options?: LedgerFilterOptions
 ): LedgerEntry[] {
   const entries: LedgerEntry[] = [];
-  let running = 0;
+  let runningBig = 0n;
   const scoped = filterVouchersForReport(vouchers, options);
   const sorted = [...scoped].sort((a, b) => a.voucherNumber - b.voucherNumber);
   for (const v of sorted) {
@@ -398,9 +407,12 @@ export function computePartyLedger(
       if (line.partyId !== partyId) continue;
       const isChequeAcc = line.accountCode.startsWith('103') || line.accountCode.startsWith('302');
       if (!includeCheques && isChequeAcc) continue;
-      const d = Number(line.debit) || 0;
-      const c = Number(line.credit) || 0;
-      running += d - c;
+      const dBig = toExactIrrBigInt(line.debit ?? 0);
+      const cBig = toExactIrrBigInt(line.credit ?? 0);
+      runningBig += dBig - cBig;
+      const d = assertSafeIrrNumber(dBig, 'computePartyLedger.debit');
+      const c = assertSafeIrrNumber(cBig, 'computePartyLedger.credit');
+      const running = assertSafeIrrNumber(runningBig, 'computePartyLedger.runningBalance');
       if (fromDate && v.date < fromDate) continue;
       entries.push({
         voucherId: v.id,
@@ -441,7 +453,19 @@ export function computeProductProfitability(
   products.forEach((p) => productMap.set(p.id, p));
   const fyPrefix = fiscalYear ? `${String(fiscalYear).trim()}/` : '';
 
-  const acc = new Map<string, ProductProfitabilityRow>();
+  const acc = new Map<
+    string,
+    {
+      productId: string;
+      sku: string;
+      productName: string;
+      soldQty: number;
+      returnedQty: number;
+      netQty: number;
+      netSalesRevenueBig: bigint;
+      estimatedCogsBig: bigint;
+    }
+  >();
 
   for (const inv of invoices) {
     if (inv.status === 'cancelled') continue;
@@ -452,11 +476,12 @@ export function computeProductProfitability(
     for (const item of inv.items) {
       const prod = productMap.get(item.productId);
       const buyPrice = item.unitCostSnapshot !== undefined ? item.unitCostSnapshot : (prod?.buyPrice ?? 0);
-      const netLineRev = Math.round(item.quantity * item.unitPrice) - item.discount;
-      const lineCogs =
+      const grossRev = mulQtyByIrr(item.quantity, toExactIrr(item.unitPrice));
+      const netLineRevBig = BigInt(subIrr(grossRev, toExactIrr(item.discount ?? 0)));
+      const lineCogsBig =
         item.totalCostIrr !== undefined && Number.isFinite(item.totalCostIrr)
-          ? Math.round(item.totalCostIrr)
-          : Math.round(item.quantity * buyPrice);
+          ? toExactIrrBigInt(item.totalCostIrr)
+          : BigInt(mulQtyByIrr(item.quantity, toExactIrr(buyPrice)));
 
       const row = acc.get(item.productId) ?? {
         productId: item.productId,
@@ -465,31 +490,55 @@ export function computeProductProfitability(
         soldQty: 0,
         returnedQty: 0,
         netQty: 0,
-        netSalesRevenue: 0,
-        estimatedCogs: 0,
-        grossProfit: 0,
-        marginPct: 0,
+        netSalesRevenueBig: 0n,
+        estimatedCogsBig: 0n,
       };
 
       if (isReturn) {
         row.returnedQty += item.quantity;
         row.netQty -= item.quantity;
-        row.netSalesRevenue -= netLineRev;
-        row.estimatedCogs -= lineCogs;
+        row.netSalesRevenueBig -= netLineRevBig;
+        row.estimatedCogsBig -= lineCogsBig;
       } else {
         row.soldQty += item.quantity;
         row.netQty += item.quantity;
-        row.netSalesRevenue += netLineRev;
-        row.estimatedCogs += lineCogs;
+        row.netSalesRevenueBig += netLineRevBig;
+        row.estimatedCogsBig += lineCogsBig;
       }
 
-      row.grossProfit = row.netSalesRevenue - row.estimatedCogs;
-      row.marginPct = row.netSalesRevenue > 0 ? (row.grossProfit / row.netSalesRevenue) * 100 : 0;
       acc.set(item.productId, row);
     }
   }
 
-  return Array.from(acc.values()).sort((a, b) => b.grossProfit - a.grossProfit);
+  return Array.from(acc.values())
+    .map((row) => {
+      const netSalesRevenue = assertSafeIrrNumber(
+        row.netSalesRevenueBig,
+        `computeProductProfitability.netSalesRevenue(${row.productId})`
+      );
+      const estimatedCogs = assertSafeIrrNumber(
+        row.estimatedCogsBig,
+        `computeProductProfitability.estimatedCogs(${row.productId})`
+      );
+      const grossProfit = assertSafeIrrNumber(
+        row.netSalesRevenueBig - row.estimatedCogsBig,
+        `computeProductProfitability.grossProfit(${row.productId})`
+      );
+      const marginPct = netSalesRevenue > 0 ? (grossProfit / netSalesRevenue) * 100 : 0;
+      return {
+        productId: row.productId,
+        sku: row.sku,
+        productName: row.productName,
+        soldQty: row.soldQty,
+        returnedQty: row.returnedQty,
+        netQty: row.netQty,
+        netSalesRevenue,
+        estimatedCogs,
+        grossProfit,
+        marginPct,
+      };
+    })
+    .sort((a, b) => b.grossProfit - a.grossProfit);
 }
 
 export interface CostCenterPnLRow {
@@ -506,33 +555,40 @@ export function computeCostCenterPnL(
   vouchers: Voucher[],
   options?: LedgerFilterOptions
 ): CostCenterPnLRow[] {
-  const stats = new Map<string, { revenue: number; cogs: number; expenses: number }>();
-  costCenters.forEach((cc) => stats.set(cc.id, { revenue: 0, cogs: 0, expenses: 0 }));
+  const stats = new Map<string, { revenue: bigint; cogs: bigint; expenses: bigint }>();
+  costCenters.forEach((cc) => stats.set(cc.id, { revenue: 0n, cogs: 0n, expenses: 0n }));
 
   const scopedVouchers = filterVouchersForReport(vouchers, options);
   for (const v of scopedVouchers) {
     for (const l of v.lines) {
       if (!l.costCenterId || !stats.has(l.costCenterId)) continue;
       const s = stats.get(l.costCenterId)!;
+      const d = toExactIrrBigInt(l.debit ?? 0);
+      const c = toExactIrrBigInt(l.credit ?? 0);
       if (l.accountCode.startsWith('6')) {
-        s.revenue += (Number(l.credit) || 0) - (Number(l.debit) || 0);
+        s.revenue += c - d;
       } else if (l.accountCode.startsWith('7')) {
-        s.cogs += (Number(l.debit) || 0) - (Number(l.credit) || 0);
+        s.cogs += d - c;
       } else if (l.accountCode.startsWith('8')) {
-        s.expenses += (Number(l.debit) || 0) - (Number(l.credit) || 0);
+        s.expenses += d - c;
       }
     }
   }
 
   return costCenters.map((cc) => {
     const s = stats.get(cc.id)!;
-    const totalCost = s.cogs + s.expenses;
+    const revenue = assertSafeIrrNumber(s.revenue, `computeCostCenterPnL.revenue(${cc.id})`);
+    const cogs = assertSafeIrrNumber(s.cogs, `computeCostCenterPnL.cogs(${cc.id})`);
+    const expenses = assertSafeIrrNumber(s.expenses, `computeCostCenterPnL.expenses(${cc.id})`);
+    const totalCostBig = s.cogs + s.expenses;
+    const totalCost = assertSafeIrrNumber(totalCostBig, `computeCostCenterPnL.totalCost(${cc.id})`);
+    const netResult = assertSafeIrrNumber(s.revenue - totalCostBig, `computeCostCenterPnL.netResult(${cc.id})`);
     return {
       costCenter: cc,
-      revenue: s.revenue,
-      cogs: s.cogs,
-      expenses: s.expenses,
-      netResult: s.revenue - totalCost,
+      revenue,
+      cogs,
+      expenses,
+      netResult,
       budgetUsagePct: cc.budget > 0 ? Math.round((totalCost / cc.budget) * 100) : 0,
     };
   });
@@ -1395,30 +1451,41 @@ export function calculateEmployeePayroll(
   customStatutoryByYear?: Record<string, IranFiscalYearStatutoryParams>
 ): PayrollCalculation {
   const statutoryParams = getStatutoryParamsForYear(fiscalYear, customStatutoryByYear);
-  const hoursBase = Math.max(1, statutoryParams.monthlyWorkingHoursBase || 220);
-  const hourlyRate = emp.baseSalary / hoursBase;
-  const overtimePay = Math.round(emp.overtimeHours * hourlyRate * (statutoryParams.overtimeMultiplier || 1.4));
-  const childAllowance = Math.max(0, Math.round(emp.childrenCount * statutoryParams.childAllowancePerChildIrr));
+  const hoursBase = Math.max(1, Math.round(statutoryParams.monthlyWorkingHoursBase || 220));
+  const baseSalaryIrr = toExactIrr(emp.baseSalary ?? 0);
+  const housingIrr = toExactIrr(emp.housingAllowance ?? 0);
+  const foodIrr = toExactIrr(emp.foodAllowance ?? 0);
+  const overtimeBaseIrr = mulQtyByIrr(
+    (emp.overtimeHours || 0) * (statutoryParams.overtimeMultiplier || 1.4),
+    baseSalaryIrr
+  );
+  const overtimePay = mulDivRoundIrr(overtimeBaseIrr, 1, hoursBase);
+  const childAllowance = Math.max(
+    0,
+    mulQtyByIrr(Math.max(0, emp.childrenCount || 0), toExactIrr(statutoryParams.childAllowancePerChildIrr))
+  );
   const grossPay = Math.max(
     0,
-    Math.round(emp.baseSalary + emp.housingAllowance + emp.foodAllowance + childAllowance + overtimePay)
+    addIrr(baseSalaryIrr, housingIrr, foodIrr, childAllowance, overtimePay)
   );
-  const insurableBase = Math.min(grossPay, statutoryParams.insurableWageCeilingIrr);
-  const employeeInsurance = Math.round(insurableBase * statutoryParams.employeeInsuranceRate);
-  const employerInsurance = Math.round(insurableBase * statutoryParams.employerInsuranceRate);
+  const insurableBase = Math.min(grossPay, toExactIrr(statutoryParams.insurableWageCeilingIrr));
+  const employeeInsurance = mulQtyByIrr(statutoryParams.employeeInsuranceRate, insurableBase);
+  const employerInsurance = mulQtyByIrr(statutoryParams.employerInsuranceRate, insurableBase);
 
   // Per Iranian Direct Taxes Act (Art. 84 & 85 + annual Budget Law), compute progressive monthly tax
   // on taxable salary base (deducting employee SSO share 2/7 exemption convention or configurable base —
   // here deducting employee insurance share cleanly so total deductions never exceed grossPay).
-  const taxableIncome = Math.max(0, grossPay - employeeInsurance);
-  const incomeTax = calculateIranMonthlyPayrollTax(
-    taxableIncome,
-    statutoryParams.monthlyTaxExemptionIrr,
-    statutoryParams.monthlyTaxBrackets
+  const taxableIncome = Math.max(0, subIrr(grossPay, employeeInsurance));
+  const incomeTax = toExactIrr(
+    calculateIranMonthlyPayrollTax(
+      taxableIncome,
+      statutoryParams.monthlyTaxExemptionIrr,
+      statutoryParams.monthlyTaxBrackets
+    )
   );
 
-  const netPay = Math.max(0, grossPay - employeeInsurance - incomeTax);
-  const totalEmployerCost = grossPay + employerInsurance;
+  const netPay = Math.max(0, subIrr(subIrr(grossPay, employeeInsurance), incomeTax));
+  const totalEmployerCost = addIrr(grossPay, employerInsurance);
 
   return {
     employee: emp,
@@ -1461,22 +1528,22 @@ export function calculateEidiAndSeverance(params: {
   fiscalYear: string;
   confirmedStatutoryEidiCeilingIrr?: number;
 }): EidiAndSeveranceCalculation {
-  const dailyBase = Math.max(0, Math.round(params.monthlyBaseSalaryIrr)) / 30;
+  const monthlyBaseIrr = Math.max(0, toExactIrr(params.monthlyBaseSalaryIrr));
   const endDate = getFiscalYearEndShamsiDate(params.fiscalYear);
   const daysInYear = endDate.endsWith('/30') ? 366 : 365;
   const workedDays = Math.min(daysInYear, Math.max(0, Math.round(params.workedDaysInYear)));
-  const ratio = workedDays / daysInYear;
 
-  const rawEidi = Math.round(dailyBase * 60 * ratio);
+  // 60 days = 2 × monthlyBaseIrr; 30 days = 1 × monthlyBaseIrr, prorated by workedDays / daysInYear
+  const rawEidi = mulDivRoundIrr(monthlyBaseIrr, workedDays * 2, daysInYear);
   const hasConfirmedCeiling =
     typeof params.confirmedStatutoryEidiCeilingIrr === 'number' &&
     Number.isFinite(params.confirmedStatutoryEidiCeilingIrr) &&
     params.confirmedStatutoryEidiCeilingIrr > 0;
   const proratedCeiling = hasConfirmedCeiling
-    ? Math.round((params.confirmedStatutoryEidiCeilingIrr as number) * ratio)
+    ? mulDivRoundIrr(toExactIrr(params.confirmedStatutoryEidiCeilingIrr as number), workedDays, daysInYear)
     : rawEidi;
   const eidiGrossIrr = hasConfirmedCeiling ? Math.min(rawEidi, proratedCeiling) : rawEidi;
-  const severanceIrr = Math.round(dailyBase * 30 * ratio);
+  const severanceIrr = mulDivRoundIrr(monthlyBaseIrr, workedDays, daysInYear);
 
   return {
     fiscalYear: params.fiscalYear,
@@ -1493,10 +1560,11 @@ export function calculateEidiAndSeverance(params: {
 }
 
 export function calculateMonthlyDepreciation(asset: FixedAsset): number {
-  const depreciable = Math.max(0, asset.purchaseCost - asset.salvageValue);
-  const remaining = Math.max(0, depreciable - asset.accumulatedDepreciation);
+  const depreciable = Math.max(0, subIrr(toExactIrr(asset.purchaseCost), toExactIrr(asset.salvageValue)));
+  const remaining = Math.max(0, subIrr(depreciable, toExactIrr(asset.accumulatedDepreciation)));
   if (remaining <= 0) return 0;
-  const monthly = Math.round(depreciable / (asset.usefulLifeYears * 12));
+  const totalMonths = Math.max(1, Math.round(asset.usefulLifeYears * 12));
+  const monthly = mulDivRoundIrr(depreciable, 1, totalMonths);
   return Math.min(monthly, remaining);
 }
 
@@ -1912,13 +1980,13 @@ export function computeAccountReview(
   const codeLen = level === 'group' ? 1 : level === 'kol' ? 3 : 5;
   const buckets = new Map<
     string,
-    { openD: number; openC: number; perD: number; perC: number; txCount: number }
+    { openD: bigint; openC: bigint; perD: bigint; perC: bigint; txCount: number }
   >();
 
   // Pre-seed known accounts of this level under parentPrefix so even 0-turnover accounts can be inspected if needed
   for (const acc of accounts) {
     if (acc.level === level && (!parentPrefix || acc.code.startsWith(parentPrefix))) {
-      buckets.set(acc.code, { openD: 0, openC: 0, perD: 0, perC: 0, txCount: 0 });
+      buckets.set(acc.code, { openD: 0n, openC: 0n, perD: 0n, perC: 0n, txCount: 0 });
     }
   }
 
@@ -1930,9 +1998,9 @@ export function computeAccountReview(
     for (const l of v.lines) {
       if (parentPrefix && !l.accountCode.startsWith(parentPrefix)) continue;
       const key = l.accountCode.slice(0, codeLen);
-      const prev = buckets.get(key) ?? { openD: 0, openC: 0, perD: 0, perC: 0, txCount: 0 };
-      const d = Number(l.debit) || 0;
-      const c = Number(l.credit) || 0;
+      const prev = buckets.get(key) ?? { openD: 0n, openC: 0n, perD: 0n, perC: 0n, txCount: 0 };
+      const d = toExactIrrBigInt(l.debit ?? 0);
+      const c = toExactIrrBigInt(l.credit ?? 0);
       if (isOpening) {
         prev.openD += d;
         prev.openC += c;
@@ -1947,22 +2015,22 @@ export function computeAccountReview(
 
   const rows: AccountReviewRow[] = [];
   buckets.forEach((b, code) => {
-    const totalDebit = b.openD + b.perD;
-    const totalCredit = b.openC + b.perC;
-    if (totalDebit === 0 && totalCredit === 0 && b.txCount === 0) return;
-    const diff = totalDebit - totalCredit;
+    const totalDebitBig = b.openD + b.perD;
+    const totalCreditBig = b.openC + b.perC;
+    if (totalDebitBig === 0n && totalCreditBig === 0n && b.txCount === 0) return;
+    const diffBig = totalDebitBig - totalCreditBig;
     rows.push({
       code,
       title: accountMap.get(code)?.title ?? `حساب ${code}`,
       level,
-      openingDebit: b.openD,
-      openingCredit: b.openC,
-      periodDebit: b.perD,
-      periodCredit: b.perC,
-      totalDebit,
-      totalCredit,
-      balanceDebit: diff > 0 ? diff : 0,
-      balanceCredit: diff < 0 ? Math.abs(diff) : 0,
+      openingDebit: assertSafeIrrNumber(b.openD, `computeAccountReview.openD(${code})`),
+      openingCredit: assertSafeIrrNumber(b.openC, `computeAccountReview.openC(${code})`),
+      periodDebit: assertSafeIrrNumber(b.perD, `computeAccountReview.perD(${code})`),
+      periodCredit: assertSafeIrrNumber(b.perC, `computeAccountReview.perC(${code})`),
+      totalDebit: assertSafeIrrNumber(totalDebitBig, `computeAccountReview.totalDebit(${code})`),
+      totalCredit: assertSafeIrrNumber(totalCreditBig, `computeAccountReview.totalCredit(${code})`),
+      balanceDebit: diffBig > 0n ? assertSafeIrrNumber(diffBig, `computeAccountReview.balanceDebit(${code})`) : 0,
+      balanceCredit: diffBig < 0n ? assertSafeIrrNumber(-diffBig, `computeAccountReview.balanceCredit(${code})`) : 0,
       txCount: b.txCount,
     });
   });
@@ -2042,7 +2110,21 @@ export function computeSeasonal169Report(
 ): Seasonal169Row[] {
   const partyMap = new Map<string, Party>();
   parties.forEach((p) => partyMap.set(p.id, p));
-  const map = new Map<string, Seasonal169Row>();
+  const map = new Map<
+    string,
+    {
+      partyId: string;
+      partyCode: string;
+      partyName: string;
+      nationalId: string;
+      economicCode: string;
+      salesNetBig: bigint;
+      salesVatBig: bigint;
+      purchasesNetBig: bigint;
+      purchasesVatBig: bigint;
+      invoiceCount: number;
+    }
+  >();
 
   for (const inv of invoices) {
     if (inv.status === 'cancelled') continue;
@@ -2054,34 +2136,51 @@ export function computeSeasonal169Report(
       partyName: p?.name ?? inv.partyName,
       nationalId: p?.nationalId ?? 'ثبت‌نشده',
       economicCode: p?.economicCode ?? 'ثبت‌نشده',
-      salesNet: 0,
-      salesVat: 0,
-      purchasesNet: 0,
-      purchasesVat: 0,
+      salesNetBig: 0n,
+      salesVatBig: 0n,
+      purchasesNetBig: 0n,
+      purchasesVatBig: 0n,
       invoiceCount: 0,
     };
 
-    const net = Math.max(0, inv.subtotal - inv.discount);
+    const rawNetBig = toExactIrrBigInt(inv.subtotal ?? 0) - toExactIrrBigInt(inv.discount ?? 0);
+    const netBig = rawNetBig > 0n ? rawNetBig : 0n;
+    const vatBig = toExactIrrBigInt(inv.vatAmount ?? 0);
     if (inv.invoiceType === 'sale') {
-      row.salesNet += net;
-      row.salesVat += inv.vatAmount;
+      row.salesNetBig += netBig;
+      row.salesVatBig += vatBig;
     } else if (inv.invoiceType === 'sale_return') {
-      row.salesNet -= net;
-      row.salesVat -= inv.vatAmount;
+      row.salesNetBig -= netBig;
+      row.salesVatBig -= vatBig;
     } else if (inv.invoiceType === 'purchase') {
-      row.purchasesNet += net;
-      row.purchasesVat += inv.vatAmount;
+      row.purchasesNetBig += netBig;
+      row.purchasesVatBig += vatBig;
     } else if (inv.invoiceType === 'purchase_return') {
-      row.purchasesNet -= net;
-      row.purchasesVat -= inv.vatAmount;
+      row.purchasesNetBig -= netBig;
+      row.purchasesVatBig -= vatBig;
     }
     row.invoiceCount += 1;
     map.set(inv.partyId, row);
   }
 
-  return Array.from(map.values()).sort(
-    (a, b) => b.salesNet + b.purchasesNet - (a.salesNet + a.purchasesNet)
-  );
+  return Array.from(map.values())
+    .map((row) => ({
+      partyId: row.partyId,
+      partyCode: row.partyCode,
+      partyName: row.partyName,
+      nationalId: row.nationalId,
+      economicCode: row.economicCode,
+      salesNet: assertSafeIrrNumber(row.salesNetBig, `computeSeasonal169Report.salesNet(${row.partyId})`),
+      salesVat: assertSafeIrrNumber(row.salesVatBig, `computeSeasonal169Report.salesVat(${row.partyId})`),
+      purchasesNet: assertSafeIrrNumber(row.purchasesNetBig, `computeSeasonal169Report.purchasesNet(${row.partyId})`),
+      purchasesVat: assertSafeIrrNumber(row.purchasesVatBig, `computeSeasonal169Report.purchasesVat(${row.partyId})`),
+      invoiceCount: row.invoiceCount,
+    }))
+    .sort((a, b) => {
+      const totalB = BigInt(b.salesNet) + BigInt(b.purchasesNet);
+      const totalA = BigInt(a.salesNet) + BigInt(a.purchasesNet);
+      return totalB > totalA ? 1 : totalB < totalA ? -1 : 0;
+    });
 }
 
 export interface AtomicInvoicePlanInput {
@@ -3398,8 +3497,8 @@ export function computeGeneralJournal(
         accountTitle: l.accountTitle,
         partyName: l.partyName,
         description: l.description || v.description,
-        debit: Math.round(Number(l.debit) || 0),
-        credit: Math.round(Number(l.credit) || 0),
+        debit: toExactIrr(l.debit ?? 0),
+        credit: toExactIrr(l.credit ?? 0),
       });
     }
   }
@@ -3460,50 +3559,51 @@ export function computeCashFlowStatement(
   const accountMap = new Map(accounts.map((a) => [a.code, a]));
   const scoped = filterVouchersForReport(vouchers, options);
 
-  let openingCash = 0;
-  let glClosingCash = 0;
-  let operatingInflows = 0;
-  let operatingOutflows = 0;
-  let investingInflows = 0;
-  let investingOutflows = 0;
-  let financingInflows = 0;
-  let financingOutflows = 0;
+  let openingCashBig = 0n;
+  let glClosingCashBig = 0n;
+  let operatingInflowsBig = 0n;
+  let operatingOutflowsBig = 0n;
+  let investingInflowsBig = 0n;
+  let investingOutflowsBig = 0n;
+  let financingInflowsBig = 0n;
+  let financingOutflowsBig = 0n;
   const lines: CashFlowLine[] = [];
 
   for (const v of scoped) {
-    let voucherCashNet = 0;
+    let voucherCashNetBig = 0n;
     for (const l of v.lines) {
       if (isCashOrBankAccount(l.accountCode)) {
-        const net = (Number(l.debit) || 0) - (Number(l.credit) || 0);
-        voucherCashNet += net;
-        glClosingCash += net;
+        const netBig = toExactIrrBigInt(l.debit ?? 0) - toExactIrrBigInt(l.credit ?? 0);
+        voucherCashNetBig += netBig;
+        glClosingCashBig += netBig;
       }
     }
 
     if (v.voucherType === 'opening') {
-      openingCash += voucherCashNet;
+      openingCashBig += voucherCashNetBig;
       continue;
     }
 
     // Skip vouchers with 0 net cash impact (including pure cash↔bank transfers!)
-    if (voucherCashNet === 0) continue;
+    if (voucherCashNetBig === 0n) continue;
 
     // Identify non-cash counterpart lines on the opposite side of cash movement
-    const isInflow = voucherCashNet > 0;
+    const isInflow = voucherCashNetBig > 0n;
+    const absVoucherCashBig = voucherCashNetBig < 0n ? -voucherCashNetBig : voucherCashNetBig;
     const counterparts = v.lines
       .filter((l) => !isCashOrBankAccount(l.accountCode))
       .map((l) => {
-        const weight = isInflow ? Number(l.credit) || 0 : Number(l.debit) || 0;
-        return { line: l, weight };
+        const weightBig = isInflow ? toExactIrrBigInt(l.credit ?? 0) : toExactIrrBigInt(l.debit ?? 0);
+        return { line: l, weightBig };
       })
-      .filter((c) => c.weight > 0);
+      .filter((c) => c.weightBig > 0n);
 
-    const totalWeight = counterparts.reduce((s, c) => s + c.weight, 0);
+    const totalWeightBig = counterparts.reduce((s, c) => s + c.weightBig, 0n);
 
-    if (counterparts.length === 0 || totalWeight <= 0) {
+    if (counterparts.length === 0 || totalWeightBig <= 0n) {
       // Fallback: assign directly to operating
-      if (isInflow) operatingInflows += voucherCashNet;
-      else operatingOutflows += Math.abs(voucherCashNet);
+      if (isInflow) operatingInflowsBig += absVoucherCashBig;
+      else operatingOutflowsBig += absVoucherCashBig;
       lines.push({
         voucherId: v.id,
         voucherNumber: v.voucherNumber,
@@ -3512,33 +3612,34 @@ export function computeCashFlowStatement(
         counterpartCode: '10101',
         counterpartTitle: 'جریان نقدی عملیاتی',
         description: v.description,
-        amount: voucherCashNet,
+        amount: assertSafeIrrNumber(voucherCashNetBig, 'computeCashFlowStatement.line'),
       });
       continue;
     }
 
     // Allocate exact integer Rial cash flow across counterparts (exact residual on last line)
-    let remainingCash = Math.abs(voucherCashNet);
+    let remainingCashBig = absVoucherCashBig;
     for (let i = 0; i < counterparts.length; i++) {
-      const { line, weight } = counterparts[i];
+      const { line, weightBig } = counterparts[i];
       const isLast = i === counterparts.length - 1;
-      const portion = isLast
-        ? remainingCash
-        : Math.min(remainingCash, mulDivRoundIrr(Math.abs(voucherCashNet), weight, totalWeight));
-      remainingCash = subIrr(remainingCash, portion);
-      if (portion === 0) continue;
+      const rawPortionBig = isLast
+        ? remainingCashBig
+        : (absVoucherCashBig * weightBig + totalWeightBig / 2n) / totalWeightBig;
+      const portionBig = rawPortionBig > remainingCashBig ? remainingCashBig : rawPortionBig;
+      remainingCashBig -= portionBig;
+      if (portionBig === 0n) continue;
 
-      const signedAmount = isInflow ? portion : -portion;
+      const signedAmountBig = isInflow ? portionBig : -portionBig;
       const activity = classifyCashCounterpartActivity(line.accountCode);
       if (activity === 'operating') {
-        if (isInflow) operatingInflows += portion;
-        else operatingOutflows += portion;
+        if (isInflow) operatingInflowsBig += portionBig;
+        else operatingOutflowsBig += portionBig;
       } else if (activity === 'investing') {
-        if (isInflow) investingInflows += portion;
-        else investingOutflows += portion;
+        if (isInflow) investingInflowsBig += portionBig;
+        else investingOutflowsBig += portionBig;
       } else {
-        if (isInflow) financingInflows += portion;
-        else financingOutflows += portion;
+        if (isInflow) financingInflowsBig += portionBig;
+        else financingOutflowsBig += portionBig;
       }
 
       lines.push({
@@ -3549,16 +3650,30 @@ export function computeCashFlowStatement(
         counterpartCode: line.accountCode,
         counterpartTitle: accountMap.get(line.accountCode)?.title || line.accountTitle,
         description: line.description || v.description,
-        amount: signedAmount,
+        amount: assertSafeIrrNumber(signedAmountBig, 'computeCashFlowStatement.line'),
       });
     }
   }
 
-  const netOperating = operatingInflows - operatingOutflows;
-  const netInvesting = investingInflows - investingOutflows;
-  const netFinancing = financingInflows - financingOutflows;
-  const netCashChange = netOperating + netInvesting + netFinancing;
-  const closingCash = openingCash + netCashChange;
+  const netOperatingBig = operatingInflowsBig - operatingOutflowsBig;
+  const netInvestingBig = investingInflowsBig - investingOutflowsBig;
+  const netFinancingBig = financingInflowsBig - financingOutflowsBig;
+  const netCashChangeBig = netOperatingBig + netInvestingBig + netFinancingBig;
+  const closingCashBig = openingCashBig + netCashChangeBig;
+
+  const openingCash = assertSafeIrrNumber(openingCashBig, 'computeCashFlowStatement.openingCash');
+  const operatingInflows = assertSafeIrrNumber(operatingInflowsBig, 'computeCashFlowStatement.operatingInflows');
+  const operatingOutflows = assertSafeIrrNumber(operatingOutflowsBig, 'computeCashFlowStatement.operatingOutflows');
+  const netOperating = assertSafeIrrNumber(netOperatingBig, 'computeCashFlowStatement.netOperating');
+  const investingInflows = assertSafeIrrNumber(investingInflowsBig, 'computeCashFlowStatement.investingInflows');
+  const investingOutflows = assertSafeIrrNumber(investingOutflowsBig, 'computeCashFlowStatement.investingOutflows');
+  const netInvesting = assertSafeIrrNumber(netInvestingBig, 'computeCashFlowStatement.netInvesting');
+  const financingInflows = assertSafeIrrNumber(financingInflowsBig, 'computeCashFlowStatement.financingInflows');
+  const financingOutflows = assertSafeIrrNumber(financingOutflowsBig, 'computeCashFlowStatement.financingOutflows');
+  const netFinancing = assertSafeIrrNumber(netFinancingBig, 'computeCashFlowStatement.netFinancing');
+  const netCashChange = assertSafeIrrNumber(netCashChangeBig, 'computeCashFlowStatement.netCashChange');
+  const closingCash = assertSafeIrrNumber(closingCashBig, 'computeCashFlowStatement.closingCash');
+  const glClosingCash = assertSafeIrrNumber(glClosingCashBig, 'computeCashFlowStatement.glClosingCash');
 
   return {
     openingCash,
@@ -3606,35 +3721,44 @@ export function computeVatSummaryReport(
       (!fyPrefix || (typeof i.date === 'string' && i.date.startsWith(fyPrefix)))
   );
 
-  let salesNet = 0;
-  let salesReturnsNet = 0;
-  let salesVat = 0;
-  let purchasesNet = 0;
-  let purchaseReturnsNet = 0;
-  let purchasesVat = 0;
+  let salesNetBig = 0n;
+  let salesReturnsNetBig = 0n;
+  let salesVatBig = 0n;
+  let purchasesNetBig = 0n;
+  let purchaseReturnsNetBig = 0n;
+  let purchasesVatBig = 0n;
 
   for (const inv of active) {
-    const net = Math.max(0, subIrr(toExactIrr(inv.subtotal), toExactIrr(inv.discount)));
-    const vatIrr = toExactIrr(inv.vatAmount);
+    const rawNetBig = toExactIrrBigInt(inv.subtotal ?? 0) - toExactIrrBigInt(inv.discount ?? 0);
+    const netBig = rawNetBig > 0n ? rawNetBig : 0n;
+    const vatBig = toExactIrrBigInt(inv.vatAmount ?? 0);
     if (inv.invoiceType === 'sale') {
-      salesNet = addIrr(salesNet, net);
-      salesVat = addIrr(salesVat, vatIrr);
+      salesNetBig += netBig;
+      salesVatBig += vatBig;
     } else if (inv.invoiceType === 'sale_return') {
-      salesReturnsNet = addIrr(salesReturnsNet, net);
-      salesVat = subIrr(salesVat, vatIrr);
+      salesReturnsNetBig += netBig;
+      salesVatBig -= vatBig;
     } else if (inv.invoiceType === 'purchase') {
-      purchasesNet = addIrr(purchasesNet, net);
-      purchasesVat = addIrr(purchasesVat, vatIrr);
+      purchasesNetBig += netBig;
+      purchasesVatBig += vatBig;
     } else if (inv.invoiceType === 'purchase_return') {
-      purchaseReturnsNet = addIrr(purchaseReturnsNet, net);
-      purchasesVat = subIrr(purchasesVat, vatIrr);
+      purchaseReturnsNetBig += netBig;
+      purchasesVatBig -= vatBig;
     }
   }
 
+  const salesNet = assertSafeIrrNumber(salesNetBig, 'computeVatSummaryReport.salesNet');
+  const salesReturnsNet = assertSafeIrrNumber(salesReturnsNetBig, 'computeVatSummaryReport.salesReturnsNet');
+  const salesVat = assertSafeIrrNumber(salesVatBig, 'computeVatSummaryReport.salesVat');
+  const purchasesNet = assertSafeIrrNumber(purchasesNetBig, 'computeVatSummaryReport.purchasesNet');
+  const purchaseReturnsNet = assertSafeIrrNumber(purchaseReturnsNetBig, 'computeVatSummaryReport.purchaseReturnsNet');
+  const purchasesVat = assertSafeIrrNumber(purchasesVatBig, 'computeVatSummaryReport.purchasesVat');
+  const netVatPayable = assertSafeIrrNumber(salesVatBig - purchasesVatBig, 'computeVatSummaryReport.netVatPayable');
+
   const gl30301 = trialBalance.find((r) => r.accountCode === '30301');
   const gl30302 = trialBalance.find((r) => r.accountCode === '30302');
-  const glSalesVat = gl30301 ? gl30301.balanceCredit - gl30301.balanceDebit : 0;
-  const glPurchasesVat = gl30302 ? gl30302.balanceDebit - gl30302.balanceCredit : 0;
+  const glSalesVat = gl30301 ? subIrr(toExactIrr(gl30301.balanceCredit), toExactIrr(gl30301.balanceDebit)) : 0;
+  const glPurchasesVat = gl30302 ? subIrr(toExactIrr(gl30302.balanceDebit), toExactIrr(gl30302.balanceCredit)) : 0;
 
   return {
     fiscalYear,
@@ -3644,10 +3768,12 @@ export function computeVatSummaryReport(
     purchasesNet,
     purchaseReturnsNet,
     purchasesVat,
-    netVatPayable: salesVat - purchasesVat,
+    netVatPayable,
     glSalesVat,
     glPurchasesVat,
-    isReconciled: Math.abs(salesVat - glSalesVat) < 10 && Math.abs(purchasesVat - glPurchasesVat) < 10,
+    isReconciled:
+      Math.abs(subIrr(salesVat, glSalesVat)) < 10 &&
+      Math.abs(subIrr(purchasesVat, glPurchasesVat)) < 10,
   };
 }
 

@@ -10,6 +10,7 @@
  */
 
 import { IranFiscalYearStatutoryParams, IranTaxBracket } from '../types/accounting';
+import { addIrr, mulQtyByIrr, subIrr, toExactIrr } from './moneyMath';
 
 export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParams> = {
   '1404': {
@@ -142,6 +143,7 @@ export function validateStatutoryParams(params: IranFiscalYearStatutoryParams): 
 
 /**
  * Exact progressive Iranian monthly salary income tax calculation in integer Rials (IRR).
+ * Uses safe-integer BigInt-backed IRR arithmetic and throws IrrBoundaryError on overflow.
  * `grossTaxableIncomeIrr` is the monthly income subject to payroll tax (e.g., grossPay - statutory exemptions if applicable).
  */
 export function calculateIranMonthlyPayrollTax(
@@ -149,8 +151,8 @@ export function calculateIranMonthlyPayrollTax(
   exemptionIrr: number,
   brackets: IranTaxBracket[]
 ): number {
-  const income = Math.max(0, Math.round(Number(grossTaxableIncomeIrr) || 0));
-  const exempt = Math.max(0, Math.round(Number(exemptionIrr) || 0));
+  const income = Math.max(0, toExactIrr(grossTaxableIncomeIrr));
+  const exempt = Math.max(0, toExactIrr(exemptionIrr));
   if (income <= exempt) return 0;
 
   let taxIrr = 0;
@@ -159,13 +161,16 @@ export function calculateIranMonthlyPayrollTax(
   for (const bracket of brackets) {
     if (income <= lowerBound) break;
     const upperBound =
-      bracket.upToMonthlyIrr === null ? income : Math.min(income, Math.round(bracket.upToMonthlyIrr));
+      bracket.upToMonthlyIrr === null
+        ? income
+        : Math.min(income, toExactIrr(bracket.upToMonthlyIrr));
     if (upperBound > lowerBound) {
-      const slice = upperBound - lowerBound;
-      taxIrr += Math.round(slice * bracket.rate);
+      const slice = subIrr(upperBound, lowerBound);
+      const sliceTax = mulQtyByIrr(bracket.rate, slice);
+      taxIrr = addIrr(taxIrr, sliceTax);
       lowerBound = upperBound;
     }
   }
 
-  return Math.max(0, Math.round(taxIrr));
+  return Math.max(0, taxIrr);
 }

@@ -214,12 +214,12 @@ export function computeSandboxDiff(session: SandboxSession): {
 
   const baseInvVal = sumIrr(
     session.baseline.products.map((p) =>
-      p.inventoryValueIrr !== undefined ? p.inventoryValueIrr : Math.round(p.stock * p.buyPrice)
+      p.inventoryValueIrr !== undefined ? p.inventoryValueIrr : mulQtyByIrr(p.stock, p.buyPrice)
     )
   );
   const sbxInvVal = sumIrr(
     session.current.products.map((p) =>
-      p.inventoryValueIrr !== undefined ? p.inventoryValueIrr : Math.round(p.stock * p.buyPrice)
+      p.inventoryValueIrr !== undefined ? p.inventoryValueIrr : mulQtyByIrr(p.stock, p.buyPrice)
     )
   );
 

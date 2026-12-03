@@ -23,15 +23,15 @@ assert.ok(server.includes('crypto.createHmac') && server.includes('crypto.timing
 assert.ok(server.includes('holoo_apex_trusted_devices') && server.includes('DEVICE_SPOOFING_BLOCKED'), 'Express must verify physical device secrets against spoofing');
 assert.ok(server.includes('holoo_check_and_increment_rate_limit'), 'Express must use persistent global rate limiting');
 
-assert.ok(worker.includes('async function authRoutes(req,u,env,allow,reply)'), 'Worker auth routes must receive the request-scoped reply helper');
-assert.ok(worker.includes('authRoutes(req,u,env,allow,reply)'), 'Worker must pass request-scoped reply helper into auth routes');
+assert.ok(worker.includes('async function authRoutes(req, u, env, allow, allowedSet, reply)'), 'Worker auth routes must receive the request-scoped reply helper');
+assert.ok(worker.includes('authRoutes(req, u, env, allow, allowedSet, reply)'), 'Worker must pass request-scoped reply helper into auth routes');
 assert.ok(worker.includes('/api/supabase/auth/device/login'), 'Worker must implement device login');
-assert.ok(worker.includes('token.startsWith("sbd2.")'), 'Worker must verify signed sbd2 tokens');
-assert.ok(!worker.includes('token.startsWith("sbd0.")'), 'Worker must NOT accept forgeable unsigned sbd0 tokens');
+assert.ok(worker.includes("token.startsWith('sbd2.')"), 'Worker must verify signed sbd2 tokens');
+assert.ok(!worker.includes("token.startsWith('sbd0.')"), 'Worker must NOT accept forgeable unsigned sbd0 tokens');
 assert.ok(worker.includes('createHmac') && worker.includes('timingSafeEqual'), 'Worker must sign & verify tokens with HMAC-SHA256 + timingSafeEqual');
 assert.ok(worker.includes('holoo_apex_trusted_devices') && worker.includes('DEVICE_SPOOFING_BLOCKED'), 'Worker must block device spoofing');
 assert.ok(worker.includes('holoo_check_and_increment_rate_limit'), 'Worker must use persistent global rate limiting');
-assert.ok(worker.includes('authSource:"supabase_device"'), 'Worker must identify device sessions');
+assert.ok(worker.includes("authSource: 'supabase_device'"), 'Worker must identify device sessions');
 
 // 2. Migration 0011 security schema
 assert.ok(authMigration.includes('create table if not exists public.holoo_apex_trusted_devices'));
@@ -59,7 +59,7 @@ assert.ok(syncClient.includes('saveSupabaseWorkspaceExtensions'), 'Client must s
 assert.ok(extensions.includes('holoo:supabase-device-session'), 'Workspace extensions must hydrate after device login');
 assert.ok(extensionMigration.includes('holoo_apex_workspace_extensions'), 'Supabase migration must define workspace extension storage');
 assert.ok(extensionMigration.includes('holoo_save_workspace_extensions'), 'Supabase migration must define atomic workspace extension writes');
-assert.ok(worker.includes('p_expected_revision:expected'), 'Worker must enforce optimistic concurrency for workspace extensions');
+assert.ok(worker.includes('p_expected_revision: expected'), 'Worker must enforce optimistic concurrency for workspace extensions');
 assert.ok(server.includes('p_expected_revision: expectedRevision'), 'Node server must enforce optimistic concurrency for workspace extensions');
 assert.ok(syncClient.includes('expectedRevision'), 'Client must send the expected workspace extension revision');
 assert.ok(extensions.includes('REVISION_CONFLICT'), 'Workspace extension writes must stop after a concurrent revision conflict');
@@ -74,7 +74,8 @@ assert.ok(grantMigration.includes('create table if not exists public.holoo_apex_
 assert.ok(grantMigration.includes('create or replace function public.holoo_enroll_trusted_device'));
 assert.ok(server.includes('/api/supabase/auth/device/enrollment-grant') && server.includes('holoo_enroll_trusted_device'));
 assert.ok(worker.includes('/api/supabase/auth/device/enrollment-grant') && worker.includes('holoo_enroll_trusted_device'));
-assert.ok(server.includes("collection === 'rbacOperators' && ctx.actor.role !== 'admin'"));
-assert.ok(server.includes("collection === 'auditLogs'"));
+assert.ok(server.includes('RBAC_COLLECTION_MATRIX') && server.includes('checkCollectionPermission'), 'Express must enforce full RBAC matrix');
+assert.ok(worker.includes('RBAC_COLLECTION_MATRIX') && worker.includes('checkCollectionPermission'), 'Worker must enforce full RBAC matrix');
+assert.ok(server.includes("'auditLogs'"));
 
 console.log('PASS  signed trusted-device auth and workspace extension contracts');
