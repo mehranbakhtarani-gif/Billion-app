@@ -217,6 +217,10 @@ const SB_AUTO_BACKUP_KEY = 'holoo_apex_supabase_auto_backup_v1';
 
 const DEFAULT_SUPABASE_WORKER_BASE_URL = 'https://holoo-apex-api.mehranbakhtarani.workers.dev';
 
+export function getSupabaseWorkerBaseUrl(): string {
+  return getConfiguredWorkerBaseUrl();
+}
+
 function getConfiguredWorkerBaseUrl(): string {
   try {
     const envObj = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
