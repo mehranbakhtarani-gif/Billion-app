@@ -252,7 +252,7 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
       projectRef: testResult?.projectRef ?? dualCloud.supabaseStatus.projectRef ?? null,
       keyRole: effectiveKeyRole ?? 'unknown',
       networkReachable: testResult?.networkReachable ?? dualCloud.supabaseStatus.connected,
-      rlsWriteReady: testResult?.rlsWriteReady ?? false,
+      rlsWriteReady: testResult?.rlsWriteReady ?? null,
       errorCode: dualCloud.lastActivationErrorCode ?? dualCloud.supabaseStatus.errorCode ?? null,
       checks: (testResult?.checks ?? []).map((c) => ({
         id: c.id,
@@ -458,12 +458,18 @@ export const SupabaseAutoDiagnosticPanel: React.FC<SupabaseAutoDiagnosticPanelPr
             <div className="mt-1.5 flex items-baseline justify-between gap-2">
               <span
                 className={`text-xs font-bold ${
-                  testResult?.rlsWriteReady
+                  testResult?.rlsWriteReady === true
                     ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-amber-700 dark:text-amber-400'
+                    : testResult?.rlsWriteReady === false
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                {testResult?.rlsWriteReady ? 'آماده خواندن و نوشتن' : 'نیاز به رفع خطا'}
+                {testResult?.rlsWriteReady === true
+                  ? 'آماده خواندن و نوشتن'
+                  : testResult?.rlsWriteReady === false
+                    ? 'نوشتن تأیید نشد'
+                    : 'آزمایش نوشتن انجام نشده'}
               </span>
               <span className="font-code text-[11px] tabular-nums text-slate-500" dir="ltr">
                 {testResult?.projectRef || dualCloud.supabaseStatus.projectRef || '—'}
