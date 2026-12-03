@@ -81,6 +81,7 @@ function computePayloadFingerprint(rawJson: string): string {
 export function useLocalFirstMeshSync() {
   const {
     profile,
+    isWorkspaceLoading,
     accounts,
     vouchers,
     invoices,
@@ -344,7 +345,7 @@ export function useLocalFirstMeshSync() {
 
   // ---- PeerJS 3-Device Mesh Lifecycle ("On-Open" + Visibility + Online Reconnect) ----
   useEffect(() => {
-    if (!selectedPeerId || !isOnline) {
+    if (isWorkspaceLoading || !selectedPeerId || !isOnline) {
       if (connectorRef.current) {
         connectorRef.current.stop();
         connectorRef.current = null;
@@ -751,6 +752,7 @@ export function useLocalFirstMeshSync() {
     selectedPeerId,
     meshPassphrase,
     isOnline,
+    isWorkspaceLoading,
     buildTaggedSnapshot,
     writeSnapshotToLocalFolder,
     refreshOutboxAndLogs,
@@ -807,6 +809,7 @@ export function useLocalFirstMeshSync() {
   );
 
   useEffect(() => {
+    if (isWorkspaceLoading) return;
     const timer = window.setTimeout(() => {
       void (async () => {
         const built = buildTaggedSnapshot();
@@ -875,6 +878,7 @@ export function useLocalFirstMeshSync() {
     return () => window.clearTimeout(timer);
   }, [
     stateRevisionSignal,
+    isWorkspaceLoading,
     accounts,
     vouchers,
     invoices,
@@ -1196,6 +1200,7 @@ export function useLocalFirstMeshSync() {
   );
 
   const triggerP2PSyncNow = useCallback(async () => {
+    if (isWorkspaceLoading) return;
     if (!selectedPeerId) {
       setNeedsInitialSetup(true);
       playWarningTone();
@@ -1221,7 +1226,7 @@ export function useLocalFirstMeshSync() {
     } finally {
       window.setTimeout(() => setIsP2PSyncing(false), 700);
     }
-  }, [selectedPeerId, isOnline, showToast]);
+  }, [selectedPeerId, isOnline, isWorkspaceLoading, showToast]);
 
   const dismissInitialSetup = useCallback(() => {
     try {
