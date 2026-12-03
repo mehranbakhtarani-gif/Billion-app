@@ -2286,6 +2286,7 @@ export default {
       try {
         projectRef = new URL(base).hostname.split('.')[0];
       } catch {}
+      try {
       const requiredTables = [
         'holoo_apex_records',
         'holoo_apex_operation_ledger',
@@ -2360,7 +2361,7 @@ export default {
             })),
       }, 200);
       } catch {
-        checks.push({ id: 'supabase_network', title: 'ارتباط با Supabase REST API', ok: false, latencyMs: Math.max(1, Date.now() - t), detail: 'ارتباط شبکه برقرار نشد.' });
+        checks.push({ id: 'supabase_network', title: 'ارتباط با Supabase REST API', ok: false, latencyMs: Math.max(1, Date.now() - started), detail: 'ارتباط شبکه برقرار نشد.' });
         return reply({
           ok: false,
           testedAt: new Date().toISOString(),

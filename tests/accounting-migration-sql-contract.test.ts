@@ -21,8 +21,8 @@ const liveParityMigration = readFileSync(
   'utf8',
 );
 assert.equal((liveParityMigration.match(/create or replace function/gi) || []).length, 1);
-assert.equal((liveParityMigration.match(/\\$function\\$/g) || []).length, 2);
-assert.match(liveParityMigration, /jsonb_array_length\\(p_mutations\\) > 1000/);
+assert.equal((liveParityMigration.match(/\$function\$/g) || []).length, 2);
+assert.match(liveParityMigration, /jsonb_array_length\(p_mutations\) > 1000/);
 assert.match(liveParityMigration, /v_source_invoice_id/);
 assert.match(liveParityMigration, /Return quantity exceeds source invoice balance/);
 assert.match(liveParityMigration, /Cannot delete source invoice while active returns exist/);

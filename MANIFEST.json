@@ -1275,8 +1275,8 @@
     },
     {
       "path": "tests/accounting-migration-sql-contract.test.ts",
-      "bytes": 2118,
-      "sha256": "01ef7e86be53c989087b99aeb71a9d53bffd2f88886d064b0ac44dd34c75ce34"
+      "bytes": 2114,
+      "sha256": "d2d7bb8c28e37771b278e11b5b6b7c9d200812faff8856a7f93d8e755a84e50d"
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
@@ -1470,8 +1470,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 133301,
-      "sha256": "299af8d504b24cef95fed534e9d26a09dccbefcfbb797c67bbf1f0528c7aca01"
+      "bytes": 133319,
+      "sha256": "d0085f553ab88abb5425d5fedd92e34fd2addbe67cdb1634028c0b7bdc2296fb"
     }
   ]
 }
