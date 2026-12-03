@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708",
-  "generatedAt": "2026-12-03T12:58:27.967Z",
+  "generatedAt": "2026-12-03T13:32:41.978Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -785,8 +785,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 184307,
-      "sha256": "3bfc8a043cb3d8e819e1f539922cc439bf2ffd53b976d781090fa42565dca07c"
+      "bytes": 184719,
+      "sha256": "814abe70890b76e263974e87d22cb9c3a5a722760b3846ca52e42587447bbd4b"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -805,8 +805,8 @@
     },
     {
       "path": "src/hooks/useDualCloudSync.ts",
-      "bytes": 103967,
-      "sha256": "5785f207d25993d14aef406055697f61660506ffb6da29e6ab3ea566e1bf6caa"
+      "bytes": 112600,
+      "sha256": "a1046096d717932a2381f014a21b7ecaea21c385da6b0a374b2139a869e9bde4"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
@@ -1425,8 +1425,8 @@
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
-      "bytes": 2373,
-      "sha256": "c92e7529cd1cd093e336d28ccc7e76a0365e8cef173cc5dd44d1b16393bf6ddb"
+      "bytes": 3610,
+      "sha256": "e9528293de3c1bd8bf8cf3aa24fb1fea770415591d88a34ac3670aa1257f1280"
     },
     {
       "path": "tests/supabase-device-presence.test.ts",
@@ -1465,8 +1465,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 129606,
-      "sha256": "c2632aff3db169d1642c53bc8887caf7c5263b3353c239b112628dc21ee1c406"
+      "bytes": 132010,
+      "sha256": "70948e85c75378c10eef7ee876a2ba89a29859bf805c1677aeba41c8603dd3ab"
     }
   ]
 }
