@@ -1336,7 +1336,7 @@
     {
       "path": "tests/enterprise-mesh-atomicity-audit.test.ts",
       "bytes": 35192,
-      "sha256": "b904fdcef7fb92a7f835dbc30327a88770e1f9c686b7ebb099c1c15dddc1f962"
+      "sha256": "792c21ef660cfaa97f04cf5ddb84c5cbb4d51dca7ec3f398fcb46b2bafcab2f9"
     },
     {
       "path": "tests/erp-integrity-audit.test.ts",
@@ -1461,7 +1461,7 @@
     {
       "path": "vite.config.ts",
       "bytes": 6311,
-      "sha256": "a2b42f538a43ea9a5a876c910c4e9026ce7ea9badedbf3342c11b89f11fbf9ec"
+      "sha256": "b0da7a53558959bed49c949638042f8273fb6328b5ca10c587714cfa32b240b7"
     },
     {
       "path": "worker/index.js",
