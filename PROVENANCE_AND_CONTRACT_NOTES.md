@@ -9,10 +9,11 @@
 - **Git Repository & Baseline Commit Status**:
   - There is **NO `.git` directory** in `/app/applet`.
   - Consequently, no local Git branch metadata, commit SHA, or unified Git patch exists in this workspace, and **no Git patch is fabricated** (see `PATCH_STATUS.txt`).
-- **Verification Runtime Disclosure**:
-  - Full CI verification (`npm ci --no-audit --no-fund`, `npm ci`, `npm run lint`, `npm run lint:eslint`, `npm test`, `npm run build`, and `node scripts/verify-delivery-manifest.mjs .`) ran on official SHA-256-verified **Node.js `v24.12.0`** and **npm `11.6.2`** (matching `.github/workflows/ci.yml`), after regenerating `package-lock.json` (`361,289` bytes, `720` `registry.npmjs.org` entries with SHA-512 `integrity` + `6` `inBundle: true` nested wasm entries + `134` cross-platform optional packages) without changing `package.json` dependencies.
-- **Delivery Integrity Artifacts**:
-  - `MANIFEST.json`, `SHA256SUMS.txt`, and `scripts/verify-delivery-manifest.mjs` are generated directly from the actual workspace files (excluding `node_modules/`, `dist/`, `.aistudio/`, `.git/`, `*.zip`, `.env` secrets, and temporary files), verified in `.github/workflows/ci.yml`, and packaged identically into `billion-app-erp-hardening-delivery.zip`.
+- **Verification Runtime Disclosure (Separated by Environment)**:
+  - **GitHub Actions CI & Pages (`ubuntu-latest`)**: **Node.js `24.12.0` / npm `11.6.2`** — confirmed green on `main` commit `91071c17fc68f4bc1fd3e2dc563e813ac818e708` (CI Run `47099502471` and Pages Run `47099502589`).
+  - **Local Container (`/app/applet`)**: **Node.js `v22.23.5` / npm `10.9.9`** (emits `EBADENGINE` warning on `html2canvas-pro@2.6.6` requesting `node >=24.0.0` during `npm ci`). An earlier separate ephemeral local run on Node `v24.12.0` / npm `11.6.2` was used prior to commit `91071c17` solely to regenerate `package-lock.json` (`361,289` bytes) and run pre-push checks.
+- **Delivery Integrity Artifacts (`290` / `291` / `294` Count Reconciliation)**:
+  - Commit `91071c17fc68f4bc1fd3e2dc563e813ac818e708` tracks `294` Git blobs. `MANIFEST.json` lists `290` files (intentionally excluding `MANIFEST.json`, `SHA256SUMS.txt`, `billion-app-erp-hardening-delivery.zip`, and `holo-erp-hardening-delivery-v3.zip` per `scripts/verify-delivery-manifest.mjs`), and `SHA256SUMS.txt` lists `291` entries (`290` manifest files + `MANIFEST.json` itself). Local-only/gitignored files (`bun.lock`, `dev-dist/*`, `node_modules/*`, `dist/*`, `.env` secrets) are strictly excluded. *(Note: During report-only updates, `billion-app-erp-hardening-delivery.zip` is NOT rebuilt unless explicitly authorized.)*
 
 ---
 
@@ -61,5 +62,5 @@
 2. **Legacy Shared-Secret Enrollment Clients**: Any deployment script still relying on `DEVICE_ENROLLMENT_SECRET` for first-admin enrollment will receive `403 SHARED_BOOTSTRAP_SECRET_DISABLED` and must transition to `holoo_provision_workspace_bootstrap_grant`.
 3. **Strict `MAX_SAFE_INTEGER` Cap**: Totals exceeding `9,007,199,254,740,991` IRR throw `IrrBoundaryError` explicitly; supporting multi-quadrillion IRR ledgers end-to-end would require string/BigInt serialization across DB, API, IndexedDB, exports, and React state.
 4. **IndexedDB Plaintext at Rest**: Client IndexedDB accounting records remain plaintext on local workstation disk (device secrets, offline backups, and P2P wire payloads are encrypted).
-5. **Lockfile & Advisory Hygiene**: `bun.lock` remains alongside `package-lock.json`, and `npm audit` reports pre-existing transitive advisories (4 moderate, 1 high) in build/tooling dependencies.
-6. **Unexecuted Live Verification**: Live GitHub Actions CI run on a pushed commit, live Supabase SQL migration execution, Cloudflare Worker staging deployment, real 3-physical-device E2E verification, and real browser visual QA remain unexecuted in this container — release verdict remains **`NOT PRODUCTION READY`**.
+5. **Advisory & Archive Hygiene**: `npm audit` reports pre-existing transitive advisories (4 moderate, 1 high) in build/tooling dependencies (`bun.lock` exists only in the local container and is NOT tracked in GitHub `main`); pre-existing `.zip` artifacts in GitHub `main` (`billion-app-erp-hardening-delivery.zip`, `holo-erp-hardening-delivery-v3.zip`) are excluded from `MANIFEST.json`.
+6. **Unexecuted Live Verification**: While GitHub Actions CI (`47099502471`) and Pages (`47099502589`) passed on `91071c17`, live Supabase SQL migration execution (`0001`–`0015`), live out-of-band bootstrap, Cloudflare Worker staging deployment, real 3-physical-device E2E verification, and real browser visual QA remain **`NOT EXECUTED`** — release verdict remains **`NOT PRODUCTION READY`**.

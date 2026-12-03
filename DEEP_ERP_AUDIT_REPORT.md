@@ -1,8 +1,9 @@
 # Deep ERP Audit, Refactoring & Hardening Report — Billion-app
 
 - **Authoritative Repository**: `https://github.com/mehranbakhtarani-gif/Billion-app` (`mehranbakhtarani-gif/Billion-app`)
-- **Workspace Git State**: **No `.git` directory** exists in `/app/applet` (see `PROVENANCE_AND_CONTRACT_NOTES.md` and `PATCH_STATUS.txt`). No Git branch, commit SHA, push, deploy, live migration, or synthetic diff patch is claimed.
-- **Verification Runtime**: Linux container with official SHA-256-verified **Node.js `v24.12.0`** / **npm `11.6.2`** matching `.github/workflows/ci.yml` *(container default is Node `v22.23.5` / npm `10.9.9`)*.
+- **Verified `main` Commit**: `91071c17fc68f4bc1fd3e2dc563e813ac818e708` (`2026-12-03T11:48:39Z`)
+- **Workspace Git State**: **No `.git` directory** exists in `/app/applet` (`git status` exits `128`; see `PROVENANCE_AND_CONTRACT_NOTES.md` and `PATCH_STATUS.txt`). No Git branch, commit SHA, push, deploy, live migration, or synthetic diff patch is claimed.
+- **Verification Runtimes**: **GitHub Actions CI & Pages (`ubuntu-latest`)** ran on **Node.js `24.12.0` / npm `11.6.2`** (CI Run `47099502471` and Pages Run `47099502589` both `success`); **Local Container** runs **Node.js `v22.23.5` / npm `10.9.9`** (with `EBADENGINE` warning on `html2canvas-pro@2.6.6` during local `npm ci`; an earlier separate ephemeral Node `v24.12.0` run was used prior to commit `91071c17` for lockfile regeneration).
 - **Target Operational Model**: 3 concurrent Persian-language ERP devices (`مهران` Admin, `احسان` Accountant, `مغازه` Store Clerk) with offline-first IndexedDB/Dexie persistence, Supabase normalized + snapshot sync, Cloudflare Worker gateway, Express server, and P2P Mesh v3 sync.
 - **Final Engineering Status**: **`NOT PRODUCTION READY`** *(Ready for controlled staging verification only — see Section G)*.
 
@@ -31,7 +32,7 @@ Following the initial audit and independent source-level security review, the co
 | **F-04** | **CRITICAL** | `supabase/migrations/202611300015_secure_enrollment_grants_and_admin_guard.sql`, `worker/index.js`, `server.ts` | First-admin bootstrap accepted reusable `DEVICE_ENROLLMENT_SECRET` + client label `مهران` when workspace had 0 devices (first-enrollment race vulnerability). | Removed shared-secret bootstrap (`403 SHARED_BOOTSTRAP_SECRET_DISABLED`); added out-of-band `initial_admin_bootstrap` grant via `holoo_provision_workspace_bootstrap_grant` with `expected_device_id` binding & `idx_holoo_one_bootstrap_grant_per_workspace`. | `tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts` (Part 2), `tests/cloudflare-worker-accounting.test.ts` |
 | **F-05** | **HIGH** | `src/lib/syncConflictResolver.ts`, `src/lib/dualCloudSync.ts`, `src/lib/operationalDb.ts`, `src/lib/localFolderDexieDb.ts`, `src/hooks/useDualCloudSync.ts` | Outbox archival returned silent `0` when IndexedDB/Dexie was unavailable, lacked post-commit readback verification, and did not guarantee recovery metadata when `applyRemoteImport` failed. | Added structured `OutboxArchiveResult`, `combineOutboxArchiveResults`, fail-closed IDB/Dexie unavailability & tx error codes, post-commit verification tx (`verifiedRemainingPendingCount === 0`), and `REMOTE_IMPORT_FAILED` recovery guarantees. | `tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts` (Part 5) |
 | **F-06** | **HIGH** | `src/lib/deviceAuth.ts` | Fallback could silently persist/read plaintext device secret in `localStorage`. | Production path fails closed with `DeviceSecureKeystoreError`; plaintext fallback strictly isolated to explicit test-only helper. | `tests/device-auth-contract.test.ts`, `tests/deep-audit-3device-bigint.test.ts` |
-| **F-07** | **MEDIUM / RESIDUAL** | `src/lib/operationalDb.ts`, `src/lib/localFolderDexieDb.ts`, `bun.lock`, `package-lock.json`, `vite.config.ts` | (1) Client IndexedDB accounting records remain plaintext on local workstation disk (secrets, backups, and P2P payloads are encrypted). (2) `bun.lock` coexists with `package-lock.json`; `npm audit` flags transitive `vite-plugin-pwa`/`workbox-build` advisories. (3) Legacy `base: '/Holo-11.29-/'` remains in `vite.config.ts` (asserted by existing test). | **OPEN / DOCUMENTED** — Preserved intentionally pending explicit repository owner approval. | Documented in Section G & `PROVENANCE_AND_CONTRACT_NOTES.md` |
+| **F-07** | **MEDIUM / RESIDUAL** | `src/lib/operationalDb.ts`, `src/lib/localFolderDexieDb.ts`, `package-lock.json`, `vite.config.ts` | (1) Client IndexedDB accounting records remain plaintext on local workstation disk (secrets, backups, and P2P payloads are encrypted). (2) `npm audit` flags pre-existing transitive `vite-plugin-pwa`/`workbox-build` advisories (`bun.lock` exists only in the local container and is NOT tracked in GitHub `main`). (3) Legacy `base: '/Holo-11.29-/'` remains in `vite.config.ts` (asserted by existing test). | **OPEN / DOCUMENTED** — Preserved intentionally pending explicit repository owner approval. | Documented in Section G & `PROVENANCE_AND_CONTRACT_NOTES.md` |
 | **F-08** | **CRITICAL** | `worker/index.js`, `server.ts` | Worker/Express previously failed to map PostgreSQL `40001`/`23505` consistently to `VERSION_CONFLICT` / `VOUCHER_SEQUENCE_CONFLICT` (and `42501` to HTTP `403`). | Mapped PG `23505` (`voucher_sequence`) -> `409 VOUCHER_SEQUENCE_CONFLICT`, `40001`/`23505` -> `409 VERSION_CONFLICT`, and `42501` -> `403 INSUFFICIENT_DEVICE_ROLE` identically in Worker and Express. | `tests/deep-audit-3device-bigint.test.ts`, `tests/deep-erp-hardening-audit.test.ts` |
 
 ---
@@ -53,18 +54,16 @@ Following the initial audit and independent source-level security review, the co
 
 Full command-by-command outputs and exit codes are recorded in `TEST_VERIFICATION_REPORT.md`:
 
-| Verification Gate | Exact Command | Runtime | Exit Code | Classification |
+| Verification Gate | Exact Command / Workflow | Runtime | Exit Code | Classification |
 |---|---|---|---|---|
-| Deterministic CI Install | `npm ci --no-audit --no-fund` & `npm ci` | Node `v24.12.0`, npm `11.6.2` | `0` | **PASSED** (`added 618 packages in 11s`; zero `EBADENGINE` warnings; full cross-platform `resolved` + `integrity` lockfile) |
-| TypeScript Check | `npm run lint` (`tsc --noEmit`) | Node `v24.12.0` | `0` | **PASSED** (0 errors) |
-| ESLint Check | `npm run lint:eslint` | Node `v24.12.0` | `0` | **PASSED** (0 errors, 0 warnings) |
-| Full Test Suite | `npm test` (37 test files) | Node `v24.12.0` | `0` | **PASSED** (37/37 suites passed; Worker/Supabase/IDB harnesses are simulated in-process) |
-| Production Build | `npm run build` | Vite 8 + PWA v2.0.0 (Node `v24.12.0`) | `0` | **PASSED** (`2.15s`, `dist/sw.js`, 113 precache entries, `11360.95 KiB`) |
-| Delivery Manifest & SHA-256 Check | `node scripts/verify-delivery-manifest.mjs .` | Node `v24.12.0` | `0` | **PASSED** (1:1 parity on workspace root and freshly extracted ZIP; also wired into `.github/workflows/ci.yml`) |
-| Live GitHub Actions Run on Pushed Commit | N/A | No commit/push executed | N/A | **NOT EXECUTED** |
-| Live Supabase SQL Migrations (`0014`/`0015`) | N/A | No live DB credentials/access | N/A | **NOT EXECUTED** |
-| Live Cloudflare Worker Deploy & 3-Physical-Device E2E | N/A | Isolated offline container | N/A | **NOT EXECUTED** |
-| Real Chromium / Android PWA Visual QA | N/A | No browser binary installed | N/A | **NOT EXECUTED** |
+| Live GitHub Actions CI (`47099502471`) | `.github/workflows/ci.yml` on `91071c17` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | `0` | **PASSED** (all 9/9 steps including `npm ci`, `lint`, `lint:eslint`, `test`, `build`, `verify-delivery-manifest.mjs`) |
+| Live GitHub Pages Deploy (`47099502589`) | `.github/workflows/pages.yml` on `91071c17` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | `0` | **PASSED** (`build` + `deploy` jobs succeeded) |
+| Local Baseline Suite | `npm ci --no-audit --no-fund`, `lint`, `lint:eslint`, `test` (37), `build` | Local Node `v22.23.5` / npm `10.9.9` | `0` | **PASSED** (`EBADENGINE` warning on `html2canvas-pro@2.6.6`; earlier separate Node `24.12.0` run passed before `91071c17`) |
+| Workspace Manifest & Checksum Check | `node scripts/verify-delivery-manifest.mjs .` & `sha256sum -c SHA256SUMS.txt` | Local Node `v22.23.5` | `0` | **PASSED** (`290` manifest files, `291` SHA-256 entries matching Git-tracked tree; ZIP archive intentionally untouched in this doc-only pass) |
+| Live Supabase SQL Migrations (`0001`–`0015`) | N/A | No live DB credentials/access | N/A | **NOT EXECUTED** |
+| Live Out-of-Band First-Admin Bootstrap | N/A | No live Supabase execution | N/A | **NOT EXECUTED** |
+| Live Cloudflare Worker Deploy & Negative RBAC | N/A | No live Cloudflare access | N/A | **NOT EXECUTED** |
+| Real 3-Physical-Device E2E & Browser Visual QA | N/A | No physical devices / Chromium binary | N/A | **NOT EXECUTED** |
 
 ---
 
@@ -76,4 +75,4 @@ Mandatory gates before Production cutover:
 1. Apply migrations `202611300001`–`202611300015` on staging Supabase PostgreSQL and verify `holoo_provision_workspace_bootstrap_grant`, `holoo_enroll_trusted_device`, and all 4 RBAC-guarded RPCs live.
 2. Deploy updated `worker/index.js` to Cloudflare Worker staging and execute live negative RBAC & anti-race bootstrap checks.
 3. Upgrade all 3 physical devices together to P2P Mesh v3 (`htag3_`/`hmac3_`) and execute real 3-device offline/online/conflict/restore E2E tests plus real browser visual QA (RTL, mobile/tablet/desktop, dark/light).
-4. Execute full CI verification on Node.js `24.12.0` and decide on `vite.config.ts` base subpath, IndexedDB at-rest encryption, and `bun.lock`/transitive advisory hygiene (`F-07`).
+4. Decide on `vite.config.ts` base subpath (`/Holo-11.29-/` vs target Pages path), IndexedDB at-rest encryption, and pre-existing transitive `npm audit` advisory hygiene (`F-07`). (Note: GitHub Actions CI `47099502471` and Pages `47099502589` success alone do NOT establish Production readiness.)

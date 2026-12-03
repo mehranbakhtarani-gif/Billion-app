@@ -1,56 +1,77 @@
 # Test & Build Verification Report (`TEST_VERIFICATION_REPORT.md`)
 
 - **Authoritative Repository**: `https://github.com/mehranbakhtarani-gif/Billion-app` (`mehranbakhtarani-gif/Billion-app`)
+- **Verified `main` Commit**: `91071c17fc68f4bc1fd3e2dc563e813ac818e708` (`2026-12-03T11:48:39Z`)
 - **Timestamp (Container Local)**: `2026-12-03`
-- **Primary Verification Runtime**: Linux x86_64 — Official SHA-256-verified **Node.js `v24.12.0`**, **npm `11.6.2`** (extracted ephemerally to `/tmp/node24` for verification matching `.github/workflows/ci.yml`; container default runtime is Node.js `v22.23.5` / npm `10.9.9`).
-- **Workspace Git State**: No `.git` directory exists in `/app/applet` (see `PATCH_STATUS.txt`). No branch was created/switched and no commit, push, deploy, or live migration was performed.
-- **Final Release Status**: **`NOT PRODUCTION READY`**
+- **Verification Runtimes (Explicitly Separated)**:
+  - **GitHub Actions CI & Pages (`ubuntu-latest`)**: **Node.js `24.12.0` / npm `11.6.2`** — verified live via CI Run [`47099502471`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502471) and Pages Run [`47099502589`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502589) on commit `91071c17fc68f4bc1fd3e2dc563e813ac818e708`.
+  - **Local Container (`/app/applet`)**: **Node.js `v22.23.5` / npm `10.9.9`** (emits `EBADENGINE` warning on `html2canvas-pro@2.6.6` requesting `node >=24.0.0` whenever `npm ci` runs locally).
+  - **Separate Earlier Ephemeral Local Run (Node `v24.12.0` / npm `11.6.2`)**: Conducted strictly as an isolated prior step before commit `91071c17` to reproduce CI Run `47094009458`, regenerate `package-lock.json`, and run `npm ci` / `lint` / `lint:eslint` / `test` / `build` locally before removing the temporary `/tmp/node24` binary.
+- **Workspace Git State**: No `.git` directory exists in `/app/applet` (`git status` exits `128: fatal: not a git repository`; see `PATCH_STATUS.txt`). No branch was created/switched and no commit, push, deploy, or live migration was performed from this container.
+- **Final Release Status**: **`NOT PRODUCTION READY`** *(CI and GitHub Pages success alone do NOT authorize Production readiness).*
 
 ---
 
-## 1. Root Cause Analysis of Failed GitHub Actions CI Run `47094009458`
+## 1. Verified GitHub Actions Runs on `main` Commit `91071c17fc68f4bc1fd3e2dc563e813ac818e708`
 
-- **Commit**: `6f39f8694066ae42709de95836d522b99184577a` (`main`), Job `144210062134` (`verify`), Step 4 (`Install dependencies`: `npm ci --no-audit --no-fund`) failed with Exit Code `1` in ~5 seconds while `Deploy PWA to GitHub Pages` (`pages.yml`, running `npm install`) passed on the exact same commit.
-- **Note on Raw Log Access**: Unauthenticated GitHub REST API requests to `/actions/jobs/144210062134/logs` return HTTP `403` (admin rights required); however, public check-run metadata confirmed Step 4 failed with Exit Code `1` at line `134`, and commit `6f39f8694066ae42709de95836d522b99184577a` had the exact same `package.json` and `package-lock.json` (`177,028` bytes) as the workspace.
-- **Verified Exact Root Cause (Reproduced Locally on Node `v24.12.0` / npm `11.6.2`)**:
-  - The prior `package-lock.json` (`177,028` bytes) was missing `resolved` URLs and `integrity` hashes on all `619` package entries and omitted cross-platform `optionalDependencies` (`@tailwindcss/oxide-*`, `@esbuild/*`, `@rollup/rollup-*`, `@typescript/typescript-*`, `fsevents`, `napi-windows-process-start-time`).
-  - Under **npm `11.6.2`** (bundled with Node.js `24.12.0`), `npm ci --no-audit --no-fund` enforces strict cross-platform lockfile parity and fails immediately with `npm error code EUSAGE` (`Missing: ... from lock file`, Exit Code `1`, 135 output lines).
-- **Applied Fix (Run `47094009458`)**:
-  - Regenerated `package-lock.json` (`361,289` bytes; `720` registry-resolved entries on `registry.npmjs.org` with SHA-512 `integrity` hashes, `6` nested `inBundle: true` wasm entries, and `134` cross-platform optional entries) via `npm install --package-lock-only --no-audit --no-fund` on Node.js `v24.12.0` (`npm 11.6.2`), leaving `package.json` dependencies unchanged.
-  - Added `node scripts/verify-delivery-manifest.mjs .` step to `.github/workflows/ci.yml`.
-- **Root Cause & Fix of Subsequent CI Run `47098378586` (Commit `38dcdec6a441b0c44b8425e10d34b46180907cc0`)**:
-  - In Run `47098378586`, `npm ci`, TypeScript, ESLint, `npm test`, and `npm run build` all **PASSED** on GitHub Actions `ubuntu-latest` (Node `24.12.0`); only Step 9 (`Verify delivery manifest and SHA-256 checksums`) failed with 6 missing-file errors (`bun.lock`, `dev-dist/sw.js`, `dev-dist/workbox-0791036e.js` in both `MANIFEST.json` and `SHA256SUMS.txt`).
-  - **Root Cause**: `dev-dist/` is a generated Vite PWA dev output directory explicitly listed in `.gitignore` (line 4), and `bun.lock` is a local sandbox lockfile not tracked in GitHub `main` (which uses `npm` / `package-lock.json`). Including those 3 local-only files in `MANIFEST.json` and `SHA256SUMS.txt` caused verification to fail on a clean GitHub Actions checkout.
-  - **Applied Fix**: Hardened `scripts/verify-delivery-manifest.mjs` (`forbiddenPatterns`) to reject `dev-dist/`, `dist/`, `build/`, `coverage/`, `node_modules/`, `.git/`, `.aistudio/`, `*.log`, `.DS_Store`, and `bun.lock`, and regenerated `MANIFEST.json`, `SHA256SUMS.txt`, and `billion-app-erp-hardening-delivery.zip` strictly from tracked repository files (290 files matching GitHub `main` 1:1).
+| Workflow | Run ID | Job(s) | Environment | Conclusion | Verified Steps |
+|---|---|---|---|---|---|
+| **CI** (`.github/workflows/ci.yml`) | [`47099502471`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502471) | `verify` (`144229216713`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`11:48:45Z`–`11:49:26Z`) | Checkout, Setup Node.js, `npm ci --no-audit --no-fund`, `npm run lint`, `npm run lint:eslint`, `npm test`, `npm run build`, `node scripts/verify-delivery-manifest.mjs .` — all **9/9** steps passed |
+| **Deploy PWA to GitHub Pages** (`.github/workflows/pages.yml`) | [`47099502589`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502589) | `build` (`144229217062`), `deploy` (`144229439994`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`11:48:45Z`–`11:49:23Z`) | Checkout, Setup Node.js, `npm install`, `npm run build`, Setup GitHub Pages, Upload build artifact, Deploy to GitHub Pages — all steps passed |
+
+### Prior CI Failure Trace (Resolved in `91071c17fc68f4bc1fd3e2dc563e813ac818e708`)
+1. **Run `47094009458` (Commit `6f39f8694066ae42709de95836d522b99184577a`) — `Install dependencies` failed**: Prior `package-lock.json` (`177,028` bytes) lacked `resolved`/`integrity` entries and cross-platform `optionalDependencies`, causing `npm ci` under npm `11.6.2` (Node `24.12.0`) to exit `1` (`EUSAGE`). Resolved by regenerating `package-lock.json` (`361,289` bytes; `720` `registry.npmjs.org` entries with SHA-512 `integrity` + `6` `inBundle: true` entries + `134` optional entries) without altering `package.json`.
+2. **Run `47098378586` (Commit `38dcdec6a441b0c44b8425e10d34b46180907cc0`) — `Verify delivery manifest` failed**: Step 9 failed because `MANIFEST.json` and `SHA256SUMS.txt` included 3 local-only/gitignored files (`bun.lock`, `dev-dist/sw.js`, `dev-dist/workbox-0791036e.js`). Resolved by hardening `scripts/verify-delivery-manifest.mjs` (`forbiddenPatterns`) and regenerating `MANIFEST.json`/`SHA256SUMS.txt` strictly from the Git-tracked tree — confirmed green in Run `47099502471`.
 
 ---
 
-## 2. Exact Commands Executed & Observed Exit Codes (Node.js `v24.12.0` / npm `11.6.2`)
+## 2. Manifest, SHA256SUMS & Git-Tracked File Count Reconciliation (`91071c17`)
 
-| # | Command | Exit Code | Observed Output Summary |
-|---|---|---|---|
-| 1 | `node -v && npm -v` | `0` | `v24.12.0`, `11.6.2` (SHA-256 verified against official `nodejs.org/dist/v24.12.0/SHASUMS256.txt`) |
-| 2 | `npm ci --no-audit --no-fund` | `0` | `added 618 packages in 11s` (zero `EBADENGINE` warnings; matches `.github/workflows/ci.yml`) |
-| 3 | `npm ci` | `0` | Clean deterministic install with `package.json` and `package-lock.json` 100% in sync |
-| 4 | `npm run lint` (`tsc --noEmit`) | `0` | `0` TypeScript errors across all `src/`, `server.ts`, and `tests/` files |
-| 5 | `npm run lint:eslint` (`eslint worker/index.js eslint.config.mjs`) | `0` | `0` errors, `0` warnings |
-| 6 | `npm test` (37 test files) | `0` | **37/37 test suites PASSED** (294 lines; includes `tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts` registered in `package.json`) |
-| 7 | `npm run build` (`vite build`) | `0` | Built in `2.15s`; PWA v2.0.0 generated `dist/sw.js` + `dist/workbox-0791036e.js` (`113` precache entries, `11360.95 KiB`) |
-| 8 | `node scripts/verify-delivery-manifest.mjs .` & ZIP extraction check | `0` | Verified 1:1 parity between `MANIFEST.json`, `SHA256SUMS.txt`, byte sizes, and SHA-256 hashes on both workspace root and freshly extracted ZIP (`sha256sum -c` Exit `0`) |
+Verified directly from GitHub Git Tree API (`git/trees/91071c17fc68f4bc1fd3e2dc563e813ac818e708?recursive=1`, `truncated: false`) and `scripts/verify-delivery-manifest.mjs`:
+- **Git-tracked blobs in commit `91071c17`**: **`294`** files.
+- **Intentionally excluded from `MANIFEST.json` (`4` files)**:
+  1. `MANIFEST.json` — cannot embed its own SHA-256 hash; hashed instead inside `SHA256SUMS.txt` (enforced by `scripts/verify-delivery-manifest.mjs` lines 156–158 and 166–170).
+  2. `SHA256SUMS.txt` — outer checksum ledger itself (cannot self-hash).
+  3. `billion-app-erp-hardening-delivery.zip` — explicitly forbidden by `forbiddenPatterns` (`/\.zip$/i`, line 75) to avoid nested archives.
+  4. `holo-erp-hardening-delivery-v3.zip` — legacy `.zip` artifact still tracked in `main`, also forbidden by `/\.zip$/i`.
+- **Resulting exact counts**:
+  - `MANIFEST.json`: **`290`** files (`294 - 4 = 290`; `inManifestButNotGit: []`).
+  - `SHA256SUMS.txt`: **`291`** entries (`290` manifest files + `MANIFEST.json` itself).
+- **Local-only files excluded**: `bun.lock`, `dev-dist/sw.js`, `dev-dist/workbox-0791036e.js` exist only in `/app/applet`, are absent from Git commit `91071c17`, and are rejected by `scripts/verify-delivery-manifest.mjs`.
 
 ---
 
-## 3. Scope Boundary: What Was Verified vs. NOT Executed
+## 3. Verification Scopes & Exact Local Command Results
 
-### Verified in This Environment (Real Local Execution on Node `v24.12.0` / npm `11.6.2`)
-- Exact reproduction of GitHub Actions `npm ci` `EUSAGE` failure on the previous lockfile, followed by clean `npm ci --no-audit --no-fund` and `npm ci` pass on the regenerated lockfile.
-- Static TypeScript compilation (`tsc --noEmit`), ESLint validation (`worker/index.js`, `eslint.config.mjs`), all 37 test suites (`npm test`), and production Vite + Workbox PWA build (`npm run build`).
-- Real Node.js WebCrypto (`crypto.subtle` / `crypto.getRandomValues`) tests for P2P Mesh v3, pure unit tests for safe-integer IRR boundaries, simulated Cloudflare Worker + PostgreSQL RPC RBAC/bootstrap tests, and mock IndexedDB/Dexie fail-closed outbox archival tests.
-- Standalone delivery integrity verification (`scripts/verify-delivery-manifest.mjs` + `sha256sum -c SHA256SUMS.txt`) against both the workspace root and the freshly extracted delivery archive.
+### 3.1 Local Container Runtime (`Node.js v22.23.5` / `npm 10.9.9`)
 
-### NOT Executed in This Environment (Mandatory Staging Gates)
-1. **Live GitHub Actions Run on Pushed Commit**: No commit or push was executed; GitHub Actions `CI` workflow must be confirmed green after the owner pushes these changes to `main`.
-2. **Live Supabase PostgreSQL Migration Execution**: `supabase/migrations/202611300014_*.sql` and `202611300015_*.sql` were NOT executed against a live PostgreSQL instance.
-3. **Live Cloudflare Worker Deployment & Staging Network Tests**: Not deployed; no live Cloudflare secrets or endpoints were touched.
-4. **Real 3-Physical-Device E2E Testing**: Not executed (requires 3 physical devices / browsers against staging Supabase + Worker + WebRTC P2P).
-5. **Real Browser / Playwright Visual & Accessibility QA**: No Chromium/Playwright binary exists in this container.
+| # | Command | Scope | Exit Code | Observed Result |
+|---|---|---|---|---|
+| 1 | `npm ci --no-audit --no-fund` | Local `91071c17` baseline | `0` | `added 618 packages in 14s` (`EBADENGINE` warning on `html2canvas-pro@2.6.6` requesting `node >=24.0.0`) |
+| 2 | `npm run lint` (`tsc --noEmit`) | Local `91071c17` baseline | `0` | `0` TypeScript errors |
+| 3 | `npm run lint:eslint` | Local `91071c17` baseline | `0` | `0` errors, `0` warnings |
+| 4 | `npm test` (37 test files) | Local `91071c17` baseline | `0` | **37/37** suites passed (`293` lines; includes `tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts`) |
+| 5 | `npm run build` (`vite build`) | Local `91071c17` baseline | `0` | Built in `2.08s`; PWA v2.0.0 (`113` precache entries, `11360.95 KiB`) |
+| 6 | `node scripts/verify-delivery-manifest.mjs .` | Current Workspace (post report update) | `0` | Verified `290` manifest files & `291` `SHA256SUMS.txt` entries on disk after regenerating `MANIFEST.json` & `SHA256SUMS.txt` |
+| 7 | `sha256sum -c SHA256SUMS.txt` | Current Workspace (post report update) | `0` | All `291` checksums matched on disk |
+
+### 3.2 Distinction Between Workspace vs. Extracted ZIP vs. Standalone ZIP SHA-256
+1. **Workspace Manifest & Checksum Verification (`EXECUTED`)**: `node scripts/verify-delivery-manifest.mjs .` and `sha256sum -c SHA256SUMS.txt` executed directly on `/app/applet` after regenerating `MANIFEST.json` and `SHA256SUMS.txt` for this documentation update.
+2. **Extracted ZIP File Verification (`NOT RE-EXECUTED` for post-`91071c17` report edits)**: `billion-app-erp-hardening-delivery.zip` was intentionally **NOT modified** during this report-only pass (strictly outside the 4-report + manifest/checksums scope); therefore it still reflects the pre-update `91071c17` snapshot (whose extraction + `sha256sum -c` was verified only for commit `91071c17`).
+3. **Standalone ZIP Archive SHA-256 (`SEPARATE FROM SHA256SUMS.txt`)**: `.zip` files are deliberately excluded from `MANIFEST.json` and `SHA256SUMS.txt` (`/\.zip$/i`). Any independent SHA-256 of `billion-app-erp-hardening-delivery.zip` applies only to the `91071c17` archive (`bca275af64e86b18f1dd829e6bf045f7abd24301957aaa0b0a82ca4141e73764`) until a new archive is explicitly requested.
+
+---
+
+## 4. Scope Boundary: Verified vs. `NOT EXECUTED`
+
+### Verified
+- **GitHub Actions CI (`47099502471`)** on `91071c17` (`ubuntu-latest`, Node `24.12.0` / npm `11.6.2`): `npm ci --no-audit --no-fund`, TypeScript, ESLint, 37 automated test suites, Vite/PWA production build, and `verify-delivery-manifest.mjs`.
+- **GitHub Actions Pages (`47099502589`)** on `91071c17` (`ubuntu-latest`, Node `24.12.0` / npm `11.6.2`): `build` and `deploy` jobs succeeded.
+- **Automated Unit / Contract / In-Process Harness Suites**: Real Node.js WebCrypto tests for P2P Mesh v3, pure unit tests for safe-integer IRR boundaries, in-process simulated Cloudflare Worker + PostgreSQL RPC RBAC/bootstrap tests, and mock IndexedDB/Dexie fail-closed outbox archival tests.
+
+### `NOT EXECUTED` (Mandatory Staging & Operational Gates Before Production)
+1. **Live Supabase PostgreSQL Migrations (`NOT EXECUTED`)**: `supabase/migrations/202611300001`–`202611300015` (especially `0014` and `0015`) have NOT been applied or tested on a live Supabase PostgreSQL instance.
+2. **Live Out-of-Band First-Admin Bootstrap (`NOT EXECUTED`)**: `public.holoo_provision_workspace_bootstrap_grant(...)` and live device enrollment have NOT been tested against live Supabase Auth/RPCs.
+3. **Live Cloudflare Worker Staging Deployment & Negative RBAC Tests (`NOT EXECUTED`)**: `worker/index.js` has NOT been deployed to Cloudflare Workers Staging or tested over real HTTPS requests.
+4. **Real 3-Physical-Device E2E Testing (`NOT EXECUTED`)**: Concurrent offline/online sync, conflict resolution, safe remote restore, and P2P Mesh v3 sync across 3 physical devices (`مهران`, `احسان`, `مغازه`) have NOT been executed.
+5. **Real Browser / Android PWA Visual & Accessibility QA (`NOT EXECUTED`)**: Live Chromium/Android rendering, RTL layout, and service-worker update lifecycle on real devices have NOT been executed.

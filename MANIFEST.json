@@ -2,12 +2,13 @@
   "schemaVersion": 1,
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
-  "generatedAt": "2026-12-03T11:45:38.358Z",
+  "baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708",
+  "generatedAt": "2026-12-03T12:03:24.758Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
-    "node": "v22.23.5",
-    "ciTargetNode": "v24.12.0"
+    "localNode": "v22.23.5",
+    "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
   "fileCount": 290,
@@ -59,8 +60,8 @@
     },
     {
       "path": "DEEP_ERP_AUDIT_REPORT.md",
-      "bytes": 13217,
-      "sha256": "f667b0e077de4a18fc7f8c8f4a75d02acc971abd8cc2a169394e74dbac1fcf30"
+      "bytes": 13786,
+      "sha256": "e4d57af1baff04639a3d880049a104a7a7f8001fb08cb3e4235c524cf30eee3e"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -124,8 +125,8 @@
     },
     {
       "path": "PROVENANCE_AND_CONTRACT_NOTES.md",
-      "bytes": 9749,
-      "sha256": "49ce0fefcb5c0f24dfc19c28a78dae3b9e4071777e5082459e8d300f8d7533b6"
+      "bytes": 10415,
+      "sha256": "f343d02d8e57fcd0b5ef7cc3463178ea4051681f997f4b3905528e94e8a3f8ed"
     },
     {
       "path": "public/_redirects",
@@ -174,8 +175,8 @@
     },
     {
       "path": "RELEASE_READINESS.md",
-      "bytes": 7763,
-      "sha256": "4905f28ee23e04b3831d43c6823e293b17b029820a0585adba7d17eb322546d0"
+      "bytes": 8042,
+      "sha256": "5af1797ca9a5e67ae800f4d061ece10aebd750a630350a40f30fea1312895ba4"
     },
     {
       "path": "scripts/verify-delivery-manifest.mjs",
@@ -1254,8 +1255,8 @@
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
-      "bytes": 7162,
-      "sha256": "6ee857cdf66ff0b9f9cc3eab882c39b908e08b58e105c7cbce99fd6bf56d9c58"
+      "bytes": 9528,
+      "sha256": "8d8b26e9144368424acbb462b200c348b33227397c6a8bebe8f825f9b4fd7984"
     },
     {
       "path": "tests/accounting-migration-preflight.test.ts",
