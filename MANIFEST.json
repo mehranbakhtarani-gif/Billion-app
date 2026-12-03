@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708",
-  "generatedAt": "2026-12-03T16:30:00.000Z",
+  "generatedAt": "2026-12-03T17:00:00.000Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -615,8 +615,8 @@
     },
     {
       "path": "src/components/SupabaseAutoDiagnosticPanel.tsx",
-      "bytes": 27977,
-      "sha256": "d87325d18ac1d04a2e03d567d88b0a70f53b5821c26c8579dadb1696ba79bdcb"
+      "bytes": 29174,
+      "sha256": "357f02bf98cb600f792a38a48434e0e6e951360081430b2d7f1539af0237e4eb"
     },
     {
       "path": "src/components/SyncConflictResolutionModal.tsx",
@@ -930,8 +930,8 @@
     },
     {
       "path": "src/lib/dualCloudSync.ts",
-      "bytes": 55286,
-      "sha256": "6a85efd926f860d2d2b55b50d42d54261454b8afc61c2893d02705a73d1ef6cc"
+      "bytes": 55381,
+      "sha256": "619f31e891e9ea41dad96d56eb5d1284eaca65150257e5dfdb9832421573966b"
     },
     {
       "path": "src/lib/duplicateDetector.ts",
@@ -1355,8 +1355,8 @@
     },
     {
       "path": "tests/independent-supabase-pwa.test.ts",
-      "bytes": 10919,
-      "sha256": "0b568e23c5fea88b2ca952d08650fd436ca21423ea3ac35dceab503490261c24"
+      "bytes": 13322,
+      "sha256": "163893934172c1fb9bcfcefbfa62a5b741aea0309fda464b4c7a8709b6eb5571"
     },
     {
       "path": "tests/integration.test.ts",
