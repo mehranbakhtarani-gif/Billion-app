@@ -1,16 +1,19 @@
 # Provenance, Behavior & API Contract Notes
 
 ## 1. Repository & Workspace Provenance (Verified State)
-- **Target Integration Repository**: `https://github.com/mehranbakhtarani-gif/Holo-11.29-`
-- **Observed Workspace Origin**: Mixed origin between a `Billion-app` Remix baseline and `Holo-11.29-` target code:
-  - Pre-existing workspace files contained `Billion-app` / `Billion.co` origin markers (`index.html` retains `#billion-splash` and `Holo Accounting • Billion.co`, `vite.config.ts` PWA manifest uses `Billion.co`, `metadata.json` starts with `Remix Remix ...`).
-  - Pre-existing migrations (`supabase/migrations/202611300001`–`0013`) and tests (`tests/enterprise-mesh-atomicity-audit.test.ts`) target `Holo-11.29-`.
-  - `vite.config.ts` uses `base: '/Holo-11.29-/'`.
+- **Authoritative Project Repository**: `https://github.com/mehranbakhtarani-gif/Billion-app` (`mehranbakhtarani-gif/Billion-app`)
+- **Authoritative Working Branch Policy**: Work strictly on the existing `main` branch (no branch creation, switching, commits, pushes, deploys, or live migrations performed from this workspace).
+- **Historical Subpath / Naming Note (Preserved Intentionally)**:
+  - `index.html` (`#billion-splash`, `Holo Accounting • Billion.co`) and `vite.config.ts` PWA manifest (`Billion.co`) align with `Billion-app`.
+  - Pre-existing `vite.config.ts` still specifies `base: '/Holo-11.29-/'`, and pre-existing `tests/enterprise-mesh-atomicity-audit.test.ts` asserts that exact subpath. Per repository preservation rules (do not alter existing app behavior or test contracts without explicit approval), `vite.config.ts` was preserved untouched; if the repository owner deploys `Billion-app` under a different subpath (e.g., `/Billion-app/` or `/`), both `vite.config.ts` and `tests/enterprise-mesh-atomicity-audit.test.ts` should be updated together in an approved change.
 - **Git Repository & Baseline Commit Status**:
   - There is **NO `.git` directory** in `/app/applet`.
-  - Consequently, no local Git branch, commit SHA, or unified Git patch exists in this workspace, and **no Git patch is fabricated** (see `PATCH_STATUS.txt`).
+  - Consequently, no local Git branch metadata, commit SHA, or unified Git patch exists in this workspace, and **no Git patch is fabricated** (see `PATCH_STATUS.txt`).
 - **Verification Runtime Disclosure**:
-  - All local verification commands ran on **Node.js `v22.23.5`** and **npm `10.9.9`** (Node `24.12.0` is unavailable in this container; `html2canvas-pro@2.6.6` prints an `EBADENGINE` warning for `node >= 24.0.0`).
+  - All local verification commands ran on **Node.js `v22.23.5`** and **npm `10.9.9`**.
+  - **Node.js `24.12.0` is NOT installed** in this container environment (`html2canvas-pro@2.6.6` emits an `EBADENGINE` warning for `node >= 24.0.0`, while `npm ci` exits `0`).
+- **Delivery Integrity Artifacts**:
+  - `MANIFEST.json`, `SHA256SUMS.txt`, and `scripts/verify-delivery-manifest.mjs` are generated directly from the actual workspace files (excluding `node_modules/`, `dist/`, `.aistudio/`, `.git/`, `*.zip`, `.env` secrets, and temporary files) and are packaged identically into `billion-app-erp-hardening-delivery.zip`.
 
 ---
 
@@ -42,14 +45,14 @@
 - Every IRR input, intermediate export, and report/payroll/inventory/landed-cost aggregate enforces finite safe integers in `[-Number.MAX_SAFE_INTEGER, +Number.MAX_SAFE_INTEGER]`, throwing `IrrBoundaryError` (`ERR_IRR_SAFE_INTEGER_BOUNDARY`) on overflow or fractional Rials.
 
 ### 2.5 Fail-Closed Outbox Archival & Remote Restore (`src/lib/syncConflictResolver.ts`, `dualCloudSync.ts`, `operationalDb.ts`, `localFolderDexieDb.ts`, `useDualCloudSync.ts`)
-- `archivePendingSyncOutboxOperationsBeforeRestore`, `archivePendingDexieOutboxBeforeRestore`, and `archiveOfflineOutboxBeforeRestore` now return structured `OutboxArchiveResult` objects and **fail closed** (`OUTBOX_ARCHIVE_IDB_UNAVAILABLE`, `OUTBOX_ARCHIVE_TX_FAILED`, `OUTBOX_ARCHIVE_INCOMPLETE`) whenever storage is unavailable, a transaction aborts, or post-commit verification detects remaining pending rows (`verifiedRemainingPendingCount !== 0` or `archivedCount < expectedCount`).
+- `archivePendingSyncOutboxOperationsBeforeRestore`, `archivePendingDexieOutboxBeforeRestore`, and `archiveOfflineOutboxBeforeRestore` return structured `OutboxArchiveResult` objects and **fail closed** (`OUTBOX_ARCHIVE_IDB_UNAVAILABLE`, `OUTBOX_ARCHIVE_TX_FAILED`, `OUTBOX_ARCHIVE_INCOMPLETE`) whenever storage is unavailable, a transaction aborts, or post-commit verification detects remaining pending rows (`verifiedRemainingPendingCount !== 0` or `archivedCount < expectedCount`).
 - `executeSafeRemoteRestore` aborts BEFORE `applyRemoteImport` on any archival verification failure, and catches `applyRemoteImport` errors/false returns with `blockedReason: 'REMOTE_IMPORT_FAILED'` and `recoverableBackupPreserved: true` while preserving both the safety backup and archived outbox items.
 
 ---
 
 ## 3. Database Assumptions & Execution Prerequisites
 1. **Unapplied Migrations**: Neither `0014` nor `0015` has been applied to any live Supabase instance from this isolated container.
-2. **Required Order**: Apply `202611300001` through `202611300015` sequentially on Supabase PostgreSQL before deploying `worker/index.js` or `server.ts`.
+2. **Required Order**: Apply `202611300001` through `202611300015` sequentially on Supabase Staging PostgreSQL before deploying `worker/index.js` or `server.ts`.
 3. **Existing Active Devices**: Previously enrolled trusted devices in `holoo_apex_trusted_devices` continue authenticating with their existing `deviceSecret` hash (trigger in `0014` aligns roles safely without dropping rows).
 
 ---
@@ -60,4 +63,4 @@
 3. **Strict `MAX_SAFE_INTEGER` Cap**: Totals exceeding `9,007,199,254,740,991` IRR throw `IrrBoundaryError` explicitly; supporting multi-quadrillion IRR ledgers end-to-end would require string/BigInt serialization across DB, API, IndexedDB, exports, and React state.
 4. **IndexedDB Plaintext at Rest**: Client IndexedDB accounting records remain plaintext on local workstation disk (device secrets, offline backups, and P2P wire payloads are encrypted).
 5. **Lockfile & Advisory Hygiene**: `bun.lock` remains alongside `package-lock.json`, and `npm audit` reports pre-existing transitive advisories (4 moderate, 1 high) in build/tooling dependencies.
-6. **Unexecuted Live Verification**: Live Supabase SQL migration execution, Cloudflare Worker staging deployment, real 3-physical-device E2E verification, Node.js `24.12.0` CI execution, and real browser visual QA remain unexecuted in this container.
+6. **Unexecuted Live Verification**: Live Supabase SQL migration execution, Cloudflare Worker staging deployment, real 3-physical-device E2E verification, Node.js `24.12.0` CI execution, and real browser visual QA remain unexecuted in this container — release verdict remains **`NOT PRODUCTION READY`**.

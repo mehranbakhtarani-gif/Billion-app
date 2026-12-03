@@ -107,7 +107,7 @@ import { SmartSearchCombobox, SmartSearchOption } from './SmartSearchCombobox';
 import { FuzzyTableOption, FuzzyTableSearch } from './FuzzyTableSearch';
 import { VoiceInputButton } from './VoiceInputButton';
 import { MoadianQrCode } from './MoadianQrCode';
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { MoneyInput } from './ui/MoneyInput';
 import { MessengerShareActions } from './MessengerShareActions';
 import { ResourcePressureBanner } from './ResourcePressureBanner';
@@ -147,6 +147,7 @@ import {
   ROW_LAYOUT_TRANSITION,
   shouldAnimateTableLayout,
   STAGGERED_ROW_VARIANTS,
+  STAGGERED_TBODY_VARIANTS,
   TABLE_ROW_ANIMATE,
   TABLE_ROW_EXIT,
   TABLE_ROW_INITIAL,
@@ -200,6 +201,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
     showToast,
   } = useAccounting();
   const unit = profile.currencyUnit;
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const { settings: printSettings, updateSettings: updatePrintSettings } = useInvoiceSettings();
 
   const [filterType, setFilterType] = useState<'all' | InvoiceType>('all');
@@ -3603,128 +3605,133 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
               </tr>
             </thead>
             <LayoutGroup id="invoices-table-rows">
-              <motion.tbody
-                key={`${filterType}:${invoices.length}`}
-                className={`divide-y divide-slate-100 dark:divide-slate-800 ${
-                  tableDensity === 'compact' ? 'text-[11.5px]' : 'text-xs'
-                }`}
-              >
-                <AnimatePresence initial={false}>
-                  {filteredInvoices.length === 0 ? (
-                    <motion.tr
-                      key="invoices-empty"
-                      initial={TABLE_ROW_INITIAL}
-                      animate={TABLE_ROW_ANIMATE}
-                      exit={TABLE_ROW_EXIT}
-                      transition={ROW_LAYOUT_TRANSITION}
-                    >
-                      <td colSpan={invCols.visibleCount + 1} className="py-10 text-center text-slate-500 space-y-2">
-                        <div>هیچ فاکتوری مطابق فیلترهای انتخابی یافت نشد.</div>
-                        {(tableQuickFilter || search || onlyNeedsAction || onlyCreditOpen || onlyFx) && (
-                          <button
-                            type="button"
-                            onClick={resetAllTableFilters}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                            <span>پاک کردن همه فیلترها</span>
-                          </button>
-                        )}
-                      </td>
-                    </motion.tr>
-                  ) : (
-                    (() => {
-                      const visibleInvoicesSlice = filteredInvoices.slice(
-                        invoiceVirtualList.visibleStart,
-                        invoiceVirtualList.visibleEnd
-                      );
-                      const animateInvoiceRows =
-                        !invoiceVirtualList.isVirtualized &&
-                        shouldAnimateTableLayout(visibleInvoicesSlice.length);
-                      const cellPad = tableDensity === 'compact' ? 'py-1.5 px-3' : 'py-3 px-4';
-                      return (
-                        <>
-                          {invoiceVirtualList.topPadding > 0 && (
-                            <tr aria-hidden="true">
-                              <td
-                                colSpan={invCols.visibleCount + 1}
-                                style={{ height: invoiceVirtualList.topPadding, padding: 0, border: 0 }}
-                              />
-                            </tr>
-                          )}
-                          {visibleInvoicesSlice.map((inv, rowIndex) => {
-                            const absIdx = invoiceVirtualList.visibleStart + rowIndex;
-                            if (invoiceVirtualList.isRowDeferred(absIdx)) {
-                              return (
-                                <tr
-                                  key={inv.id}
-                                  aria-hidden="true"
-                                  style={{ height: invoiceVirtualList.rowHeight }}
-                                  className="bg-slate-50/35 dark:bg-slate-900/35"
-                                >
-                                  <td colSpan={invCols.visibleCount + 1} className="px-4 py-2">
-                                    <div className="flex items-center justify-between gap-4">
-                                      <div className="h-3 w-20 rounded bg-slate-200/70 dark:bg-slate-800" />
-                                      <div className="h-3 w-28 rounded bg-slate-200/60 dark:bg-slate-800/75" />
-                                      <div className="h-3 flex-1 max-w-xs rounded bg-slate-200/60 dark:bg-slate-800/70" />
-                                      <div className="h-3 w-24 rounded bg-slate-200/70 dark:bg-slate-800" />
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            }
-                        const isCancelled = inv.status === 'cancelled';
-                        const isOfficialTax = inv.invoiceType === 'sale';
-                        const isProforma = inv.invoiceType === 'proforma';
-                        const rowKg = inv.items.reduce((s, it) => s + it.quantity, 0);
-                        const rowCartons = inv.items.reduce((s, it) => s + (it.cartonCount ?? 0), 0);
-                        const quickShare = buildInvoiceSharePayload(inv);
-                        const attention = attentionMap.get(inv.id);
-                        const canQuickSettle =
-                          !isCancelled &&
-                          !isProforma &&
-                          inv.invoiceType !== 'waste' &&
-                          inv.creditAmount > 0;
+              {(() => {
+                const visibleInvoicesSlice = filteredInvoices.slice(
+                  invoiceVirtualList.visibleStart,
+                  invoiceVirtualList.visibleEnd
+                );
+                const withinMotionBudget = shouldAnimateTableLayout(visibleInvoicesSlice.length);
+                const animateInvoiceLayout =
+                  !prefersReducedMotion && !invoiceVirtualList.isVirtualized && withinMotionBudget;
+                const animateInvoiceEntrance =
+                  !prefersReducedMotion && !invoiceVirtualList.isFastScrolling && withinMotionBudget;
+                const cellPad = tableDensity === 'compact' ? 'py-1.5 px-3' : 'py-3 px-4';
+                const invoiceTableAnimKey = `${filterType}:${invoices.length > 0 ? 'loaded' : 'empty'}:${sortField ?? 'default'}:${sortDir}`;
+                return (
+                  <motion.tbody
+                    key={invoiceTableAnimKey}
+                    variants={STAGGERED_TBODY_VARIANTS}
+                    initial={prefersReducedMotion ? false : 'hidden'}
+                    animate="visible"
+                    className={`divide-y divide-slate-100 dark:divide-slate-800 ${
+                      tableDensity === 'compact' ? 'text-[11.5px]' : 'text-xs'
+                    }`}
+                  >
+                    {filteredInvoices.length > 0 && invoiceVirtualList.topPadding > 0 && (
+                      <tr aria-hidden="true">
+                        <td
+                          colSpan={invCols.visibleCount + 1}
+                          style={{ height: invoiceVirtualList.topPadding, padding: 0, border: 0 }}
+                        />
+                      </tr>
+                    )}
+                    <AnimatePresence initial={!prefersReducedMotion}>
+                      {filteredInvoices.length === 0 ? (
+                        <motion.tr
+                          key="invoices-empty"
+                          initial={prefersReducedMotion ? false : TABLE_ROW_INITIAL}
+                          animate={TABLE_ROW_ANIMATE}
+                          exit={TABLE_ROW_EXIT}
+                          transition={ROW_LAYOUT_TRANSITION}
+                        >
+                          <td colSpan={invCols.visibleCount + 1} className="py-10 text-center text-slate-500 space-y-2">
+                            <div>هیچ فاکتوری مطابق فیلترهای انتخابی یافت نشد.</div>
+                            {(tableQuickFilter || search || onlyNeedsAction || onlyCreditOpen || onlyFx) && (
+                              <button
+                                type="button"
+                                onClick={resetAllTableFilters}
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>پاک کردن همه فیلترها</span>
+                              </button>
+                            )}
+                          </td>
+                        </motion.tr>
+                      ) : (
+                        visibleInvoicesSlice.map((inv, rowIndex) => {
+                          const absIdx = invoiceVirtualList.visibleStart + rowIndex;
+                          if (invoiceVirtualList.isRowDeferred(absIdx)) {
+                            return (
+                              <tr
+                                key={inv.id}
+                                aria-hidden="true"
+                                style={{ height: invoiceVirtualList.rowHeight }}
+                                className="bg-slate-50/35 dark:bg-slate-900/35"
+                              >
+                                <td colSpan={invCols.visibleCount + 1} className="px-4 py-2">
+                                  <div className="flex items-center justify-between gap-4">
+                                    <div className="h-3 w-20 rounded bg-slate-200/70 dark:bg-slate-800" />
+                                    <div className="h-3 w-28 rounded bg-slate-200/60 dark:bg-slate-800/75" />
+                                    <div className="h-3 flex-1 max-w-xs rounded bg-slate-200/60 dark:bg-slate-800/70" />
+                                    <div className="h-3 w-24 rounded bg-slate-200/70 dark:bg-slate-800" />
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          }
+                          const isCancelled = inv.status === 'cancelled';
+                          const isOfficialTax = inv.invoiceType === 'sale';
+                          const isProforma = inv.invoiceType === 'proforma';
+                          const rowKg = inv.items.reduce((s, it) => s + it.quantity, 0);
+                          const rowCartons = inv.items.reduce((s, it) => s + (it.cartonCount ?? 0), 0);
+                          const quickShare = buildInvoiceSharePayload(inv);
+                          const attention = attentionMap.get(inv.id);
+                          const canQuickSettle =
+                            !isCancelled &&
+                            !isProforma &&
+                            inv.invoiceType !== 'waste' &&
+                            inv.creditAmount > 0;
 
-                        const rowBgClass = isCancelled
-                          ? 'opacity-55 bg-slate-50/50 dark:bg-slate-900/40'
-                          : inspectedInvoiceId === inv.id || highlightedInvoiceId === inv.id
-                            ? 'bg-teal-50/80 dark:bg-teal-950/35'
+                          const rowBgClass = isCancelled
+                            ? 'opacity-55 bg-slate-50/50 dark:bg-slate-900/40'
+                            : inspectedInvoiceId === inv.id || highlightedInvoiceId === inv.id
+                              ? 'bg-teal-50/80 dark:bg-teal-950/35'
+                              : isOfficialTax
+                                ? 'bg-emerald-50/30 dark:bg-emerald-950/15 hover:bg-emerald-50/65 dark:hover:bg-emerald-950/25'
+                                : isProforma
+                                  ? 'bg-amber-50/45 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/30'
+                                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/40';
+
+                          const accentBorderClass = isCancelled
+                            ? 'border-r-[3px] border-r-slate-300 dark:border-r-slate-700'
                             : isOfficialTax
-                              ? 'bg-emerald-50/30 dark:bg-emerald-950/15 hover:bg-emerald-50/65 dark:hover:bg-emerald-950/25'
+                              ? 'border-r-[3px] border-r-emerald-500'
                               : isProforma
-                                ? 'bg-amber-50/45 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/30'
-                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/40';
+                                ? 'border-r-[3px] border-r-amber-500'
+                                : inv.invoiceType === 'purchase'
+                                  ? 'border-r-[3px] border-r-sky-500'
+                                  : 'border-r-[3px] border-r-rose-400';
 
-                        const accentBorderClass = isCancelled
-                          ? 'border-r-[3px] border-r-slate-300 dark:border-r-slate-700'
-                          : isOfficialTax
-                            ? 'border-r-[3px] border-r-emerald-500'
-                            : isProforma
-                              ? 'border-r-[3px] border-r-amber-500'
-                              : inv.invoiceType === 'purchase'
-                                ? 'border-r-[3px] border-r-sky-500'
-                                : 'border-r-[3px] border-r-rose-400';
-
-                        return (
-                          <motion.tr
-                            key={inv.id}
-                            custom={rowIndex}
-                            variants={STAGGERED_ROW_VARIANTS}
-                            layout={animateInvoiceRows ? 'position' : false}
-                            layoutId={animateInvoiceRows ? `invoice-row-${inv.id}` : undefined}
-                            initial={animateInvoiceRows ? 'hidden' : false}
-                            animate="visible"
-                            exit={animateInvoiceRows ? 'exit' : undefined}
-                            transition={{ layout: ROW_LAYOUT_TRANSITION.layout }}
-                            onClick={(e) => {
-                              const el = e.target as HTMLElement;
-                              if (el.closest('button, a, input, select')) return;
-                              setInspectorAutoSettle(false);
-                              setInspectedInvoiceId(inv.id);
-                            }}
-                            className={`transition-colors cursor-pointer ${rowBgClass}`}
-                          >
+                          return (
+                            <motion.tr
+                              key={inv.id}
+                              custom={invoiceVirtualList.isScrolling ? 0 : rowIndex}
+                              variants={STAGGERED_ROW_VARIANTS}
+                              layout={animateInvoiceLayout ? 'position' : false}
+                              layoutId={animateInvoiceLayout ? `invoice-row-${inv.id}` : undefined}
+                              initial={animateInvoiceEntrance ? 'hidden' : false}
+                              animate="visible"
+                              exit={animateInvoiceLayout ? 'exit' : undefined}
+                              transition={{ layout: ROW_LAYOUT_TRANSITION.layout }}
+                              onClick={(e) => {
+                                const el = e.target as HTMLElement;
+                                if (el.closest('button, a, input, select')) return;
+                                setInspectorAutoSettle(false);
+                                setInspectedInvoiceId(inv.id);
+                              }}
+                              className={`transition-colors cursor-pointer ${rowBgClass}`}
+                            >
                             <td
                               className={`${tableDensity === 'compact' ? 'py-1.5 px-2.5' : 'py-3 px-3'} text-center ${accentBorderClass}`}
                               onClick={(e) => e.stopPropagation()}
@@ -3956,21 +3963,20 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                             </td>
                           </motion.tr>
                         );
-                          })}
-                          {invoiceVirtualList.bottomPadding > 0 && (
-                            <tr aria-hidden="true">
-                              <td
-                                colSpan={invCols.visibleCount + 1}
-                                style={{ height: invoiceVirtualList.bottomPadding, padding: 0, border: 0 }}
-                              />
-                            </tr>
-                          )}
-                        </>
-                      );
-                    })()
-                  )}
-                </AnimatePresence>
-              </motion.tbody>
+                      })
+                      )}
+                    </AnimatePresence>
+                    {filteredInvoices.length > 0 && invoiceVirtualList.bottomPadding > 0 && (
+                      <tr aria-hidden="true">
+                        <td
+                          colSpan={invCols.visibleCount + 1}
+                          style={{ height: invoiceVirtualList.bottomPadding, padding: 0, border: 0 }}
+                        />
+                      </tr>
+                    )}
+                  </motion.tbody>
+                );
+              })()}
             </LayoutGroup>
           </table>
         </div>

@@ -1,3 +1,5 @@
+import type { Variants } from 'framer-motion';
+
 /**
  * Shared Framer Motion physics & row-budget helpers for financial tables,
  * segmented filter controls, and list transitions.
@@ -37,23 +39,35 @@ export const TABLE_ROW_ANIMATE = { opacity: 1, y: 0 };
 export const TABLE_ROW_EXIT = { opacity: 0, y: -4 };
 
 export const MAX_STAGGERED_ROW_INDEX = 12;
-export const STAGGER_STEP_SECONDS = 0.022;
+export const STAGGER_STEP_SECONDS = 0.028;
 
-export const STAGGERED_ROW_VARIANTS = {
-  hidden: { opacity: 0, y: 8 },
-  visible: (index: number) => {
-    const delay = Math.min(Math.max(0, index), MAX_STAGGERED_ROW_INDEX) * STAGGER_STEP_SECONDS;
+export const STAGGERED_TBODY_VARIANTS: Variants = {
+  hidden: { opacity: 1 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: STAGGER_STEP_SECONDS,
+      delayChildren: 0.02,
+    },
+  },
+};
+
+export const STAGGERED_ROW_VARIANTS: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: (index: number = 0) => {
+    const safeIndex = typeof index === 'number' && Number.isFinite(index) ? index : 0;
+    const delay = Math.min(Math.max(0, safeIndex), MAX_STAGGERED_ROW_INDEX) * STAGGER_STEP_SECONDS;
     return {
       opacity: 1,
       y: 0,
       transition: {
         opacity: {
-          duration: 0.18,
+          duration: 0.22,
           delay,
           ease: [0.16, 1, 0.3, 1] as const,
         },
         y: {
-          duration: 0.2,
+          duration: 0.24,
           delay,
           ease: [0.16, 1, 0.3, 1] as const,
         },
@@ -64,7 +78,7 @@ export const STAGGERED_ROW_VARIANTS = {
     opacity: 0,
     y: -4,
     transition: {
-      duration: 0.12,
+      duration: 0.14,
       ease: [0.4, 0, 1, 1] as const,
     },
   },

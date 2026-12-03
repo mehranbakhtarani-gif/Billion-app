@@ -1,6 +1,6 @@
 # گزارش ممیزی و تست پشتیبان‌گیری و بازیابی (`BACKUP_RESTORE_REPORT.md`)
 
-**پروژه:** Holo-11.29- (جزئیات اصالت در `PROVENANCE_AND_CONTRACT_NOTES.md`)
+**مخزن پروژه:** `mehranbakhtarani-gif/Billion-app` (`https://github.com/mehranbakhtarani-gif/Billion-app`) — جزئیات اصالت در `PROVENANCE_AND_CONTRACT_NOTES.md`
 **تست‌های خودکار مرتبط:** `tests/backup-restore-roundtrip.test.ts`، `tests/full-remediation-verification.test.ts`
 
 ---

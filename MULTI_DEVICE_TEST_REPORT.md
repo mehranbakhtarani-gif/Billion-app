@@ -1,6 +1,6 @@
 # گزارش تست همگام‌سازی چنددستگاهی و کارکرد آفلاین (`MULTI_DEVICE_TEST_REPORT.md`)
 
-**پروژه:** Holo-11.29- (جزئیات اصالت در `PROVENANCE_AND_CONTRACT_NOTES.md`)
+**مخزن پروژه:** `mehranbakhtarani-gif/Billion-app` (`https://github.com/mehranbakhtarani-gif/Billion-app`) — جزئیات اصالت در `PROVENANCE_AND_CONTRACT_NOTES.md`
 **دستگاه‌های مجاز تعریف‌شده:** `مهران` (`admin`)، `احسان` (`accountant`) و `مغازه` (`store_clerk`) — با صدور کد یک‌بارمصرف ثبت دستگاه توسط مدیر در مهاجرت `0015`
 
 ---
