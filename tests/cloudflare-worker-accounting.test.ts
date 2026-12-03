@@ -276,10 +276,30 @@ assert.equal(diagnosticResponse.status, 200);
 const diagnosticBody = (await diagnosticResponse.json()) as { rlsWriteReady?: boolean | null; checks?: Array<{ id: string; ok: boolean }> };
 assert.equal(diagnosticBody.rlsWriteReady, null, 'Worker health test must not claim write readiness without a write probe');
 assert.equal(diagnosticBody.checks?.find((check) => check.id === 'supabase_table')?.ok, true);
+const normalizedTables = [
+  'holoo_apex_records',
+  'holoo_apex_operation_ledger',
+  'holoo_apex_change_events',
+  'holoo_apex_change_counters',
+  'holoo_apex_voucher_counters',
+  'holoo_apex_device_sessions',
+  'holoo_apex_trusted_devices',
+  'holoo_apex_workspace_extensions',
+];
+for (const table of normalizedTables) {
+  const checkId = table === 'holoo_apex_records' ? 'supabase_table' : 'supabase_table_' + table;
+  assert.equal(
+    diagnosticBody.checks?.find((check) => check.id === checkId)?.ok,
+    true,
+    `Read-only diagnostic must verify ${table}`,
+  );
+}
+const diagnosticCalls = calls.slice(diagnosticCallStart);
+assert.equal(diagnosticCalls.length, normalizedTables.length, 'Diagnostic must probe every normalized sync table exactly once');
 assert.equal(
-  calls.slice(diagnosticCallStart).some((call) => call.method !== 'GET'),
+  diagnosticCalls.some((call) => call.method !== 'GET' || !call.url.includes('?select=*&limit=0')),
   false,
-  'Read-only Worker diagnostic must not write to Supabase',
+  'Read-only Worker diagnostic must use zero-row GET requests only',
 );
 
 try {

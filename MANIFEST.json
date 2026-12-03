@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708",
-  "generatedAt": "2026-12-03T17:00:00.000Z",
+  "generatedAt": "2026-12-03T17:10:00.000Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 291,
+  "fileCount": 292,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -1259,6 +1259,11 @@
       "sha256": "222773f9f251dbbbb85e02158a32cb40f1bc77676276c9fe813464505f7a3193"
     },
     {
+      "path": "supabase/migrations/202612030001_sync_atomic_accounting_batch_with_live_definition.sql",
+      "bytes": 18252,
+      "sha256": "16e59dc1e4cf016557189b2feb1af099eae7289dcc7b7de55c59319581b7138e"
+    },
+    {
       "path": "supabase/schema.sql",
       "bytes": 2385,
       "sha256": "2094c16f217fcf3e107a5bcd3492b694156301c12a374c183056d91363dde0b8"
@@ -1270,8 +1275,8 @@
     },
     {
       "path": "tests/accounting-migration-sql-contract.test.ts",
-      "bytes": 1000,
-      "sha256": "d56c4890663e4ddd10f7aca602e4c4a4f58073707585e38d0dbded86aff7ec05"
+      "bytes": 2118,
+      "sha256": "01ef7e86be53c989087b99aeb71a9d53bffd2f88886d064b0ac44dd34c75ce34"
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
@@ -1310,8 +1315,8 @@
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
-      "bytes": 29190,
-      "sha256": "5d172ea42ec5b25ad7646c6532e6f9dc7ea2bb1e7424de922cb78cf3f2353409"
+      "bytes": 29984,
+      "sha256": "cd148e19fc690742f56ede4b2e23722010ed0568697c37410de324a571f1dadf"
     },
     {
       "path": "tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts",
@@ -1465,8 +1470,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 132008,
-      "sha256": "6ee2591050254881c0a3cf09685529b9d73823fcd4ecb17d6d3f9891d8f7bb7b"
+      "bytes": 133301,
+      "sha256": "299af8d504b24cef95fed534e9d26a09dccbefcfbb797c67bbf1f0528c7aca01"
     }
   ]
 }

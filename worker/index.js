@@ -2286,56 +2286,79 @@ export default {
       try {
         projectRef = new URL(base).hostname.split('.')[0];
       } catch {}
-      const t = Date.now();
-      try {
-        const r = await fetch(base + '/rest/v1/holoo_apex_workspaces?select=owner_id&limit=1', {
-          headers: { apikey: key, Authorization: 'Bearer ' + key },
-          signal: AbortSignal.timeout(7000),
-        });
-        const latency = Math.max(1, Date.now() - t);
-        const ok = r.ok;
-        checks.push({ id: 'worker_env', title: 'تنظیمات امن Cloudflare Worker', ok: true, latencyMs: 1, detail: 'هر دو متغیر اتصال در محیط Worker در دسترس هستند.' });
+      const requiredTables = [
+        'holoo_apex_records',
+        'holoo_apex_operation_ledger',
+        'holoo_apex_change_events',
+        'holoo_apex_change_counters',
+        'holoo_apex_voucher_counters',
+        'holoo_apex_device_sessions',
+        'holoo_apex_trusted_devices',
+        'holoo_apex_workspace_extensions',
+      ];
+      const tableResults = await Promise.all(requiredTables.map(async (table) => {
+        const tableStarted = Date.now();
+        try {
+          // A zero-row GET validates the PostgREST table and key permissions without reading accounting data.
+          const response = await fetch(base + '/rest/v1/' + table + '?select=*&limit=0', {
+            headers: { apikey: key, Authorization: 'Bearer ' + key },
+            signal: AbortSignal.timeout(7000),
+          });
+          return { table, response, latencyMs: Math.max(1, Date.now() - tableStarted) };
+        } catch {
+          return { table, response: null, latencyMs: Math.max(1, Date.now() - tableStarted) };
+        }
+      }));
+      const networkReachable = tableResults.some((item) =>
+        item.response && item.response.status !== 401 && item.response.status !== 403
+      );
+      checks.push({ id: 'worker_env', title: 'تنظیمات امن Cloudflare Worker', ok: true, latencyMs: 1, detail: 'هر دو متغیر اتصال در محیط Worker در دسترس هستند.' });
+      checks.push({
+        id: 'supabase_network',
+        title: 'ارتباط با Supabase REST API',
+        ok: networkReachable,
+        latencyMs: Math.max(1, Date.now() - started),
+        detail: networkReachable
+          ? 'پاسخ HTTP از Supabase دریافت شد.'
+          : 'ارتباط شبکه یا احراز هویت Supabase ناموفق بود.',
+      });
+      for (const item of tableResults) {
+        const tableReady = Boolean(item.response && item.response.ok);
         checks.push({
-          id: 'supabase_network',
-          title: 'ارتباط با Supabase REST API',
-          ok: r.status !== 401 && r.status !== 403,
-          latencyMs: latency,
-          detail: ok
-            ? 'پاسخ معتبر از Supabase دریافت شد.'
-            : r.status === 404 || r.status === 400
-              ? 'ارتباط برقرار است، اما جدول موردنیاز پیدا نشد.'
-              : 'پاسخ HTTP ' + r.status + ' از Supabase.',
-        });
-        const tableReady = ok;
-        checks.push({
-          id: 'supabase_table',
-          title: 'جدول holoo_apex_workspaces',
+          id: item.table === 'holoo_apex_records' ? 'supabase_table' : 'supabase_table_' + item.table,
+          title: 'جدول ' + item.table,
           ok: tableReady,
-          latencyMs: latency,
-          detail: tableReady ? 'جدول قابل خواندن است.' : 'ساختار جدول یا دسترسی آن نیاز به بررسی دارد.',
+          latencyMs: item.latencyMs,
+          detail: tableReady
+            ? 'ساختار جدول و دسترسی خواندن Worker تأیید شد (بدون دریافت ردیف).'
+            : item.response
+              ? 'جدول یا مجوز دسترسی ناموفق بود؛ HTTP ' + item.response.status + '.'
+              : 'درخواست خواندنی جدول به دلیل خطای شبکه ناموفق بود.',
         });
-        return reply({
-          ok: checks.every((x) => x.ok),
-          testedAt: new Date().toISOString(),
-          totalLatencyMs: Math.max(1, Date.now() - started),
-          projectRef,
-          serverRevision: 0,
-          backupCount: 0,
-          authSource: 'disconnected',
-          keyRole: 'service_role_or_secret',
-          networkReachable: r.status !== 401 && r.status !== 403,
-          rlsWriteReady: null,
-          checks,
-          remediations: tableReady
-            ? []
-            : [{
-                id: 'table_or_permissions',
-                severity: 'critical',
-                title: 'جدول یا مجوزهای Supabase آماده نیست',
-                summary: 'جدول holoo_apex_workspaces باید در پروژه وجود داشته باشد و کلید Worker اجازه دسترسی داشته باشد.',
-                steps: ['وجود جدول holoo_apex_workspaces را در Supabase بررسی کنید.', 'ساختار ستون owner_id را بررسی کنید.'],
-              }],
-        }, 200);
+      }
+      const tablesReady = tableResults.every((item) => item.response && item.response.ok);
+      return reply({
+        ok: checks.every((x) => x.ok),
+        testedAt: new Date().toISOString(),
+        totalLatencyMs: Math.max(1, Date.now() - started),
+        projectRef,
+        serverRevision: 0,
+        backupCount: 0,
+        authSource: 'disconnected',
+        keyRole: 'service_role_or_secret',
+        networkReachable,
+        rlsWriteReady: null,
+        checks,
+        remediations: tablesReady
+          ? []
+          : tableResults.filter((item) => !item.response || !item.response.ok).map((item) => ({
+              id: 'table_or_permissions_' + item.table,
+              severity: 'critical',
+              title: 'جدول یا مجوز Supabase آماده نیست: ' + item.table,
+              summary: 'جدول موردنیاز مسیر همگام‌سازی رکوردی باید وجود داشته باشد و کلید Worker اجازه خواندن آن را داشته باشد.',
+              steps: ['وجود جدول ' + item.table + ' را در Supabase بررسی کنید.', 'مجوز خواندن کلید Worker برای جدول را بررسی کنید.'],
+            })),
+      }, 200);
       } catch {
         checks.push({ id: 'supabase_network', title: 'ارتباط با Supabase REST API', ok: false, latencyMs: Math.max(1, Date.now() - t), detail: 'ارتباط شبکه برقرار نشد.' });
         return reply({
