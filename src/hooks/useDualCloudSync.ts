@@ -11,6 +11,7 @@ import {
   enqueueOfflineOutboxItem,
   fetchServerDiagnostics,
   fetchSupabaseAccountingChanges,
+  fetchSupabaseAccountingRecordPage,
   fetchSupabaseBackups,
   fetchSupabaseServerStatus,
   fetchSupabaseSessionMe,
@@ -136,6 +137,7 @@ export interface NormalizedAccountingSyncState {
   lastEventId: string;
   baselineCaptured?: boolean;
   baselineCapturedAt?: string;
+  serverBaselineCapturedAt?: string;
   known: Record<string, NormalizedRecordVersionMeta>;
   ignoredIds: Record<string, true>;
   conflicts?: Record<string, NormalizedSyncConflictEntry>;
@@ -267,6 +269,8 @@ function getOrCreateAccountingSyncState(workspaceId: string): NormalizedAccounti
           baselineCaptured: Boolean(parsed.baselineCaptured),
           baselineCapturedAt:
             typeof parsed.baselineCapturedAt === 'string' ? parsed.baselineCapturedAt : undefined,
+          serverBaselineCapturedAt:
+            typeof parsed.serverBaselineCapturedAt === 'string' ? parsed.serverBaselineCapturedAt : undefined,
           known: parsed.known,
           ignoredIds: parsed.ignoredIds && typeof parsed.ignoredIds === 'object' ? parsed.ignoredIds : {},
           conflicts:
@@ -407,6 +411,7 @@ export async function resequenceNewVoucherMutations(
 export function useDualCloudSync() {
   const {
     profile,
+    isWorkspaceLoading,
     accounts,
     vouchers,
     invoices,
@@ -557,6 +562,9 @@ export function useDualCloudSync() {
   const pendingOperationRef = useRef<{ hash: string; operationId: string } | null>(null);
   const suppressNextAutoSyncRef = useRef(false);
   const sbBootstrappedActorRef = useRef<string | null>(null);
+  const cloudBootstrapReadyActorRef = useRef<string | null>(null);
+  const bootstrapSyncInFlightRef = useRef(false);
+  const normalizedSnapshotForNextPushRef = useRef<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     const wid = supabaseWorkspaceId || 'atlasris_main';
@@ -1054,6 +1062,8 @@ export function useDualCloudSync() {
 
   const syncSupabaseNow = useCallback(
     async (silent = false, overrideToken?: string | null): Promise<boolean> => {
+      if (isWorkspaceLoading) return false;
+      if (supabaseActorKey && supabaseAuthSource !== 'supabase_device' && cloudBootstrapReadyActorRef.current !== supabaseActorKey && !bootstrapSyncInFlightRef.current) return false;
       if (sbInFlightRef.current) return false;
       const snapshotJson = exportBackupJson();
       const snapshotHash = fingerprintWorkspacePayload(snapshotJson);
@@ -1402,6 +1412,9 @@ export function useDualCloudSync() {
     },
     [
       exportBackupJson,
+      isWorkspaceLoading,
+      supabaseActorKey,
+      supabaseAuthSource,
       isOnline,
       vouchers.length,
       invoices.length,
@@ -1552,14 +1565,132 @@ export function useDualCloudSync() {
     [supabaseSessionToken, supabaseCookieAuthenticated, isOnline, showToast]
   );
 
+  const reconcileNormalizedServerBaseline = useCallback(
+    async (
+      state: NormalizedAccountingSyncState,
+      localSnapshot: Record<string, unknown>,
+      silent: boolean
+    ): Promise<Record<string, unknown> | null> => {
+      if (state.pending || loadOfflineOutbox().length > 0 || pendingOperationRef.current) {
+        setLastConflictNote('به‌دلیل وجود عملیات تاییدنشده، تطبیق اولیه با وضعیت فعلی سرور متوقف شد.');
+        return null;
+      }
+      if (!state.baselineCaptured) capturePreexistingLocalBaseline(state, localSnapshot);
+
+      const localIds = new Set<string>();
+      let dirtyCount = 0;
+      for (const collectionName of NORMALIZED_COLLECTIONS) {
+        const rows = Array.isArray(localSnapshot[collectionName]) ? localSnapshot[collectionName] as Array<Record<string, unknown>> : [];
+        for (const row of rows) {
+          const id = String(row?.id || '').trim();
+          if (!id) continue;
+          const key = `${collectionName}:${id}`;
+          localIds.add(key);
+          if (state.ignoredIds[key]) continue;
+          const known = state.known[key];
+          if (!known || known.hash !== fingerprintWorkspacePayload(JSON.stringify(row))) dirtyCount += 1;
+        }
+      }
+      for (const key of Object.keys(state.known)) {
+        if (!localIds.has(key) && !key.startsWith('auditLogs:')) dirtyCount += 1;
+      }
+      if (dirtyCount > 0) {
+        setLastConflictNote(`${dirtyCount} تغییر محلی تاییدنشده شناسایی شد؛ تطبیق اولیه متوقف شد.`);
+        return null;
+      }
+
+      const serverSnapshot: Record<string, unknown> = { ...localSnapshot };
+      const serverKnown: Record<string, NormalizedRecordVersionMeta> = {};
+      for (const collectionName of NORMALIZED_COLLECTIONS) {
+        const rows: Array<Record<string, unknown>> = [];
+        let pageCursor: { updatedAfter: string; afterRecordId: string } | null = null;
+        let pageCount = 0;
+        while (pageCount < 1000) {
+          pageCount += 1;
+          const page = await fetchSupabaseAccountingRecordPage(collectionName, { limit: 200, cursor: pageCursor });
+          if (!page.ok) {
+            setLastSupabaseError(page.error || 'خواندن وضعیت فعلی رکوردهای سرور ناموفق بود.');
+            return null;
+          }
+          for (const record of page.records) {
+            const id = String(record.record_id || '').trim();
+            const payload = record.payload;
+            if (!id || !payload || typeof payload !== 'object' || Array.isArray(payload) || String((payload as Record<string, unknown>).id || '') !== id) {
+              setLastSupabaseError('ساختار یا شناسه یک رکورد سرور نامعتبر است؛ همگام‌سازی متوقف شد.');
+              return null;
+            }
+            if (!record.deleted_at || collectionName === 'auditLogs') {
+              rows.push(payload as Record<string, unknown>);
+              serverKnown[`${collectionName}:${id}`] = {
+                version: Number(record.record_version) || 1,
+                hash: fingerprintWorkspacePayload(JSON.stringify(payload)),
+              };
+            }
+          }
+          if (!page.hasMore) break;
+          if (!page.nextCursor || pageCount >= 1000) {
+            setLastSupabaseError('صفحه‌بندی رکوردهای سرور کامل نشد؛ ارسال محلی مجاز نیست.');
+            return null;
+          }
+          pageCursor = page.nextCursor;
+        }
+        serverSnapshot[collectionName] = rows;
+      }
+      if (!Array.isArray(serverSnapshot.accounts) || serverSnapshot.accounts.length === 0) {
+        setLastConflictNote('سرور کدینگ حساب‌ها را خالی گزارش کرد؛ همگام‌سازی متوقف شد.');
+        return null;
+      }
+
+      let eventCursor = '0';
+      for (let pageNo = 0; pageNo < 100; pageNo += 1) {
+        const eventPage = await fetchSupabaseAccountingChanges(eventCursor, 500);
+        if (!eventPage.ok) {
+          setLastSupabaseError(eventPage.error || 'خواندن نشانگر تغییرات سرور ناموفق بود.');
+          return null;
+        }
+        const next = String(eventPage.nextCursor || eventCursor);
+        if (eventPage.hasMore && next === eventCursor) {
+          setLastSupabaseError('نشانگر change-feed پیشرفت نکرد؛ همگام‌سازی متوقف شد.');
+          return null;
+        }
+        eventCursor = next;
+        if (!eventPage.hasMore) break;
+        if (pageNo === 99) {
+          setLastSupabaseError('تاریخچه تغییرات بیش از سقف صفحه‌بندی اولیه است؛ همگام‌سازی متوقف شد.');
+          return null;
+        }
+      }
+
+      const baselineJson = JSON.stringify(serverSnapshot);
+      suppressNextAutoSyncRef.current = true;
+      if (!importBackupJson(baselineJson, { isInternalSync: true })) {
+        suppressNextAutoSyncRef.current = false;
+        setLastConflictNote('اعمال وضعیت فعلی سرور روی دستگاه ناموفق بود؛ هیچ داده‌ای ارسال نشد.');
+        return null;
+      }
+      state.known = serverKnown;
+      state.ignoredIds = {};
+      state.pending = null;
+      state.lastEventId = eventCursor;
+      state.baselineCaptured = true;
+      state.serverBaselineCapturedAt = new Date().toISOString();
+      saveAccountingSyncState(supabaseWorkspaceId || 'atlasris_main', state);
+      normalizedSnapshotForNextPushRef.current = serverSnapshot;
+      const baselineHash = fingerprintWorkspacePayload(baselineJson);
+      lastSbSyncedHashRef.current = baselineHash;
+      notifyRemoteImportApplied('dual_cloud', baselineHash);
+      if (!silent) showToast('وضعیت فعلی رکوردهای سرور دریافت شد؛ داده‌های قدیمی محلی مبنای ارسال قرار نگرفتند.');
+      return serverSnapshot;
+    },
+    [supabaseWorkspaceId, importBackupJson, showToast]
+  );
+
   const pullNormalizedAccountingChanges = useCallback(
     async (silent = false): Promise<boolean> => {
-      if (!isOnline || !supabaseCookieAuthenticated) return false;
+      if (isWorkspaceLoading || !isOnline || !supabaseCookieAuthenticated) return false;
       const wid = supabaseWorkspaceId || 'atlasris_main';
       const state = getOrCreateAccountingSyncState(wid);
-      let cursor = state.lastEventId || '0';
       let appliedCount = 0;
-
       let localSnapshot: Record<string, unknown> | null = null;
       try {
         localSnapshot = JSON.parse(exportBackupJson()) as Record<string, unknown>;
@@ -1567,7 +1698,12 @@ export function useDualCloudSync() {
         localSnapshot = null;
       }
       if (!localSnapshot) return false;
-
+      if (!state.serverBaselineCapturedAt) {
+        const baseline = await reconcileNormalizedServerBaseline(state, localSnapshot, silent);
+        if (!baseline) return false;
+        localSnapshot = baseline;
+      }
+      let cursor = state.lastEventId || '0';
       let pages = 0;
       while (pages < 25) {
         pages += 1;
@@ -1671,6 +1807,7 @@ export function useDualCloudSync() {
       setNormalizedConflicts(buildNormalizedConflictViews(state, localSnapshot));
       if (appliedCount > 0) {
         const mergedJson = JSON.stringify(localSnapshot);
+        normalizedSnapshotForNextPushRef.current = localSnapshot;
         suppressNextAutoSyncRef.current = true;
         const imported = importBackupJson(mergedJson, { isInternalSync: true });
         if (imported) {
@@ -1683,7 +1820,7 @@ export function useDualCloudSync() {
       }
       return true;
     },
-    [isOnline, supabaseCookieAuthenticated, supabaseWorkspaceId, exportBackupJson, importBackupJson]
+    [isWorkspaceLoading, isOnline, supabaseCookieAuthenticated, supabaseWorkspaceId, exportBackupJson, importBackupJson, reconcileNormalizedServerBaseline]
   );
 
   const pushNormalizedAccountingChanges = useCallback(
@@ -1691,6 +1828,7 @@ export function useDualCloudSync() {
       if (!isOnline || !supabaseCookieAuthenticated) return false;
       const wid = supabaseWorkspaceId || 'atlasris_main';
       const state = getOrCreateAccountingSyncState(wid);
+      if (!state.serverBaselineCapturedAt) return false;
 
       // Retry any previously interrupted batch with the EXACT same operationId (idempotency guarantee)
       if (state.pending && state.pending.mutations.length > 0) {
@@ -1719,11 +1857,13 @@ export function useDualCloudSync() {
         saveAccountingSyncState(wid, state);
       }
 
-      let localSnapshot: Record<string, unknown> | null = null;
-      try {
-        localSnapshot = JSON.parse(exportBackupJson()) as Record<string, unknown>;
-      } catch {
-        return false;
+      let localSnapshot: Record<string, unknown> | null = normalizedSnapshotForNextPushRef.current;
+      if (!localSnapshot) {
+        try {
+          localSnapshot = JSON.parse(exportBackupJson()) as Record<string, unknown>;
+        } catch {
+          return false;
+        }
       }
       if (!localSnapshot) return false;
 
@@ -1739,7 +1879,10 @@ export function useDualCloudSync() {
         profile.fiscalYear || '1405'
       );
 
-      if (mutations.length === 0) return true;
+      if (mutations.length === 0) {
+        normalizedSnapshotForNextPushRef.current = null;
+        return true;
+      }
       if (mutations.length > 1000) {
         const err = 'تعداد تغییرات همگام‌سازی بیش از سقف ۱۰۰۰ رکورد در یک تراکنش اتمیک است؛ برای جلوگیری از ثبت ناقص ارسال متوقف شد.';
         setLastSupabaseError(err);
@@ -1837,6 +1980,7 @@ export function useDualCloudSync() {
       }
       state.pending = null;
       saveAccountingSyncState(wid, state);
+      normalizedSnapshotForNextPushRef.current = null;
 
       return true;
     },
@@ -1876,9 +2020,11 @@ export function useDualCloudSync() {
 
   // 1. AUTO-BOOTSTRAP FOR SUPABASE (hydrates latest cloud snapshot on startup if remote revision is newer)
   useEffect(() => {
+    if (isWorkspaceLoading) return;
     if (!supabaseActorKey || !isOnline || !supabaseStatus.configured || !supabaseStatus.tableReady) {
       if (!supabaseActorKey) {
         sbBootstrappedActorRef.current = null;
+        cloudBootstrapReadyActorRef.current = null;
         setSupabaseBackups([]);
       }
       return;
@@ -1895,16 +2041,19 @@ export function useDualCloudSync() {
         const remoteRev = meta.currentRevision || 0;
         const localRev = lastSupabaseRevisionRef.current;
 
-        if (remoteRev === 0 || loadOfflineOutbox().length > 0) {
-          await syncSupabaseNowRef.current(true);
-        } else if (
-          remoteRev > localRev &&
-          meta.currentDeviceId !== deviceId
-        ) {
-          await pullFromSupabaseRef.current(undefined, true);
+        if (supabaseAuthSource === 'supabase_device') {
+          bootstrapSyncInFlightRef.current = true;
+          const ready = await syncSupabaseNowRef.current(true);
+          bootstrapSyncInFlightRef.current = false;
+          if (ready) cloudBootstrapReadyActorRef.current = supabaseActorKey;
+          else setLastConflictNote('تطبیق اولیه با رکوردهای فعلی سرور کامل نشد؛ ارسال خودکار مسدود است.');
+        } else if (remoteRev === 0 && loadOfflineOutbox().length === 0) {
+          bootstrapSyncInFlightRef.current = true;
+          const ready = await syncSupabaseNowRef.current(true);
+          bootstrapSyncInFlightRef.current = false;
+          if (ready) cloudBootstrapReadyActorRef.current = supabaseActorKey;
         } else {
-          setLastSupabaseRevision(Math.max(localRev, remoteRev));
-          saveLastSupabaseRevision(Math.max(localRev, remoteRev));
+          setLastConflictNote('فضای کاری دارای نسخه ابری است؛ همگام‌سازی کامل قدیمی برای جلوگیری از بازگرداندن داده‌های حذف‌شده متوقف شد. از نشست امن دستگاه استفاده کنید.');
         }
       } catch {
         // Ignore transient offline bootstrap errors; queued changes stay safe in IndexedDB
@@ -1918,6 +2067,8 @@ export function useDualCloudSync() {
     };
   }, [
     supabaseActorKey,
+    isWorkspaceLoading,
+    supabaseAuthSource,
     isOnline,
     supabaseStatus.configured,
     supabaseStatus.tableReady,
@@ -1927,7 +2078,7 @@ export function useDualCloudSync() {
 
   // 2. BACKGROUND POLL + PERIODIC AUTO-BACKUP + WINDOW FOCUS SYNC FOR SUPABASE
   useEffect(() => {
-    if (!supabaseActorKey || !isOnline || !supabaseStatus.configured || !supabaseStatus.tableReady) {
+    if (isWorkspaceLoading || cloudBootstrapReadyActorRef.current !== supabaseActorKey || !supabaseActorKey || !isOnline || !supabaseStatus.configured || !supabaseStatus.tableReady) {
       return;
     }
 
@@ -1987,6 +2138,7 @@ export function useDualCloudSync() {
       didMountRef.current = true;
       return;
     }
+    if (isWorkspaceLoading || (supabaseActorKey && cloudBootstrapReadyActorRef.current !== supabaseActorKey)) return;
 
     if (suppressNextAutoSyncRef.current) {
       suppressNextAutoSyncRef.current = false;
@@ -2045,7 +2197,7 @@ export function useDualCloudSync() {
   // 4. GUARANTEED AUTO-DRAIN WHEN ONLINE + AUTHENTICATED (handles page reloads AND reconnects!)
   const autoDrainAttemptedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!isOnline || outbox.length === 0) {
+    if (isWorkspaceLoading || (supabaseActorKey && cloudBootstrapReadyActorRef.current !== supabaseActorKey) || !isOnline || outbox.length === 0) {
       if (outbox.length === 0) {
         autoDrainAttemptedRef.current = null;
       }
@@ -2073,7 +2225,7 @@ export function useDualCloudSync() {
   // 5. AUTO-FLUSH UPON RECONNECTING
   const prevOnlineRef = useRef(isOnline);
   useEffect(() => {
-    const justReconnected = !prevOnlineRef.current && isOnline;
+    const justReconnected = !isWorkspaceLoading && cloudBootstrapReadyActorRef.current === supabaseActorKey && !prevOnlineRef.current && isOnline;
     prevOnlineRef.current = isOnline;
     if (justReconnected) {
       autoDrainAttemptedRef.current = null;
