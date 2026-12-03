@@ -1,9 +1,9 @@
 # Deep ERP Audit, Refactoring & Hardening Report — Billion-app
 
 - **Authoritative Repository**: `https://github.com/mehranbakhtarani-gif/Billion-app` (`mehranbakhtarani-gif/Billion-app`)
-- **Verified `main` Commit**: `91071c17fc68f4bc1fd3e2dc563e813ac818e708` (`2026-12-03T11:48:39Z`)
+- **Latest Verified `main` Commit**: `97448a95142ff6327f3cbc01cdb889a49d400a64` (`2026-12-03T12:08:55Z` — documentation & manifest refresh; prior verification & `MANIFEST.json` `baseCommit` baseline is `91071c17fc68f4bc1fd3e2dc563e813ac818e708`)
 - **Workspace Git State**: **No `.git` directory** exists in `/app/applet` (`git status` exits `128`; see `PROVENANCE_AND_CONTRACT_NOTES.md` and `PATCH_STATUS.txt`). No Git branch, commit SHA, push, deploy, live migration, or synthetic diff patch is claimed.
-- **Verification Runtimes**: **GitHub Actions CI & Pages (`ubuntu-latest`)** ran on **Node.js `24.12.0` / npm `11.6.2`** (CI Run `47099502471` and Pages Run `47099502589` both `success`); **Local Container** runs **Node.js `v22.23.5` / npm `10.9.9`** (with `EBADENGINE` warning on `html2canvas-pro@2.6.6` during local `npm ci`; an earlier separate ephemeral Node `v24.12.0` run was used prior to commit `91071c17` for lockfile regeneration).
+- **Verification Runtimes**: **GitHub Actions CI & Pages (`ubuntu-latest`)** ran on **Node.js `24.12.0` / npm `11.6.2`** — latest commit `97448a9` passed CI Run `47102770235` and Pages Run `47102770311` (prior baseline `91071c17` passed CI `47099502471` and Pages `47099502589`); **Local Container** runs **Node.js `v22.23.5` / npm `10.9.9`** (with `EBADENGINE` warning on `html2canvas-pro@2.6.6` during local `npm ci`; an earlier separate ephemeral Node `v24.12.0` run was used prior to commit `91071c17` for lockfile regeneration).
 - **Target Operational Model**: 3 concurrent Persian-language ERP devices (`مهران` Admin, `احسان` Accountant, `مغازه` Store Clerk) with offline-first IndexedDB/Dexie persistence, Supabase normalized + snapshot sync, Cloudflare Worker gateway, Express server, and P2P Mesh v3 sync.
 - **Final Engineering Status**: **`NOT PRODUCTION READY`** *(Ready for controlled staging verification only — see Section G)*.
 
@@ -56,10 +56,10 @@ Full command-by-command outputs and exit codes are recorded in `TEST_VERIFICATIO
 
 | Verification Gate | Exact Command / Workflow | Runtime | Exit Code | Classification |
 |---|---|---|---|---|
-| Live GitHub Actions CI (`47099502471`) | `.github/workflows/ci.yml` on `91071c17` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | `0` | **PASSED** (all 9/9 steps including `npm ci`, `lint`, `lint:eslint`, `test`, `build`, `verify-delivery-manifest.mjs`) |
-| Live GitHub Pages Deploy (`47099502589`) | `.github/workflows/pages.yml` on `91071c17` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | `0` | **PASSED** (`build` + `deploy` jobs succeeded) |
+| Live GitHub Actions CI (`47102770235` latest / `47099502471` baseline) | `.github/workflows/ci.yml` on `97448a9` & `91071c17` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | `0` | **PASSED** (all 9/9 steps including TypeScript, ESLint, `npm test`, Production Build, `verify-delivery-manifest.mjs`) |
+| Live GitHub Pages Deploy (`47102770311` latest / `47099502589` baseline) | `.github/workflows/pages.yml` on `97448a9` & `91071c17` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | `0` | **PASSED** (`build` + `deploy` jobs succeeded) |
 | Local Baseline Suite | `npm ci --no-audit --no-fund`, `lint`, `lint:eslint`, `test` (37), `build` | Local Node `v22.23.5` / npm `10.9.9` | `0` | **PASSED** (`EBADENGINE` warning on `html2canvas-pro@2.6.6`; earlier separate Node `24.12.0` run passed before `91071c17`) |
-| Workspace Manifest & Checksum Check | `node scripts/verify-delivery-manifest.mjs .` & `sha256sum -c SHA256SUMS.txt` | Local Node `v22.23.5` | `0` | **PASSED** (`290` manifest files, `291` SHA-256 entries matching Git-tracked tree; ZIP archive intentionally untouched in this doc-only pass) |
+| Workspace Manifest & Checksum Check | `node scripts/verify-delivery-manifest.mjs .` & `sha256sum -c SHA256SUMS.txt` | Local Node `v22.23.5` | `0` | **PASSED** (`290` manifest files, `291` SHA-256 entries matching Git-tracked tree; `MANIFEST.json` `baseCommit` remains `91071c17`; ZIP belongs to prior `91071c17` snapshot and was not rebuilt) |
 | Live Supabase SQL Migrations (`0001`–`0015`) | N/A | No live DB credentials/access | N/A | **NOT EXECUTED** |
 | Live Out-of-Band First-Admin Bootstrap | N/A | No live Supabase execution | N/A | **NOT EXECUTED** |
 | Live Cloudflare Worker Deploy & Negative RBAC | N/A | No live Cloudflare access | N/A | **NOT EXECUTED** |
@@ -75,4 +75,4 @@ Mandatory gates before Production cutover:
 1. Apply migrations `202611300001`–`202611300015` on staging Supabase PostgreSQL and verify `holoo_provision_workspace_bootstrap_grant`, `holoo_enroll_trusted_device`, and all 4 RBAC-guarded RPCs live.
 2. Deploy updated `worker/index.js` to Cloudflare Worker staging and execute live negative RBAC & anti-race bootstrap checks.
 3. Upgrade all 3 physical devices together to P2P Mesh v3 (`htag3_`/`hmac3_`) and execute real 3-device offline/online/conflict/restore E2E tests plus real browser visual QA (RTL, mobile/tablet/desktop, dark/light).
-4. Decide on `vite.config.ts` base subpath (`/Holo-11.29-/` vs target Pages path), IndexedDB at-rest encryption, and pre-existing transitive `npm audit` advisory hygiene (`F-07`). (Note: GitHub Actions CI `47099502471` and Pages `47099502589` success alone do NOT establish Production readiness.)
+4. Decide on `vite.config.ts` base subpath (`/Holo-11.29-/` vs target Pages path), IndexedDB at-rest encryption, and pre-existing transitive `npm audit` advisory hygiene (`F-07`). (Note: GitHub Actions CI `47102770235` / `47099502471` and Pages `47102770311` / `47099502589` success alone do NOT establish Production readiness.)

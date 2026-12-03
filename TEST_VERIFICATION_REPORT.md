@@ -1,10 +1,11 @@
 # Test & Build Verification Report (`TEST_VERIFICATION_REPORT.md`)
 
 - **Authoritative Repository**: `https://github.com/mehranbakhtarani-gif/Billion-app` (`mehranbakhtarani-gif/Billion-app`)
-- **Verified `main` Commit**: `91071c17fc68f4bc1fd3e2dc563e813ac818e708` (`2026-12-03T11:48:39Z`)
+- **Latest Verified `main` Commit**: `97448a95142ff6327f3cbc01cdb889a49d400a64` (`2026-12-03T12:08:55Z` — documentation & manifest metadata update; identical 294-blob tracked tree to prior baseline `91071c17`)
+- **Prior Verification & Manifest Baseline Commit (`MANIFEST.json` `baseCommit`)**: `91071c17fc68f4bc1fd3e2dc563e813ac818e708` (`2026-12-03T11:48:39Z` — source/code/lockfile/ZIP snapshot baseline whose 294-blob Git tree seeded `MANIFEST.json`)
 - **Timestamp (Container Local)**: `2026-12-03`
 - **Verification Runtimes (Explicitly Separated)**:
-  - **GitHub Actions CI & Pages (`ubuntu-latest`)**: **Node.js `24.12.0` / npm `11.6.2`** — verified live via CI Run [`47099502471`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502471) and Pages Run [`47099502589`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502589) on commit `91071c17fc68f4bc1fd3e2dc563e813ac818e708`.
+  - **GitHub Actions CI & Pages (`ubuntu-latest`)**: **Node.js `24.12.0` / npm `11.6.2`** — verified live on latest commit `97448a95142ff6327f3cbc01cdb889a49d400a64` via CI Run [`47102770235`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770235) and Pages Run [`47102770311`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770311) (and previously on baseline commit `91071c17fc68f4bc1fd3e2dc563e813ac818e708` via CI Run [`47099502471`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502471) and Pages Run [`47099502589`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502589)).
   - **Local Container (`/app/applet`)**: **Node.js `v22.23.5` / npm `10.9.9`** (emits `EBADENGINE` warning on `html2canvas-pro@2.6.6` requesting `node >=24.0.0` whenever `npm ci` runs locally).
   - **Separate Earlier Ephemeral Local Run (Node `v24.12.0` / npm `11.6.2`)**: Conducted strictly as an isolated prior step before commit `91071c17` to reproduce CI Run `47094009458`, regenerate `package-lock.json`, and run `npm ci` / `lint` / `lint:eslint` / `test` / `build` locally before removing the temporary `/tmp/node24` binary.
 - **Workspace Git State**: No `.git` directory exists in `/app/applet` (`git status` exits `128: fatal: not a git repository`; see `PATCH_STATUS.txt`). No branch was created/switched and no commit, push, deploy, or live migration was performed from this container.
@@ -12,12 +13,14 @@
 
 ---
 
-## 1. Verified GitHub Actions Runs on `main` Commit `91071c17fc68f4bc1fd3e2dc563e813ac818e708`
+## 1. Verified GitHub Actions Runs on `main` (`97448a9` Latest & `91071c17` Prior Baseline)
 
-| Workflow | Run ID | Job(s) | Environment | Conclusion | Verified Steps |
-|---|---|---|---|---|---|
-| **CI** (`.github/workflows/ci.yml`) | [`47099502471`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502471) | `verify` (`144229216713`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`11:48:45Z`–`11:49:26Z`) | Checkout, Setup Node.js, `npm ci --no-audit --no-fund`, `npm run lint`, `npm run lint:eslint`, `npm test`, `npm run build`, `node scripts/verify-delivery-manifest.mjs .` — all **9/9** steps passed |
-| **Deploy PWA to GitHub Pages** (`.github/workflows/pages.yml`) | [`47099502589`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502589) | `build` (`144229217062`), `deploy` (`144229439994`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`11:48:45Z`–`11:49:23Z`) | Checkout, Setup Node.js, `npm install`, `npm run build`, Setup GitHub Pages, Upload build artifact, Deploy to GitHub Pages — all steps passed |
+| Commit (`main`) | Workflow | Run ID | Job(s) | Environment | Conclusion | Verified Steps |
+|---|---|---|---|---|---|---|
+| **`97448a95142ff6327f3cbc01cdb889a49d400a64`** *(Latest)* | **CI** (`.github/workflows/ci.yml`) | [`47102770235`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770235) | `verify` (`144240531333`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`12:09:02Z`–`12:09:45Z`) | Checkout, Setup Node.js, `npm ci --no-audit --no-fund`, TypeScript, ESLint, `npm test`, Production build, `verify-delivery-manifest.mjs` — all **9/9** steps passed |
+| **`97448a95142ff6327f3cbc01cdb889a49d400a64`** *(Latest)* | **Deploy PWA to GitHub Pages** (`.github/workflows/pages.yml`) | [`47102770311`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770311) | `build` (`144240531557`), `deploy` (`144240767060`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`12:09:02Z`–`12:09:39Z`) | Checkout, Setup Node.js, `npm install`, Build PWA, Setup GitHub Pages, Upload artifact, Deploy to GitHub Pages — all steps passed |
+| `91071c17fc68f4bc1fd3e2dc563e813ac818e708` *(Prior Baseline)* | **CI** (`.github/workflows/ci.yml`) | [`47099502471`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502471) | `verify` (`144229216713`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`11:48:45Z`–`11:49:26Z`) | All **9/9** steps passed (initial green baseline after lockfile + manifest fixes) |
+| `91071c17fc68f4bc1fd3e2dc563e813ac818e708` *(Prior Baseline)* | **Deploy PWA to GitHub Pages** (`.github/workflows/pages.yml`) | [`47099502589`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502589) | `build` (`144229217062`), `deploy` (`144229439994`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`11:48:45Z`–`11:49:23Z`) | `build` + `deploy` jobs passed |
 
 ### Prior CI Failure Trace (Resolved in `91071c17fc68f4bc1fd3e2dc563e813ac818e708`)
 1. **Run `47094009458` (Commit `6f39f8694066ae42709de95836d522b99184577a`) — `Install dependencies` failed**: Prior `package-lock.json` (`177,028` bytes) lacked `resolved`/`integrity` entries and cross-platform `optionalDependencies`, causing `npm ci` under npm `11.6.2` (Node `24.12.0`) to exit `1` (`EUSAGE`). Resolved by regenerating `package-lock.json` (`361,289` bytes; `720` `registry.npmjs.org` entries with SHA-512 `integrity` + `6` `inBundle: true` entries + `134` optional entries) without altering `package.json`.
@@ -25,10 +28,11 @@
 
 ---
 
-## 2. Manifest, SHA256SUMS & Git-Tracked File Count Reconciliation (`91071c17`)
+## 2. Manifest, SHA256SUMS & Git-Tracked File Count Reconciliation (`91071c17` Baseline & `97448a9` Latest)
 
-Verified directly from GitHub Git Tree API (`git/trees/91071c17fc68f4bc1fd3e2dc563e813ac818e708?recursive=1`, `truncated: false`) and `scripts/verify-delivery-manifest.mjs`:
-- **Git-tracked blobs in commit `91071c17`**: **`294`** files.
+Verified directly from GitHub Git Tree API (`91071c17fc68f4bc1fd3e2dc563e813ac818e708` and `97448a95142ff6327f3cbc01cdb889a49d400a64`, both `truncated: false`) and `scripts/verify-delivery-manifest.mjs`:
+- **Meaning of `"baseCommit"` in `MANIFEST.json`**: `"baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708"` records the **manifest-inventory baseline commit** whose `294`-blob Git-tracked tree seeded `MANIFEST.json` (and is not checked by `scripts/verify-delivery-manifest.mjs` or any test). Commit `97448a95142ff6327f3cbc01cdb889a49d400a64` modified only the 4 documentation reports + `MANIFEST.json` + `SHA256SUMS.txt` while keeping the exact same `294`-blob tracked file set (`290` manifest files, `291` `SHA256SUMS.txt` entries).
+- **Git-tracked blobs in `91071c17` & `97448a9`**: **`294`** files.
 - **Intentionally excluded from `MANIFEST.json` (`4` files)**:
   1. `MANIFEST.json` — cannot embed its own SHA-256 hash; hashed instead inside `SHA256SUMS.txt` (enforced by `scripts/verify-delivery-manifest.mjs` lines 156–158 and 166–170).
   2. `SHA256SUMS.txt` — outer checksum ledger itself (cannot self-hash).
@@ -65,8 +69,8 @@ Verified directly from GitHub Git Tree API (`git/trees/91071c17fc68f4bc1fd3e2dc5
 ## 4. Scope Boundary: Verified vs. `NOT EXECUTED`
 
 ### Verified
-- **GitHub Actions CI (`47099502471`)** on `91071c17` (`ubuntu-latest`, Node `24.12.0` / npm `11.6.2`): `npm ci --no-audit --no-fund`, TypeScript, ESLint, 37 automated test suites, Vite/PWA production build, and `verify-delivery-manifest.mjs`.
-- **GitHub Actions Pages (`47099502589`)** on `91071c17` (`ubuntu-latest`, Node `24.12.0` / npm `11.6.2`): `build` and `deploy` jobs succeeded.
+- **GitHub Actions CI (`47102770235` on latest `97448a9`; prior baseline `47099502471` on `91071c17`)** (`ubuntu-latest`, Node `24.12.0` / npm `11.6.2`): `npm ci --no-audit --no-fund`, TypeScript, ESLint, 37 automated test suites, Vite/PWA production build, and `verify-delivery-manifest.mjs`.
+- **GitHub Actions Pages (`47102770311` on latest `97448a9`; prior baseline `47099502589` on `91071c17`)** (`ubuntu-latest`, Node `24.12.0` / npm `11.6.2`): `build` and `deploy` jobs succeeded.
 - **Automated Unit / Contract / In-Process Harness Suites**: Real Node.js WebCrypto tests for P2P Mesh v3, pure unit tests for safe-integer IRR boundaries, in-process simulated Cloudflare Worker + PostgreSQL RPC RBAC/bootstrap tests, and mock IndexedDB/Dexie fail-closed outbox archival tests.
 
 ### `NOT EXECUTED` (Mandatory Staging & Operational Gates Before Production)
