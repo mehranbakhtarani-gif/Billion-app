@@ -1571,7 +1571,7 @@ export function useDualCloudSync() {
       localSnapshot: Record<string, unknown>,
       silent: boolean
     ): Promise<Record<string, unknown> | null> => {
-      if (state.pending || loadOfflineOutbox().length > 0 || pendingOperationRef.current) {
+      if (state.pending || loadOfflineOutbox().length > 0) {
         setLastConflictNote('به‌دلیل وجود عملیات تاییدنشده، تطبیق اولیه با وضعیت فعلی سرور متوقف شد.');
         return null;
       }
@@ -2127,6 +2127,7 @@ export function useDualCloudSync() {
     supabaseStatus.configured,
     supabaseStatus.tableReady,
     supabaseAutoBackupEnabled,
+    isWorkspaceLoading,
     deviceId,
     refreshSupabaseBackups,
   ]);
@@ -2171,6 +2172,8 @@ export function useDualCloudSync() {
     }
   }, [
     isOnline,
+    isWorkspaceLoading,
+    supabaseActorKey,
     isSupabaseAuthenticated,
     supabaseAutoBackupEnabled,
     supabaseStatus.configured,
@@ -2216,6 +2219,7 @@ export function useDualCloudSync() {
   }, [
     isOnline,
     outbox.length,
+    isWorkspaceLoading,
     isSupabaseAuthenticated,
     supabaseActorKey,
     supabaseStatus.configured,
@@ -2237,7 +2241,7 @@ export function useDualCloudSync() {
         });
       }
     }
-  }, [isOnline, isSupabaseAuthenticated, refreshSupabaseStatus]);
+  }, [isOnline, isWorkspaceLoading, supabaseActorKey, isSupabaseAuthenticated, refreshSupabaseStatus]);
 
   const flushOutboxNow = useCallback(async (): Promise<boolean> => {
     if (!isOnline) {
