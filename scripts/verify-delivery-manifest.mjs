@@ -71,7 +71,14 @@ if (manifest.fileCount !== manifest.files.length) {
   errors.push(`MANIFEST.json fileCount (${manifest.fileCount}) !== files.length (${manifest.files.length})`);
 }
 
-const forbiddenPatterns = [/\.zip$/i, /(^|\/)\.env($|\.(?!example$))/i, /(^|\/)tmp\//i, /\.bak$/i, /\.swp$/i];
+const forbiddenPatterns = [
+  /\.zip$/i,
+  /(^|\/)\.env($|\.(?!example$))/i,
+  /(^|\/)(tmp|dev-dist|dist|build|coverage|node_modules|\.git|\.aistudio)\//i,
+  /(^|\/)bun\.lock$/i,
+  /\.(bak|swp|tmp|log)$/i,
+  /(^|\/)\.DS_Store$/,
+];
 
 const manifestMap = new Map();
 for (const entry of manifest.files) {

@@ -15,9 +15,13 @@
 - **Verified Exact Root Cause (Reproduced Locally on Node `v24.12.0` / npm `11.6.2`)**:
   - The prior `package-lock.json` (`177,028` bytes) was missing `resolved` URLs and `integrity` hashes on all `619` package entries and omitted cross-platform `optionalDependencies` (`@tailwindcss/oxide-*`, `@esbuild/*`, `@rollup/rollup-*`, `@typescript/typescript-*`, `fsevents`, `napi-windows-process-start-time`).
   - Under **npm `11.6.2`** (bundled with Node.js `24.12.0`), `npm ci --no-audit --no-fund` enforces strict cross-platform lockfile parity and fails immediately with `npm error code EUSAGE` (`Missing: ... from lock file`, Exit Code `1`, 135 output lines).
-- **Applied Fix**:
+- **Applied Fix (Run `47094009458`)**:
   - Regenerated `package-lock.json` (`361,289` bytes; `720` registry-resolved entries on `registry.npmjs.org` with SHA-512 `integrity` hashes, `6` nested `inBundle: true` wasm entries, and `134` cross-platform optional entries) via `npm install --package-lock-only --no-audit --no-fund` on Node.js `v24.12.0` (`npm 11.6.2`), leaving `package.json` dependencies unchanged.
   - Added `node scripts/verify-delivery-manifest.mjs .` step to `.github/workflows/ci.yml`.
+- **Root Cause & Fix of Subsequent CI Run `47098378586` (Commit `38dcdec6a441b0c44b8425e10d34b46180907cc0`)**:
+  - In Run `47098378586`, `npm ci`, TypeScript, ESLint, `npm test`, and `npm run build` all **PASSED** on GitHub Actions `ubuntu-latest` (Node `24.12.0`); only Step 9 (`Verify delivery manifest and SHA-256 checksums`) failed with 6 missing-file errors (`bun.lock`, `dev-dist/sw.js`, `dev-dist/workbox-0791036e.js` in both `MANIFEST.json` and `SHA256SUMS.txt`).
+  - **Root Cause**: `dev-dist/` is a generated Vite PWA dev output directory explicitly listed in `.gitignore` (line 4), and `bun.lock` is a local sandbox lockfile not tracked in GitHub `main` (which uses `npm` / `package-lock.json`). Including those 3 local-only files in `MANIFEST.json` and `SHA256SUMS.txt` caused verification to fail on a clean GitHub Actions checkout.
+  - **Applied Fix**: Hardened `scripts/verify-delivery-manifest.mjs` (`forbiddenPatterns`) to reject `dev-dist/`, `dist/`, `build/`, `coverage/`, `node_modules/`, `.git/`, `.aistudio/`, `*.log`, `.DS_Store`, and `bun.lock`, and regenerated `MANIFEST.json`, `SHA256SUMS.txt`, and `billion-app-erp-hardening-delivery.zip` strictly from tracked repository files (290 files matching GitHub `main` 1:1).
 
 ---
 

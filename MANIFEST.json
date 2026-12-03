@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
-  "generatedAt": "2026-12-03T11:38:13.054Z",
+  "generatedAt": "2026-12-03T11:45:38.358Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
-    "node": "v24.12.0",
-    "requestedNode24120Verified": true
+    "node": "v22.23.5",
+    "ciTargetNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 293,
+  "fileCount": 290,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -53,11 +53,6 @@
       "sha256": "3c95891d6cac1641b9c8c1ac05bfa1a69f0d40af1e2a55d6be001f0659fe6f16"
     },
     {
-      "path": "bun.lock",
-      "bytes": 99238,
-      "sha256": "edcf67ffeeacf9925fa876834a3feb8f40ea513d76d544c0e5e63cfa6730ea54"
-    },
-    {
       "path": "DATABASE_AUDIT.md",
       "bytes": 7182,
       "sha256": "3162ee7fda109daaf917a558a42b93bb701ce88968ebae763c20376d1c0f55e1"
@@ -66,16 +61,6 @@
       "path": "DEEP_ERP_AUDIT_REPORT.md",
       "bytes": 13217,
       "sha256": "f667b0e077de4a18fc7f8c8f4a75d02acc971abd8cc2a169394e74dbac1fcf30"
-    },
-    {
-      "path": "dev-dist/sw.js",
-      "bytes": 3588,
-      "sha256": "92a5b06236200f725a2308700f7e0601897073346e0e00706e8dfc9168dc99ed"
-    },
-    {
-      "path": "dev-dist/workbox-0791036e.js",
-      "bytes": 179385,
-      "sha256": "142558105c331cf8e807a0f4bff47cef30ad566a7264099b38018bb5f8fb5243"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -194,8 +179,8 @@
     },
     {
       "path": "scripts/verify-delivery-manifest.mjs",
-      "bytes": 5993,
-      "sha256": "34065689584577a790146ad059f1d56a7b12e7fbe4bf6ac0a1629509e33dca6c"
+      "bytes": 6114,
+      "sha256": "1b38c1e048ab0613fc8d9d879a0e75768c13735ac36127aa0ff1fd0382cb06ba"
     },
     {
       "path": "server.ts",
@@ -1269,8 +1254,8 @@
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
-      "bytes": 5897,
-      "sha256": "8595dc5447d0b39d5bcb20d5be23462813ece1bbab5942d8bf628946bed2bfec"
+      "bytes": 7162,
+      "sha256": "6ee857cdf66ff0b9f9cc3eab882c39b908e08b58e105c7cbce99fd6bf56d9c58"
     },
     {
       "path": "tests/accounting-migration-preflight.test.ts",
