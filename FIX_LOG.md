@@ -81,13 +81,15 @@
 
 ---
 
-## ۶. تست‌های رگرسیون (۳۷ مجموعه تست) و یکپارچگی تحویل
+## ۶. تست‌های رگرسیون (۳۷ مجموعه تست)، رفع شکست CI (`npm ci` روی Node `24.12.0`) و یکپارچگی تحویل
 
 ### فایل‌های مربوطه
+- `package-lock.json` (بازتولید کامل و کراس‌پلتفرم با Node.js `v24.12.0` / npm `11.6.2` شامل `720` بسته با `resolved` روی `registry.npmjs.org` و هش `integrity` + `134` بسته `optionalDependencies` بدون تغییر در `package.json`)
+- `.github/workflows/ci.yml` (افزودن مرحله اجرای `node scripts/verify-delivery-manifest.mjs .` در هر اجرای CI)
 - `tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts` (ثبت‌شده در اسکریپت `"test"` فایل `package.json`)
 - `MANIFEST.json` و `SHA256SUMS.txt` (تولیدشده از فایل‌های واقعی پروژه بدون فایل موقت، فایل مخفی یا ZIP تودرتو)
 - `scripts/verify-delivery-manifest.mjs` (اسکریپت مستقل راستی‌آزمایی Manifest، اندازه فایل‌ها و Hashهای SHA-256)
-- هماهنگ‌سازی کامل هویت مخزن (`mehranbakhtarani-gif/Billion-app`) در تمام گزارش‌های تحویل (`PROVENANCE_AND_CONTRACT_NOTES.md`, `PATCH_STATUS.txt`, `RELEASE_READINESS.md`, `DEEP_ERP_AUDIT_REPORT.md`, `FIX_LOG.md`, `TEST_VERIFICATION_REPORT.md`).
+- هماهنگ‌سازی کامل هویت مخزن (`mehranbakhtarani-gif/Billion-app`) و نتایج واقعی Node `24.12.0` در تمام گزارش‌های تحویل.
 
 ---
 

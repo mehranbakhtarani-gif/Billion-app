@@ -2,7 +2,7 @@
 
 - **Authoritative Repository**: `https://github.com/mehranbakhtarani-gif/Billion-app` (`mehranbakhtarani-gif/Billion-app`)
 - **Workspace Git State**: **No `.git` directory** exists in `/app/applet` (see `PROVENANCE_AND_CONTRACT_NOTES.md` and `PATCH_STATUS.txt`). No Git branch, commit SHA, push, deploy, live migration, or synthetic diff patch is claimed.
-- **Verification Runtime**: Linux container with **Node.js `v22.23.5`** / **npm `10.9.9`** *(Explicit Disclosure: Node.js `24.12.0` is not installed in this container; `html2canvas-pro@2.6.6` warns `EBADENGINE >=24.0.0`)*.
+- **Verification Runtime**: Linux container with official SHA-256-verified **Node.js `v24.12.0`** / **npm `11.6.2`** matching `.github/workflows/ci.yml` *(container default is Node `v22.23.5` / npm `10.9.9`)*.
 - **Target Operational Model**: 3 concurrent Persian-language ERP devices (`مهران` Admin, `احسان` Accountant, `مغازه` Store Clerk) with offline-first IndexedDB/Dexie persistence, Supabase normalized + snapshot sync, Cloudflare Worker gateway, Express server, and P2P Mesh v3 sync.
 - **Final Engineering Status**: **`NOT PRODUCTION READY`** *(Ready for controlled staging verification only — see Section G)*.
 
@@ -55,13 +55,13 @@ Full command-by-command outputs and exit codes are recorded in `TEST_VERIFICATIO
 
 | Verification Gate | Exact Command | Runtime | Exit Code | Classification |
 |---|---|---|---|---|
-| Deterministic Install | `npm ci` | Node `v22.23.5`, npm `10.9.9` | `0` | **PASSED** (`613` added, `620` audited; warning: `html2canvas-pro@2.6.6` requests Node `>=24.0.0`) |
-| TypeScript Check | `npm run lint` (`tsc --noEmit`) | Node `v22.23.5` | `0` | **PASSED** (0 errors) |
-| ESLint Check | `npm run lint:eslint` | Node `v22.23.5` | `0` | **PASSED** (0 errors, 0 warnings) |
-| Full Test Suite | `npm test` (37 test files) | Node `v22.23.5` | `0` | **PASSED** (37/37 suites passed; Worker/Supabase/IDB harnesses are simulated in-process) |
-| Production Build | `npm run build` | Vite 8 + PWA v2.0.0 | `0` | **PASSED** (`1.91s`, `dist/sw.js`, 113 precache entries, `11360.95 KiB`) |
-| Delivery Manifest & SHA-256 Check | `node scripts/verify-delivery-manifest.mjs` | Node `v22.23.5` | `0` | **PASSED** (1:1 parity on workspace root and freshly extracted ZIP) |
-| Node.js `24.12.0` Execution | N/A | Node `24.12.0` not installed | N/A | **NOT EXECUTED** |
+| Deterministic CI Install | `npm ci --no-audit --no-fund` & `npm ci` | Node `v24.12.0`, npm `11.6.2` | `0` | **PASSED** (`added 618 packages in 11s`; zero `EBADENGINE` warnings; full cross-platform `resolved` + `integrity` lockfile) |
+| TypeScript Check | `npm run lint` (`tsc --noEmit`) | Node `v24.12.0` | `0` | **PASSED** (0 errors) |
+| ESLint Check | `npm run lint:eslint` | Node `v24.12.0` | `0` | **PASSED** (0 errors, 0 warnings) |
+| Full Test Suite | `npm test` (37 test files) | Node `v24.12.0` | `0` | **PASSED** (37/37 suites passed; Worker/Supabase/IDB harnesses are simulated in-process) |
+| Production Build | `npm run build` | Vite 8 + PWA v2.0.0 (Node `v24.12.0`) | `0` | **PASSED** (`2.15s`, `dist/sw.js`, 113 precache entries, `11360.95 KiB`) |
+| Delivery Manifest & SHA-256 Check | `node scripts/verify-delivery-manifest.mjs .` | Node `v24.12.0` | `0` | **PASSED** (1:1 parity on workspace root and freshly extracted ZIP; also wired into `.github/workflows/ci.yml`) |
+| Live GitHub Actions Run on Pushed Commit | N/A | No commit/push executed | N/A | **NOT EXECUTED** |
 | Live Supabase SQL Migrations (`0014`/`0015`) | N/A | No live DB credentials/access | N/A | **NOT EXECUTED** |
 | Live Cloudflare Worker Deploy & 3-Physical-Device E2E | N/A | Isolated offline container | N/A | **NOT EXECUTED** |
 | Real Chromium / Android PWA Visual QA | N/A | No browser binary installed | N/A | **NOT EXECUTED** |

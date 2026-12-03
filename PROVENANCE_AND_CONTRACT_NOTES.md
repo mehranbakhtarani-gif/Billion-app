@@ -10,10 +10,9 @@
   - There is **NO `.git` directory** in `/app/applet`.
   - Consequently, no local Git branch metadata, commit SHA, or unified Git patch exists in this workspace, and **no Git patch is fabricated** (see `PATCH_STATUS.txt`).
 - **Verification Runtime Disclosure**:
-  - All local verification commands ran on **Node.js `v22.23.5`** and **npm `10.9.9`**.
-  - **Node.js `24.12.0` is NOT installed** in this container environment (`html2canvas-pro@2.6.6` emits an `EBADENGINE` warning for `node >= 24.0.0`, while `npm ci` exits `0`).
+  - Full CI verification (`npm ci --no-audit --no-fund`, `npm ci`, `npm run lint`, `npm run lint:eslint`, `npm test`, `npm run build`, and `node scripts/verify-delivery-manifest.mjs .`) ran on official SHA-256-verified **Node.js `v24.12.0`** and **npm `11.6.2`** (matching `.github/workflows/ci.yml`), after regenerating `package-lock.json` (`361,289` bytes, `720` `registry.npmjs.org` entries with SHA-512 `integrity` + `6` `inBundle: true` nested wasm entries + `134` cross-platform optional packages) without changing `package.json` dependencies.
 - **Delivery Integrity Artifacts**:
-  - `MANIFEST.json`, `SHA256SUMS.txt`, and `scripts/verify-delivery-manifest.mjs` are generated directly from the actual workspace files (excluding `node_modules/`, `dist/`, `.aistudio/`, `.git/`, `*.zip`, `.env` secrets, and temporary files) and are packaged identically into `billion-app-erp-hardening-delivery.zip`.
+  - `MANIFEST.json`, `SHA256SUMS.txt`, and `scripts/verify-delivery-manifest.mjs` are generated directly from the actual workspace files (excluding `node_modules/`, `dist/`, `.aistudio/`, `.git/`, `*.zip`, `.env` secrets, and temporary files), verified in `.github/workflows/ci.yml`, and packaged identically into `billion-app-erp-hardening-delivery.zip`.
 
 ---
 
@@ -63,4 +62,4 @@
 3. **Strict `MAX_SAFE_INTEGER` Cap**: Totals exceeding `9,007,199,254,740,991` IRR throw `IrrBoundaryError` explicitly; supporting multi-quadrillion IRR ledgers end-to-end would require string/BigInt serialization across DB, API, IndexedDB, exports, and React state.
 4. **IndexedDB Plaintext at Rest**: Client IndexedDB accounting records remain plaintext on local workstation disk (device secrets, offline backups, and P2P wire payloads are encrypted).
 5. **Lockfile & Advisory Hygiene**: `bun.lock` remains alongside `package-lock.json`, and `npm audit` reports pre-existing transitive advisories (4 moderate, 1 high) in build/tooling dependencies.
-6. **Unexecuted Live Verification**: Live Supabase SQL migration execution, Cloudflare Worker staging deployment, real 3-physical-device E2E verification, Node.js `24.12.0` CI execution, and real browser visual QA remain unexecuted in this container — release verdict remains **`NOT PRODUCTION READY`**.
+6. **Unexecuted Live Verification**: Live GitHub Actions CI run on a pushed commit, live Supabase SQL migration execution, Cloudflare Worker staging deployment, real 3-physical-device E2E verification, and real browser visual QA remain unexecuted in this container — release verdict remains **`NOT PRODUCTION READY`**.

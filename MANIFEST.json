@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
-  "generatedAt": "2026-12-03T11:10:20.702Z",
+  "generatedAt": "2026-12-03T11:38:13.054Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
-    "node": "v22.23.5",
-    "requestedNode24120Available": false
+    "node": "v24.12.0",
+    "requestedNode24120Verified": true
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
   "fileCount": 293,
@@ -24,8 +24,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 762,
-      "sha256": "7e70e4813ab982ddd9096c48e7cb3aaf5b5b356b7fabbfb36b1cf1da7f77d332"
+      "bytes": 880,
+      "sha256": "bcc905a5e4c937da29468a1eee42d34382672fbfbb8486928cd1320323688458"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -64,13 +64,13 @@
     },
     {
       "path": "DEEP_ERP_AUDIT_REPORT.md",
-      "bytes": 13098,
-      "sha256": "2366246c20ebaf565effd22b246026b62b2030a4e65be733bea7db9772c388ca"
+      "bytes": 13217,
+      "sha256": "f667b0e077de4a18fc7f8c8f4a75d02acc971abd8cc2a169394e74dbac1fcf30"
     },
     {
       "path": "dev-dist/sw.js",
       "bytes": 3588,
-      "sha256": "ef1782bfd5e1b0697d04f9028942f7377845d4211ca5672298fa9122f2746b15"
+      "sha256": "92a5b06236200f725a2308700f7e0601897073346e0e00706e8dfc9168dc99ed"
     },
     {
       "path": "dev-dist/workbox-0791036e.js",
@@ -94,8 +94,8 @@
     },
     {
       "path": "FIX_LOG.md",
-      "bytes": 8189,
-      "sha256": "27baf20943bd10430ecacaf35912d61c1f0f9bfd0dc9a1e30bf8af65acee30d7"
+      "bytes": 8549,
+      "sha256": "e772d063f4a8c7110f4149ee9234caad75f5212a7335593f37aff7d35e0123f4"
     },
     {
       "path": "index.html",
@@ -124,8 +124,8 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 177028,
-      "sha256": "2d9be8aa80c120f9d42b27cdda3aaad79a770d444ed04a185fb704dd4c8d2726"
+      "bytes": 361289,
+      "sha256": "c19bd0b821474783ad20e57bef22544c3b6146326cda2e1b29c8670e6f5d9239"
     },
     {
       "path": "package.json",
@@ -139,8 +139,8 @@
     },
     {
       "path": "PROVENANCE_AND_CONTRACT_NOTES.md",
-      "bytes": 9412,
-      "sha256": "d4cf01e75e9f3ae53ea6cd445d7df9f2b07b4d4a8da8f1c84d21f2b0c1cc3fc3"
+      "bytes": 9749,
+      "sha256": "49ce0fefcb5c0f24dfc19c28a78dae3b9e4071777e5082459e8d300f8d7533b6"
     },
     {
       "path": "public/_redirects",
@@ -189,8 +189,8 @@
     },
     {
       "path": "RELEASE_READINESS.md",
-      "bytes": 7122,
-      "sha256": "941bbea393a998088362148f030a9fe350111078caee0f1585d361b058ad035d"
+      "bytes": 7763,
+      "sha256": "4905f28ee23e04b3831d43c6823e293b17b029820a0585adba7d17eb322546d0"
     },
     {
       "path": "scripts/verify-delivery-manifest.mjs",
@@ -1269,8 +1269,8 @@
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
-      "bytes": 4809,
-      "sha256": "416405e0572eee175372ed85bd0a41175afff0083592b5eb39517f2c2f810c97"
+      "bytes": 5897,
+      "sha256": "8595dc5447d0b39d5bcb20d5be23462813ece1bbab5942d8bf628946bed2bfec"
     },
     {
       "path": "tests/accounting-migration-preflight.test.ts",

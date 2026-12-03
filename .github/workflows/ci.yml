@@ -34,3 +34,5 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Verify delivery manifest and SHA-256 checksums
+        run: node scripts/verify-delivery-manifest.mjs .
