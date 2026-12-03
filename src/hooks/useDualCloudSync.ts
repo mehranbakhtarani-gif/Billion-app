@@ -1135,6 +1135,7 @@ export function useDualCloudSync() {
             saveLastSupabaseSyncAt(stamp);
             clearOfflineOutbox();
             setOutbox([]);
+            pendingOperationRef.current = null;
             if (!silent && pushed) {
               showToast('همگام‌سازی رکوردی (Record-Level) با Supabase با موفقیت انجام شد.');
             }
@@ -2128,6 +2129,7 @@ export function useDualCloudSync() {
     supabaseStatus.tableReady,
     supabaseAutoBackupEnabled,
     isWorkspaceLoading,
+    isSupabaseInitialLoading,
     deviceId,
     refreshSupabaseBackups,
   ]);
@@ -2173,6 +2175,7 @@ export function useDualCloudSync() {
   }, [
     isOnline,
     isWorkspaceLoading,
+    isSupabaseInitialLoading,
     supabaseActorKey,
     isSupabaseAuthenticated,
     supabaseAutoBackupEnabled,
@@ -2220,6 +2223,7 @@ export function useDualCloudSync() {
     isOnline,
     outbox.length,
     isWorkspaceLoading,
+    isSupabaseInitialLoading,
     isSupabaseAuthenticated,
     supabaseActorKey,
     supabaseStatus.configured,
