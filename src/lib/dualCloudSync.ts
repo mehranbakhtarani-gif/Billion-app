@@ -485,7 +485,9 @@ export async function fetchServerDiagnostics(
   token?: string | null
 ): Promise<ServerDiagnosticsResponse | null> {
   if (!(await detectOptionalBackendServer())) {
-    return buildStandaloneLocalDiagnostics() as unknown as ServerDiagnosticsResponse;
+    // No same-origin server is expected on static hosts such as GitHub Pages.
+    // Return null so refreshSupabaseStatus can query the configured Cloudflare Worker.
+    return null;
   }
   try {
     const resp = await fetch('/api/server/diagnostics', {
