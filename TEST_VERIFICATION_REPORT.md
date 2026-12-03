@@ -1,24 +1,26 @@
 # Test & Build Verification Report (`TEST_VERIFICATION_REPORT.md`)
 
 - **Authoritative Repository**: `https://github.com/mehranbakhtarani-gif/Billion-app` (`mehranbakhtarani-gif/Billion-app`)
-- **Latest Verified `main` Commit**: `97448a95142ff6327f3cbc01cdb889a49d400a64` (`2026-12-03T12:08:55Z` — documentation & manifest metadata update; identical 294-blob tracked tree to prior baseline `91071c17`)
-- **Prior Verification & Manifest Baseline Commit (`MANIFEST.json` `baseCommit`)**: `91071c17fc68f4bc1fd3e2dc563e813ac818e708` (`2026-12-03T11:48:39Z` — source/code/lockfile/ZIP snapshot baseline whose 294-blob Git tree seeded `MANIFEST.json`)
+- **Latest independently CI-verified `main` commit before this documentation correction**: `ab448eef0a4332cd06c4773c6f9e95615d0c7435` (`2026-12-03T12:24:01Z`; CI Run `47105232063` and Pages Run `47105232010` both succeeded on this commit. This correction is documentation/manifest-only; its own workflow results must be assessed after the commit is created.)
+- **Manifest Path-Inventory Baseline (`MANIFEST.json` `baseCommit`)**: `91071c17fc68f4bc1fd3e2dc563e813ac818e708` (`2026-12-03T11:48:39Z`; baseline for the original 294 tracked paths, not a claim that later file contents or Git blob IDs remained unchanged.)
 - **Timestamp (Container Local)**: `2026-12-03`
 - **Verification Runtimes (Explicitly Separated)**:
-  - **GitHub Actions CI & Pages (`ubuntu-latest`)**: **Node.js `24.12.0` / npm `11.6.2`** — verified live on latest commit `97448a95142ff6327f3cbc01cdb889a49d400a64` via CI Run [`47102770235`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770235) and Pages Run [`47102770311`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770311) (and previously on baseline commit `91071c17fc68f4bc1fd3e2dc563e813ac818e708` via CI Run [`47099502471`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502471) and Pages Run [`47099502589`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502589)).
+  - **GitHub Actions CI & Pages (`ubuntu-latest`)**: **Node.js `24.12.0` / npm `11.6.2`** — commit `ab448eef0a4332cd06c4773c6f9e95615d0c7435` passed CI Run [`47105232063`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47105232063) (TypeScript, ESLint, tests, production build, manifest/checksum verification all passed) and Pages Run [`47105232010`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47105232010) (`build` and `deploy` succeeded); prior verified commits: `97448a9` (CI `47102770235`, Pages `47102770311`) and `91071c17` (CI `47099502471`, Pages `47099502589`).
   - **Local Container (`/app/applet`)**: **Node.js `v22.23.5` / npm `10.9.9`** (emits `EBADENGINE` warning on `html2canvas-pro@2.6.6` requesting `node >=24.0.0` whenever `npm ci` runs locally).
   - **Separate Earlier Ephemeral Local Run (Node `v24.12.0` / npm `11.6.2`)**: Conducted strictly as an isolated prior step before commit `91071c17` to reproduce CI Run `47094009458`, regenerate `package-lock.json`, and run `npm ci` / `lint` / `lint:eslint` / `test` / `build` locally before removing the temporary `/tmp/node24` binary.
-- **Workspace Git State**: No `.git` directory exists in `/app/applet` (`git status` exits `128: fatal: not a git repository`; see `PATCH_STATUS.txt`). No branch was created/switched and no commit, push, deploy, or live migration was performed from this container.
+- **Workspace Git State**: No `.git` directory exists in the local `/app/applet` container (`git status` exits `128`); therefore local Git status/diff cannot establish workspace state. Repository history and `main` are checked independently through GitHub. No branch was created or switched. The current correction is committed directly to the existing `main` branch; no deployment or live migration is included.
 - **Final Release Status**: **`NOT PRODUCTION READY`** *(CI and GitHub Pages success alone do NOT authorize Production readiness).*
 
 ---
 
-## 1. Verified GitHub Actions Runs on `main` (`97448a9` Latest & `91071c17` Prior Baseline)
+## 1. Verified GitHub Actions Runs on `main` (pre-correction head `ab448eef`; earlier verified commits `97448a9` and `91071c17`)
 
 | Commit (`main`) | Workflow | Run ID | Job(s) | Environment | Conclusion | Verified Steps |
 |---|---|---|---|---|---|---|
-| **`97448a95142ff6327f3cbc01cdb889a49d400a64`** *(Latest)* | **CI** (`.github/workflows/ci.yml`) | [`47102770235`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770235) | `verify` (`144240531333`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`12:09:02Z`–`12:09:45Z`) | Checkout, Setup Node.js, `npm ci --no-audit --no-fund`, TypeScript, ESLint, `npm test`, Production build, `verify-delivery-manifest.mjs` — all **9/9** steps passed |
-| **`97448a95142ff6327f3cbc01cdb889a49d400a64`** *(Latest)* | **Deploy PWA to GitHub Pages** (`.github/workflows/pages.yml`) | [`47102770311`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770311) | `build` (`144240531557`), `deploy` (`144240767060`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`12:09:02Z`–`12:09:39Z`) | Checkout, Setup Node.js, `npm install`, Build PWA, Setup GitHub Pages, Upload artifact, Deploy to GitHub Pages — all steps passed |
+| **`ab448eef0a4332cd06c4773c6f9e95615d0c7435`** *(Latest verified before this correction)* | **CI** (`.github/workflows/ci.yml`) | [`47105232063`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47105232063) | `verify` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`12:24:04Z`–`12:24:48Z`) | Checkout, setup, install, TypeScript, ESLint, test suite, production build, manifest and SHA-256 verification — all functional checks passed |
+| **`ab448eef0a4332cd06c4773c6f9e95615d0c7435`** *(Latest verified before this correction)* | **Deploy PWA to GitHub Pages** (`.github/workflows/pages.yml`) | [`47105232010`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47105232010) | `build`, `deploy` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`12:24:04Z`–`12:24:52Z`) | PWA build, artifact upload, and GitHub Pages deployment succeeded |
+| `97448a95142ff6327f3cbc01cdb889a49d400a64` *(Earlier verified)* | **CI** (`.github/workflows/ci.yml`) | [`47102770235`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770235) | `verify` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** | All **9/9** steps passed |
+| `97448a95142ff6327f3cbc01cdb889a49d400a64` *(Earlier verified)* | **Deploy PWA to GitHub Pages** (`.github/workflows/pages.yml`) | [`47102770311`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47102770311) | `build`, `deploy` | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** | Both jobs passed |
 | `91071c17fc68f4bc1fd3e2dc563e813ac818e708` *(Prior Baseline)* | **CI** (`.github/workflows/ci.yml`) | [`47099502471`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502471) | `verify` (`144229216713`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`11:48:45Z`–`11:49:26Z`) | All **9/9** steps passed (initial green baseline after lockfile + manifest fixes) |
 | `91071c17fc68f4bc1fd3e2dc563e813ac818e708` *(Prior Baseline)* | **Deploy PWA to GitHub Pages** (`.github/workflows/pages.yml`) | [`47099502589`](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47099502589) | `build` (`144229217062`), `deploy` (`144229439994`) | `ubuntu-latest`, Node `24.12.0` / npm `11.6.2` | **SUCCESS** (`11:48:45Z`–`11:49:23Z`) | `build` + `deploy` jobs passed |
 
@@ -28,11 +30,15 @@
 
 ---
 
-## 2. Manifest, SHA256SUMS & Git-Tracked File Count Reconciliation (`91071c17` Baseline & `97448a9` Latest)
+## 2. Manifest, SHA256SUMS & Git-Tracked Path Count Reconciliation (`91071c17` Baseline & `ab448eef` Current Pre-Correction Head)
 
-Verified directly from GitHub Git Tree API (`91071c17fc68f4bc1fd3e2dc563e813ac818e708` and `97448a95142ff6327f3cbc01cdb889a49d400a64`, both `truncated: false`) and `scripts/verify-delivery-manifest.mjs`:
-- **Meaning of `"baseCommit"` in `MANIFEST.json`**: `"baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708"` records the **manifest-inventory baseline commit** whose `294`-blob Git-tracked tree seeded `MANIFEST.json` (and is not checked by `scripts/verify-delivery-manifest.mjs` or any test). Commit `97448a95142ff6327f3cbc01cdb889a49d400a64` modified only the 4 documentation reports + `MANIFEST.json` + `SHA256SUMS.txt` while keeping the exact same `294`-blob tracked file set (`290` manifest files, `291` `SHA256SUMS.txt` entries).
-- **Git-tracked blobs in `91071c17` & `97448a9`**: **`294`** files.
+A recursive Git Tree API comparison of `91071c17fc68f4bc1fd3e2dc563e813ac818e708` and `ab448eef0a4332cd06c4773c6f9e95615d0c7435` returned `truncated: false` for both trees:
+- **Tracked path set**: both commits contain exactly `294` tracked file paths; there are no added or removed paths.
+- **Content/blob changes**: six tracked paths have different Git blob IDs/content: the four documentation reports, `MANIFEST.json`, and `SHA256SUMS.txt`. Therefore, these commits do **not** have identical Git blobs; only their tracked path sets are identical.
+- **Meaning of `"baseCommit"`**: `91071c17fc68f4bc1fd3e2dc563e813ac818e708` is retained as the original manifest path-inventory baseline, not as a claim that all current file contents match that commit. No script or test depends on this field.
+- **Manifest membership cross-check**: the 290 paths listed in `MANIFEST.json` all exist in the current Git tree. The only four tracked paths omitted from the manifest are `MANIFEST.json`, `SHA256SUMS.txt`, `billion-app-erp-hardening-delivery.zip`, and `holo-erp-hardening-delivery-v3.zip`.
+- **Verifier boundary**: `scripts/verify-delivery-manifest.mjs` validates manifest-listed files and checksums; it does not independently compare the complete manifest path list against the Git tree. The Git Tree API membership comparison above is a separate check.
+- **Exact counts**: Git tree `294` paths; `MANIFEST.json` `290` entries; `SHA256SUMS.txt` `291` entries (`290` manifest files + `MANIFEST.json`).
 - **Intentionally excluded from `MANIFEST.json` (`4` files)**:
   1. `MANIFEST.json` — cannot embed its own SHA-256 hash; hashed instead inside `SHA256SUMS.txt` (enforced by `scripts/verify-delivery-manifest.mjs` lines 156–158 and 166–170).
   2. `SHA256SUMS.txt` — outer checksum ledger itself (cannot self-hash).

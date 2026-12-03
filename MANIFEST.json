@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708",
-  "generatedAt": "2026-12-03T12:15:50.507Z",
+  "generatedAt": "2026-12-03T12:42:56.917Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -60,8 +60,8 @@
     },
     {
       "path": "DEEP_ERP_AUDIT_REPORT.md",
-      "bytes": 14202,
-      "sha256": "85adc5e6fdeec76d8e39269f18f3facb2e0252f84937655873da033998a834fb"
+      "bytes": 14565,
+      "sha256": "1fe4bc5cbd9197729daff9ffeb9660f62cd583791b5c861c70bc7c1e80bb765a"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -125,8 +125,8 @@
     },
     {
       "path": "PROVENANCE_AND_CONTRACT_NOTES.md",
-      "bytes": 11008,
-      "sha256": "62b5a1d77c6c77d47136e6357402214e5bb6b9817e482f6d6f741ba4b4a34046"
+      "bytes": 11565,
+      "sha256": "e6f43abc7d76b2a9ce1d844d272da765b36bd1f3353165593070bc5d37224dc5"
     },
     {
       "path": "public/_redirects",
@@ -175,8 +175,8 @@
     },
     {
       "path": "RELEASE_READINESS.md",
-      "bytes": 8887,
-      "sha256": "5fa869ebc038c5f125686f3b30d658016d676dd27e92617efe4f1eb079f0732e"
+      "bytes": 9280,
+      "sha256": "2f704f0564cfc3362435a05f5064d1fff91b6c9f927d7c1fb65fdd515fe4c3e3"
     },
     {
       "path": "scripts/verify-delivery-manifest.mjs",
@@ -1255,8 +1255,8 @@
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
-      "bytes": 11789,
-      "sha256": "bbd8cb498f43a8b9fa7f1bb3ae628ceeb87330450022cc6fde376656862eeb4d"
+      "bytes": 13338,
+      "sha256": "8b7e9f3a7b98af9e034cfab23af11cfd9edf7a633eb12a090d606e1280b023ed"
     },
     {
       "path": "tests/accounting-migration-preflight.test.ts",
