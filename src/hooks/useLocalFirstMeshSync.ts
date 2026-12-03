@@ -345,7 +345,8 @@ export function useLocalFirstMeshSync() {
 
   // ---- PeerJS 3-Device Mesh Lifecycle ("On-Open" + Visibility + Online Reconnect) ----
   useEffect(() => {
-    if (isWorkspaceLoading || !selectedPeerId || !isOnline) {
+    if (isWorkspaceLoading) return;
+    if (!selectedPeerId || !isOnline) {
       if (connectorRef.current) {
         connectorRef.current.stop();
         connectorRef.current = null;
