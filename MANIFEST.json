@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708",
-  "generatedAt": "2026-12-03T13:36:24.193Z",
+  "generatedAt": "2026-12-03T16:30:00.000Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -615,8 +615,8 @@
     },
     {
       "path": "src/components/SupabaseAutoDiagnosticPanel.tsx",
-      "bytes": 27676,
-      "sha256": "7bf3788692aed065bd92c8c5a9118c208b495ca98f4bc33714c2991162c36f72"
+      "bytes": 27977,
+      "sha256": "d87325d18ac1d04a2e03d567d88b0a70f53b5821c26c8579dadb1696ba79bdcb"
     },
     {
       "path": "src/components/SyncConflictResolutionModal.tsx",
@@ -930,8 +930,8 @@
     },
     {
       "path": "src/lib/dualCloudSync.ts",
-      "bytes": 55244,
-      "sha256": "1ffff0012aeae2930c4050854efd16e213c3f000589203fe7f49f805752d5c8e"
+      "bytes": 55286,
+      "sha256": "6a85efd926f860d2d2b55b50d42d54261454b8afc61c2893d02705a73d1ef6cc"
     },
     {
       "path": "src/lib/duplicateDetector.ts",
@@ -1310,8 +1310,8 @@
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
-      "bytes": 28476,
-      "sha256": "e232d856eaa3a77ea9e37b68a93126232a5e155f4e6fb718e863fcdd926e6d93"
+      "bytes": 29190,
+      "sha256": "5d172ea42ec5b25ad7646c6532e6f9dc7ea2bb1e7424de922cb78cf3f2353409"
     },
     {
       "path": "tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts",
@@ -1465,8 +1465,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 132010,
-      "sha256": "70948e85c75378c10eef7ee876a2ba89a29859bf805c1677aeba41c8603dd3ab"
+      "bytes": 132008,
+      "sha256": "6ee2591050254881c0a3cf09685529b9d73823fcd4ecb17d6d3f9891d8f7bb7b"
     }
   ]
 }
