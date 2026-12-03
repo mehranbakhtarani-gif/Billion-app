@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig(() => {
   return {
-    base: '/Holo-11.29-/',
+    base: '/Billion-app/',
     plugins: [
       react(),
       tailwindcss(),
