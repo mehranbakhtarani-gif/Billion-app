@@ -154,7 +154,7 @@ export interface LiveServerTestResult {
   authSource: string;
   keyRole?: string | null;
   networkReachable?: boolean;
-  rlsWriteReady?: boolean;
+  rlsWriteReady?: boolean | null;
   remediations?: SupabaseRemediationItem[];
   checks: LiveServerTestCheck[];
   error?: string;
@@ -520,7 +520,7 @@ export async function runLiveServerAndSupabaseTest(
       authSource: 'disconnected',
       keyRole: 'standalone_local',
       networkReachable: typeof navigator !== 'undefined' ? navigator.onLine : true,
-      rlsWriteReady: false,
+      rlsWriteReady: null,
       remediations: [],
       checks: [
         {
@@ -563,7 +563,7 @@ export async function runLiveServerAndSupabaseTest(
       authSource: json.authSource || 'disconnected',
       keyRole: json.keyRole ?? null,
       networkReachable: typeof json.networkReachable === 'boolean' ? json.networkReachable : undefined,
-      rlsWriteReady: typeof json.rlsWriteReady === 'boolean' ? json.rlsWriteReady : undefined,
+      rlsWriteReady: json.rlsWriteReady === null ? null : typeof json.rlsWriteReady === 'boolean' ? json.rlsWriteReady : undefined,
       remediations: Array.isArray(json.remediations) ? json.remediations : [],
       checks: Array.isArray(json.checks) ? json.checks : [],
     };
@@ -578,7 +578,7 @@ export async function runLiveServerAndSupabaseTest(
       authSource: 'disconnected',
       keyRole: null,
       networkReachable: false,
-      rlsWriteReady: false,
+      rlsWriteReady: null,
       remediations: [
         {
           id: 'express_unreachable',
