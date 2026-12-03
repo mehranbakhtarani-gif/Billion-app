@@ -1917,11 +1917,11 @@ console.log('=== Running Comprehensive Security, RBAC, Bootstrap, P2P, IRR & Out
     new URL('../supabase/migrations/202611300016_immutable_audit_logs.sql', import.meta.url),
     'utf8',
   );
-  assert.match(auditMigration, /create trigger holoo_apex_records_immutable_audit_logs\\s+before update or delete on public\\.holoo_apex_records/i);
-  assert.match(auditMigration, /old\\.collection_name = 'auditLogs' or new\\.collection_name = 'auditLogs'/i);
+  assert.match(auditMigration, /create trigger holoo_apex_records_immutable_audit_logs\s+before update or delete on public\.holoo_apex_records/i);
+  assert.match(auditMigration, /old\.collection_name = 'auditLogs' or new\.collection_name = 'auditLogs'/i);
   assert.match(auditMigration, /raise exception 'IMMUTABLE_AUDIT_LOG' using errcode = '42501'/i);
   const expressSource = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
-  assert.match(expressSource, /collection === 'auditLogs' && expectedVersion > 0[\\s\\S]{0,240}IMMUTABLE_AUDIT_LOG/);
+  assert.match(expressSource, /collection === 'auditLogs' && expectedVersion > 0[\s\S]{0,240}IMMUTABLE_AUDIT_LOG/);
   console.log('PASS  Part 1B: Existing audit logs are append-only in Worker, Express, and PostgreSQL');
 
 console.log('ALL COMPREHENSIVE SECURITY & INTEGRITY REGRESSION TESTS PASSED!');
