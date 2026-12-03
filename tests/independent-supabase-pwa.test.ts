@@ -6,6 +6,7 @@ import {
   deleteSupabaseBackup,
   fetchSupabaseSessionMe,
   formatShamsiFromIso,
+  getSupabaseWorkerBaseUrl,
   loadSupabaseAutoBackupEnabled,
   normalizeSupabaseBackups,
   pushSnapshotToSupabase,
@@ -266,6 +267,59 @@ async function run() {
     }
   });
 
+
+  await test('Live diagnostics probe Cloudflare Worker independently when same-origin Express is absent', async () => {
+    const originalFetch = globalThis.fetch;
+    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    try {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: { location: { hostname: 'mehranbakhtarani-gif.github.io' } },
+      });
+      const requested: string[] = [];
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        requested.push(url);
+        if (url === '/api/health') return new Response('Not Found', { status: 404 });
+        if (url === `${getSupabaseWorkerBaseUrl()}/api/health`) {
+          return new Response(JSON.stringify({ status: 'ok' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        if (url === `${getSupabaseWorkerBaseUrl()}/api/supabase/test`) {
+          assert.equal(init?.method, 'POST');
+          return new Response(JSON.stringify({
+            ok: true,
+            testedAt: '2026-12-03T16:40:00.000Z',
+            totalLatencyMs: 24,
+            projectRef: 'pnzxxdaxvjfacztussxl',
+            serverRevision: 0,
+            backupCount: 0,
+            authSource: 'disconnected',
+            networkReachable: true,
+            rlsWriteReady: null,
+            checks: [{ id: 'supabase_table', title: 'Supabase table', ok: true, latencyMs: 24, detail: 'OK' }],
+          }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }) as typeof fetch;
+
+      const result = await runLiveServerAndSupabaseTest();
+      assert.equal(result.ok, true);
+      assert.equal(result.checks.some((check) => check.id === 'supabase_table'), true);
+      assert.equal(result.rlsWriteReady, null);
+      assert.equal(requested.includes(`${getSupabaseWorkerBaseUrl()}/api/health`), true);
+      assert.equal(requested.includes(`${getSupabaseWorkerBaseUrl()}/api/supabase/test`), true);
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+      else Reflect.deleteProperty(globalThis, 'window');
+    }
+  });
 
   await test('Static GitHub Pages diagnostics fall through to the configured Cloudflare Worker Supabase status', async () => {
     const originalFetch = globalThis.fetch;
