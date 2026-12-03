@@ -644,24 +644,32 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         }
       }
 
-      const demo = createHolooSeedData(DEMO_OWNER);
-      setProfile(DEFAULT_PROFILE);
-      setAccounts(demo.accounts);
-      setParties(demo.parties);
-      setProducts(demo.products);
-      setVouchers(demo.vouchers);
-      setInvoices(demo.invoices);
-      setCheques(demo.cheques);
-      setEmployees(demo.employees);
-      setAssets(demo.assets);
-      setCostCenters(demo.costCenters);
-      setCurrencies(demo.currencies);
-      setExchangeRates(demo.exchangeRates);
-      setImportDossiers(demo.importDossiers);
-      setSalesOrders(demo.salesOrders);
-      setSubcontractJobs(demo.subcontractJobs);
-      setRbacOperators(demo.rbacOperators);
-      setAuditLogs(demo.auditLogs);
+      // Fail closed on an empty/corrupt local workspace. Demo records must only be loaded
+      // through an explicit demo action, never as an automatic startup fallback.
+      const blank = createHolooSeedData(DEMO_OWNER);
+      setProfile({
+        ...DEFAULT_PROFILE,
+        companyName: 'شرکت جدید (خام)',
+        economicCode: '',
+        nationalId: '',
+      });
+      setAccounts(blank.accounts);
+      setParties([]);
+      setProducts([]);
+      setVouchers([]);
+      setInvoices([]);
+      setCheques([]);
+      setEmployees([]);
+      setAssets([]);
+      setCostCenters([]);
+      setCurrencies(blank.currencies.filter((currency) => currency.isBase));
+      setExchangeRates([]);
+      setImportDossiers([]);
+      setSalesOrders([]);
+      setSubcontractJobs([]);
+      setRbacOperators(blank.rbacOperators.slice(0, 1));
+      setActiveOperatorIdState(blank.rbacOperators[0]?.id || '');
+      setAuditLogs([]);
     };
 
     // Primary Local Operational Database Hydration (IndexedDB object stores)
@@ -4516,6 +4524,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       hasMountedBackupRef.current = true;
       return;
     }
+    // Never persist the initial seed/default state while local or cloud hydration is still pending.
+    if (isWorkspaceLoading) return;
 
     const opDbTimer = window.setTimeout(async () => {
       try {
@@ -4605,6 +4615,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (idbTimer !== undefined) window.clearTimeout(idbTimer);
     };
   }, [
+    isWorkspaceLoading,
     autoBackupOnClose,
     profile,
     accounts,
