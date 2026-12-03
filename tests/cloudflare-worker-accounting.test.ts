@@ -270,6 +270,18 @@ const request = (path: string, method = 'GET', body?: unknown, cookie?: string, 
   },
 );
 
+const diagnosticCallStart = calls.length;
+const diagnosticResponse = await worker.fetch(request('/api/supabase/test', 'POST', {}), env, context);
+assert.equal(diagnosticResponse.status, 200);
+const diagnosticBody = (await diagnosticResponse.json()) as { rlsWriteReady?: boolean | null; checks?: Array<{ id: string; ok: boolean }> };
+assert.equal(diagnosticBody.rlsWriteReady, null, 'Worker health test must not claim write readiness without a write probe');
+assert.equal(diagnosticBody.checks?.find((check) => check.id === 'supabase_table')?.ok, true);
+assert.equal(
+  calls.slice(diagnosticCallStart).some((call) => call.method !== 'GET'),
+  false,
+  'Read-only Worker diagnostic must not write to Supabase',
+);
+
 try {
   const secret1 = crypto.randomBytes(32).toString('hex');
   const secret2 = crypto.randomBytes(32).toString('hex');
