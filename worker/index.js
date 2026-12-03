@@ -1914,6 +1914,51 @@ async function accountingRoutes(req, u, env, reply) {
     }
   }
 
+  // Paginated current-state read used for the first authoritative device sync.
+  const recordPageMatch = path.match(/^\/api\/supabase\/accounting\/records\/([^/]+)$/);
+  if (recordPageMatch && method === 'GET') {
+    const collection = decodeURIComponent(recordPageMatch[1]);
+    if (!names.includes(collection)) return reply({ error: 'نام مجموعه معتبر نیست.' }, 400);
+    const readErr = checkCollectionPermission(actor.role, collection, 'read');
+    if (readErr) return reply(readErr, 403);
+    const limit = Math.min(200, Math.max(1, Number.parseInt(u.searchParams.get('limit') || '100', 10) || 100));
+    const updatedAfter = String(u.searchParams.get('updatedAfter') || '');
+    const afterRecordId = String(u.searchParams.get('afterRecordId') || '');
+    if (Boolean(updatedAfter) !== Boolean(afterRecordId) ||
+        (updatedAfter && (Number.isNaN(Date.parse(updatedAfter)) || !/^[A-Za-z0-9_:.@-]{1,160}$/.test(afterRecordId)))) {
+      return reply({ error: 'نشانگر صفحه‌بندی معتبر نیست.' }, 400);
+    }
+    try {
+      const q = new URLSearchParams({
+        workspace_id: 'eq.' + actor.workspaceId,
+        collection_name: 'eq.' + collection,
+        select: 'record_id,payload,record_version,fiscal_year,sequence_no,created_at,updated_at,deleted_at',
+        order: 'updated_at.asc,record_id.asc',
+        limit: String(limit),
+      });
+      if (updatedAfter) {
+        q.set('or', `(updated_at.gt.${updatedAfter},and(updated_at.eq.${updatedAfter},record_id.gt.${afterRecordId}))`);
+      }
+      const r = await fetch(rest + 'holoo_apex_records?' + q, {
+        headers: sbHeaders(cfg),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) return reply({ error: 'خواندن رکوردها ناموفق بود.' }, 502);
+      const records = await r.json();
+      if (!Array.isArray(records)) return reply({ error: 'ساختار رکوردهای سرور نامعتبر است.' }, 502);
+      const last = records.length === limit ? records[records.length - 1] : null;
+      return reply({
+        ok: true,
+        records,
+        limit,
+        nextCursor: last?.updated_at ? { updatedAfter: last.updated_at, afterRecordId: last.record_id } : null,
+        hasMore: Boolean(last),
+      }, 200);
+    } catch {
+      return reply({ error: 'ارتباط با پایگاه داده برقرار نشد.' }, 502);
+    }
+  }
+
   // Single-record normalized CRUD with identical RBAC matrix as server.ts
   const singleMatch = path.match(/^\/api\/supabase\/accounting\/records\/([^/]+)\/([^/]+)$/);
   if (singleMatch) {
