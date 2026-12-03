@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   fetchServerDiagnostics,
+  fetchSupabaseServerStatus,
   fetchSupabaseBackups,
   deleteSupabaseBackup,
   fetchSupabaseSessionMe,
@@ -262,6 +263,56 @@ async function run() {
       assert.equal(testRes.serverRevision, 3);
     } finally {
       globalThis.fetch = origFetch;
+    }
+  });
+
+
+  await test('Static GitHub Pages diagnostics fall through to the configured Cloudflare Worker Supabase status', async () => {
+    const originalFetch = globalThis.fetch;
+    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    try {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: { location: { hostname: 'mehranbakhtarani-gif.github.io' } },
+      });
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/health') return new Response('Not Found', { status: 404 });
+        if (url.endsWith('/api/health')) {
+          return new Response(JSON.stringify({ status: 'ok' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        if (url.endsWith('/api/supabase/status')) {
+          return new Response(JSON.stringify({
+            configured: true,
+            connected: true,
+            tableReady: true,
+            projectRef: 'pnzxxdaxvjfacztussxl',
+            tableName: 'holoo_apex_workspaces',
+            latencyMs: 42,
+            errorCode: null,
+          }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }) as typeof fetch;
+
+      const diagnostics = await fetchServerDiagnostics();
+      assert.equal(diagnostics, null);
+
+      const status = await fetchSupabaseServerStatus();
+      assert.equal(status.configured, true);
+      assert.equal(status.connected, true);
+      assert.equal(status.tableReady, true);
+      assert.equal(status.projectRef, 'pnzxxdaxvjfacztussxl');
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+      else Reflect.deleteProperty(globalThis, 'window');
     }
   });
 
