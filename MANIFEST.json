@@ -1275,8 +1275,8 @@
     },
     {
       "path": "tests/accounting-migration-sql-contract.test.ts",
-      "bytes": 2114,
-      "sha256": "d2d7bb8c28e37771b278e11b5b6b7c9d200812faff8856a7f93d8e755a84e50d"
+      "bytes": 2194,
+      "sha256": "61c8f1cdd0271e0485dd0d6cb18bec1be111d18439e72f126d45164661ab40c8"
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",

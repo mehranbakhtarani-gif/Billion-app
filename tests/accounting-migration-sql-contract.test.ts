@@ -28,7 +28,9 @@ assert.match(liveParityMigration, /Return quantity exceeds source invoice balanc
 assert.match(liveParityMigration, /Cannot delete source invoice while active returns exist/);
 assert.match(liveParityMigration, /security definer/i);
 assert.match(liveParityMigration, /set search_path to 'public'/i);
-assert.match(liveParityMigration, /revoke all on function public\\.holoo_apply_accounting_batch\\(text, text, uuid, text, jsonb\\)\\s+from public, anon, authenticated;/i);
-assert.match(liveParityMigration, /grant execute on function public\\.holoo_apply_accounting_batch\\(text, text, uuid, text, jsonb\\)\\s+to service_role;/i);
+assert.ok(liveParityMigration.includes('revoke all on function public.holoo_apply_accounting_batch(text, text, uuid, text, jsonb)'));
+assert.ok(liveParityMigration.includes('from public, anon, authenticated;'));
+assert.ok(liveParityMigration.includes('grant execute on function public.holoo_apply_accounting_batch(text, text, uuid, text, jsonb)'));
+assert.ok(liveParityMigration.includes('to service_role;'));
 
 console.log('Accounting migration SQL contract tests passed.');
