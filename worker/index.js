@@ -2324,7 +2324,7 @@ export default {
           authSource: 'disconnected',
           keyRole: 'service_role_or_secret',
           networkReachable: r.status !== 401 && r.status !== 403,
-          rlsWriteReady: false,
+          rlsWriteReady: null,
           checks,
           remediations: tableReady
             ? []
@@ -2347,7 +2347,7 @@ export default {
           backupCount: 0,
           authSource: 'disconnected',
           networkReachable: false,
-          rlsWriteReady: false,
+          rlsWriteReady: null,
           checks,
           error: 'ارتباط با Supabase برقرار نشد.',
         }, 502);
