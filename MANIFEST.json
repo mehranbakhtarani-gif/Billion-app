@@ -1255,8 +1255,8 @@
     },
     {
       "path": "supabase/migrations/202611300016_immutable_audit_logs.sql",
-      "bytes": 1173,
-      "sha256": "06aa729d0cbdfe4c5bf715cef3a356293245b0c4fa145ee57e907526a77e2f11"
+      "bytes": 2037,
+      "sha256": "222773f9f251dbbbb85e02158a32cb40f1bc77676276c9fe813464505f7a3193"
     },
     {
       "path": "supabase/schema.sql",
@@ -1315,8 +1315,8 @@
     },
     {
       "path": "tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts",
-      "bytes": 71143,
-      "sha256": "3a58cadbe2fd63251b35b5fed6273408d8496489b550aa17751baa51cda70963"
+      "bytes": 71591,
+      "sha256": "34f45131a44d251ca5a3fe2999e441671ce0eb0a027faa7e397cca967980d09d"
     },
     {
       "path": "tests/deep-audit-3device-bigint.test.ts",

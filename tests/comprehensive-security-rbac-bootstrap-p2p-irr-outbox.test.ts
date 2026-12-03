@@ -1920,6 +1920,9 @@ console.log('=== Running Comprehensive Security, RBAC, Bootstrap, P2P, IRR & Out
   assert.match(auditMigration, /create trigger holoo_apex_records_immutable_audit_logs\s+before update or delete on public\.holoo_apex_records/i);
   assert.match(auditMigration, /old\.collection_name = 'auditLogs' or new\.collection_name = 'auditLogs'/i);
   assert.match(auditMigration, /raise exception 'IMMUTABLE_AUDIT_LOG'[\s\S]*?using errcode = '42501'/i);
+  assert.match(auditMigration, /create trigger holoo_apex_records_no_truncate_audit_logs\s+before truncate on public\.holoo_apex_records\s+for each statement/i);
+  assert.match(auditMigration, /create or replace function public\.holoo_prevent_audit_log_truncate[\s\S]*?raise exception 'IMMUTABLE_AUDIT_LOG'/i);
+  assert.match(auditMigration, /revoke truncate on table public\.holoo_apex_records\s+from public, anon, authenticated, service_role/i);
   const expressSource = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
   assert.match(expressSource, /collection === 'auditLogs' && expectedVersion > 0[\s\S]{0,240}IMMUTABLE_AUDIT_LOG/);
   console.log('PASS  Part 1B: Existing audit logs are append-only in Worker, Express, and PostgreSQL');
