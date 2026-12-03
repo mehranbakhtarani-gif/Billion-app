@@ -930,8 +930,8 @@
     },
     {
       "path": "src/lib/dualCloudSync.ts",
-      "bytes": 55146,
-      "sha256": "8348cdea882aa49a1443dffd19156403da527d910f02a42275eca715cc95555c"
+      "bytes": 55244,
+      "sha256": "1ffff0012aeae2930c4050854efd16e213c3f000589203fe7f49f805752d5c8e"
     },
     {
       "path": "src/lib/duplicateDetector.ts",
@@ -1355,8 +1355,8 @@
     },
     {
       "path": "tests/independent-supabase-pwa.test.ts",
-      "bytes": 8943,
-      "sha256": "1107bcc2c1ff856e6293555c25e00c7737a86f51fd4666661231bcddd47143a5"
+      "bytes": 10919,
+      "sha256": "0b568e23c5fea88b2ca952d08650fd436ca21423ea3ac35dceab503490261c24"
     },
     {
       "path": "tests/integration.test.ts",
