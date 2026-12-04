@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { Glass } from 'glisse';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import {
   Activity,
@@ -1511,9 +1512,11 @@ export default function App() {
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Sticky navigation stack: utility header, workspace tabs and breadcrumb stay together. */}
-        <div
+        <Glass
+          variant="regular"
+          data-glisse-refraction="off"
           data-bar-glass={topBarPrefs.glassStyle}
-          className="sticky top-0 z-40 mx-3 sm:mx-4 lg:mx-6 mt-2 flex flex-col gap-0 rounded-2xl apex-glass-bar"
+          className="sticky top-0 z-40 mx-3 sm:mx-4 lg:mx-6 mt-2 flex flex-col gap-0 rounded-2xl apex-glass-bar apex-glisse-shell"
         >
         {/* Floating Deep-Frosted Glass Top Utility Bar (Customizable 3-Zone Contract) */}
         <header
@@ -3115,7 +3118,7 @@ export default function App() {
           />
         )}
 
-        </div>
+        </Glass>
 
         {/* Active Module Viewport — instant non-blocking switch (no exit waterfall delay) */}
         <main
