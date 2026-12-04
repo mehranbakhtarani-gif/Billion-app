@@ -1572,8 +1572,11 @@ export function useDualCloudSync() {
       localSnapshot: Record<string, unknown>,
       silent: boolean
     ): Promise<Record<string, unknown> | null> => {
-      if (state.pending || loadOfflineOutbox().length > 0) {
-        setLastConflictNote('به‌دلیل وجود عملیات تاییدنشده، تطبیق اولیه با وضعیت فعلی سرور متوقف شد.');
+      const pendingOutboxCount = loadOfflineOutbox().length;
+      if (state.pending || pendingOutboxCount > 0) {
+        setLastConflictNote(
+          `تطبیق اولیه متوقف شد: ${state.pending ? 'یک عملیات ابری نیمه‌تمام' : 'بدون عملیات نیمه‌تمام'} و ${pendingOutboxCount} مورد در صف آفلاین وجود دارد. هیچ داده‌ای ارسال یا جایگزین نشد.`
+        );
         return null;
       }
       if (!state.baselineCaptured) capturePreexistingLocalBaseline(state, localSnapshot);
@@ -1596,7 +1599,9 @@ export function useDualCloudSync() {
         if (!localIds.has(key) && !key.startsWith('auditLogs:')) dirtyCount += 1;
       }
       if (dirtyCount > 0) {
-        setLastConflictNote(`${dirtyCount} تغییر محلی تاییدنشده شناسایی شد؛ تطبیق اولیه متوقف شد.`);
+        setLastConflictNote(
+          `تطبیق اولیه متوقف شد: ${dirtyCount} تغییر محلیِ تأییدنشده شناسایی شد. داده‌های محلی حفظ شدند و ارسال خودکار انجام نشد.`
+        );
         return null;
       }
 
@@ -1610,14 +1615,20 @@ export function useDualCloudSync() {
           pageCount += 1;
           const page = await fetchSupabaseAccountingRecordPage(collectionName, { limit: 200, cursor: pageCursor });
           if (!page.ok) {
-            setLastSupabaseError(page.error || 'خواندن وضعیت فعلی رکوردهای سرور ناموفق بود.');
+            const detail = page.error || 'خطای نامشخص هنگام خواندن رکوردهای سرور';
+            setLastSupabaseError(detail);
+            setLastConflictNote(
+              `تطبیق اولیه در مجموعه «${collectionName}»، صفحه ${pageCount} متوقف شد: ${detail}. هیچ داده‌ای جایگزین نشد.`
+            );
             return null;
           }
           for (const record of page.records) {
             const id = String(record.record_id || '').trim();
             const payload = record.payload;
             if (!id || !payload || typeof payload !== 'object' || Array.isArray(payload) || String((payload as Record<string, unknown>).id || '') !== id) {
-              setLastSupabaseError('ساختار یا شناسه یک رکورد سرور نامعتبر است؛ همگام‌سازی متوقف شد.');
+              const detail = `ساختار یا شناسه یک رکورد در مجموعه «${collectionName}» نامعتبر است (صفحه ${pageCount}).`;
+              setLastSupabaseError(detail);
+              setLastConflictNote(`تطبیق اولیه متوقف شد: ${detail} داده‌های محلی حفظ شدند.`);
               return null;
             }
             if (!record.deleted_at || collectionName === 'auditLogs') {
@@ -1630,7 +1641,9 @@ export function useDualCloudSync() {
           }
           if (!page.hasMore) break;
           if (!page.nextCursor || pageCount >= 1000) {
-            setLastSupabaseError('صفحه‌بندی رکوردهای سرور کامل نشد؛ ارسال محلی مجاز نیست.');
+            const detail = `صفحه‌بندی مجموعه «${collectionName}» در صفحه ${pageCount} کامل نشد؛ نشانگر ادامه وجود نداشت یا سقف صفحات رسید.`;
+            setLastSupabaseError(detail);
+            setLastConflictNote(`تطبیق اولیه متوقف شد: ${detail} ارسال محلی همچنان مسدود است.`);
             return null;
           }
           pageCursor = page.nextCursor;
@@ -1638,7 +1651,9 @@ export function useDualCloudSync() {
         serverSnapshot[collectionName] = rows;
       }
       if (!Array.isArray(serverSnapshot.accounts) || serverSnapshot.accounts.length === 0) {
-        setLastConflictNote('سرور کدینگ حساب‌ها را خالی گزارش کرد؛ همگام‌سازی متوقف شد.');
+        setLastConflictNote(
+          'تطبیق اولیه متوقف شد: سرور مجموعه کدینگ حساب‌ها (accounts) را خالی برگرداند. داده‌های محلی دست‌نخورده ماندند و ارسال مسدود است.'
+        );
         return null;
       }
 
@@ -1646,18 +1661,26 @@ export function useDualCloudSync() {
       for (let pageNo = 0; pageNo < 100; pageNo += 1) {
         const eventPage = await fetchSupabaseAccountingChanges(eventCursor, 500);
         if (!eventPage.ok) {
-          setLastSupabaseError(eventPage.error || 'خواندن نشانگر تغییرات سرور ناموفق بود.');
+          const detail = eventPage.error || 'خطای نامشخص هنگام خواندن Change Feed';
+          setLastSupabaseError(detail);
+          setLastConflictNote(
+            `تطبیق اولیه هنگام خواندن Change Feed در صفحه ${pageNo + 1} (نشانگر ${eventCursor}) متوقف شد: ${detail}.`
+          );
           return null;
         }
         const next = String(eventPage.nextCursor || eventCursor);
         if (eventPage.hasMore && next === eventCursor) {
-          setLastSupabaseError('نشانگر change-feed پیشرفت نکرد؛ همگام‌سازی متوقف شد.');
+          const detail = `نشانگر Change Feed در صفحه ${pageNo + 1} پیشرفت نکرد (${eventCursor}).`;
+          setLastSupabaseError(detail);
+          setLastConflictNote(`تطبیق اولیه متوقف شد: ${detail}؛ دریافت ناقص تغییرات پذیرفته نشد.`);
           return null;
         }
         eventCursor = next;
         if (!eventPage.hasMore) break;
         if (pageNo === 99) {
-          setLastSupabaseError('تاریخچه تغییرات بیش از سقف صفحه‌بندی اولیه است؛ همگام‌سازی متوقف شد.');
+          const detail = 'تاریخچه Change Feed از سقف ۱۰۰ صفحه عبور کرد و کامل خوانده نشد.';
+          setLastSupabaseError(detail);
+          setLastConflictNote(`تطبیق اولیه متوقف شد: ${detail}؛ ارسال محلی مسدود باقی ماند.`);
           return null;
         }
       }
@@ -1666,7 +1689,9 @@ export function useDualCloudSync() {
       suppressNextAutoSyncRef.current = true;
       if (!importBackupJson(baselineJson, { isInternalSync: true })) {
         suppressNextAutoSyncRef.current = false;
-        setLastConflictNote('اعمال وضعیت فعلی سرور روی دستگاه ناموفق بود؛ هیچ داده‌ای ارسال نشد.');
+        setLastConflictNote(
+          'خواندن وضعیت سرور کامل شد، اما اعمال snapshot روی دستگاه ناموفق بود. baseline ثبت نشد و هیچ داده‌ای به سرور ارسال نشد.'
+        );
         return null;
       }
       state.known = serverKnown;
@@ -1695,8 +1720,10 @@ export function useDualCloudSync() {
       let localSnapshot: Record<string, unknown> | null = null;
       try {
         localSnapshot = JSON.parse(exportBackupJson()) as Record<string, unknown>;
-      } catch {
+      } catch (error) {
         localSnapshot = null;
+        const detail = error instanceof Error ? error.message : 'خطای نامشخص در تهیه snapshot محلی';
+        setLastConflictNote(`تطبیق اولیه آغاز نشد: تهیه snapshot محلی ناموفق بود (${detail}). هیچ داده‌ای ارسال نشد.`);
       }
       if (!localSnapshot) return false;
       if (!state.serverBaselineCapturedAt) {
