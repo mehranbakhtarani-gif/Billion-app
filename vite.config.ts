@@ -73,7 +73,8 @@ export default defineConfig(() => {
               urlPattern: /\/api\/live-fx/i,
               handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: `${pwaCachePrefix}live-fx-cache-v1`,
+                cacheName: 'apex-live-fx-cache-v1',
+              ...(pwaCachePrefix === 'apex-glisse-preview-' ? { cacheName: 'apex-glisse-preview-live-fx-cache-v1' } : {}),
                 expiration: {
                   maxEntries: 8,
                   maxAgeSeconds: 60 * 60 * 24 * 7,
@@ -87,7 +88,8 @@ export default defineConfig(() => {
               urlPattern: /\/src\/assets\/.*\.(?:png|jpg|jpeg|svg|webp)$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: `${pwaCachePrefix}local-assets-cache-v1`,
+                cacheName: 'apex-local-assets-cache-v1',
+              ...(pwaCachePrefix === 'apex-glisse-preview-' ? { cacheName: 'apex-glisse-preview-local-assets-cache-v1' } : {}),
                 expiration: {
                   maxEntries: 40,
                   maxAgeSeconds: 60 * 60 * 24 * 90,
