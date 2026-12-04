@@ -1870,3 +1870,37 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     background: rgba(16, 22, 34, 0.96);
   }
 }
+
+
+/* Glisse Liquid Glass bridge — inherits Billion's existing semantic palette. */
+:root {
+  --lg-fill: var(--apex-primary);
+  --lg-foreground: var(--apex-ink);
+  --lg-glass: rgb(255 255 255 / 0.48);
+  --lg-blur: var(--apex-backdrop-blur, 24px);
+  --lg-rim-shine: 0.38;
+  --lg-press-stretch: none;
+}
+.dark {
+  --lg-glass: rgb(24 32 48 / 0.56);
+  --lg-foreground: #f8fafc;
+}
+.theme-paper {
+  --lg-fill: #0f766e;
+  --lg-glass: rgb(253 250 242 / 0.68);
+  --lg-foreground: #241e16;
+}
+.apex-glisse-shell {
+  border: 1px solid var(--apex-border);
+  box-shadow:
+    0 12px 32px rgb(15 23 42 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.42);
+}
+.dark .apex-glisse-shell {
+  box-shadow:
+    0 14px 36px rgb(0 0 0 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.10);
+}
+@media (max-width: 640px) {
+  :root { --lg-blur: 16px; }
+}
