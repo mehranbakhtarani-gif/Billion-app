@@ -7,6 +7,7 @@ import '@fontsource/vazirmatn/600.css';
 import '@fontsource/vazirmatn/700.css';
 import '@fontsource/vazirmatn/800.css';
 import App from './App.tsx';
+import 'glisse/styles.css';
 import './index.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AccountingProvider } from './context/AccountingContext';
