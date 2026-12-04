@@ -13,7 +13,8 @@ const pwaCachePrefix = process.env.VITE_BASE_PATH?.includes('/preview/') ? 'apex
 
 export default defineConfig(() => {
   return {
-    base: process.env.VITE_BASE_PATH || '/Billion-app/',
+    base: '/Billion-app/',
+    ...(process.env.VITE_BASE_PATH ? { base: process.env.VITE_BASE_PATH } : {}),
     plugins: [
       react(),
       tailwindcss(),
