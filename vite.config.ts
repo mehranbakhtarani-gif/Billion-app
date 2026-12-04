@@ -9,6 +9,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const pwaCachePrefix = process.env.VITE_BASE_PATH?.includes('/preview/') ? 'apex-glisse-preview-' : 'apex-';
+
 export default defineConfig(() => {
   return {
     base: process.env.VITE_BASE_PATH || '/Billion-app/',
@@ -70,7 +72,7 @@ export default defineConfig(() => {
               urlPattern: /\/api\/live-fx/i,
               handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'apex-live-fx-cache-v1',
+                cacheName: `${pwaCachePrefix}live-fx-cache-v1`,
                 expiration: {
                   maxEntries: 8,
                   maxAgeSeconds: 60 * 60 * 24 * 7,
@@ -84,7 +86,7 @@ export default defineConfig(() => {
               urlPattern: /\/src\/assets\/.*\.(?:png|jpg|jpeg|svg|webp)$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'apex-local-assets-cache-v1',
+                cacheName: `${pwaCachePrefix}local-assets-cache-v1`,
                 expiration: {
                   maxEntries: 40,
                   maxAgeSeconds: 60 * 60 * 24 * 90,
