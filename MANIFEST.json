@@ -21,47 +21,47 @@
     {
       "path": ".agents/skills/glisse/agents/openai.yml",
       "bytes": 170,
-      "sha256": "82f76c557096cf48556ae0f195dcdc8f39847bc4578950a04b3d530e0ef77c34"
+      "sha256": "6a9ff2e7deaba2aca5a3cd52c2907320f8a119d75ee6b06d3f8e02dc3edbb3e3"
     },
     {
       "path": ".agents/skills/glisse/components.md",
       "bytes": 18251,
-      "sha256": "73ad958506d8e5beeb30e41e545475f126a9ab245c29e4b6e470f32fae03fc78"
+      "sha256": "1ce24ae9a4c5eae0b60dcbcff95cb27d31d91534eaeb1c9a51c83da90802b0bf"
     },
     {
       "path": ".agents/skills/glisse/evals/evals.json",
       "bytes": 6552,
-      "sha256": "eeb6b07cd7185119a325bdd450252678a67256899ee0deac2b53bb7519b4f919"
+      "sha256": "c5b22c7df1ed9432475ce19d345847ab6059c16e3b5ee2efc89c8ff9aed9a7e0"
     },
     {
       "path": ".agents/skills/glisse/rules/accessibility.md",
       "bytes": 3005,
-      "sha256": "3f86621d06003d1f8419b5e93ef88aa519a11baa3338b866cd6e1386120df344"
+      "sha256": "0fe233ff388cabdf27256e79d6252ce2344a73c521b7ad9e06bc3c437281eb31"
     },
     {
       "path": ".agents/skills/glisse/rules/composition.md",
       "bytes": 13128,
-      "sha256": "d7056e6efcf35ee405ec361ee652551675519137abaab7fd685bd185beb94c64"
+      "sha256": "de07565da79b30a8d6ddefb87c1b352cb61c31ccceb5261b0447e6add9c66e4b"
     },
     {
       "path": ".agents/skills/glisse/rules/glass.md",
       "bytes": 4778,
-      "sha256": "a4ced224022b6158c10bd128dd818ea3da05db34b80cc20182c12c5ace6d6272"
+      "sha256": "55ad068c3513d21791c20c8800b5a87e4bc213f41036f11ed7c1eb6d5f2e7241"
     },
     {
       "path": ".agents/skills/glisse/rules/styling.md",
       "bytes": 4645,
-      "sha256": "3780d82de575362e8f539c8b0f84d51ad2bbe9deffed23529a9096557f4f569a"
+      "sha256": "2276a74565faf485b2f74786580dffc803567ab4148e889d98eda85a2239755c"
     },
     {
       "path": ".agents/skills/glisse/SKILL.md",
       "bytes": 11574,
-      "sha256": "419036b72a436b26ca07bb865316b7c5f90b9a94c820a9b85812cac101e198c1"
+      "sha256": "58de81cbd8d9b1fdf8b0725ac3e94212bb9bd4a8ccabfe8accebf1dab8fffdac"
     },
     {
       "path": ".agents/skills/glisse/theming.md",
       "bytes": 4868,
-      "sha256": "e57b5d20540878972796ffb682e237a1e7b06276e6a45da19845c8b16723e356"
+      "sha256": "deeddc6a60861c45b42b869356eebd0cdce8918f27073cbf0f205e456b10cbbf"
     },
     {
       "path": ".env.example",
@@ -131,12 +131,12 @@
     {
       "path": "GLISSE_PREVIEW.md",
       "bytes": 1149,
-      "sha256": "2e544da6a583448025107f19e77e8d4ff3c79cf1212c6a3495e1ecd6addec3cb"
+      "sha256": "740648e02e3e335f453203666435e3dfa6663e6e8afd7cfd84392e31ca1f8c15"
     },
     {
       "path": "index.html",
       "bytes": 14623,
-      "sha256": "86338db6dad70e04e6c0e509fff5b621a913a2f84d3722ce957e54ab2813c59c"
+      "sha256": "c29ef41bbdaeeb4585125794f8d1567f453fea4ddd836c880b43d13e72f12308"
     },
     {
       "path": "metadata.json",
@@ -161,12 +161,12 @@
     {
       "path": "package-lock.json",
       "bytes": 361565,
-      "sha256": "6bdce294609c2b5716aecd85661203abf027c435ed38c4bf28634e2ac464e001"
+      "sha256": "b4493a7e34356a914f5ae30f41e87609be4379f68d49819e54d18a9e300316a9"
     },
     {
       "path": "package.json",
       "bytes": 3113,
-      "sha256": "4d4b1f8d2627a0aeae919c15ec98d413446cf16049ff7b2c20123362b6779153"
+      "sha256": "1b5abf9741b370009a03b79234d3c73ac371fe63b4880d400b7fab27dd83dec2"
     },
     {
       "path": "PATCH_STATUS.txt",
@@ -241,7 +241,7 @@
     {
       "path": "src/App.tsx",
       "bytes": 181467,
-      "sha256": "4dd67cf00ea2cc0216f510942c5342f46ed54dd453eca534e9c1eb3a4effbf4b"
+      "sha256": "c5400f1366652d3fac5d2ecf0874231126ffb1118404007cec6c20d706568c57"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -891,7 +891,7 @@
     {
       "path": "src/index.css",
       "bytes": 64068,
-      "sha256": "cf36cf0c389117a21f9556341989001dac2edd9c50708caf949ce9cd387efdf0"
+      "sha256": "780260d558eb265dbc388d9a3b5a889552c9c40a47fff4415682278da2829057"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1216,7 +1216,7 @@
     {
       "path": "src/main.tsx",
       "bytes": 3839,
-      "sha256": "c951ec8b5515b6e2479efed6c3e3495aa2343b70e8c8e50871254e64ef827b26"
+      "sha256": "7e3c1141045d0cc24c1554ee3fc251b642e95edf628740d0aad51ec3b247819a"
     },
     {
       "path": "src/types/accounting.ts",
@@ -1516,7 +1516,7 @@
     {
       "path": "vite.config.ts",
       "bytes": 6475,
-      "sha256": "4fcc574c014fbfcf9d591b42c233b1cbb21712fdf228f343a35ee58ce0377784"
+      "sha256": "e76831fbe4951c823e2c889be3cade005383dfda2159fecde32f71eacfd5b0be"
     },
     {
       "path": "worker/index.js",
