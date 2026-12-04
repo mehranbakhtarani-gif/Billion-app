@@ -46,13 +46,31 @@ jobs:
           npm install
           npm run build
 
+      - name: Install preview dependencies from the lockfile
+        working-directory: preview-source
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify preview delivery manifest and SHA-256 checksums
+        working-directory: preview-source
+        run: node scripts/verify-delivery-manifest.mjs .
+
+      - name: TypeScript check
+        working-directory: preview-source
+        run: npm run lint
+
+      - name: ESLint check
+        working-directory: preview-source
+        run: npm run lint:eslint
+
+      - name: Test suite
+        working-directory: preview-source
+        run: npm test
+
       - name: Build Glisse preview under its own PWA scope
         working-directory: preview-source
         env:
           VITE_BASE_PATH: /Billion-app/preview/
-        run: |
-          npm install
-          npm run build
+        run: npm run build
 
       - name: Assemble Pages artifact without replacing production root
         run: |
