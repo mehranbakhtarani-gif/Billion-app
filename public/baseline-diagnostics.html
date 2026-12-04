@@ -76,6 +76,7 @@
     try {
       db=await new Promise((resolve,reject)=>{
         const req=indexedDB.open('holoo_apex_operational_db_v1');
+        req.onupgradeneeded=()=>{try{req.transaction?.abort();}catch{};reject(new Error('database_disappeared_before_read'));};
         req.onsuccess=()=>resolve(req.result);
         req.onerror=()=>reject(req.error||new Error('open_failed'));
         req.onblocked=()=>reject(new Error('open_blocked'));
