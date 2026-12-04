@@ -145,8 +145,8 @@
     },
     {
       "path": "public/baseline-diagnostics.html",
-      "bytes": 14266,
-      "sha256": "ba35daf5083782ac8edf2a3563bed0610f92df29ff75d72894814bb4dfcaddf7"
+      "bytes": 14394,
+      "sha256": "49a6f19db179583d2a024ea53b09ef2ab00fd5e6ed5bcd3b93b26a5c62caaeaf"
     },
     {
       "path": "public/favicon.ico",
