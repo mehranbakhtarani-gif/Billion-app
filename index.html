@@ -238,6 +238,73 @@
     <meta name="apple-mobile-web-app-title" content="Billion.co" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <script>
+      // Keep the visual experiment's browser data separate from the production PWA.
+      (() => {
+        if (!window.location.pathname.startsWith('/Billion-app/preview/')) return;
+        const prefix = 'billion-glisse-preview:';
+        const wrapStorage = (nativeStorage, storagePrefix) => {
+          const keys = () => {
+            const found = [];
+            for (let i = 0; i < nativeStorage.length; i += 1) {
+              const key = nativeStorage.key(i);
+              if (key && key.startsWith(storagePrefix)) found.push(key.slice(storagePrefix.length));
+            }
+            return found;
+          };
+          return {
+            get length() { return keys().length; },
+            key(index) { return keys()[index] ?? null; },
+            getItem(key) { return nativeStorage.getItem(storagePrefix + String(key)); },
+            setItem(key, value) { nativeStorage.setItem(storagePrefix + String(key), String(value)); },
+            removeItem(key) { nativeStorage.removeItem(storagePrefix + String(key)); },
+            clear() { keys().forEach((key) => nativeStorage.removeItem(storagePrefix + key)); },
+          };
+        };
+        try {
+          const nativeLocal = window.localStorage;
+          const nativeSession = window.sessionStorage;
+          Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            value: wrapStorage(nativeLocal, prefix + 'local:'),
+          });
+          Object.defineProperty(window, 'sessionStorage', {
+            configurable: true,
+            value: wrapStorage(nativeSession, prefix + 'session:'),
+          });
+        } catch (error) {
+          console.error('Glisse preview storage isolation could not be enabled.', error);
+          document.documentElement.dataset.glissePreviewStorageIsolation = 'failed';
+        }
+        try {
+          const idbPrototype = Object.getPrototypeOf(window.indexedDB);
+          const nativeOpen = idbPrototype.open;
+          const nativeDelete = idbPrototype.deleteDatabase;
+          idbPrototype.open = function (name, version) {
+            return nativeOpen.call(this, prefix + 'idb:' + String(name), version);
+          };
+          idbPrototype.deleteDatabase = function (name) {
+            return nativeDelete.call(this, prefix + 'idb:' + String(name));
+          };
+          if (typeof idbPrototype.databases === 'function') {
+            const nativeDatabases = idbPrototype.databases;
+            idbPrototype.databases = async function () {
+              const databases = await nativeDatabases.call(this);
+              return databases
+                .filter((database) => database.name?.startsWith(prefix + 'idb:'))
+                .map((database) => ({
+                  name: database.name.slice((prefix + 'idb:').length),
+                  version: database.version,
+                }));
+            };
+          }
+          document.documentElement.dataset.glissePreviewStorageIsolation = 'enabled';
+        } catch (error) {
+          console.error('Glisse preview IndexedDB isolation could not be enabled.', error);
+          document.documentElement.dataset.glissePreviewStorageIsolation = 'failed';
+        }
+      })();
+    </script>
   </head>
   <body class="bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B0F17] dark:text-slate-100 antialiased selection:bg-indigo-500/20 selection:text-indigo-900 dark:selection:text-indigo-200">
     <div id="billion-splash" role="status" aria-label="Billion.co" aria-live="polite">
