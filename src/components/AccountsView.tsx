@@ -210,7 +210,7 @@ export const AccountsView: React.FC<{ initialIntent?: string; clearIntent?: () =
     }
 
     const cleanCode = normalizeDigitsToAscii(code).replace(/\D/g, '');
-    if (!/^\d{2,12}$/.test(cleanCode)) {
+    if (!/^\d{1,12}$/.test(cleanCode)) {
       showToast('کد عددی حساب را وارد کنید.');
       return;
     }
