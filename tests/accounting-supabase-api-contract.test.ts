@@ -20,10 +20,28 @@ const batchMigration = fs.readFileSync(
   'supabase/migrations/202611300004_atomic_accounting_business_batches.sql',
   'utf8'
 );
+const ledgerCaptureMigration = fs.readFileSync(
+  'supabase/migrations/202612050003_normalized_record_ledger_capture.sql',
+  'utf8'
+);
 const changeFeedMigration = fs.readFileSync(
   'supabase/migrations/202611300005_durable_accounting_change_feed.sql',
   'utf8'
 );
+
+for (const contract of [
+  'holoo_capture_normalized_accounting_record_event',
+  'holoo_apex_normalized_device_counters',
+  "set_config('holoo.actor_id', p_actor_id, true)",
+  "set_config('holoo.transaction_id', p_operation_id::text, true)",
+  "after insert or update of payload, deleted_at",
+  "create constraint trigger trg_holoo_guard_normalized_linked_voucher_event",
+  'normalized_linked_voucher_requires_invoice_in_same_batch',
+  'holoo_apex_capture_posted_voucher_to_ledger',
+]) {
+  assert.ok(ledgerCaptureMigration.includes(contract), `Missing normalized ledger capture contract: ${contract}`);
+}
+
 const hardeningMigration = fs.readFileSync(
   'supabase/migrations/202611300012_hardening_rls_fk_indexes_and_integer_balance.sql',
   'utf8'
