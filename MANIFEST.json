@@ -1305,8 +1305,8 @@
     },
     {
       "path": "supabase/migrations/20261205203000_atomic_cloud_snapshots.sql",
-      "bytes": 4014,
-      "sha256": "1c272c57f393434103ebcd47bc2ae5cfc1001b7c8f58b155d7da65b57d35643f"
+      "bytes": 4676,
+      "sha256": "cbe79198513543f691960dd63997dd4ce7466ff6f13d4e959ea4c33b9cdbd9c7"
     },
     {
       "path": "supabase/schema.sql",
@@ -1485,8 +1485,8 @@
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
-      "bytes": 5009,
-      "sha256": "80f2268a1fbb87b251e98d9f1714ef25cadda8c85a7205b489b9acc6432b912d"
+      "bytes": 5220,
+      "sha256": "a04554eb2ece139dba0098794f7cd41e430221e6a52c442b1660c2615bf877fa"
     },
     {
       "path": "tests/supabase-device-presence.test.ts",
