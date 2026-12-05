@@ -199,7 +199,7 @@ interface AccountingContextValue {
     target: 'sellPrice' | 'buyPrice',
     percentDelta: number
   ) => Promise<void>;
-  transferProductWarehouse: (productId: string, targetWarehouse: string) => Promise<void>;
+  transferProductWarehouse: (productId: string, targetWarehouse: string, qty?: number) => Promise<void>;
   // Vouchers CRUD & Audit ops
   createVoucher: (payload: {
     date: string;
