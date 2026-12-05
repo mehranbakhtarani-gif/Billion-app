@@ -19,6 +19,20 @@ This service provides **signaling only** for PeerJS. It does not store accountin
 
 The PeerJS key is an access gate, not a substitute for application authentication. Keep the application mesh passphrase strong and use a private network / firewall.
 
+## Native Windows host (without Docker)
+
+Docker is optional. When Node.js LTS is installed on the Windows laptop:
+
+1. Put the trusted TLS certificate at `certs/fullchain.pem` and its private key at `certs/privkey.pem` inside this directory. The certificate SAN must match the LAN hostname or IP address that the Android phones will use.
+2. Open PowerShell in this directory and run `./start-windows.ps1`.
+3. On first run, the script installs the PeerJS server globally (if needed), generates a persistent random PeerServer key, and starts the service on TCP port 9000.
+4. Keep the PowerShell window open while the phones need local synchronization. The generated key is stored in the ignored `.peerjs-key` file; copy the displayed value into Billion's PeerServer key field on all three devices.
+5. Allow inbound TCP port 9000 on the Windows Private network profile if Windows Firewall prompts. Do not expose this port to Public networks.
+
+This launcher deliberately fails if the TLS files are missing. An HTTPS PWA cannot reliably open insecure WebSocket signaling at a private LAN IP. A self-signed certificate is not sufficient unless its issuing CA is explicitly trusted on the Android phones and Windows. The hostname must also resolve to the laptop's current LAN IP on that Wi-Fi network. If the laptop's IP changes, update the local DNS mapping or use a stable DHCP reservation.
+
+For the native Windows launcher, set Billion's signaling URL to `https://<LAN_HOSTNAME_OR_IP>:9000/peerjs`. The app's PeerServer key must match the generated key. Empty ICE configuration is suitable for initial same-LAN tests; cross-network connections need reachable STUN/TURN services.
+
 ## Configure Billion
 
 In Billion: Settings → Local storage and 3-device P2P sync → Domestic / local signaling server.
