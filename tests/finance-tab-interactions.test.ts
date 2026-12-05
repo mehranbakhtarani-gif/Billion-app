@@ -29,6 +29,7 @@ function buttonsWithoutExplicitTypeInsideForms(source: string): number[] {
   return lines;
 }
 const accountingContext = read('src/context/AccountingContext.tsx');
+const accountingEngine = read('src/lib/accountingEngine.ts');
 
 // Finance navigation must route the operational financial group to real modules.
 for (const key of ['inv-sale', 'inv-purchase', 'inv-list', 'inv-reserved', 'inv-proforma', 'inv-sale-ret', 'voucher-new', 'voucher-cartable', 'voucher-list', 'voucher-drafts', 'tr-cheques', 'tr-quick', 'tr-transfer', 'tr-reconciliation', 'fin-petty', 'tr-fx-reval', 'accounts-all', 'parties']) {
@@ -63,6 +64,9 @@ assert.ok(accountingContext.includes("payload.method === 'cash' ? '101' : payloa
 assert.ok(accountingContext.includes('مبلغ تسویه نمی‌تواند از مانده نسیه فاکتور بیشتر باشد'));
 assert.ok(accountingContext.includes("referenceId: `settle_${inv.id}_${generateSafeId('payment')}`"));
 assert.ok(accountingContext.includes('allowDuplicate: true'));
+assert.ok(accountingContext.includes('duplicateAllowed: true'));
+assert.ok(accountingEngine.includes('duplicateMarker = v.duplicateAllowed'));
+assert.ok(accountingEngine.includes('!v.duplicateAllowed && v.voucherType'));
 assert.ok(invoices.includes('if (!isValidJalaliDate(date))'));
 assert.ok(vouchers.includes('if (!isValidJalaliDate(date))'));
 assert.ok(!invoices.includes('parties.find((p) => p.id === partyId) ?? parties[0]'));
