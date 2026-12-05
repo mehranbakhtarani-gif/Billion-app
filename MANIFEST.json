@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 307,
+  "fileCount": 309,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -30,8 +30,8 @@
     },
     {
       "path": ".github/workflows/ledger-migration-smoke.yml",
-      "bytes": 1569,
-      "sha256": "d5126e27047e5c353dbc98d4b6176b1ab6ca6f8969b1e0d6bc688eeef1142200"
+      "bytes": 2531,
+      "sha256": "29b566f9a79411af75bef11773770cab5f10318d5b0ce1720633e3f43cc00dee"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -1407,6 +1407,16 @@
       "path": "tests/erp-integrity-audit.test.ts",
       "bytes": 54665,
       "sha256": "06ee966b4b1dd5b393f7897af22ea27f6c5e39655e41bf5c16b447a3f2c5dc1d"
+    },
+    {
+      "path": "tests/fixtures/ledger-fifo-writer-smoke.sql",
+      "bytes": 14529,
+      "sha256": "c87a4d58ffcb8df6776552cff9edb5353835fdd628333bc2b3dd8b0de3762644"
+    },
+    {
+      "path": "tests/fixtures/ledger-writer-prerequisites.sql",
+      "bytes": 36582,
+      "sha256": "25d9ed88d2433b1e036e7de64a84aef1d0db0784456e4e6ee8f244e2a4d0f705"
     },
     {
       "path": "tests/fixtures/normalized-ledger-migration-smoke.sql",
