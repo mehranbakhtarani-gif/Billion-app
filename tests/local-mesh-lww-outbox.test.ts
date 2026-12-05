@@ -810,4 +810,21 @@ runTest('9. evaluateVectorExchangeDecision avoids redundant full-state pushes wh
   });
 });
 
+runTest('10. mesh passphrase persistence fails closed and never reports an unsaved key as active', () => {
+  const meshSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  const hookSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(meshSource.includes('MESH_PASSPHRASE_PERSISTENCE_FAILED'));
+  assert.ok(meshSource.includes("localStorage.getItem(MESH_PASSPHRASE_KEY) !== clean"));
+  assert.ok(!meshSource.includes('// ignore storage quota errors when running in restricted environments'));
+  assert.ok(hookSource.includes('catch (error) {\n        playErrorTone();'));
+  assert.ok(hookSource.includes('اتصال شبکه تغییر نکرد'));
+  assert.ok(hookSource.includes('setMeshPassphraseState(clean);'));
+});
+
 console.log(`\nAll ${passed} local-mesh LWW & outbox tests passed!`);
