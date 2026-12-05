@@ -59,7 +59,7 @@ assert.ok(dashboardSource.indexOf('وضعیت مالی و حساب‌ها') < da
 assert.ok(dashboardSource.indexOf('پیگیری‌ها و عملیات روزانه') < dashboardSource.indexOf('تحلیل هوشمند و پایش'), 'Daily operations must precede intelligence and monitoring');
 const chequeAlertsSource = fs.readFileSync(path.join(root, 'src/components/DashboardChequeAlerts.tsx'), 'utf8');
 const treasurySource = fs.readFileSync(path.join(root, 'src/components/TreasuryView.tsx'), 'utf8');
-assert.ok(chequeAlertsSource.includes("onNavigate('treasury', 'transfer')") && treasurySource.includes("initialIntent === 'transfer'"), 'Bank shortfall transfer shortcut must open the transfer tab');
+assert.ok(chequeAlertsSource.includes("onNavigate('treasury', 'transfer', 'tr-transfer')") && treasurySource.includes("initialIntent === 'transfer'"), 'Bank shortfall transfer shortcut must open the transfer tab');
 assert.ok(tickerSource.includes('aria-label="انتخاب منبع نرخ ارز"') && tickerSource.includes('value="netarz"'), 'FX ticker must expose a selectable second source');
 assert.ok(workerSource.includes('NETARZ_FX_API_KEY') && workerSource.includes('/_cache/live-fx/\' + source'), 'Worker must isolate provider credentials and cache entries by source');
 
