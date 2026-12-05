@@ -1410,8 +1410,8 @@
     },
     {
       "path": "tests/fixtures/ledger-fifo-writer-smoke.sql",
-      "bytes": 14529,
-      "sha256": "c87a4d58ffcb8df6776552cff9edb5353835fdd628333bc2b3dd8b0de3762644"
+      "bytes": 18291,
+      "sha256": "efe977ba3239a920081fb27542dbf80028cff39dbe0e89942c9a107441b9f5c1"
     },
     {
       "path": "tests/fixtures/ledger-writer-prerequisites.sql",
