@@ -107,6 +107,8 @@ assert.ok(hook.includes('factoryReset: options.factoryReset'), 'Cloud sync hook 
 assert.ok(resetCenter.includes('factoryReset: isFactoryReset'), 'Factory reset preset must call the dedicated cloud reset endpoint');
 assert.ok(resetCenter.includes('preserveDeviceIdentity: true'), 'Local reset must preserve the stable device identity');
 assert.ok(resetCenter.includes('setDisconnectSupabaseAfterWipe(false)'), 'Factory reset must retain the admin session');
+assert.ok(resetCenter.includes("selectedPreset !== 'full_factory'"), 'Factory reset must not create an extra backup of the data being erased');
+assert.ok(resetCenter.includes('disconnectSupabaseSession: isFactoryReset ? false'), 'Factory reset must not disconnect the active admin session');
 assert.ok(localDb.includes("key === 'holoo_apex_device_id_v1'") && localDb.includes("key === 'holoo_apex_device_label_v1'"), 'Local storage cleanup must preserve the admin device identity');
 assert.ok(!localDb.includes("'holoo_apex_device_keystore_v1'"), 'Local database cleanup must not delete the encrypted admin device keystore');
 
