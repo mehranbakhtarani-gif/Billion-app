@@ -5,6 +5,7 @@ import path from 'node:path';
 const root = process.cwd();
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/202611300009_workspace_snapshots.sql'), 'utf8');
 const atomicMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261205203000_atomic_cloud_snapshots.sql'), 'utf8');
+const workerConfig = fs.readFileSync(path.join(root, 'worker/wrangler.toml'), 'utf8');
 const worker = fs.readFileSync(path.join(root, 'worker/index.js'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server.ts'), 'utf8');
 const client = fs.readFileSync(path.join(root, 'src/lib/supabaseSnapshots.ts'), 'utf8');
@@ -35,6 +36,7 @@ assert.ok(server.includes("app.post('/api/supabase/snapshots'") && server.includ
 assert.ok(server.includes("app.get('/api/supabase/snapshots/:snapshotId'"), 'Express must expose snapshot download');
 assert.ok(client.includes('/api/supabase/snapshots'), 'Client must use the dedicated snapshot API');
 assert.ok(worker.includes('async scheduled(controller, env, ctx)') && worker.includes('runDailyCloudSnapshots'), 'Cloudflare must create daily snapshots on a server schedule independent of open app sessions');
+assert.ok(worker.includes('24 * 60 * 60 * 1000') && workerConfig.includes('crons = [\"0 */6 * * *\"]'), 'Server backup job must check every six hours and create at most one snapshot per 24 hours');
 assert.ok(worker.includes('holoo_apex_trusted_devices') && worker.includes('holoo_create_workspace_snapshot_from_db'), 'Scheduled backups must use an active admin/accountant device and the atomic database snapshot RPC');
 assert.ok(!client.includes('maybeCreateDailySupabaseCloudSnapshot') && !dualSync.includes('maybeCreateDailySupabaseCloudSnapshot'), 'Daily cloud snapshots must not depend on a browser timer');
 assert.ok(settings.includes('آرشیو Snapshot ابری') && settings.includes('بازیابی مستقیم Snapshot'), 'Settings must disclose current archive and restore capabilities');
