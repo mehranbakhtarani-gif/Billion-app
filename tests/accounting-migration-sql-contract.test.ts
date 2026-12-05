@@ -59,5 +59,5 @@ const triggerSearchPathMigration = readFileSync(
   new URL('../supabase/migrations/202612050002_fix_trusted_device_trigger_search_path.sql', import.meta.url),
   'utf8',
 );
-assert.match(triggerSearchPathMigration, /alter function public\\.holoo_guard_trusted_device_label_immutable\\(\\)\\s+set search_path = '';/i);
+assert.match(triggerSearchPathMigration, /alter function public\.holoo_guard_trusted_device_label_immutable\(\)\s+set search_path = '';/i);
 assert.match(triggerSearchPathMigration.trimEnd(), /commit;$/i);
