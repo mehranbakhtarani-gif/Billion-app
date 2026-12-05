@@ -15,6 +15,18 @@ const currencies = read('src/components/CurrenciesView.tsx');
 const invoices = read('src/components/InvoicesView.tsx');
 const vouchers = read('src/components/VouchersView.tsx');
 const menu = read('src/lib/holooMenuTree.ts');
+const localSlm = read('src/lib/localSmallLlm.ts');
+
+function buttonsWithoutExplicitTypeInsideForms(source: string): number[] {
+  const lines: number[] = [];
+  const buttonPattern = /<button\\b(?![^>]*\\btype\\s*=)[^>]*>/g;
+  let match: RegExpExecArray | null;
+  while ((match = buttonPattern.exec(source)) !== null) {
+    const before = source.slice(0, match.index);
+    if (before.lastIndexOf('<form') > before.lastIndexOf('</form')) lines.push(before.split('\\n').length);
+  }
+  return lines;
+}
 const accountingContext = read('src/context/AccountingContext.tsx');
 
 // Finance navigation must route the operational financial group to real modules.
@@ -25,6 +37,7 @@ for (const key of ['inv-sale', 'inv-purchase', 'inv-list', 'inv-reserved', 'inv-
 // Remove controls that claimed to perform image OCR but only parsed the filename.
 assert.ok(!finance.includes('localScanDocument') && !finance.includes('AI Receipt OCR') && !finance.includes('ocrFileRef'));
 assert.ok(!treasury.includes('localScanDocument') && !treasury.includes('اسکن چک صیادی با دوربین (AI OCR)') && !treasury.includes('اسکن فیش بانکی (AI OCR)'));
+assert.ok(!localSlm.includes('localScanDocument') && !localSlm.includes('LocalScannedDocumentResult'));
 
 // Prevent duplicate monthly recurring postings and invalid/fallback account selections.
 assert.ok(finance.includes('tpl.lastIssuedPeriod === currentPeriod'));
@@ -71,6 +84,14 @@ assert.ok(currencies.includes('if (!isValidJalaliDate(convDate)) return null;'))
 assert.ok(currencies.includes('Number.isSafeInteger(rateValueIrr)'));
 assert.ok(invoices.includes('فاکتور ${inv.invoiceNumber} ابطال شود؟'));
 assert.ok(vouchers.includes('سند موقت شماره ${toPersianDigits(v.voucherNumber)} حذف شود؟'));
+
+// Buttons nested in forms must declare their type so helper controls cannot submit forms accidentally.
+for (const [name, source] of [
+  ['accounts', accounts], ['parties', parties], ['currencies', currencies],
+  ['invoices', invoices], ['vouchers', vouchers], ['treasury', treasury], ['finance operations', finance],
+] as const) {
+  assert.deepEqual(buttonsWithoutExplicitTypeInsideForms(source), [], `${name} contains a button that may submit its form accidentally`);
+}
 
 // Financial surfaces retain horizontal/vertical overflow containers for narrow screens and long tables.
 for (const [name, source] of [
