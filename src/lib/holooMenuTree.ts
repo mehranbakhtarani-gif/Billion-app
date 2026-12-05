@@ -473,6 +473,13 @@ export const HOLOO_MENU_TREE: MenuGroup[] = [
         keywords: 'تنظیمات نام شرکت سال مالی ریال تومان ابر supabase ریست بازنشانی خام کردن دیتابیس پاک کردن کل اطلاعات settings reset',
       },
       {
+        key: 'tool-cloud',
+        label: 'همگام‌سازی ابری و پشتیبان‌گیری',
+        module: 'settings',
+        intent: 'cloud',
+        keywords: 'ذخیره ابری پشتیبان گیری snapshot supabase اتصال فضای ابری cloud backup sync',
+      },
+      {
         key: 'tool-local-backup',
         label: 'پشتیبان داخلی و همزمانی دستگاه‌ها',
         module: 'settings',
