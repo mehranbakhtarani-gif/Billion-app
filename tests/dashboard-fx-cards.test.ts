@@ -97,6 +97,7 @@ const originalFetch = globalThis.fetch;
 const originalCaches = (globalThis as unknown as { caches?: unknown }).caches;
 const cacheEntries = new Map<string, Response>();
 const pendingWrites: Promise<unknown>[] = [];
+let netarzRequestCount = 0;
 (globalThis as unknown as { caches: unknown }).caches = {
   default: {
     match: async (request: Request) => cacheEntries.get(request.url)?.clone() || undefined,
@@ -117,11 +118,18 @@ try {
         },
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
-    if (url.startsWith('https://netarz.ir/api/fx/v1/rates/')) {
-      const code = url.split('/').pop() || 'USD';
+    if (url.startsWith('https://netarz.ir/api/fx/v1/rates?')) {
+      netarzRequestCount += 1;
       return new Response(JSON.stringify({
-        data: { code, mid: 100_000, buy: 99_000, sell: 101_000, unit: 1, change_24h_percent: 0.5 },
-        meta: { as_of: '2026-12-06T10:00:00+03:30', quote_currency: 'IRT' },
+        data: ['USD', 'EUR', 'AED', 'CNY'].map((code) => ({
+          code,
+          mid: 100_000,
+          buy: 99_000,
+          sell: 101_000,
+          unit: 1,
+          change_24h_percent: 0.5,
+        })),
+        meta: { as_of: '2026-12-06T10:00:00+03:30', quote_currency: 'IRT', delayed_minutes: 15 },
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     throw new Error('Unexpected external request: ' + url);
@@ -157,6 +165,8 @@ try {
   assert.equal(netarzResponse.status, 200);
   assert.equal(netarz.source, 'نِت‌اَرز (API نرخ ارز)');
   assert.equal(netarz.sourceUrl, 'https://netarz.ir/');
+  assert.equal(netarzRequestCount, 1, 'The full currency board should consume one API request');
+  assert.match(netarz.source, /۱۵ دقیقه|15 دقیقه/, 'The provider delay must be disclosed in the source label');
   assert.equal(netarz.items.find((item) => item.code === 'USD')?.priceIrr, 1_000_000);
   assert.equal(cacheEntries.size, 2, 'Provider caches must remain isolated');
   await Promise.all(pendingWrites);
