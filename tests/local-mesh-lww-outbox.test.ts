@@ -45,7 +45,7 @@ runTest('0c. ACK receipt identity and relay path are authenticated and bounded',
     'utf8'
   );
   assert.ok(source.includes('acknowledgedByPeerId = msg.acknowledgedByPeerId || remotePeerId'));
-  assert.ok(source.includes('relayPath = Array.isArray(msg.relayPath) ? msg.relayPath : [remotePeerId]'));
+  assert.ok(source.includes('relayPath = Array.isArray(ack.relayPath) ? ack.relayPath : [ack.fromPeerId]'));
   assert.ok(source.includes('relayPath.length > MESH_DEVICES.length'));
   assert.ok(source.includes('relayPath[0] !== acknowledgedBy'));
   assert.ok(source.includes('relayPath[relayPath.length - 1] !== ack.fromPeerId'));
