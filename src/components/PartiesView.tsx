@@ -1071,7 +1071,9 @@ export const PartiesView: React.FC<{ initialIntent?: string; clearIntent?: () =>
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => deleteParty(p.id)}
+                          onClick={() => {
+                            if (window.confirm(`طرف‌حساب «${p.name}» حذف شود؟ سوابق مالی مانع حذف خواهند شد.`)) void deleteParty(p.id);
+                          }}
                           title="حذف"
                           className="p-1 rounded text-slate-500 hover:text-rose-700"
                         >
