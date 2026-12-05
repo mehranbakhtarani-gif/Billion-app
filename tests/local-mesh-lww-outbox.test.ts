@@ -28,6 +28,20 @@ import {
 
 let passed = 0;
 
+runTest('0c. ACK receipt identity and relay path are authenticated and bounded', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(source.includes('acknowledgedByPeerId: msg.acknowledgedByPeerId ?? msg.fromPeerId'));
+  assert.ok(source.includes('relayPath: Array.isArray(msg.relayPath) ? msg.relayPath.map(String) : [msg.fromPeerId]'));
+  assert.ok(source.includes('relayPath.length > MESH_DEVICES.length'));
+  assert.ok(source.includes('relayPath[0] !== acknowledgedBy'));
+  assert.ok(source.includes('relayPath[relayPath.length - 1] !== ack.fromPeerId'));
+  assert.ok(source.includes('!relayPath.includes(this.myPeerId)'));
+  assert.ok(source.includes('markDexieOutboxPeerDelivered(opId, acknowledgedByPeerId)'));
+});
+
 runTest('0. domestic mesh transport accepts HTTPS endpoints and rejects insecure remote HTTP', () => {
   const valid = validateMeshTransportConfig({
     signalingUrl: 'https://mesh.example.ir/peerjs',
