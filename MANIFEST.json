@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T15:07:04.193Z",
+  "generatedAt": "2026-12-05T15:15:11.878Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 302,
+  "fileCount": 300,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 3648,
-      "sha256": "f1e22406378245e2fb700af595599bf055e900215a19e8474213158b2aa80365"
+      "bytes": 4561,
+      "sha256": "1ccc7eebe39ecdb0d32a3eb461f066e310e9856bb30d4e4f38f264fd68711480"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -109,11 +109,6 @@
       "sha256": "8b7e9f3a7b98af9e034cfab23af11cfd9edf7a633eb12a090d606e1280b023ed"
     },
     {
-      "path": "billion-app-erp-hardening-delivery.zip",
-      "bytes": 4798841,
-      "sha256": "bca275af64e86b18f1dd829e6bf045f7abd24301957aaa0b0a82ca4141e73764"
-    },
-    {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
       "bytes": 4822,
       "sha256": "12f2da9e250171eeeddcee697a307e33d73fd5c9a3238b3aba219756f736c3c2"
@@ -122,11 +117,6 @@
       "path": "eslint.config.mjs",
       "bytes": 2128,
       "sha256": "f92fe1ac47e34953ed823846749fe9173feda92340e2d2b836caecb4ca5eeb3b"
-    },
-    {
-      "path": "holo-erp-hardening-delivery-v3.zip",
-      "bytes": 601848,
-      "sha256": "7c7f4a694c11c537d4b4ab679530ccde964b41ec48926cdfc2813c8d7830f4fe"
     },
     {
       "path": "index.html",
@@ -140,13 +130,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 353997,
-      "sha256": "a3cc897d7d714a324c40c4d30d641e27effaa9c7fa22bc541feb168fc7c23804"
+      "bytes": 353999,
+      "sha256": "ccba3e20de8c62c1c0ad456d37463142aa24ee5249aca4b3259244a14eb2cd0d"
     },
     {
       "path": "package.json",
-      "bytes": 3289,
-      "sha256": "3fe1fb91ca9755bcce93d2beb3fcf718e932e5eb17d8e8cd696ec234f06367ee"
+      "bytes": 3290,
+      "sha256": "3f758f7c057f51636ee03368f1a6aaa03ace276353b6c60f5834d0e0cfc498d7"
     },
     {
       "path": "public/_redirects",
