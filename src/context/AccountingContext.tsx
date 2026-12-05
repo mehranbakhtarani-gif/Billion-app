@@ -1745,8 +1745,6 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const id = generateSafeId('chq');
       const full: Cheque = { ...payload, id, ownerId };
 
-      setCheques((prev) => [full, ...prev]);
-
       if (!skipVoucher) {
         const lines: VoucherLine[] =
           payload.direction === 'receivable'
@@ -1801,6 +1799,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           internalSystemCall: true,
         });
       }
+
+      // Commit the cheque record only after its accounting voucher has been accepted.
+      // A rejected/closed-period voucher must never leave an unposted cheque in treasury.
+      setCheques((prev) => [full, ...prev]);
     },
     [ownerId, createVoucher, assertPermission]
   );
