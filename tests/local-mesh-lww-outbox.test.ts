@@ -85,6 +85,19 @@ runTest('0f. ACK receipt queue is persisted and removed only after hop confirmat
   assert.ok(dbSource.includes('const verified = await db.syncOutbox.get(existing.id)'));
 });
 
+runTest('0g. ACK origin route metadata rejects duplicate operation mappings', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  const dbSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/localFolderDexieDb.ts'),
+    'utf8'
+  );
+  assert.ok(source.includes('new Set(ack.operationOrigins.map((entry) => entry?.operationId)).size !== ack.operationOrigins.length'));
+  assert.ok(dbSource.includes('new Set(item.operationOrigins.map((route) => route?.operationId)).size === item.operationOrigins.length'));
+});
+
 runTest('0e. ACKs are routed only to their declared origin devices', () => {
   const grouped = groupAckRoutesByOrigin(
     [
