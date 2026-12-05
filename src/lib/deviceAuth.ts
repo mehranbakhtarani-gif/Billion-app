@@ -523,7 +523,9 @@ export async function fetchHolooTrustedDevices(): Promise<HolooTrustedDeviceSumm
 
 export async function revokeHolooTrustedDevice(deviceId: string): Promise<void> {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceId)) throw new Error('شناسه دستگاه معتبر نیست.');
-  const response = await trustedDevicesApi('/revoke', {
+  const apiBase = await resolveSupabaseApiBaseUrl();
+  if (apiBase === null) throw new Error('مدیریت دستگاه‌ها در نسخه بدون سرور فعال نیست.');
+  const response = await fetch(`${apiBase.replace(/\/$/, '')}/api/supabase/auth/device/revoke`, {
     method: 'POST',
     body: JSON.stringify({ deviceId }),
   });
