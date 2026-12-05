@@ -871,7 +871,7 @@ export default function App() {
             <button
               type="button"
               aria-expanded={isOpen}
-              aria-controls={`menu-group-${group.id}`}
+              aria-controls={isOpen ? `menu-group-${group.id}` : undefined}
               onMouseEnter={prefetchThisGroup}
               onFocus={prefetchThisGroup}
               onClick={() => {
