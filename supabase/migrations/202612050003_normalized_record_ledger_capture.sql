@@ -734,6 +734,34 @@ create trigger trg_holoo_capture_normalized_accounting_record_event
   for each row
   execute function public.holoo_capture_normalized_accounting_record_event();
 
+-- Prevent privileged physical DELETE from bypassing the soft-delete/event path
+-- for already-posted financial vouchers.
+create or replace function public.holoo_guard_permanent_voucher_physical_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.collection_name = 'vouchers'
+     and old.payload->>'status' = 'permanent' then
+    raise exception 'permanent_voucher_is_immutable:%', old.record_id
+      using errcode = '55000';
+  end if;
+  return old;
+end;
+$function$;
+
+revoke all on function public.holoo_guard_permanent_voucher_physical_delete()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists trg_holoo_guard_permanent_voucher_physical_delete
+  on public.holoo_apex_records;
+create trigger trg_holoo_guard_permanent_voucher_physical_delete
+  before delete on public.holoo_apex_records
+  for each row
+  execute function public.holoo_guard_permanent_voucher_physical_delete();
+
 -- Linked invoice vouchers must carry the invoice event in the same atomic batch.
 -- The existing deferred ledger writer then validates invoice settlement and FIFO
 -- against the corresponding invoice/product before-and-after event snapshots.
