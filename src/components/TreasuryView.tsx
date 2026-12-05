@@ -9,7 +9,6 @@ import {
   FileSpreadsheet,
   Landmark,
   LayoutGrid,
-  Loader2,
   MessageSquare,
   Pin,
   Plus,
@@ -290,16 +289,6 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
   const [issueDate, setIssueDate] = useState(getTodayShamsi());
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
-
-  const matchPartyByName = (hint?: string) => {
-    if (!hint || !hint.trim()) return '';
-    const ranked = fuzzyFilterAndRank(parties, hint, (p) => [
-      { text: p.name, weight: 1.4 },
-      { text: p.code, weight: 1.2 },
-      { text: p.nationalId, weight: 1.0 },
-    ]);
-    return ranked[0]?.item.id || '';
-  };
 
   // Edit Cheque modal
   const [editingCheque, setEditingCheque] = useState<Cheque | null>(null);
