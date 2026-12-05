@@ -753,6 +753,34 @@ export async function markDexieOutboxPeerDelivered(
   }
 }
 
+export async function markDexieOutboxPeerDeliveredDurably(
+  operationId: string,
+  peerId: MeshDevicePeerId
+): Promise<boolean> {
+  const db = getMeshDexieDb();
+  if (!db) return false;
+  try {
+    await db.open();
+    const existing = await db.syncOutbox.where('operationId').equals(operationId).first();
+    // An absent row means this operation was already compacted or is not owned locally.
+    if (!existing || existing.id == null) return true;
+    const delivered = Array.from(new Set([...(existing.deliveredToPeers || []), peerId]));
+    const allDelivered =
+      existing.requiredPeers.length > 0 &&
+      existing.requiredPeers.every((requiredPeer) => delivered.includes(requiredPeer));
+    await db.syncOutbox.update(existing.id, {
+      deliveredToPeers: delivered,
+      status: allDelivered ? 'synced' : existing.status,
+      errorMessage: null,
+      updatedAt: new Date().toISOString(),
+    });
+    const verified = await db.syncOutbox.get(existing.id);
+    return Boolean(verified?.deliveredToPeers?.includes(peerId));
+  } catch {
+    return false;
+  }
+}
+
 export async function clearSyncedDexieOutboxItems(): Promise<void> {
   const db = getMeshDexieDb();
   if (!db) return;
