@@ -4800,7 +4800,6 @@ async function startServer() {
           p_fiscal_year: fiscalYear,
           p_fallback_max: fallbackMax,
           p_device_id: ctx.actor.deviceId,
-          p_actor_id: ctx.actor.uid,
           p_operation_id: operationId,
           p_request_hash: requestHash,
         }),
