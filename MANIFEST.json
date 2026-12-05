@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T23:41:02.422Z",
+  "generatedAt": "2026-12-05T23:42:16.284Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -480,8 +480,8 @@
     },
     {
       "path": "src/components/InvoicesView.tsx",
-      "bytes": 242970,
-      "sha256": "f13d2d7b952e7b716618778b30b180b3e04dc08a6b3e2df1cd46c517e1c16a1b"
+      "bytes": 243346,
+      "sha256": "a262633f0ac797080f4069932cc468e06fa7b21632024996e7b48863d57a529f"
     },
     {
       "path": "src/components/LiveFxTickerCard.tsx",
@@ -725,8 +725,8 @@
     },
     {
       "path": "src/components/TreasuryView.tsx",
-      "bytes": 130274,
-      "sha256": "6887cd0c8a7a9adbc5ff8ace2cf96840045fa54457b6490c8074d1145b79dda7"
+      "bytes": 131404,
+      "sha256": "f3b4b66d9cf6af82565c04a2eca30729c6a1e04e8e5d6a1efef5b4eababbd91a"
     },
     {
       "path": "src/components/UiThemeCustomizerPanel.tsx",
@@ -770,8 +770,8 @@
     },
     {
       "path": "src/components/VouchersView.tsx",
-      "bytes": 181001,
-      "sha256": "845fa362c5feac0939c97617b9fe8aafd79079e43e3535b66069159f007d297b"
+      "bytes": 182425,
+      "sha256": "969f13d432a49618fea03b63690058c489a099d307df76e07158c787890ea87d"
     },
     {
       "path": "src/components/WarehouseCrmOpsView.tsx",
@@ -1460,8 +1460,8 @@
     },
     {
       "path": "tests/finance-tab-interactions.test.ts",
-      "bytes": 5724,
-      "sha256": "555d502bd2e7ce93909075350360ca776fc53106548ae34c8e07fa0ba21ed73e"
+      "bytes": 6435,
+      "sha256": "26fa14b99ecbeab13481e58dcf3c635b4834477202bbc075fe5296bc76ace6d2"
     },
     {
       "path": "tests/full-remediation-verification.test.ts",
