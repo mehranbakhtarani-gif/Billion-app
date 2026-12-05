@@ -1380,8 +1380,8 @@
     },
     {
       "path": "tests/device-auth-contract.test.ts",
-      "bytes": 9132,
-      "sha256": "a8c3177e8e861c7392b3851d733aee68b6e82aae52c75697fc30de96d9241ee9"
+      "bytes": 9745,
+      "sha256": "78e739b632fd03cc1f4527b5f1de040f2b2f28b5d85e265f83852949fabee996"
     },
     {
       "path": "tests/enterprise-mesh-atomicity-audit.test.ts",
@@ -1520,8 +1520,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 133319,
-      "sha256": "d0085f553ab88abb5425d5fedd92e34fd2addbe67cdb1634028c0b7bdc2296fb"
+      "bytes": 135439,
+      "sha256": "96a1c53a18d4450e6f85f20f45bd5e13e3376c54693373508d98150b89cf3f53"
     }
   ]
 }
