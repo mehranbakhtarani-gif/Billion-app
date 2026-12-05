@@ -182,6 +182,33 @@ runTest('2. mergeWorkspacesDeterministicLWW converges deterministically across 3
   assert.equal(parsedBA.profile.companyName, 'پارس نخ مهران (آپدیت موبایل)');
 });
 
+runTest('2. tombstone-only merge is marked changed so the deletion metadata is durably imported', () => {
+  const localSnapshot = JSON.stringify({ products: [] });
+  const remoteSnapshot = JSON.stringify({
+    products: [],
+    _meshTombstones: {
+      products: {
+        'p_deleted_elsewhere': {
+          deletedAt: '2026-12-01T10:00:00.000Z',
+          deviceId: 'holoo-mesh-mehran-phone1',
+        },
+      },
+    },
+  });
+  const merged = mergeWorkspacesDeterministicLWW(
+    localSnapshot,
+    remoteSnapshot,
+    'holoo-mesh-mehran-phone2'
+  );
+  const parsed = JSON.parse(merged.mergedSnapshotJson);
+  assert.equal(merged.changed, true, 'new tombstone metadata must trigger durable import before ACK');
+  assert.equal(
+    parsed._meshTombstones.products.p_deleted_elsewhere.deviceId,
+    'holoo-mesh-mehran-phone1'
+  );
+  assert.equal(parsed.products.length, 0);
+});
+
 runTest('2a. tombstones older than 30 days still prevent stale offline-device resurrection', () => {
   const now = Date.now();
   const deletedAt = new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString();
