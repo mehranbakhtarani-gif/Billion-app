@@ -91,6 +91,7 @@ test('cloud snapshot download and restore verify the exact server-canonical JSON
   assert.ok(restoreSource.includes('actualHash !== snapshotHash'));
   assert.ok(restoreSource.includes('stableJson(canonicalSnapshot) !== stableJson(cloudSnapshot)'));
   assert.ok(restoreSource.includes('metadata.record_count !== cloudSnapshot.records.length'));
+  assert.ok(restoreSource.includes('jsonText.length > 18_000_000'), 'Cloud restore envelope must allow the duplicated canonical JSON and parsed payload within the 8 MiB snapshot cap');
   assert.ok(restoreSource.includes('!expectedWorkspaceId || cloudSnapshot.workspaceId !== expectedWorkspaceId'));
   assert.ok(restoreSource.indexOf('verifyLocalBackupIntegrity(guardSnapshot).valid') < restoreSource.indexOf('importBackupJson(jsonText)'));
   assert.ok(settingsSource.includes('بازیابی امن'));
