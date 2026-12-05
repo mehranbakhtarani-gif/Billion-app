@@ -1205,10 +1205,16 @@ export function useLocalFirstMeshSync() {
         showToast('کلید امنیتی شبکه ۳ دستگاه باید حداقل ۱۲ کاراکتر با تنوع کافی (حروف و اعداد/نماد) باشد.');
         return false;
       }
-      saveMeshPassphrase(clean);
+      try {
+        saveMeshPassphrase(clean);
+      } catch (error) {
+        playErrorTone();
+        showToast(error instanceof Error ? error.message : 'ذخیره کلید امنیتی روی این دستگاه ناموفق بود؛ تنظیمات شبکه تغییر نکرد.');
+        return false;
+      }
       setMeshPassphraseState(clean);
       playSuccessChime();
-      showToast('کلید امنیتی مشترک شبکه ۳ دستگاه بروزرسانی و شبکه مجدداً متصل شد.');
+      showToast('کلید امنیتی مشترک شبکه ۳ دستگاه ذخیره شد. برای استفاده، همین کلید باید روی هر سه دستگاه ثبت شود.');
       return true;
     },
     [showToast]
