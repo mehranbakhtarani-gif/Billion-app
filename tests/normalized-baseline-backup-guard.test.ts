@@ -74,7 +74,7 @@ test('safety backup retention is bounded and preserves the selected source durin
   assert.ok(operationalDbSource.includes('options: { preserveIds?: string[] } = {}'));
   assert.ok(operationalDbSource.includes('const protectedIds = new Set([rec.id, ...(options.preserveIds || [])])'));
   assert.ok(operationalDbSource.includes('store.delete(row.id)'));
-  assert.ok(operationalDbSource.includes("db.transaction(['preUpdateBackups'], 'readwrite')"));
+  assert.ok(operationalDbSource.includes("db!.transaction(['preUpdateBackups'], 'readwrite')"));
 });
 
 test('safety restore validates schema, checksum, essential collections, and pending outbox before import', () => {
