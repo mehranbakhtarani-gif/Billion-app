@@ -100,7 +100,6 @@ import {
   getDeviceLabel,
   getOrCreateDeviceId,
   listLocalSnapshots,
-  loadLocalSnapshotPayload,
   loadLocalSnapshotRecord,
   verifyLocalBackupIntegrity,
   LocalBackupSnapshotMeta,
