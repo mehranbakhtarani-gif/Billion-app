@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Calculator,
-  Camera,
   CheckCircle2,
   CheckSquare,
   Edit3,
@@ -16,7 +15,6 @@ import {
   Plus,
   Printer,
   RotateCcw,
-  Sparkles,
   Send,
   Square,
   Table2,
@@ -30,6 +28,7 @@ import {
   formatMoney,
   getTodayShamsi,
   toPersianDigits,
+  normalizeDigitsToAscii,
 } from '../lib/format';
 import { diffShamsiDays, useChequeAlertPreferences } from '../lib/chequeAlerts';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
@@ -43,7 +42,6 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { MessengerShareActions } from './MessengerShareActions';
 import { SmartSearchCombobox, SmartSearchOption } from './SmartSearchCombobox';
 import { FuzzyTableOption, FuzzyTableSearch } from './FuzzyTableSearch';
-import { localScanDocument } from '../lib/localSmallLlm';
 import {
   FILTER_PILL_SPRING,
   ROW_LAYOUT_TRANSITION,
@@ -63,6 +61,7 @@ import {
   SavedReconciliationDecision,
 } from '../lib/bankReconciliationEngine';
 import { MoneyInput } from './ui/MoneyInput';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { ChequeCashflowCalendar } from './ChequeCashflowCalendar';
 import { PartyLedgerDrawer } from './PartyLedgerDrawer';
 import { TableDensityToggle } from './TableDensityToggle';
@@ -291,8 +290,6 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
   const [issueDate, setIssueDate] = useState(getTodayShamsi());
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
-  const [scanningChequeOcr, setScanningChequeOcr] = useState(false);
-  const [scanningSlipOcr, setScanningSlipOcr] = useState(false);
 
   const matchPartyByName = (hint?: string) => {
     if (!hint || !hint.trim()) return '';
@@ -302,56 +299,6 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       { text: p.nationalId, weight: 1.0 },
     ]);
     return ranked[0]?.item.id || '';
-  };
-
-  const handleOcrScanCheque = (file: File) => {
-    setScanningChequeOcr(true);
-    try {
-      const data = localScanDocument({
-        documentType: 'cheque',
-        fileName: file.name,
-        currencyUnit: unit,
-      });
-      if (data.sayadiId) setSayadiId(String(data.sayadiId));
-      if (data.serialNumber) setSerial(String(data.serialNumber));
-      if (data.bankName) setBankName(String(data.bankName));
-      if (data.branchName) setBranch(String(data.branchName));
-      if (Number(data.amountIrr) > 0) setAmount(Math.round(Number(data.amountIrr)));
-      if (data.dueDate) setDueDate(String(data.dueDate));
-      if (data.issueDate) setIssueDate(String(data.issueDate));
-      if (data.description) setNotes(String(data.description));
-      const matchedParty = matchPartyByName(data.partyName);
-      if (matchedParty) setPartyId(matchedParty);
-      showToast('چک صیادی به صورت ۱۰۰٪ محلی تحلیل شد (بدون ارسال تصویر به سرویس ابری).');
-    } catch {
-      showToast('خطا در خواندن محلی فایل چک.');
-    } finally {
-      setScanningChequeOcr(false);
-    }
-  };
-
-  const handleOcrScanBankSlip = (file: File) => {
-    setScanningSlipOcr(true);
-    try {
-      const data = localScanDocument({
-        documentType: 'bank_slip',
-        fileName: file.name,
-        currencyUnit: unit,
-      });
-      if (Number(data.amountIrr) > 0) setTxAmount(Math.round(Number(data.amountIrr)));
-      if (data.issueDate || data.dueDate) setTxDate(String(data.issueDate || data.dueDate));
-      const refPart = data.trackingCode ? ` (رهگیری ${data.trackingCode})` : '';
-      if (data.description || data.bankName) {
-        setTxDesc(`${data.description || `حواله ${data.bankName || 'بانکی'}`}${refPart}`);
-      }
-      const matchedParty = matchPartyByName(data.partyName);
-      if (matchedParty) setTxPartyId(matchedParty);
-      showToast('فیش واریزی به صورت ۱۰۰٪ محلی تحلیل شد (بدون خروج داده از دستگاه).');
-    } catch {
-      showToast('خطا در خواندن محلی فایل فیش بانکی.');
-    } finally {
-      setScanningSlipOcr(false);
-    }
   };
 
   // Edit Cheque modal
@@ -645,8 +592,18 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
 
   const handleCreateCheque = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (sayadiId.trim().length < 6 || !serial.trim() || amount <= 0) {
-      showToast('شناسه صیادی، شماره سریال و مبلغ معتبر چک را وارد کنید.');
+    const cleanSayadiId = normalizeDigitsToAscii(sayadiId).replace(/\s/g, '');
+    const cleanSerial = normalizeDigitsToAscii(serial).trim();
+    if (!/^\d{16}$/.test(cleanSayadiId) || !cleanSerial || !Number.isSafeInteger(amount) || amount <= 0) {
+      showToast('شناسه صیادی باید دقیقاً ۱۶ رقم باشد و شماره سریال و مبلغ معتبر وارد شوند.');
+      return;
+    }
+    if (cheques.some((item) => normalizeDigitsToAscii(item.sayadiId || '').replace(/\s/g, '') === cleanSayadiId)) {
+      showToast('این شناسه صیادی قبلاً در خزانه ثبت شده است.');
+      return;
+    }
+    if (!isValidJalaliDate(issueDate) || !isValidJalaliDate(dueDate)) {
+      showToast('تاریخ صدور و سررسید چک باید تاریخ شمسی معتبر باشند.');
       return;
     }
     const p = parties.find((x) => x.id === partyId);
@@ -654,9 +611,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       showToast('لطفاً طرف‌حساب را انتخاب کنید.');
       return;
     }
-    await addCheque({
-      sayadiId: sayadiId.trim(),
-      serial: serial.trim(),
+    try {
+      await addCheque({
+      sayadiId: cleanSayadiId,
+      serial: cleanSerial,
       direction,
       partyId: p.id,
       partyName: p.name,
@@ -667,7 +625,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       dueDate,
       status: 'in_box',
       notes: notes.trim() || undefined,
-    });
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت چک ناموفق بود.');
+      return;
+    }
     setSayadiId('');
     setSerial('');
     setNotes('');
@@ -685,6 +647,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
   const handleSaveChequeEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCheque) return;
+    if (editDueDate.trim() && !isValidJalaliDate(editDueDate)) {
+      showToast('تاریخ سررسید چک معتبر نیست.');
+      return;
+    }
+    try {
     await updateCheque(editingCheque.id, {
       bankName: editBankName.trim() || editingCheque.bankName,
       branch: editBranch.trim() || undefined,
@@ -692,6 +659,9 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       notes: editNotes.trim() || undefined,
     });
     setEditingCheque(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ویرایش چک ناموفق بود.');
+    }
   };
 
   const handleStatusSelectChange = async (ch: Cheque, nextStatus: ChequeStatus) => {
@@ -735,10 +705,15 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
 
   const handleQuickTx = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (txAmount <= 0 || !txDesc.trim() || !txAccountCode) {
-      showToast('حساب خزانه، مبلغ و شرح دریافت/پرداخت را وارد کنید.');
+    if (!Number.isSafeInteger(txAmount) || txAmount <= 0 || !txDesc.trim() || !treasuryAccounts.some((a) => a.code === txAccountCode)) {
+      showToast('حساب خزانه معتبر، مبلغ مثبت و شرح دریافت/پرداخت را وارد کنید.');
       return;
     }
+    if (!isValidJalaliDate(txDate)) {
+      showToast('تاریخ تراکنش معتبر نیست.');
+      return;
+    }
+    try {
     await recordQuickTreasury({
       direction: txDir,
       accountCode: txAccountCode,
@@ -748,18 +723,26 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       description: txDesc.trim(),
     });
     setTxDesc('');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت دریافت/پرداخت ناموفق بود.');
+    }
   };
 
   const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fromAccountCode || !toAccountCode || fromAccountCode === toAccountCode) {
+    if (!treasuryAccounts.some((a) => a.code === fromAccountCode) || !treasuryAccounts.some((a) => a.code === toAccountCode) || fromAccountCode === toAccountCode) {
       showToast('حساب مبدأ و مقصد انتقال باید متفاوت باشند.');
       return;
     }
-    if (transferAmount <= 0) {
-      showToast('مبلغ انتقال باید بزرگ‌تر از صفر باشد.');
+    if (!Number.isSafeInteger(transferAmount) || transferAmount <= 0) {
+      showToast('مبلغ انتقال باید عدد صحیح و بزرگ‌تر از صفر باشد.');
       return;
     }
+    if (!isValidJalaliDate(transferDate)) {
+      showToast('تاریخ انتقال معتبر نیست.');
+      return;
+    }
+    try {
     await recordBankTransfer({
       fromAccountCode,
       toAccountCode,
@@ -768,6 +751,9 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       description: transferDesc.trim() || 'انتقال وجه بین حساب‌های خزانه',
     });
     setTransferDesc('');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت انتقال وجه ناموفق بود.');
+    }
   };
 
   const receivableTotal = cheques
@@ -1050,32 +1036,9 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   ثبت چک صیادی با صدور سند دوبل اتوماتیک
                 </h2>
-                <div className="flex items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-300 font-semibold cursor-pointer hover:bg-teal-100">
-                    {scanningChequeOcr ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Camera className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {scanningChequeOcr ? 'در حال خواندن چک...' : 'اسکن چک صیادی با دوربین (AI OCR)'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      disabled={scanningChequeOcr}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleOcrScanCheque(f);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  <button type="button" onClick={() => setShowAddCheque(false)}>
-                    <X className="w-4 h-4 text-slate-500" />
-                  </button>
-                </div>
+                <button type="button" onClick={() => setShowAddCheque(false)}>
+                  <X className="w-4 h-4 text-slate-500" />
+                </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 <div>
@@ -1835,27 +1798,6 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               عملیات دریافت و پرداخت سریع صندوق، تنخواه و بانک‌ها
             </h2>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-300 font-semibold cursor-pointer hover:bg-teal-100">
-              {scanningSlipOcr ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="w-3.5 h-3.5" />
-              )}
-              <span>
-                {scanningSlipOcr ? 'در حال خواندن فیش...' : 'اسکن فیش بانکی (AI OCR)'}
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                disabled={scanningSlipOcr}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleOcrScanBankSlip(f);
-                  e.target.value = '';
-                }}
-              />
-            </label>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
