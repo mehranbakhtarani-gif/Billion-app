@@ -18,6 +18,7 @@ import {
   encryptMeshRelayEnvelopes,
   evaluateVectorExchangeDecision,
   getOtherMeshPeerIds,
+  groupAckRoutesByOrigin,
   HolooPeerMeshManager,
   isValidMeshPeerId,
   MeshUpdateBatcher,
@@ -48,12 +49,27 @@ runTest('0c. ACK receipt identity and relay path are authenticated and bounded',
   assert.ok(source.includes('relayPath.length > MESH_DEVICES.length'));
   assert.ok(source.includes('relayPath[0] !== acknowledgedBy'));
   assert.ok(source.includes('relayPath[relayPath.length - 1] !== ack.fromPeerId'));
-  assert.ok(source.includes('!relayPath.includes(this.myPeerId)'));
+  assert.ok(source.includes('groupAckRoutesByOrigin('));
+  assert.ok(source.includes("type: 'mesh:ack_confirm'"));
   const hookSource = fs.readFileSync(
     path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
     'utf8'
   );
   assert.ok(hookSource.includes('markDexieOutboxPeerDelivered(opId, acknowledgedByPeerId)'));
+});
+
+runTest('0e. ACKs are routed only to their declared origin devices', () => {
+  const grouped = groupAckRoutesByOrigin(
+    [
+      { operationId: 'op-from-phone1', originPeerId: 'holoo-mesh-mehran-phone1' },
+      { operationId: 'op-from-laptop', originPeerId: 'holoo-mesh-mehran-laptop' },
+      { operationId: 'op-already-visited', originPeerId: 'holoo-mesh-mehran-phone2' },
+    ],
+    'holoo-mesh-mehran-phone2',
+    ['holoo-mesh-mehran-laptop', 'holoo-mesh-mehran-phone2']
+  );
+  assert.deepEqual(Array.from(grouped.keys()), ['holoo-mesh-mehran-phone1']);
+  assert.deepEqual(grouped.get('holoo-mesh-mehran-phone1')?.map((route) => route.operationId), ['op-from-phone1']);
 });
 
 runTest('0. domestic mesh transport accepts HTTPS endpoints and rejects insecure remote HTTP', () => {
