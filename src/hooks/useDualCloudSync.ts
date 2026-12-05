@@ -1584,6 +1584,10 @@ export function useDualCloudSync() {
 
       const localIds = new Set<string>();
       let dirtyCount = 0;
+      let ignoredLocalOnlyCount = 0;
+      let unignoredLocalOnlyCount = 0;
+      let changedKnownCount = 0;
+      let missingKnownCount = 0;
       for (const collectionName of NORMALIZED_COLLECTIONS) {
         const rows = Array.isArray(localSnapshot[collectionName]) ? localSnapshot[collectionName] as Array<Record<string, unknown>> : [];
         for (const row of rows) {
@@ -1591,17 +1595,37 @@ export function useDualCloudSync() {
           if (!id) continue;
           const key = `${collectionName}:${id}`;
           localIds.add(key);
-          if (state.ignoredIds[key]) continue;
           const known = state.known[key];
-          if (!known || known.hash !== fingerprintWorkspacePayload(JSON.stringify(row))) dirtyCount += 1;
+          // An ignored local-only row is protected from upload, not safe to discard.
+          // Any row without a known server version must block baseline import until reconciled.
+          if (!known) {
+            dirtyCount += 1;
+            if (state.ignoredIds[key]) ignoredLocalOnlyCount += 1;
+            else unignoredLocalOnlyCount += 1;
+            continue;
+          }
+          // Known records must still be compared even if an old ignoredIds entry overlaps.
+          if (known.hash !== fingerprintWorkspacePayload(JSON.stringify(row))) {
+            dirtyCount += 1;
+            changedKnownCount += 1;
+          }
         }
       }
       for (const key of Object.keys(state.known)) {
-        if (!localIds.has(key) && !key.startsWith('auditLogs:')) dirtyCount += 1;
+        if (!localIds.has(key) && !key.startsWith('auditLogs:')) {
+          dirtyCount += 1;
+          missingKnownCount += 1;
+        }
       }
       if (dirtyCount > 0) {
+        const detail = [
+          ignoredLocalOnlyCount ? `${ignoredLocalOnlyCount} رکورد محلی محافظت‌شده و فاقد نسخه سرور` : '',
+          unignoredLocalOnlyCount ? `${unignoredLocalOnlyCount} رکورد محلی فاقد سابقه همگام‌سازی` : '',
+          changedKnownCount ? `${changedKnownCount} رکورد شناخته‌شده با محتوای تغییرکرده` : '',
+          missingKnownCount ? `${missingKnownCount} رکورد شناخته‌شده مفقودشده` : '',
+        ].filter(Boolean).join('؛ ');
         setLastConflictNote(
-          `تطبیق اولیه متوقف شد: ${dirtyCount} تغییر محلیِ تأییدنشده شناسایی شد. داده‌های محلی حفظ شدند و ارسال خودکار انجام نشد.`
+          `تطبیق اولیه متوقف شد: ${dirtyCount} مورد محلی نیازمند تطبیق است (${detail}). داده‌های محلی حفظ شدند و ارسال خودکار انجام نشد.`
         );
         return null;
       }
