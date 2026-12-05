@@ -23,7 +23,7 @@ assert.ok(atomicMigration.includes('holoo_create_workspace_snapshot_from_db'), '
 assert.ok(atomicMigration.includes('jsonb_agg') && atomicMigration.includes('pg_advisory_xact_lock'), 'Atomic snapshot must aggregate one consistent record set and serialize retention');
 assert.ok(atomicMigration.includes('extensions.digest') && atomicMigration.includes('grant execute on function'), 'Atomic snapshot must hash content and restrict execution to the trusted server role');
 const snapshotRouteStart = worker.indexOf('async function snapshotRoutes');
-const snapshotRouteEnd = worker.indexOf('\\nasync function ', snapshotRouteStart + 1);
+const snapshotRouteEnd = worker.indexOf('\nasync function ', snapshotRouteStart + 1);
 const snapshotRoute = worker.slice(snapshotRouteStart, snapshotRouteEnd > snapshotRouteStart ? snapshotRouteEnd : undefined);
 assert.ok(snapshotRouteStart >= 0, 'Worker must implement snapshot routes');
 assert.ok(snapshotRoute.includes('rpc/holoo_create_workspace_snapshot_from_db'), 'Snapshots must be built atomically inside PostgreSQL from normalized records');
