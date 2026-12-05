@@ -1284,7 +1284,12 @@ export function mergeWorkspacesDeterministicLWW(
     merged[col] = finalList;
   }
 
-  const changed = addedCount > 0 || updatedCount > 0 || deletedCount > 0;
+  // A tombstone is durable sync state even when no active row exists locally.
+  // Treat newly learned/deleted tombstone metadata as a change so callers import it
+  // before ACKing the operation; otherwise a third offline device could resurrect it.
+  const tombstonesChanged = JSON.stringify(mergedTombstones) !== JSON.stringify(rawLocalTombstones);
+  const changed =
+    addedCount > 0 || updatedCount > 0 || deletedCount > 0 || tombstonesChanged;
   const nowIso = new Date(nowMs).toISOString();
   if (Object.keys(mergedTombstones).some((k) => Object.keys(mergedTombstones[k]).length > 0)) {
     merged._meshTombstones = mergedTombstones;
