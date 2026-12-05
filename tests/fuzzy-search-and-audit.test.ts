@@ -557,7 +557,7 @@ test('all literal App navigation subkeys exist in the shared menu tree and key s
   assert.ok(smartSearchSource.includes('role="listbox"') && smartSearchSource.includes('role="option"') && smartSearchSource.includes('aria-activedescendant') && smartSearchSource.includes('role="combobox"'), 'Keyboard search results must expose listbox/option semantics');
   assert.ok(!appSource.includes("'tool-backup'"), 'No stale cloud backup navigation key may remain');
   const dashboardActionsSource = fs.readFileSync(path.join(process.cwd(), 'src/components/DashboardActionSearch.tsx'), 'utf8');
-  for (const match of dashboardActionsSource.matchAll(/subKey:\\s*'([^']+)'/g)) {
+  for (const match of dashboardActionsSource.matchAll(/subKey:\s*'([^']+)'/g)) {
     assert.ok(menuKeys.has(match[1]), `Dashboard action search uses an unknown menu key: ${match[1]}`);
   }
   const settingsSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SettingsView.tsx'), 'utf8');
