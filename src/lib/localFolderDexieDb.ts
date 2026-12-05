@@ -98,6 +98,7 @@ export interface MeshAckReceiptQueueItem {
   payloadHash: string;
   syncedAt: string;
   relayPath: MeshDevicePeerId[];
+  operationOrigins: Array<{ operationId: string; originPeerId: MeshDevicePeerId }>;
   createdAt: string;
 }
 
