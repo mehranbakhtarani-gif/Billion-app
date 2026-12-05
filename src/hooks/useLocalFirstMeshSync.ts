@@ -56,11 +56,7 @@ import {
   type PendingSyncConflict,
   type SyncConflictResolutionChoice,
 } from '../lib/syncConflictResolver';
-import {
-  computeSnapshotDigest256Sync,
-  loadOperatingMode,
-  type OperatingMode,
-} from '../lib/offlineFirstCore';
+import { computeSnapshotDigest256Sync } from '../lib/offlineFirstCore';
 import {
   isInboxOperationProcessed,
   OP_DB_VERSION,
@@ -103,19 +99,6 @@ export function useLocalFirstMeshSync() {
     showToast,
   } = useAccounting();
 
-  const [operatingMode, setOperatingMode] = useState<OperatingMode>(() => loadOperatingMode());
-  useEffect(() => {
-    const onModeChanged = (evt: Event) => {
-      const next = (evt as CustomEvent<OperatingMode>).detail;
-      if (next === 'local' || next === 'hybrid' || next === 'online') {
-        setOperatingMode(next);
-      } else {
-        setOperatingMode(loadOperatingMode());
-      }
-    };
-    window.addEventListener('holoo:operating-mode-changed', onModeChanged);
-    return () => window.removeEventListener('holoo:operating-mode-changed', onModeChanged);
-  }, []);
   // Operating mode controls cloud access only. Local mode disables Supabase push/pull,
   // but must NOT disable device-to-device synchronization over a LAN or domestic network.
   // P2P remains available in local, hybrid, and online modes; reachability is determined
