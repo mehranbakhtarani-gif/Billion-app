@@ -220,8 +220,8 @@
     },
     {
       "path": "server.ts",
-      "bytes": 208034,
-      "sha256": "7ea8e2e2a823303c7ad77a4f5dc59de01fe6593b5d81706f7242f696edf2f297"
+      "bytes": 208031,
+      "sha256": "ae2ebb0f6bb3962bd2a7c06829bc623785a8b9d7f530479d32e4b62454bb1652"
     },
     {
       "path": "src/App.tsx",
@@ -600,8 +600,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 114222,
-      "sha256": "2c33852cdde6e09ed44024f3ef3d45e71799f4e61a85b14c755e3ab263b5f836"
+      "bytes": 121061,
+      "sha256": "f0624e9e38826c8802daa32592c78318f60e92a11abf6c7685d704bdec0594d2"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -955,8 +955,8 @@
     },
     {
       "path": "src/lib/deviceAuth.ts",
-      "bytes": 19869,
-      "sha256": "7ad04b63438e9f68dfc59a0fc03134b1c06ea58c8ab197a1ab891d290a98760e"
+      "bytes": 21919,
+      "sha256": "97facf3b02c49c1a68195599de8bd6a1ebcc7180a5825b18d4d457bbcddeba68"
     },
     {
       "path": "src/lib/documentVault.ts",
@@ -1520,8 +1520,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 135439,
-      "sha256": "96a1c53a18d4450e6f85f20f45bd5e13e3376c54693373508d98150b89cf3f53"
+      "bytes": 135436,
+      "sha256": "26f4b8b9bb8aaee3ecdb79abb0ff80e65153debeee5e7b90fc3f18fa15c7cde5"
     }
   ]
 }
