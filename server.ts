@@ -4662,6 +4662,7 @@ async function startServer() {
         body: JSON.stringify({
           p_workspace_id: ctx.actor.workspaceId,
           p_device_id: ctx.actor.deviceId,
+          p_actor_id: ctx.actor.uid,
           p_operation_id: operationId,
           p_operation_type: 'accounting_record_upsert',
           p_request_hash: hash,
@@ -4736,6 +4737,7 @@ async function startServer() {
         body: JSON.stringify({
           p_workspace_id: ctx.actor.workspaceId,
           p_device_id: ctx.actor.deviceId,
+          p_actor_id: ctx.actor.uid,
           p_operation_id: operationId,
           p_operation_type: 'accounting_record_delete',
           p_request_hash: hash,
@@ -4798,6 +4800,7 @@ async function startServer() {
           p_fiscal_year: fiscalYear,
           p_fallback_max: fallbackMax,
           p_device_id: ctx.actor.deviceId,
+          p_actor_id: ctx.actor.uid,
           p_operation_id: operationId,
           p_request_hash: requestHash,
         }),
@@ -4903,6 +4906,7 @@ async function startServer() {
         body: JSON.stringify({
           p_workspace_id: ctx.actor.workspaceId,
           p_device_id: ctx.actor.deviceId,
+          p_actor_id: ctx.actor.uid,
           p_operation_id: operationId,
           p_request_hash: requestHash,
           p_mutations: mutations,
