@@ -714,7 +714,7 @@ export function useLocalFirstMeshSync() {
       if (!isOnline || !connectorRef.current) return;
       if (document.visibilityState === 'visible') {
         connectorRef.current.connectToAllPeers();
-      } else if (document.visibilityState === 'hidden' && navigator.onLine) {
+      } else if (document.visibilityState === 'hidden') {
         // Flush any buffered small transaction updates before the tab backgrounds
         void connectorRef.current.flushBatchedUpdates(false);
       }
