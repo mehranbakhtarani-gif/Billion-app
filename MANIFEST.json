@@ -336,7 +336,7 @@
     {
       "path": "src/components/dashboard/DashboardCardExpandModal.tsx",
       "bytes": 116802,
-      "sha256": "6c70d4b2f10b965934ac11db0aac2254011647cc28de9d85d44adc437d0b63c6"
+      "sha256": "33540d61dfeca71c7ab75cc5128ae6622705b0c5a9c27f215afb922bec5defbe"
     },
     {
       "path": "src/components/dashboard/DashboardCardSkeletons.tsx",
@@ -356,7 +356,7 @@
     {
       "path": "src/components/dashboard/OfflineIntelligenceBentoSection.tsx",
       "bytes": 29867,
-      "sha256": "bdd3ddee226b82fdbd62aa04f8072d6ecf7617935c51ffca2526d26cdb12974d"
+      "sha256": "4ff33a315fa6dc8d336aad8df69a61b7d57d3ca7c2b89951d881753d642f684f"
     },
     {
       "path": "src/components/dashboard/PendingApprovalSummaryCards.tsx",
@@ -381,7 +381,7 @@
     {
       "path": "src/components/dashboard/SmartVisionScannerModal.tsx",
       "bytes": 34650,
-      "sha256": "040162438b1538601051c3c694ef8dcdfa25fb9d4f70669ba2679fdd451a0a1f"
+      "sha256": "37cd29cbb9a7136c76caf86489d328b386849f9d63e27086cbecf8fc43c353a6"
     },
     {
       "path": "src/components/dashboard/SortableDashboardCard.tsx",
@@ -741,7 +741,7 @@
     {
       "path": "src/components/TreasuryView.tsx",
       "bytes": 132531,
-      "sha256": "bed2aa4ee80252c25f841a5a4d4f51cc44bc2801069aaff34bdbdbdf3499cde4"
+      "sha256": "9988d172e4bd48ceb100c44f8ef454b5a3a79077e4b9ff4f306314a95cce9509"
     },
     {
       "path": "src/components/ui/MoneyInput.tsx",
@@ -751,7 +751,7 @@
     {
       "path": "src/components/UiThemeCustomizerPanel.tsx",
       "bytes": 20933,
-      "sha256": "c4b46974615c7d602340a632e378e0a080ea6aadc840a4fc0f853df48fbb916d"
+      "sha256": "6b9e75d8c0bb7dc49fd619742a6b97d8b5bfc6b215d65854cd55c8eb3f7f3603"
     },
     {
       "path": "src/components/UndoHistoryToast.tsx",
@@ -781,7 +781,7 @@
     {
       "path": "src/components/VouchersView.tsx",
       "bytes": 181001,
-      "sha256": "ce7309c9c4db681e2f5899a47c1b716e5fd03e118960a49a8475f03867fc9924"
+      "sha256": "845fa362c5feac0939c97617b9fe8aafd79079e43e3535b66069159f007d297b"
     },
     {
       "path": "src/components/VoucherTemplateBar.tsx",
@@ -796,7 +796,7 @@
     {
       "path": "src/components/WarehouseCrmOpsView.tsx",
       "bytes": 74729,
-      "sha256": "86c5eb4930f0d5c61ed3b4a420e45c97a766058d0b5594afe512579b93517919"
+      "sha256": "2cb3151b8cf344f96d9b20edc278930c45a0f334bf701372a5832d5e58820aa4"
     },
     {
       "path": "src/components/WorkspaceTabsBar.tsx",
@@ -806,7 +806,7 @@
     {
       "path": "src/context/AccountingContext.tsx",
       "bytes": 190431,
-      "sha256": "de678e60eb16804d5eca730c9eebd1f1990d4791ceb19894580606612676cfbf"
+      "sha256": "cebd172740868728c2abe1bfa6b707abfed9884ea16186a13b3816f0c95ea3ce"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -826,7 +826,7 @@
     {
       "path": "src/hooks/useDualCloudSync.ts",
       "bytes": 127017,
-      "sha256": "1bd2faf51fbe6d93222986df78689dba6332852b124854003f26fb59b97d5fb6"
+      "sha256": "fcd66aa9401e7ad8af9323d1243cf0b55f637ae7869aacd19d6e041343a183b7"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
@@ -876,7 +876,7 @@
     {
       "path": "src/lib/accountingIntegrityEngine.ts",
       "bytes": 48919,
-      "sha256": "cb22f7c8307e1d0eedd468da99bdf197d4a2cbec63c715906c949ffc2ca1de92"
+      "sha256": "4e00c2c7f78d00baf0ad4a47fa2435d817d7bd1783ef87acce82366ee228f305"
     },
     {
       "path": "src/lib/accountingMigrationPreflight.ts",
