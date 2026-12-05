@@ -218,7 +218,6 @@ export default function App() {
     accounts,
     parties,
     cheques,
-    vouchers,
     trialBalance,
     balanceSheet,
     auditReport,
