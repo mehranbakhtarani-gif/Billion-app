@@ -351,10 +351,7 @@ async function runTests() {
 
   // Every persisted workspace domain must trigger the local mirror + P2P outbox observer.
   const mutationObserverStart = meshSyncSrc.indexOf('const stateRevisionSignal = useMemo');
-  const mutationEffectStart = meshSyncSrc.indexOf(
-    'useEffect(() => {\\n    if (isWorkspaceLoading) return;\\n    const timer',
-    mutationObserverStart
-  );
+  const mutationEffectStart = meshSyncSrc.indexOf('useEffect(() => {', mutationObserverStart);
   assert.ok(mutationObserverStart !== -1 && mutationEffectStart !== -1);
   const mutationEffectEnd = meshSyncSrc.indexOf(']);', mutationEffectStart);
   assert.ok(mutationEffectEnd !== -1);
@@ -379,7 +376,7 @@ async function runTests() {
   ]) {
     assert.match(
       mutationEffectDeps,
-      new RegExp('\\\\b' + domain + '\\\\b'),
+      new RegExp('\\b' + domain + '\\b'),
       `local mirror + P2P outbox observer must react to ${domain} changes`
     );
   }
