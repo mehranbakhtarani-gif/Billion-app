@@ -58,6 +58,19 @@ runTest('0c. ACK receipt identity and relay path are authenticated and bounded',
   assert.ok(hookSource.includes('markDexieOutboxPeerDeliveredDurably(opId, acknowledgedByPeerId)'));
 });
 
+runTest('0h. durable ACK receipts retry on a live connection and timers are cleaned up', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(source.includes('private ackRetryTimers = new Map<MeshDevicePeerId, number>()'));
+  assert.ok(source.includes('private readonly ackRetryIntervalMs = 8_000'));
+  assert.ok(source.includes('this.scheduleAckRetry(targetPeerId)'));
+  assert.ok(source.includes('void this.flushPendingAckReceipts(targetPeerId)'));
+  assert.ok(source.includes('this.clearAckRetryTimer(remotePeerId)'));
+  assert.ok(source.includes('for (const timer of this.ackRetryTimers.values()) window.clearTimeout(timer)'));
+});
+
 runTest('0f. ACK receipt queue is persisted and removed only after hop confirmation', () => {
   const dbSource = fs.readFileSync(
     path.join(process.cwd(), 'src/lib/localFolderDexieDb.ts'),
