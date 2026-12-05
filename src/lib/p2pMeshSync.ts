@@ -1,4 +1,5 @@
 import Peer, { type DataConnection } from 'peerjs';
+import { resolveMeshPeerOptions } from './meshTransportConfig';
 import {
   MESH_DEVICES,
   type MeshDevicePeerId,
@@ -1222,16 +1223,9 @@ export class HolooPeerMeshManager {
 
     this.selfError = null;
     try {
-      const peer = new Peer(this.myPeerId, {
-        debug: 0,
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' },
-          ],
-        },
-      });
+      // Resolve the configured domestic/local signaling endpoint and ICE servers.
+      // Empty configuration intentionally retains the legacy public PeerJS fallback.
+      const peer = new Peer(this.myPeerId, resolveMeshPeerOptions());
 
       this.peer = peer;
 
