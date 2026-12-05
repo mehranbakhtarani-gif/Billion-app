@@ -610,50 +610,52 @@ async function rates(source = 'tgju', env = {}) {
       error.code = 'NETARZ_API_KEY_NOT_CONFIGURED';
       throw error;
     }
-    const results = await Promise.all(specs.map(async ([code, name, symbol]) => {
-      try {
-        const response = await fetch('https://netarz.ir/api/fx/v1/rates/' + code, {
-          headers: {
-            Authorization: 'Bearer ' + apiKey,
-            Accept: 'application/json',
-            'User-Agent': 'Mozilla/5.0 (compatible; HolooApexERP/1.0)',
-          },
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!response.ok) return null;
-        const payload = await response.json();
-        const value = payload?.data || {};
-        const meta = payload?.meta || {};
-        const unit = Math.max(1, parseNum(value.unit) || 1);
-        const midToman = parseNum(value.mid) || ((parseNum(value.buy) + parseNum(value.sell)) / 2);
-        const priceIrr = Math.round((midToman * 10) / unit);
-        if (!Number.isFinite(priceIrr) || priceIrr <= 0) return null;
-        const changePercent = parseNum(value.change_24h_percent);
-        const direction = changePercent > 0 ? 'up' : changePercent < 0 ? 'down' : 'flat';
-        const changeIrr = Math.round(priceIrr * Math.abs(changePercent) / 100) * (direction === 'down' ? -1 : 1);
-        const asOf = meta.as_of ? Date.parse(meta.as_of) : NaN;
-        return {
-          code,
-          name,
-          symbol,
-          priceIrr,
-          changeIrr,
-          changePercent: Math.abs(changePercent) * (direction === 'down' ? -1 : 1),
-          direction,
-          updatedTime: Number.isFinite(asOf)
-            ? new Date(asOf).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
-            : '',
-        };
-      } catch {
-        return null;
-      }
-    }));
-    items.push(...results.filter(Boolean));
+    const endpoint = new URL('https://netarz.ir/api/fx/v1/rates');
+    endpoint.searchParams.set('codes', specs.map(([code]) => code).join(','));
+    const response = await fetch(endpoint.toString(), {
+      headers: {
+        Authorization: 'Bearer ' + apiKey,
+        Accept: 'application/json',
+        'User-Agent': 'Mozilla/5.0 (compatible; HolooApexERP/1.0)',
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw Error('NETARZ_RATE_FETCH_FAILED');
+    const payload = await response.json();
+    const meta = payload?.meta || {};
+    if (meta.quote_currency && meta.quote_currency !== 'IRT') {
+      throw Error('NETARZ_UNSUPPORTED_QUOTE_CURRENCY');
+    }
+    const values = Array.isArray(payload?.data) ? payload.data : payload?.data ? [payload.data] : [];
+    for (const [code, name, symbol] of specs) {
+      const value = values.find((item) => String(item?.code || '').toUpperCase() === code);
+      if (!value) continue;
+      const unit = Math.max(1, parseNum(value.unit) || 1);
+      const midToman = parseNum(value.mid) || ((parseNum(value.buy) + parseNum(value.sell)) / 2);
+      const priceIrr = Math.round((midToman * 10) / unit);
+      if (!Number.isFinite(priceIrr) || priceIrr <= 0) continue;
+      const changePercent = parseNum(value.change_24h_percent);
+      const direction = changePercent > 0 ? 'up' : changePercent < 0 ? 'down' : 'flat';
+      const changeIrr = Math.round(priceIrr * Math.abs(changePercent) / 100) * (direction === 'down' ? -1 : 1);
+      items.push({
+        code,
+        name,
+        symbol,
+        priceIrr,
+        changeIrr,
+        changePercent: Math.abs(changePercent) * (direction === 'down' ? -1 : 1),
+        direction,
+        updatedTime: meta.as_of
+          ? new Date(meta.as_of).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+          : '',
+      });
+    }
     if (!items.length) throw Error('NETARZ_RATE_FETCH_FAILED');
-    const firstMetaTime = Date.now();
+    const delayedMinutes = Math.max(0, Math.round(parseNum(meta.delayed_minutes)));
+    const asOf = meta.as_of ? Date.parse(meta.as_of) : NaN;
     return {
-      fetchedAt: firstMetaTime,
-      source: 'نِت‌اَرز (API نرخ ارز)',
+      fetchedAt: Number.isFinite(asOf) ? asOf : Date.now(),
+      source: 'نِت‌اَرز (API نرخ ارز)' + (delayedMinutes > 0 ? ' · تأخیر ' + delayedMinutes + ' دقیقه' : ''),
       sourceUrl: 'https://netarz.ir/',
       items,
     };
