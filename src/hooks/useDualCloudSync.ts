@@ -1855,6 +1855,7 @@ export function useDualCloudSync() {
       state.lastEventId = eventCursor;
       state.baselineCaptured = true;
       state.serverBaselineCapturedAt = new Date().toISOString();
+      state.lastEventId = eventCursor;
       saveAccountingSyncState(supabaseWorkspaceId || 'atlasris_main', state);
       normalizedSnapshotForNextPushRef.current = mergedSnapshot;
       const baselineHash = fingerprintWorkspacePayload(baselineJson);
