@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T23:06:10.111Z",
+  "generatedAt": "2026-12-05T23:12:55.258Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -485,8 +485,8 @@
     },
     {
       "path": "src/components/LiveFxTickerCard.tsx",
-      "bytes": 15930,
-      "sha256": "9a1198f289b681cf9083b97a03d69407f08daff202b6158eb86c43a22b79bbf6"
+      "bytes": 16469,
+      "sha256": "80d8fbd85db617869a33d7246f299fb75b011b7d7f2180e660a986e569db4b2d"
     },
     {
       "path": "src/components/LiveTableTotalsBar.tsx",
@@ -1430,8 +1430,8 @@
     },
     {
       "path": "tests/dashboard-fx-cards.test.ts",
-      "bytes": 9737,
-      "sha256": "12ba72e35e9135ff8723120d9331901cff6e127a37c7772edc7d56b12b529534"
+      "bytes": 10651,
+      "sha256": "aecd3bf68cca4c46cc5158136330c7d887d6499eefb8b276dbc6366d79ed52ba"
     },
     {
       "path": "tests/deep-audit-3device-bigint.test.ts",
@@ -1595,8 +1595,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 140087,
-      "sha256": "c19931f16c101decff6dc7df4ebedfda136d7ecc4771895606d058e3f5960e7a"
+      "bytes": 142093,
+      "sha256": "8990692dc577f0b49df8f793d0bfdddbe60ff871fe3a0f453ca92b0ac7a679e5"
     },
     {
       "path": "worker/wrangler.toml",
