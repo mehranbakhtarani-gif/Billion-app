@@ -23,6 +23,11 @@ import { PeerMeshSyncButton } from './PeerMeshSyncButton';
 import { LIVE_DB_FILENAME, MESH_DEVICES } from '../lib/localFolderDexieDb';
 import { formatShamsiFromIso } from '../lib/dualCloudSync';
 import { toPersianDigits } from '../lib/format';
+import {
+  loadMeshTransportConfig,
+  saveMeshTransportConfig,
+  type MeshIceServerConfig,
+} from '../lib/meshTransportConfig';
 
 export const LocalStorageMeshSettingsPanel: React.FC<{
   localMesh: LocalFirstMeshController;
@@ -31,6 +36,10 @@ export const LocalStorageMeshSettingsPanel: React.FC<{
   onOpenQueueMonitor?: () => void;
 }> = ({ localMesh, dualCloud, highlighted = false, onOpenQueueMonitor }) => {
   const [passphraseDraft, setPassphraseDraft] = useState(localMesh.meshPassphrase);
+  const [signalingUrlDraft, setSignalingUrlDraft] = useState(() => loadMeshTransportConfig().signalingUrl);
+  const [serverKeyDraft, setServerKeyDraft] = useState(() => loadMeshTransportConfig().serverKey);
+  const [iceServersDraft, setIceServersDraft] = useState(() => JSON.stringify(loadMeshTransportConfig().iceServers, null, 2));
+  const [transportError, setTransportError] = useState<string | null>(null);
   const { localFolderStatus, storagePersistence } = localMesh;
   const totalPending = localMesh.pendingOutboxCount + (dualCloud?.pendingQueueCount || 0);
 
@@ -359,6 +368,54 @@ export const LocalStorageMeshSettingsPanel: React.FC<{
           >
             ذخیره کلید شبکه
           </button>
+        </div>
+
+        <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Network className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <span className="text-xs font-bold text-slate-900 dark:text-white">۳. مسیر سیگنالینگ داخلی ایران یا سرور محلی</span>
+          </div>
+          <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-400">
+            برای حذف وابستگی به PeerJS عمومی، آدرس سرور PeerJS خودتان را وارد کنید. برای استفاده از PWA نصب‌شده با HTTPS، سرور غیرمحلی باید گواهی TLS معتبر داشته باشد. خالی گذاشتن آدرس، حالت سازگاری قبلی و سرور عمومی را حفظ می‌کند.
+          </p>
+          <div className="space-y-1">
+            <label htmlFor="mesh-signaling-url" className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">آدرس کامل سرور سیگنالینگ (HTTPS)</label>
+            <input id="mesh-signaling-url" type="url" dir="ltr" value={signalingUrlDraft}
+              onChange={(e) => setSignalingUrlDraft(e.target.value)}
+              placeholder="https://mesh.example.ir"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mesh-server-key" className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">کلید PeerServer</label>
+            <input id="mesh-server-key" type="text" dir="ltr" value={serverKeyDraft}
+              onChange={(e) => setServerKeyDraft(e.target.value)}
+              autoComplete="off"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white" />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="mesh-ice-servers" className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">تنظیمات STUN/TURN به‌صورت JSON (اختیاری)</label>
+            <textarea id="mesh-ice-servers" dir="ltr" rows={4} value={iceServersDraft}
+              onChange={(e) => setIceServersDraft(e.target.value)}
+              spellCheck={false}
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-[11px] font-mono text-slate-900 dark:text-white"
+              placeholder={'[{"urls":"stun:YOUR_HOST:3478"}]'} />
+          </div>
+          {transportError && <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">{transportError}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => {
+              try {
+                const parsed = JSON.parse(iceServersDraft) as MeshIceServerConfig[];
+                saveMeshTransportConfig({ signalingUrl: signalingUrlDraft, serverKey: serverKeyDraft, iceServers: parsed });
+                setTransportError(null);
+                localMesh.restartMeshConnection();
+              } catch (error) {
+                setTransportError(error instanceof Error ? error.message : 'تنظیمات شبکه معتبر نیست.');
+              }
+            }} className="rounded-lg bg-indigo-700 hover:bg-indigo-800 px-3.5 py-2 text-xs font-semibold text-white">
+              ذخیره و اتصال مجدد شبکه
+            </button>
+            <span className="text-[10px] text-slate-500">برای ارتباط بین شبکه‌های جدا، معمولاً TURN لازم است؛ سرور سیگنالینگ به‌تنهایی مسیر رسانه‌ای/داده‌ای ایجاد نمی‌کند.</span>
+          </div>
         </div>
 
         {localMesh.meshSelfError && (

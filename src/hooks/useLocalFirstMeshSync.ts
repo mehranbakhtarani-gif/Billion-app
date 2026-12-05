@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccounting } from '../context/AccountingContext';
-import { useOnlineStatus } from './usePWAInstall';
 import {
   appendMeshSyncEventLog,
   archivePendingDexieOutboxBeforeRestore,
@@ -13,7 +12,10 @@ import {
   listDexieOutboxItems,
   listMeshSyncEventLogs,
   loadStoredDirectoryHandle,
-  markDexieOutboxPeerDelivered,
+  markDexieOutboxPeerDeliveredDurably,
+  persistPendingMeshAckReceipt,
+  listPendingMeshAckReceipts,
+  deletePendingMeshAckReceipt,
   mergeWorkspacesDeterministicLWW,
   MESH_DEVICES,
   persistTaggedSnapshotToDexie,
@@ -57,12 +59,7 @@ import {
   type PendingSyncConflict,
   type SyncConflictResolutionChoice,
 } from '../lib/syncConflictResolver';
-import {
-  computeSnapshotDigest256Sync,
-  loadOperatingMode,
-  resolveEffectiveOperatingMode,
-  type OperatingMode,
-} from '../lib/offlineFirstCore';
+import { computeSnapshotDigest256Sync } from '../lib/offlineFirstCore';
 import {
   isInboxOperationProcessed,
   OP_DB_VERSION,
@@ -105,23 +102,11 @@ export function useLocalFirstMeshSync() {
     showToast,
   } = useAccounting();
 
-  const rawIsOnline = useOnlineStatus();
-  const [operatingMode, setOperatingMode] = useState<OperatingMode>(() => loadOperatingMode());
-  useEffect(() => {
-    const onModeChanged = (evt: Event) => {
-      const next = (evt as CustomEvent<OperatingMode>).detail;
-      if (next === 'local' || next === 'hybrid' || next === 'online') {
-        setOperatingMode(next);
-      } else {
-        setOperatingMode(loadOperatingMode());
-      }
-    };
-    window.addEventListener('holoo:operating-mode-changed', onModeChanged);
-    return () => window.removeEventListener('holoo:operating-mode-changed', onModeChanged);
-  }, []);
-  // Respect 100% Local-Only operating mode: stop PeerJS signaling when user forces 'local'
-  const isOnline =
-    resolveEffectiveOperatingMode(operatingMode, rawIsOnline).effectiveMode !== 'local';
+  // Operating mode controls cloud access only. Local mode disables Supabase push/pull,
+  // but must NOT disable device-to-device synchronization over a LAN or domestic network.
+  // P2P remains available in local, hybrid, and online modes; reachability is determined
+  // by the configured signaling/ICE path, never by navigator.onLine.
+  const isMeshTransportEnabled = true;
 
   // ---- Persistent Device Storage (navigator.storage.persist) ----
   const [storagePersistence, setStoragePersistence] = useState<StoragePersistenceInfo>({
@@ -346,7 +331,7 @@ export function useLocalFirstMeshSync() {
   // ---- PeerJS 3-Device Mesh Lifecycle ("On-Open" + Visibility + Online Reconnect) ----
   useEffect(() => {
     if (isWorkspaceLoading) return;
-    if (!selectedPeerId || !isOnline) {
+    if (!selectedPeerId || !isMeshTransportEnabled) {
       if (connectorRef.current) {
         connectorRef.current.stop();
         connectorRef.current = null;
@@ -590,18 +575,6 @@ export function useLocalFirstMeshSync() {
             }
           }
 
-          // 3) Advance vector clock deterministically
-          const nextClock: Record<string, number> = { ...vectorClockRef.current };
-          for (const [k, v] of Object.entries(remoteClock || {})) {
-            const num = Number(v) || 0;
-            if (num > (nextClock[k] || 0)) {
-              nextClock[k] = num;
-            }
-          }
-          vectorClockRef.current = nextClock;
-          setVectorClock(nextClock);
-          saveVectorClock(nextClock);
-
           if (anyChanged) {
             // Anti-loop guard: suppress local mutation echo during remote import
             isRemoteUpdateRef.current = true;
@@ -609,6 +582,11 @@ export function useLocalFirstMeshSync() {
               const ok = alreadyImportedBySafeRestore
                 ? true
                 : latestImportRef.current(currentMergedJson, { isInternalSync: true });
+              if (!ok) {
+                // Never ACK a remote operation unless the merged workspace was actually applied.
+                // Keep the sender's outbox item pending so it can be retried safely.
+                return [];
+              }
               if (ok) {
                 const mergedFp = computePayloadFingerprint(currentMergedJson);
                 lastObservedFingerprintRef.current = mergedFp;
@@ -618,14 +596,6 @@ export function useLocalFirstMeshSync() {
                       detail: { source: 'p2p_mesh', fingerprint: mergedFp },
                     })
                   );
-                }
-                for (const opId of ackedOpIds) {
-                  void recordInboxOperation({
-                    operationId: opId,
-                    sourceDeviceId: fromPeerId,
-                    payloadHash: mergedFp,
-                    receivedAt: new Date().toISOString(),
-                  });
                 }
                 const savedCount = await persistTaggedSnapshotToDexie(
                   currentMergedJson,
@@ -659,6 +629,28 @@ export function useLocalFirstMeshSync() {
             }
           }
 
+          // Persist inbox deduplication for every acknowledged operation, including
+          // idempotent no-op merges where the workspace already contained the state.
+          for (const opId of ackedOpIds) {
+            await recordInboxOperation({
+              operationId: opId,
+              sourceDeviceId: fromPeerId,
+              payloadHash: computePayloadFingerprint(currentMergedJson),
+              receivedAt: new Date().toISOString(),
+            });
+          }
+
+          // Advance and persist the remote vector clock only after a successful import
+          // (or when the incoming snapshot was already represented locally).
+          const nextClock: Record<string, number> = { ...vectorClockRef.current };
+          for (const [k, v] of Object.entries(remoteClock || {})) {
+            const num = Number(v) || 0;
+            if (num > (nextClock[k] || 0)) nextClock[k] = num;
+          }
+          vectorClockRef.current = nextClock;
+          setVectorClock(nextClock);
+          saveVectorClock(nextClock);
+
           await recordSyncEvent({
             eventId: `mevt_pull_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
             timestamp: new Date().toISOString(),
@@ -684,7 +676,10 @@ export function useLocalFirstMeshSync() {
           setIsP2PSyncing(false);
         }
       },
-      onPeerAckReceived: async ({ fromPeerId, receivedOperationIds }) => {
+      persistPendingAckReceipt: persistPendingMeshAckReceipt,
+      listPendingAckReceipts: listPendingMeshAckReceipts,
+      deletePendingAckReceipt: deletePendingMeshAckReceipt,
+      onPeerAckReceived: async ({ acknowledgedByPeerId, receivedOperationIds }) => {
         // Strictly acknowledge ONLY the exact operationIds confirmed by the peer.
         // Never blindly mark newer pending outbox items that were queued after the packet was sent.
         const uniqueAckedIds = Array.from(
@@ -694,10 +689,19 @@ export function useLocalFirstMeshSync() {
             )
           )
         );
+        let allPersisted = true;
         for (const opId of uniqueAckedIds) {
-          await markDexieOutboxPeerDelivered(opId, fromPeerId);
+          const persisted = await markDexieOutboxPeerDeliveredDurably(opId, acknowledgedByPeerId);
+          if (!persisted) allPersisted = false;
         }
         await refreshOutboxAndLogs();
+        // Drain the next bounded relay batch as soon as ACK progress frees slots.
+        // This prevents operations beyond the per-message relay cap from waiting
+        // for an unrelated future edit or a device reconnect.
+        if (allPersisted && uniqueAckedIds.length > 0) {
+          void connectorRef.current?.flushBatchedUpdates(false);
+        }
+        return allPersisted;
       },
       onStatusChange: (peers, selfOnline, selfError) => {
         setPeerStates(peers);
@@ -713,24 +717,24 @@ export function useLocalFirstMeshSync() {
     connector.start();
 
     const handleVisibility = () => {
-      if (!isOnline || !connectorRef.current) return;
-      if (document.visibilityState === 'visible' && navigator.onLine) {
+      if (!isMeshTransportEnabled || !connectorRef.current) return;
+      if (document.visibilityState === 'visible') {
         connectorRef.current.connectToAllPeers();
-      } else if (document.visibilityState === 'hidden' && navigator.onLine) {
+      } else if (document.visibilityState === 'hidden') {
         // Flush any buffered small transaction updates before the tab backgrounds
         void connectorRef.current.flushBatchedUpdates(false);
       }
     };
     const handlePageHide = () => {
-      if (isOnline && connectorRef.current && navigator.onLine) {
+      if (isMeshTransportEnabled && connectorRef.current) {
         void connectorRef.current.flushBatchedUpdates(false);
       }
     };
     const handleOnline = () => {
-      if (!isOnline || !connectorRef.current) return;
+      if (!isMeshTransportEnabled || !connectorRef.current) return;
       connectorRef.current.start();
       window.setTimeout(() => {
-        if (isOnline) {
+        if (isMeshTransportEnabled) {
           connectorRef.current?.connectToAllPeers();
         }
       }, 1200);
@@ -752,7 +756,7 @@ export function useLocalFirstMeshSync() {
   }, [
     selectedPeerId,
     meshPassphrase,
-    isOnline,
+    isMeshTransportEnabled,
     isWorkspaceLoading,
     buildTaggedSnapshot,
     writeSnapshotToLocalFolder,
@@ -868,7 +872,7 @@ export function useLocalFirstMeshSync() {
           });
           await refreshOutboxAndLogs();
 
-          if (isOnline && connectorRef.current) {
+          if (isMeshTransportEnabled && connectorRef.current) {
             // Coalesce consecutive small transaction updates into fewer lightweight version-vector exchanges
             connectorRef.current.queueLocalUpdate(opId);
           }
@@ -880,15 +884,25 @@ export function useLocalFirstMeshSync() {
   }, [
     stateRevisionSignal,
     isWorkspaceLoading,
+    profile,
     accounts,
     vouchers,
     invoices,
     products,
     parties,
     cheques,
+    employees,
+    assets,
+    costCenters,
+    currencies,
+    exchangeRates,
+    importDossiers,
+    salesOrders,
+    subcontractJobs,
+    rbacOperators,
     activeDeviceIdentity,
     selectedPeerId,
-    isOnline,
+    isMeshTransportEnabled,
     buildTaggedSnapshot,
     writeSnapshotToLocalFolder,
     refreshOutboxAndLogs,
@@ -1200,6 +1214,16 @@ export function useLocalFirstMeshSync() {
     [showToast]
   );
 
+  const restartMeshConnection = useCallback(() => {
+    if (connectorRef.current) {
+      connectorRef.current.restart();
+      return;
+    }
+    // No active connector yet (e.g. configuration before first pairing): reload
+    // so the lifecycle effect constructs it with the newly saved transport settings.
+    if (typeof window !== 'undefined') window.location.reload();
+  }, []);
+
   const triggerP2PSyncNow = useCallback(async () => {
     if (isWorkspaceLoading) return;
     if (!selectedPeerId) {
@@ -1208,7 +1232,7 @@ export function useLocalFirstMeshSync() {
       showToast('ابتدا نقش این دستگاه (لپ‌تاپ، موبایل من یا موبایل همکار) را انتخاب کنید.');
       return;
     }
-    if (!isOnline) {
+    if (!isMeshTransportEnabled) {
       playWarningTone();
       showToast('دستگاه آفلاین است؛ تمام تغییرات در صف sync_outbox ذخیره شده‌اند و پس از اتصال خودکار ارسال می‌شوند.');
       return;
@@ -1227,7 +1251,7 @@ export function useLocalFirstMeshSync() {
     } finally {
       window.setTimeout(() => setIsP2PSyncing(false), 700);
     }
-  }, [selectedPeerId, isOnline, isWorkspaceLoading, showToast]);
+  }, [selectedPeerId, isMeshTransportEnabled, isWorkspaceLoading, showToast]);
 
   const dismissInitialSetup = useCallback(() => {
     try {
@@ -1259,7 +1283,7 @@ export function useLocalFirstMeshSync() {
           });
         }
       } else if (target.target === 'p2p_mesh') {
-        if (!isOnline || !connectorRef.current) {
+        if (!isMeshTransportEnabled || !connectorRef.current) {
           await updateDexieOutboxItem(operationId, {
             status: 'pending',
             errorMessage: 'دستگاه آفلاین است یا نقش P2P انتخاب نشده است.',
@@ -1285,7 +1309,7 @@ export function useLocalFirstMeshSync() {
       }
       await refreshOutboxAndLogs();
     },
-    [isOnline, regrantFolderPermission, refreshOutboxAndLogs, showToast]
+    [isMeshTransportEnabled, regrantFolderPermission, refreshOutboxAndLogs, showToast]
   );
 
   const retryAllPendingOutbox = useCallback(async () => {
@@ -1296,12 +1320,12 @@ export function useLocalFirstMeshSync() {
     if (pendingFolder) {
       await regrantFolderPermission();
     }
-    if (pendingP2P && isOnline && connectorRef.current) {
+    if (pendingP2P && isMeshTransportEnabled && connectorRef.current) {
       connectorRef.current.connectToAllPeers();
       await connectorRef.current.broadcastStateToConnectedPeers();
     }
     await refreshOutboxAndLogs();
-  }, [isOnline, regrantFolderPermission, refreshOutboxAndLogs]);
+  }, [isMeshTransportEnabled, regrantFolderPermission, refreshOutboxAndLogs]);
 
   const clearSyncedOutbox = useCallback(async () => {
     await clearSyncedDexieOutboxItems();
@@ -1446,7 +1470,7 @@ export function useLocalFirstMeshSync() {
               productCount: latestCountsRef.current.products,
             });
             await refreshOutboxAndLogs();
-            if (isOnline && connectorRef.current) {
+            if (isMeshTransportEnabled && connectorRef.current) {
               connectorRef.current.queueLocalUpdate(opId);
               await connectorRef.current.flushBatchedUpdates(true);
             }
@@ -1489,7 +1513,7 @@ export function useLocalFirstMeshSync() {
             productCount: latestCountsRef.current.products,
           });
           await refreshOutboxAndLogs();
-          if (isOnline && connectorRef.current) {
+          if (isMeshTransportEnabled && connectorRef.current) {
             connectorRef.current.queueLocalUpdate(opId);
             await connectorRef.current.flushBatchedUpdates(true);
           }
@@ -1515,7 +1539,7 @@ export function useLocalFirstMeshSync() {
       writeSnapshotToLocalFolder,
       buildTaggedSnapshot,
       selectedPeerId,
-      isOnline,
+      isMeshTransportEnabled,
       refreshOutboxAndLogs,
       logActivity,
       showToast,
@@ -1568,6 +1592,7 @@ export function useLocalFirstMeshSync() {
     vectorClock,
     selectDevicePeerRole,
     updateMeshPassphrase,
+    restartMeshConnection,
     triggerP2PSyncNow,
     // First-launch setup modal
     needsInitialSetup,

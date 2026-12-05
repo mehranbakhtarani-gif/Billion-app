@@ -90,6 +90,18 @@ export interface MeshMetaRecord {
   updatedAt: string;
 }
 
+export interface MeshAckReceiptQueueItem {
+  receiptId: string;
+  targetPeerId: MeshDevicePeerId;
+  acknowledgedByPeerId: MeshDevicePeerId;
+  receivedOperationIds: string[];
+  payloadHash: string;
+  syncedAt: string;
+  relayPath: MeshDevicePeerId[];
+  operationOrigins: Array<{ operationId: string; originPeerId: MeshDevicePeerId }>;
+  createdAt: string;
+}
+
 export interface StoragePersistenceInfo {
   supported: boolean;
   persisted: boolean;
@@ -178,6 +190,66 @@ export function getMeshDexieDb(): HolooApexMeshDB | null {
     dbInstance = new HolooApexMeshDB();
   }
   return dbInstance;
+}
+
+const MESH_ACK_QUEUE_PREFIX = 'pending_mesh_ack_receipt:';
+
+export async function persistPendingMeshAckReceipt(
+  item: MeshAckReceiptQueueItem
+): Promise<boolean> {
+  const db = getMeshDexieDb();
+  if (!db) return false;
+  const key = `${MESH_ACK_QUEUE_PREFIX}${item.receiptId}:${item.targetPeerId}`;
+  try {
+    await db.meshMeta.put({ key, value: item, updatedAt: new Date().toISOString() });
+    const saved = await db.meshMeta.get(key);
+    return Boolean(saved && saved.value && (saved.value as MeshAckReceiptQueueItem).receiptId === item.receiptId);
+  } catch {
+    return false;
+  }
+}
+
+export async function listPendingMeshAckReceipts(
+  targetPeerId?: MeshDevicePeerId
+): Promise<MeshAckReceiptQueueItem[]> {
+  const db = getMeshDexieDb();
+  if (!db) return [];
+  try {
+    const rows = await db.meshMeta.toArray();
+    return rows
+      .filter((row) => row.key.startsWith(MESH_ACK_QUEUE_PREFIX) && row.value && typeof row.value === 'object')
+      .map((row) => row.value as MeshAckReceiptQueueItem)
+      .filter((item) =>
+        typeof item.receiptId === 'string' &&
+        MESH_DEVICES.some((device) => device.peerId === item.targetPeerId) &&
+        MESH_DEVICES.some((device) => device.peerId === item.acknowledgedByPeerId) &&
+        Array.isArray(item.receivedOperationIds) &&
+        Array.isArray(item.relayPath) &&
+        Array.isArray(item.operationOrigins) &&
+        item.operationOrigins.length === item.receivedOperationIds.length &&
+        new Set(item.operationOrigins.map((route) => route?.operationId)).size === item.operationOrigins.length &&
+        item.operationOrigins.every((route) =>
+          route && typeof route.operationId === 'string' &&
+          MESH_DEVICES.some((device) => device.peerId === route.originPeerId)
+        ) &&
+        (!targetPeerId || item.targetPeerId === targetPeerId)
+      );
+  } catch {
+    return [];
+  }
+}
+
+export async function deletePendingMeshAckReceipt(
+  receiptId: string,
+  targetPeerId: MeshDevicePeerId
+): Promise<void> {
+  const db = getMeshDexieDb();
+  if (!db) return;
+  try {
+    await db.meshMeta.delete(`${MESH_ACK_QUEUE_PREFIX}${receiptId}:${targetPeerId}`);
+  } catch {
+    // Keep the durable receipt; a later connection can retry cleanup.
+  }
 }
 
 // ==================== PERSISTENT DEVICE STORAGE ====================
@@ -555,6 +627,35 @@ export async function saveSnapshotFallbackToDownloads(
 
 // ==================== DEXIE OUTBOX (MESH RELAY + FOLDER + CLOUD) ====================
 
+export function mergeOutboxPeerDeliveryState(
+  existing: Pick<MeshSyncOutboxItem, 'target' | 'status' | 'deliveredToPeers' | 'requiredPeers'>,
+  incoming: Pick<MeshSyncOutboxItem, 'target' | 'status' | 'deliveredToPeers' | 'requiredPeers'>
+): Pick<MeshSyncOutboxItem, 'status' | 'deliveredToPeers' | 'requiredPeers'> {
+  const deliveredToPeers = Array.from(
+    new Set([...(existing.deliveredToPeers || []), ...(incoming.deliveredToPeers || [])])
+  );
+  const allRequiredPeers = Array.from(
+    new Set([...(existing.requiredPeers || []), ...(incoming.requiredPeers || [])])
+  );
+  const requiredPeers = allRequiredPeers.filter(
+    (peerId) => !deliveredToPeers.includes(peerId)
+  );
+
+  if (incoming.target !== 'p2p_mesh') {
+    return { status: incoming.status, deliveredToPeers, requiredPeers };
+  }
+
+  // An empty recipient list is not proof of delivery. Keep malformed/legacy
+  // mesh entries pending rather than deleting them as falsely synchronized.
+  const allRequiredDelivered = allRequiredPeers.length > 0 && requiredPeers.length === 0;
+  const status = allRequiredDelivered
+    ? 'synced'
+    : existing.status === 'conflict' || incoming.status === 'conflict'
+      ? 'conflict'
+      : 'pending';
+  return { status, deliveredToPeers, requiredPeers };
+}
+
 export async function enqueueDexieOutboxItem(
   item: Omit<MeshSyncOutboxItem, 'id' | 'createdAt' | 'updatedAt'>
 ): Promise<MeshSyncOutboxItem> {
@@ -570,13 +671,11 @@ export async function enqueueDexieOutboxItem(
   try {
     const existing = await db.syncOutbox.where('operationId').equals(item.operationId).first();
     if (existing?.id != null) {
-      const mergedPeers = Array.from(
-        new Set([...(existing.deliveredToPeers || []), ...(item.deliveredToPeers || [])])
-      );
+      const peerDelivery = mergeOutboxPeerDeliveryState(existing, item);
       const updated: MeshSyncOutboxItem = {
         ...existing,
         ...item,
-        deliveredToPeers: mergedPeers,
+        ...peerDelivery,
         id: existing.id,
         updatedAt: nowIso,
       };
@@ -641,7 +740,7 @@ export async function markDexieOutboxPeerDelivered(
     if (!existing || existing.id == null) return false;
     const delivered = Array.from(new Set([...(existing.deliveredToPeers || []), peerId]));
     const allDelivered =
-      existing.requiredPeers.length === 0 ||
+      existing.requiredPeers.length > 0 &&
       existing.requiredPeers.every((reqPeer) => delivered.includes(reqPeer));
     await db.syncOutbox.update(existing.id, {
       deliveredToPeers: delivered,
@@ -650,6 +749,34 @@ export async function markDexieOutboxPeerDelivered(
       updatedAt: new Date().toISOString(),
     });
     return allDelivered;
+  } catch {
+    return false;
+  }
+}
+
+export async function markDexieOutboxPeerDeliveredDurably(
+  operationId: string,
+  peerId: MeshDevicePeerId
+): Promise<boolean> {
+  const db = getMeshDexieDb();
+  if (!db) return false;
+  try {
+    await db.open();
+    const existing = await db.syncOutbox.where('operationId').equals(operationId).first();
+    // An absent row means this operation was already compacted or is not owned locally.
+    if (!existing || existing.id == null) return true;
+    const delivered = Array.from(new Set([...(existing.deliveredToPeers || []), peerId]));
+    const allDelivered =
+      existing.requiredPeers.length > 0 &&
+      existing.requiredPeers.every((requiredPeer) => delivered.includes(requiredPeer));
+    await db.syncOutbox.update(existing.id, {
+      deliveredToPeers: delivered,
+      status: allDelivered ? 'synced' : existing.status,
+      errorMessage: null,
+      updatedAt: new Date().toISOString(),
+    });
+    const verified = await db.syncOutbox.get(existing.id);
+    return Boolean(verified?.deliveredToPeers?.includes(peerId));
   } catch {
     return false;
   }
@@ -1036,6 +1163,17 @@ export interface LwwMergeStats {
 
 const ATOMIC_FINANCIAL_COLLECTIONS = new Set<string>(['vouchers', 'invoices', 'products', 'cheques']);
 
+function stableLwwValueString(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableLwwValueString(item)).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stableLwwValueString(record[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
 function compareLwwWinner(
   a: { updatedAt?: unknown; deviceId?: unknown },
   b: { updatedAt?: unknown; deviceId?: unknown }
@@ -1047,7 +1185,12 @@ function compareLwwWinner(
   if (safeA !== safeB) return safeA > safeB ? 1 : -1;
   const dA = String(a.deviceId || '');
   const dB = String(b.deviceId || '');
-  return dA.localeCompare(dB);
+  const deviceOrder = dA.localeCompare(dB);
+  if (deviceOrder !== 0) return deviceOrder;
+
+  // Timestamp + device ID can still collide (same-millisecond writes or cloned IDs).
+  // Compare canonical full records so every replica selects the same winner.
+  return stableLwwValueString(a).localeCompare(stableLwwValueString(b));
 }
 
 /**
@@ -1094,15 +1237,17 @@ export function mergeWorkspacesDeterministicLWW(
   if (
     Object.keys(remoteProfile).length > 0 &&
     compareLwwWinner(
-      { updatedAt: remoteProfile.updatedAt || remoteMeta.updatedAt, deviceId: remoteMeta.originDeviceId },
-      { updatedAt: localProfile.updatedAt || localMeta.updatedAt, deviceId: localMeta.originDeviceId || localDeviceId }
+      { ...remoteProfile, updatedAt: remoteProfile.updatedAt || remoteMeta.updatedAt, deviceId: remoteMeta.originDeviceId },
+      { ...localProfile, updatedAt: localProfile.updatedAt || localMeta.updatedAt, deviceId: localMeta.originDeviceId || localDeviceId }
     ) > 0
   ) {
     merged.profile = { ...localProfile, ...remoteProfile };
     updatedCount += 1;
   }
 
-  const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+  // Tombstones must outlive arbitrarily long offline periods. A time-based TTL can
+  // resurrect deleted records when a device reconnects after being offline >30 days.
+  // Retain tombstones until a future all-device acknowledgement/watermark compaction exists.
   const nowMs = Date.now();
 
   type TombstoneEntry = { deletedAt: string; deviceId: string };
@@ -1128,10 +1273,17 @@ export function mergeWorkspacesDeterministicLWW(
 
   const recordTombstone = (col: string, key: string, entry: TombstoneEntry) => {
     const ts = parseTimestampMs(entry.deletedAt);
-    if (ts > 0 && nowMs - ts > TOMBSTONE_TTL_MS) return; // expired tombstone
+    if (ts <= 0) return; // Ignore malformed tombstones; never expire valid ones by wall-clock age.
     if (!mergedTombstones[col]) mergedTombstones[col] = {};
     const existing = mergedTombstones[col][key];
-    if (!existing || parseTimestampMs(entry.deletedAt) >= parseTimestampMs(existing.deletedAt)) {
+    const existingTs = existing ? parseTimestampMs(existing.deletedAt) : -1;
+    const incomingDevice = String(entry.deviceId || '');
+    const existingDevice = String(existing?.deviceId || '');
+    if (
+      !existing ||
+      ts > existingTs ||
+      (ts === existingTs && incomingDevice.localeCompare(existingDevice) > 0)
+    ) {
       mergedTombstones[col][key] = entry;
     }
   };
@@ -1282,7 +1434,12 @@ export function mergeWorkspacesDeterministicLWW(
     merged[col] = finalList;
   }
 
-  const changed = addedCount > 0 || updatedCount > 0 || deletedCount > 0;
+  // A tombstone is durable sync state even when no active row exists locally.
+  // Treat newly learned/deleted tombstone metadata as a change so callers import it
+  // before ACKing the operation; otherwise a third offline device could resurrect it.
+  const tombstonesChanged = JSON.stringify(mergedTombstones) !== JSON.stringify(rawLocalTombstones);
+  const changed =
+    addedCount > 0 || updatedCount > 0 || deletedCount > 0 || tombstonesChanged;
   const nowIso = new Date(nowMs).toISOString();
   if (Object.keys(mergedTombstones).some((k) => Object.keys(mergedTombstones[k]).length > 0)) {
     merged._meshTombstones = mergedTombstones;

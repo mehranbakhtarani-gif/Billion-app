@@ -1,0 +1,7 @@
+# Local TLS material and generated signaling credentials must never be committed
+certs/
+.peerjs-key
+*.pem
+*.key
+*.pfx
+node_modules/

@@ -1,17 +1,24 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   mergeWorkspacesDeterministicLWW,
+  mergeOutboxPeerDeliveryState,
   MESH_DEVICES,
   safeParseJsonObject,
   tagSnapshotWithSyncMetadata,
   type MeshSyncOutboxItem,
 } from '../src/lib/localFolderDexieDb';
+import { validateMeshTransportConfig } from '../src/lib/meshTransportConfig';
 import {
   buildRelayEnvelopesFromOutbox,
   compactRelayEnvelopesForPeer,
   computeMeshAuthTag,
+  decryptMeshRelayEnvelopes,
+  encryptMeshRelayEnvelopes,
   evaluateVectorExchangeDecision,
   getOtherMeshPeerIds,
+  groupAckRoutesByOrigin,
   HolooPeerMeshManager,
   isValidMeshPeerId,
   MeshUpdateBatcher,
@@ -21,6 +28,133 @@ import {
 } from '../src/lib/p2pMeshSync';
 
 let passed = 0;
+
+runTest('0d. legacy v3 ACKs retain their original MAC canonicalization', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(source.includes('Keep legacy v3 ACK MACs verifiable'));
+  assert.ok(source.includes('...(msg.acknowledgedByPeerId'));
+  assert.ok(source.includes('...(Array.isArray(msg.relayPath)'));
+});
+
+runTest('0c. ACK receipt identity and relay path are authenticated and bounded', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(source.includes('acknowledgedByPeerId = msg.acknowledgedByPeerId || remotePeerId'));
+  assert.ok(source.includes('relayPath = Array.isArray(ack.relayPath) ? ack.relayPath : [ack.fromPeerId]'));
+  assert.ok(source.includes('relayPath.length > MESH_DEVICES.length'));
+  assert.ok(source.includes('relayPath[0] !== acknowledgedBy'));
+  assert.ok(source.includes('relayPath[relayPath.length - 1] !== ack.fromPeerId'));
+  assert.ok(source.includes('groupAckRoutesByOrigin('));
+  assert.ok(source.includes("type: 'mesh:ack_confirm'"));
+  const hookSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(hookSource.includes('markDexieOutboxPeerDeliveredDurably(opId, acknowledgedByPeerId)'));
+});
+
+runTest('0h. durable ACK receipts retry on a live connection and timers are cleaned up', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(source.includes('private ackRetryTimers = new Map<MeshDevicePeerId, number>()'));
+  assert.ok(source.includes('private readonly ackRetryIntervalMs = 8_000'));
+  assert.ok(source.includes('this.scheduleAckRetry(targetPeerId)'));
+  assert.ok(source.includes('void this.flushPendingAckReceipts(targetPeerId)'));
+  assert.ok(source.includes('this.clearAckRetryTimer(remotePeerId)'));
+  assert.ok(source.includes('for (const timer of this.ackRetryTimers.values()) window.clearTimeout(timer)'));
+});
+
+runTest('0f. ACK receipt queue is persisted and removed only after hop confirmation', () => {
+  const dbSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/localFolderDexieDb.ts'),
+    'utf8'
+  );
+  const meshSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(dbSource.includes("const MESH_ACK_QUEUE_PREFIX = 'pending_mesh_ack_receipt:'"));
+  assert.ok(dbSource.includes('db.meshMeta.put({ key, value: item'));
+  assert.ok(dbSource.includes('db.meshMeta.delete'));
+  assert.ok(meshSource.includes('flushPendingAckReceipts(remotePeerId)'));
+  assert.ok(meshSource.includes("type: 'mesh:ack_confirm'"));
+  assert.ok(meshSource.includes('deletePendingAckReceipt(msg.receiptId, remotePeerId)'));
+  assert.ok(meshSource.includes('persistPendingAckReceipt(item)'));
+  assert.ok(meshSource.includes('if (!localAckPersisted)'));
+  assert.ok(meshSource.includes('if (!forwardingReceiptsPersisted) return'));
+  const hookSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(hookSource.includes('markDexieOutboxPeerDeliveredDurably(opId, acknowledgedByPeerId)'));
+  assert.ok(dbSource.includes('await db.open()'));
+  assert.ok(dbSource.includes('const verified = await db.syncOutbox.get(existing.id)'));
+});
+
+runTest('0i. durable ACK progress immediately drains the next pending relay batch', () => {
+  const hookSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(hookSource.includes('if (allPersisted && uniqueAckedIds.length > 0)'));
+  assert.ok(hookSource.includes('void connectorRef.current?.flushBatchedUpdates(false)'));
+});
+
+runTest('0g. ACK origin route metadata rejects duplicate operation mappings', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  const dbSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/localFolderDexieDb.ts'),
+    'utf8'
+  );
+  assert.ok(source.includes('new Set(ack.operationOrigins.map((entry) => entry?.operationId)).size !== ack.operationOrigins.length'));
+  assert.ok(dbSource.includes('new Set(item.operationOrigins.map((route) => route?.operationId)).size === item.operationOrigins.length'));
+});
+
+runTest('0e. ACKs are routed only to their declared origin devices', () => {
+  const grouped = groupAckRoutesByOrigin(
+    [
+      { operationId: 'op-from-phone1', originPeerId: 'holoo-mesh-mehran-phone1' },
+      { operationId: 'op-from-laptop', originPeerId: 'holoo-mesh-mehran-laptop' },
+      { operationId: 'op-already-visited', originPeerId: 'holoo-mesh-mehran-phone2' },
+    ],
+    'holoo-mesh-mehran-phone2',
+    ['holoo-mesh-mehran-laptop', 'holoo-mesh-mehran-phone2']
+  );
+  assert.deepEqual(Array.from(grouped.keys()), ['holoo-mesh-mehran-phone1']);
+  assert.deepEqual(grouped.get('holoo-mesh-mehran-phone1')?.map((route) => route.operationId), ['op-from-phone1']);
+});
+
+runTest('0. domestic mesh transport accepts HTTPS endpoints and rejects insecure remote HTTP', () => {
+  const valid = validateMeshTransportConfig({
+    signalingUrl: 'https://mesh.example.ir/peerjs',
+    serverKey: 'billion-private-key',
+    iceServers: [{ urls: 'stun:stun.example.ir:3478' }],
+  });
+  assert.equal(valid.signalingUrl, 'https://mesh.example.ir/peerjs');
+  assert.equal(valid.serverKey, 'billion-private-key');
+  assert.equal(valid.iceServers.length, 1);
+  assert.throws(() => validateMeshTransportConfig({
+    signalingUrl: 'http://mesh.example.ir',
+    serverKey: 'peerjs',
+    iceServers: [],
+  }));
+  assert.throws(() => validateMeshTransportConfig({
+    signalingUrl: 'https://mesh.example.ir',
+    serverKey: 'peerjs',
+    iceServers: [{ urls: 'https://not-an-ice-server.example.ir' }],
+  }));
+});
+
 
 function runTest(name: string, fn: () => void) {
   fn();
@@ -33,6 +167,43 @@ async function runAsyncTest(name: string, fn: () => Promise<void>) {
   passed += 1;
   console.log(`✓ ${name}`);
 }
+
+runTest('0a. mesh outbox with no declared recipients is never considered delivered', () => {
+  const merged = mergeOutboxPeerDeliveryState(
+    { target: 'p2p_mesh', status: 'pending', deliveredToPeers: [], requiredPeers: [] },
+    { target: 'p2p_mesh', status: 'pending', deliveredToPeers: [], requiredPeers: [] }
+  );
+  assert.equal(merged.status, 'pending');
+  assert.deepEqual(merged.requiredPeers, []);
+});
+
+runTest('0b. outbox merges peer delivery requirements without dropping undelivered peers', () => {
+  const merged = mergeOutboxPeerDeliveryState(
+    {
+      target: 'p2p_mesh',
+      status: 'pending',
+      deliveredToPeers: ['holoo-mesh-mehran-phone1'],
+      requiredPeers: ['holoo-mesh-mehran-phone1', 'holoo-mesh-mehran-phone2'],
+    },
+    {
+      target: 'p2p_mesh',
+      status: 'pending',
+      deliveredToPeers: ['holoo-mesh-mehran-phone1'],
+      requiredPeers: ['holoo-mesh-mehran-phone2'],
+    }
+  );
+  assert.deepEqual(merged.deliveredToPeers, ['holoo-mesh-mehran-phone1']);
+  assert.deepEqual(merged.requiredPeers, ['holoo-mesh-mehran-phone2']);
+  assert.equal(merged.status, 'pending');
+
+  const complete = mergeOutboxPeerDeliveryState(
+    { target: 'p2p_mesh', status: 'pending', deliveredToPeers: ['holoo-mesh-mehran-phone1'], requiredPeers: ['holoo-mesh-mehran-phone2'] },
+    { target: 'p2p_mesh', status: 'pending', deliveredToPeers: ['holoo-mesh-mehran-phone2'], requiredPeers: ['holoo-mesh-mehran-phone2'] }
+  );
+  assert.deepEqual(complete.deliveredToPeers, ['holoo-mesh-mehran-phone1', 'holoo-mesh-mehran-phone2']);
+  assert.deepEqual(complete.requiredPeers, []);
+  assert.equal(complete.status, 'synced');
+});
 
 runTest('1. tagSnapshotWithSyncMetadata stamps uuid, deviceId, updatedAt, isDeleted without mutating financials', () => {
   const raw = JSON.stringify({
@@ -155,6 +326,190 @@ runTest('2. mergeWorkspacesDeterministicLWW converges deterministically across 3
   assert.equal(parsedBA.profile.companyName, 'پارس نخ مهران (آپدیت موبایل)');
 });
 
+runTest('1z. same-time same-device record conflicts converge independent of merge order', () => {
+  const timestamp = '2026-12-05T12:00:00.000Z';
+  const left = JSON.stringify({
+    products: [{
+      id: 'p_tie', uuid: 'p_tie', deviceId: 'holoo-mesh-mehran-phone1',
+      updatedAt: timestamp, isDeleted: false, name: 'Alpha', price: 100,
+    }],
+  });
+  const right = JSON.stringify({
+    products: [{
+      id: 'p_tie', uuid: 'p_tie', deviceId: 'holoo-mesh-mehran-phone1',
+      updatedAt: timestamp, isDeleted: false, name: 'Beta', price: 200,
+    }],
+  });
+  const forward = mergeWorkspacesDeterministicLWW(
+    left, right, 'holoo-mesh-mehran-laptop'
+  );
+  const reverse = mergeWorkspacesDeterministicLWW(
+    right, left, 'holoo-mesh-mehran-laptop'
+  );
+  const forwardRecord = JSON.parse(forward.mergedSnapshotJson).products[0];
+  const reverseRecord = JSON.parse(reverse.mergedSnapshotJson).products[0];
+  assert.deepEqual(forwardRecord, reverseRecord);
+  assert.equal(forwardRecord.name, 'Beta');
+});
+
+runTest('2. tombstone-only merge is marked changed so the deletion metadata is durably imported', () => {
+  const localSnapshot = JSON.stringify({ products: [] });
+  const remoteSnapshot = JSON.stringify({
+    products: [],
+    _meshTombstones: {
+      products: {
+        'p_deleted_elsewhere': {
+          deletedAt: '2026-12-01T10:00:00.000Z',
+          deviceId: 'holoo-mesh-mehran-phone1',
+        },
+      },
+    },
+  });
+  const merged = mergeWorkspacesDeterministicLWW(
+    localSnapshot,
+    remoteSnapshot,
+    'holoo-mesh-mehran-phone2'
+  );
+  const parsed = JSON.parse(merged.mergedSnapshotJson);
+  assert.equal(merged.changed, true, 'new tombstone metadata must trigger durable import before ACK');
+  assert.equal(
+    parsed._meshTombstones.products.p_deleted_elsewhere.deviceId,
+    'holoo-mesh-mehran-phone1'
+  );
+  assert.equal(parsed.products.length, 0);
+});
+
+runTest('2a. equal-time tombstones choose the same device tie-breaker in either merge order', () => {
+  const deletedAt = '2026-12-01T10:00:00.000Z';
+  const fromPhone1 = JSON.stringify({
+    products: [],
+    _meshTombstones: {
+      products: {
+        'p_same_time': { deletedAt, deviceId: 'holoo-mesh-mehran-phone1' },
+      },
+    },
+  });
+  const fromPhone2 = JSON.stringify({
+    products: [],
+    _meshTombstones: {
+      products: {
+        'p_same_time': { deletedAt, deviceId: 'holoo-mesh-mehran-phone2' },
+      },
+    },
+  });
+  const forward = mergeWorkspacesDeterministicLWW(
+    fromPhone1, fromPhone2, 'holoo-mesh-mehran-laptop'
+  );
+  const reverse = mergeWorkspacesDeterministicLWW(
+    fromPhone2, fromPhone1, 'holoo-mesh-mehran-laptop'
+  );
+  const winnerForward = JSON.parse(forward.mergedSnapshotJson)._meshTombstones.products.p_same_time;
+  const winnerReverse = JSON.parse(reverse.mergedSnapshotJson)._meshTombstones.products.p_same_time;
+  assert.deepEqual(winnerForward, winnerReverse);
+  assert.equal(winnerForward.deviceId, 'holoo-mesh-mehran-phone2');
+});
+
+runTest('2a. tombstones older than 30 days still prevent stale offline-device resurrection', () => {
+  const now = Date.now();
+  const deletedAt = new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString();
+  const staleUpdatedAt = new Date(now - 61 * 24 * 60 * 60 * 1000).toISOString();
+  const deletedSnapshot = JSON.stringify({
+    products: [],
+    _meshTombstones: {
+      products: {
+        'p_long_offline': {
+          deletedAt,
+          deviceId: 'holoo-mesh-mehran-phone1',
+        },
+      },
+    },
+  });
+  const staleOfflineSnapshot = JSON.stringify({
+    products: [{
+      id: 'p_long_offline',
+      uuid: 'p_long_offline',
+      deviceId: 'holoo-mesh-mehran-phone2',
+      updatedAt: staleUpdatedAt,
+      isDeleted: false,
+      name: 'must stay deleted',
+    }],
+  });
+
+  const merged = mergeWorkspacesDeterministicLWW(
+    deletedSnapshot,
+    staleOfflineSnapshot,
+    'holoo-mesh-mehran-laptop'
+  );
+  const parsed = JSON.parse(merged.mergedSnapshotJson);
+  assert.equal(parsed.products.length, 0, 'a stale device must not resurrect a record deleted over 30 days ago');
+  assert.equal(
+    parsed._meshTombstones.products.p_long_offline.deletedAt,
+    deletedAt,
+    'the original tombstone must remain available for future offline peers'
+  );
+});
+
+runTest('2b. three-device LWW merge converges for all six delivery orders', () => {
+  const devices = [
+    {
+      peerId: 'holoo-mesh-mehran-laptop',
+      snapshot: {
+        vouchers: [
+          { id: 'v_shared', uuid: 'v_shared', deviceId: 'holoo-mesh-mehran-laptop', updatedAt: '2026-11-24T10:00:00.000Z', isDeleted: false, description: 'laptop version' },
+          { id: 'v_laptop', uuid: 'v_laptop', deviceId: 'holoo-mesh-mehran-laptop', updatedAt: '2026-11-24T10:01:00.000Z', isDeleted: false, description: 'laptop-only document' },
+        ],
+      },
+    },
+    {
+      peerId: 'holoo-mesh-mehran-phone1',
+      snapshot: {
+        vouchers: [
+          { id: 'v_shared', uuid: 'v_shared', deviceId: 'holoo-mesh-mehran-phone1', updatedAt: '2026-11-24T10:02:00.000Z', isDeleted: false, description: 'phone1 version' },
+          { id: 'v_phone1', uuid: 'v_phone1', deviceId: 'holoo-mesh-mehran-phone1', updatedAt: '2026-11-24T10:03:00.000Z', isDeleted: false, description: 'phone1-only document' },
+        ],
+      },
+    },
+    {
+      peerId: 'holoo-mesh-mehran-phone2',
+      snapshot: {
+        vouchers: [
+          { id: 'v_shared', uuid: 'v_shared', deviceId: 'holoo-mesh-mehran-phone2', updatedAt: '2026-11-24T10:04:00.000Z', isDeleted: false, description: 'phone2 latest version' },
+          { id: 'v_phone2', uuid: 'v_phone2', deviceId: 'holoo-mesh-mehran-phone2', updatedAt: '2026-11-24T10:05:00.000Z', isDeleted: false, description: 'phone2-only document' },
+        ],
+      },
+    },
+  ];
+  const permutations = [
+    [0, 1, 2], [0, 2, 1], [1, 0, 2],
+    [1, 2, 0], [2, 0, 1], [2, 1, 0],
+  ];
+  const projections = permutations.map((order) => {
+    const merged = order.slice(1).reduce(
+      (current, index) =>
+        mergeWorkspacesDeterministicLWW(
+          current,
+          JSON.stringify(devices[index].snapshot),
+          'holoo-mesh-mehran-laptop'
+        ).mergedSnapshotJson,
+      JSON.stringify(devices[order[0]].snapshot)
+    );
+    const rows = JSON.parse(merged).vouchers as Array<{ id: string; description: string }>;
+    return rows
+      .map((row) => [row.id, row.description] as const)
+      .sort(([a], [b]) => a.localeCompare(b));
+  });
+
+  for (const projection of projections.slice(1)) {
+    assert.deepEqual(projection, projections[0]);
+  }
+  assert.deepEqual(projections[0], [
+    ['v_laptop', 'laptop-only document'],
+    ['v_phone1', 'phone1-only document'],
+    ['v_phone2', 'phone2-only document'],
+    ['v_shared', 'phone2 latest version'],
+  ]);
+});
+
 runTest('3. safeParseJsonObject strips prototype pollution payloads', () => {
   const malicious = '{"__proto__":{"polluted":true},"constructor":{"bad":1},"safe":42}';
   const parsed = safeParseJsonObject(malicious);
@@ -182,6 +537,56 @@ await runAsyncTest('4. 3-device Peer ID allowlist & WebCrypto HMAC authTag valid
   assert.match(tagA, /^htag3_[0-9a-f]{64}$/);
   assert.equal(tagA, tagB);
   assert.notEqual(tagA, tagC);
+});
+
+await runAsyncTest('4b. relay snapshots are encrypted before transport and restored after receipt', async () => {
+  const source: MeshRelayEnvelope[] = [
+    {
+      operationId: 'relay_sensitive',
+      originDeviceId: 'holoo-mesh-mehran-phone1',
+      payloadHash: 'relay-hash',
+      snapshotJson: JSON.stringify({ vouchers: [{ id: 'secret-voucher', amount: 987654321 }] }),
+      deliveredToPeers: [],
+      requiredPeers: ['holoo-mesh-mehran-laptop'],
+      createdAt: '2026-11-24T10:00:00.000Z',
+      summary: 'sensitive accounting relay',
+    },
+    {
+      operationId: 'relay_compacted',
+      originDeviceId: 'holoo-mesh-mehran-phone2',
+      payloadHash: 'relay-hash-2',
+      snapshotJson: '',
+      deliveredToPeers: ['holoo-mesh-mehran-laptop'],
+      requiredPeers: ['holoo-mesh-mehran-laptop'],
+      createdAt: '2026-11-24T10:01:00.000Z',
+      summary: 'metadata-only relay',
+    },
+  ];
+  const encrypted = await encryptMeshRelayEnvelopes('Secret-Mesh-Pass#2026', source);
+  assert.notEqual(encrypted[0].snapshotJson, source[0].snapshotJson);
+  assert.match(encrypted[0].snapshotJson, /^mesh_e2ee_v1:/);
+  assert.equal(encrypted[1].snapshotJson, '');
+  const decrypted = await decryptMeshRelayEnvelopes('Secret-Mesh-Pass#2026', encrypted);
+  assert.deepEqual(decrypted, source);
+  await assert.rejects(
+    decryptMeshRelayEnvelopes('Different-Pass#2026', encrypted),
+    /decrypt|operation|AES|GCM/i
+  );
+});
+
+
+runTest('4c. remote mesh operations are not ACKed before durable import and inbox persistence', () => {
+  const hookPath = path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts');
+  const source = fs.readFileSync(hookPath, 'utf8');
+  const failedImportGuard = source.indexOf('if (!ok) {');
+  const ackGuard = source.indexOf('Never ACK a remote operation unless the merged workspace was actually applied.');
+  const inboxWrite = source.indexOf('await recordInboxOperation({');
+  const vectorAdvance = source.indexOf('Advance and persist the remote vector clock only after a successful import');
+  const importCall = source.indexOf('latestImportRef.current(currentMergedJson, { isInternalSync: true })');
+  assert.ok(importCall >= 0 && failedImportGuard > importCall, 'failed imports must be rejected before ACK');
+  assert.ok(ackGuard > importCall && ackGuard < inboxWrite, 'ACK guard must precede inbox persistence');
+  assert.ok(inboxWrite >= 0, 'inbox deduplication record must be awaited');
+  assert.ok(vectorAdvance > inboxWrite, 'remote vector clock must advance only after successful import');
 });
 
 runTest('5. buildRelayEnvelopesFromOutbox selects only pending p2p_mesh operations for relay', () => {

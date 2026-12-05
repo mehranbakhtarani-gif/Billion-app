@@ -332,22 +332,54 @@ async function runTests() {
     );
   }
 
-  // Verify operatingMode-aware `isOnline` guards in useLocalFirstMeshSync.ts
+  // Cloud operating mode must not disable LAN/domestic P2P mesh transport.
   assert.match(
     meshSyncSrc,
-    /if\s*\(\s*!selectedPeerId\s*\|\|\s*!isOnline\s*\)/,
-    'useLocalFirstMeshSync.ts must skip PeerMeshConnector instantiation when offline or in local mode'
+    /if\s*\(\s*!selectedPeerId\s*\|\|\s*!isMeshTransportEnabled\s*\)/,
+    'useLocalFirstMeshSync.ts must require a paired device role while keeping P2P enabled in local mode'
   );
   assert.match(
     meshSyncSrc,
-    /const handleOnline = \(\) => \{\s*if \(!isOnline \|\| !connectorRef\.current\) return;/,
-    'useLocalFirstMeshSync.ts handleOnline must respect isOnline (operatingMode !== local)'
+    /const handleOnline = \(\) => \{\s*if \(!isMeshTransportEnabled \|\| !connectorRef\.current\) return;/,
+    'useLocalFirstMeshSync.ts reconnect handler must depend on P2P availability, not cloud operating mode'
   );
   assert.match(
     meshSyncSrc,
-    /const handleVisibility = \(\) => \{\s*if \(!isOnline \|\| !connectorRef\.current\) return;/,
-    'useLocalFirstMeshSync.ts handleVisibility must respect isOnline'
+    /const handleVisibility = \(\) => \{\s*if \(!isMeshTransportEnabled \|\| !connectorRef\.current\) return;/,
+    'useLocalFirstMeshSync.ts handleVisibility must respect P2P availability independent of cloud mode'
   );
+
+  // Every persisted workspace domain must trigger the local mirror + P2P outbox observer.
+  const mutationObserverStart = meshSyncSrc.indexOf('const stateRevisionSignal = useMemo');
+  const mutationEffectStart = meshSyncSrc.indexOf('useEffect(() => {', mutationObserverStart);
+  assert.ok(mutationObserverStart !== -1 && mutationEffectStart !== -1);
+  const mutationEffectEnd = meshSyncSrc.indexOf(']);', mutationEffectStart);
+  assert.ok(mutationEffectEnd !== -1);
+  const mutationEffectDeps = meshSyncSrc.slice(mutationEffectStart, mutationEffectEnd);
+  for (const domain of [
+    'profile',
+    'accounts',
+    'vouchers',
+    'invoices',
+    'products',
+    'parties',
+    'cheques',
+    'employees',
+    'assets',
+    'costCenters',
+    'currencies',
+    'exchangeRates',
+    'importDossiers',
+    'salesOrders',
+    'subcontractJobs',
+    'rbacOperators',
+  ]) {
+    assert.match(
+      mutationEffectDeps,
+      new RegExp('\\b' + domain + '\\b'),
+      `local mirror + P2P outbox observer must react to ${domain} changes`
+    );
+  }
 
   // Verify strict `isOnline` guards on all network actions in useDualCloudSync.ts
   for (const fnName of [

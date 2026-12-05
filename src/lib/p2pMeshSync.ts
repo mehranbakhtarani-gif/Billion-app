@@ -1,9 +1,11 @@
 import Peer, { type DataConnection } from 'peerjs';
+import { resolveMeshPeerOptions } from './meshTransportConfig';
 import {
   MESH_DEVICES,
   type MeshDevicePeerId,
   type MeshSyncEventLog,
   type MeshSyncOutboxItem,
+  type MeshAckReceiptQueueItem,
 } from './localFolderDexieDb';
 
 // ==================== TYPES ====================
@@ -30,6 +32,22 @@ export interface MeshRelayEnvelope {
   requiredPeers: string[];
   createdAt: string;
   summary: string;
+}
+
+export function groupAckRoutesByOrigin(
+  routes: Array<{ operationId: string; originPeerId: MeshDevicePeerId }>,
+  currentPeerId: MeshDevicePeerId,
+  relayPath: MeshDevicePeerId[]
+): Map<MeshDevicePeerId, Array<{ operationId: string; originPeerId: MeshDevicePeerId }>> {
+  const grouped = new Map<MeshDevicePeerId, Array<{ operationId: string; originPeerId: MeshDevicePeerId }>>();
+  const visited = new Set(relayPath);
+  for (const route of routes) {
+    if (route.originPeerId === currentPeerId || visited.has(route.originPeerId)) continue;
+    const existing = grouped.get(route.originPeerId) || [];
+    existing.push(route);
+    grouped.set(route.originPeerId, existing);
+  }
+  return grouped;
 }
 
 export interface MeshBatchConfig {
@@ -292,6 +310,20 @@ export type MeshWireMessageBody =
       receivedOperationIds: string[];
       payloadHash: string;
       syncedAt: string;
+      /** Original device that durably accepted the operation; preserved through ACK relays. */
+      acknowledgedByPeerId?: MeshDevicePeerId;
+      /** Ordered authenticated relay path; prevents ACK forwarding loops. */
+      relayPath?: MeshDevicePeerId[];
+      /** Stable receipt ID used for durable hop-by-hop delivery confirmation. */
+      receiptId?: string;
+      /** Original device for each operation; ACKs route only to these origins. */
+      operationOrigins?: Array<{ operationId: string; originPeerId: MeshDevicePeerId }>;
+    }
+  | {
+      type: 'mesh:ack_confirm';
+      fromPeerId: MeshDevicePeerId;
+      authTag: string;
+      receiptId: string;
     };
 
 export type MeshWireMessage = MeshWireMessageBody & MeshEnvelopeSecurityFields;
@@ -901,7 +933,22 @@ export async function computeMeshMessageMac(
         : [],
       payloadHash: msg.payloadHash ?? null,
       syncedAt: msg.syncedAt ?? null,
+      // Keep legacy v3 ACK MACs verifiable: only authenticate relay metadata
+      // when it is actually present on the wire.
+      ...(msg.acknowledgedByPeerId
+        ? { acknowledgedByPeerId: msg.acknowledgedByPeerId }
+        : {}),
+      ...(Array.isArray(msg.relayPath) ? { relayPath: msg.relayPath.map(String) } : {}),
+      ...(typeof msg.receiptId === 'string' ? { receiptId: msg.receiptId } : {}),
+      ...(Array.isArray(msg.operationOrigins)
+        ? { operationOrigins: msg.operationOrigins.map((entry) => ({
+            operationId: String(entry.operationId),
+            originPeerId: String(entry.originPeerId),
+          })) }
+        : {}),
     };
+  } else if (msg.type === 'mesh:ack_confirm') {
+    bodyStruct = { receiptId: msg.receiptId ?? null };
   }
 
   const envelopeCanonical = canonicalJsonStringify({
@@ -1093,6 +1140,53 @@ export async function verifyMeshMessageEnvelope(params: {
     };
   }
 
+  if (msg.type === 'mesh:ack') {
+    const ack = msg as Partial<Extract<MeshWireMessageBody, { type: 'mesh:ack' }>>;
+    const acknowledgedBy = ack.acknowledgedByPeerId || ack.fromPeerId;
+    const relayPath = Array.isArray(ack.relayPath) ? ack.relayPath : [ack.fromPeerId];
+    if (
+      !isValidMeshPeerId(acknowledgedBy) ||
+      relayPath.length < 1 ||
+      relayPath.length > MESH_DEVICES.length ||
+      relayPath.some((peerId) => !isValidMeshPeerId(peerId)) ||
+      new Set(relayPath).size !== relayPath.length ||
+      relayPath[0] !== acknowledgedBy ||
+      relayPath[relayPath.length - 1] !== ack.fromPeerId ||
+      !Array.isArray(ack.receivedOperationIds) ||
+      ack.receivedOperationIds.length > 500 ||
+      ack.receivedOperationIds.some((id) => typeof id !== 'string' || id.length < 1 || id.length > 256) ||
+      ((ack.receiptId !== undefined || ack.operationOrigins !== undefined) &&
+        (typeof ack.receiptId !== 'string' ||
+          ack.receiptId.length < 8 ||
+          ack.receiptId.length > 128 ||
+          !Array.isArray(ack.operationOrigins) ||
+          ack.operationOrigins.length !== ack.receivedOperationIds.length ||
+          new Set(ack.operationOrigins.map((entry) => entry?.operationId)).size !== ack.operationOrigins.length ||
+          ack.operationOrigins.some((entry) =>
+            !entry || typeof entry.operationId !== 'string' ||
+            !ack.receivedOperationIds?.includes(entry.operationId) ||
+            !isValidMeshPeerId(entry.originPeerId)
+          )))
+    ) {
+      return {
+        ok: false,
+        reason: 'invalid_structure',
+        detail: 'Malformed ACK receipt identity, relay path, or operation list',
+      };
+    }
+  }
+
+  if (msg.type === 'mesh:ack_confirm') {
+    const confirm = msg as Partial<Extract<MeshWireMessageBody, { type: 'mesh:ack_confirm' }>>;
+    if (typeof confirm.receiptId !== 'string' || confirm.receiptId.length < 8 || confirm.receiptId.length > 128) {
+      return {
+        ok: false,
+        reason: 'invalid_structure',
+        detail: 'Malformed ACK confirmation receipt ID',
+      };
+    }
+  }
+
   // Enforce strict memory/DoS cap BEFORE hashing huge strings
   if (msg.type === 'mesh:state_payload') {
     const snapBytes = typeof msg.snapshotJson === 'string' ? msg.snapshotJson.length * 2 : 0;
@@ -1152,7 +1246,11 @@ export interface MeshSyncCallbacks {
     fromPeerId: MeshDevicePeerId;
     receivedOperationIds: string[];
     syncedAt: string;
-  }) => Promise<void>;
+    acknowledgedByPeerId: MeshDevicePeerId;
+  }) => Promise<boolean>;
+  persistPendingAckReceipt: (item: MeshAckReceiptQueueItem) => Promise<boolean>;
+  listPendingAckReceipts: (targetPeerId: MeshDevicePeerId) => Promise<MeshAckReceiptQueueItem[]>;
+  deletePendingAckReceipt: (receiptId: string, targetPeerId: MeshDevicePeerId) => Promise<void>;
   onStatusChange: (peers: MeshPeerRuntimeState[], selfOnline: boolean, selfError: string | null) => void;
   onSyncEvent?: (event: Omit<MeshSyncEventLog, 'id'>) => void;
 }
@@ -1182,6 +1280,10 @@ export class HolooPeerMeshManager {
   private selfError: string | null = null;
   private destroyed = false;
   private reconnectTimer: number | null = null;
+  private peerReconnectTimers = new Map<MeshDevicePeerId, number>();
+  private ackRetryTimers = new Map<MeshDevicePeerId, number>();
+  private ackFlushInFlight = new Set<MeshDevicePeerId>();
+  private readonly ackRetryIntervalMs = 8_000;
 
   constructor(
     myPeerId: MeshDevicePeerId,
@@ -1222,16 +1324,9 @@ export class HolooPeerMeshManager {
 
     this.selfError = null;
     try {
-      const peer = new Peer(this.myPeerId, {
-        debug: 0,
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' },
-          ],
-        },
-      });
+      // Resolve the configured domestic/local signaling endpoint and ICE servers.
+      // Empty configuration intentionally retains the legacy public PeerJS fallback.
+      const peer = new Peer(this.myPeerId, resolveMeshPeerOptions());
 
       this.peer = peer;
 
@@ -1294,6 +1389,8 @@ export class HolooPeerMeshManager {
           // Normal when one of the other 2 devices is currently asleep/offline
           const targetMatch = errMsg.match(/holoo-mesh-[a-z0-9-]+/i);
           const targetPeer = targetMatch ? targetMatch[0] : 'peer';
+          if (isValidMeshPeerId(targetPeer)) this.schedulePeerReconnect(targetPeer);
+          else this.schedulePeerReconnect();
           this.emitSyncEvent({
             peerId: targetPeer,
             eventType: 'peer_error',
@@ -1338,11 +1435,37 @@ export class HolooPeerMeshManager {
     }
   }
 
+  /**
+   * Re-establishes direct data channels when signaling is still healthy but a peer
+   * connection itself was lost. This is separate from signaling-server reconnect.
+   */
+  private schedulePeerReconnect(targetPeerId?: MeshDevicePeerId): void {
+    if (this.destroyed) return;
+    const targets = targetPeerId ? [targetPeerId] : getOtherMeshPeerIds(this.myPeerId);
+    for (const peerId of targets) {
+      if (this.peerReconnectTimers.has(peerId)) continue;
+      const timer = window.setTimeout(() => {
+        this.peerReconnectTimers.delete(peerId);
+        if (this.destroyed || !this.selfOnline) return;
+        const existing = this.connections.get(peerId);
+        if (existing?.open || !this.peer || this.peer.destroyed) return;
+        try {
+          const conn = this.peer.connect(peerId, { reliable: true, serialization: 'json' });
+          this.attachConnection(peerId, conn);
+        } catch {
+          this.updatePeerState(peerId, { status: 'offline' });
+          this.schedulePeerReconnect(peerId);
+        }
+      }, 8000);
+      this.peerReconnectTimers.set(peerId, timer);
+    }
+  }
+
   private scheduleReconnect(): void {
     if (this.destroyed || this.reconnectTimer !== null) return;
     this.reconnectTimer = window.setTimeout(() => {
       this.reconnectTimer = null;
-      if (this.destroyed || !navigator.onLine) return;
+      if (this.destroyed) return;
       if (this.peer && !this.peer.destroyed && this.peer.disconnected) {
         try {
           this.peer.reconnect();
@@ -1482,6 +1605,11 @@ export class HolooPeerMeshManager {
 
     conn.on('open', () => {
       if (this.destroyed) return;
+      const peerReconnectTimer = this.peerReconnectTimers.get(remotePeerId);
+      if (peerReconnectTimer !== undefined) {
+        window.clearTimeout(peerReconnectTimer);
+        this.peerReconnectTimers.delete(remotePeerId);
+      }
       this.updatePeerState(remotePeerId, {
         status: 'connected',
         lastSeenAt: new Date().toISOString(),
@@ -1495,6 +1623,7 @@ export class HolooPeerMeshManager {
         summary: `کانال مستقیم WebRTC با «${resolvePeerShortLabel(remotePeerId)}» برقرار شد؛ تبادل بردار نسخه آغاز گردید.`,
       });
       void this.sendHello(conn);
+      void this.flushPendingAckReceipts(remotePeerId);
     });
 
     conn.on('data', (raw) => {
@@ -1506,6 +1635,7 @@ export class HolooPeerMeshManager {
       if (this.connections.get(remotePeerId) === conn) {
         this.connections.delete(remotePeerId);
         this.updatePeerState(remotePeerId, { status: 'offline' });
+        this.schedulePeerReconnect(remotePeerId);
         this.emitSyncEvent({
           peerId: remotePeerId,
           eventType: 'connection_close',
@@ -1523,6 +1653,7 @@ export class HolooPeerMeshManager {
           status: 'offline',
           lastError: 'دستگاه همتا در دسترس نیست',
         });
+        this.schedulePeerReconnect();
         this.emitSyncEvent({
           peerId: remotePeerId,
           eventType: 'peer_error',
@@ -1533,6 +1664,75 @@ export class HolooPeerMeshManager {
         });
       }
     });
+  }
+
+  private scheduleAckRetry(targetPeerId: MeshDevicePeerId): void {
+    if (this.destroyed || this.ackRetryTimers.has(targetPeerId)) return;
+    const timer = window.setTimeout(() => {
+      this.ackRetryTimers.delete(targetPeerId);
+      void this.flushPendingAckReceipts(targetPeerId);
+    }, this.ackRetryIntervalMs);
+    this.ackRetryTimers.set(targetPeerId, timer);
+  }
+
+  private clearAckRetryTimer(targetPeerId: MeshDevicePeerId): void {
+    const timer = this.ackRetryTimers.get(targetPeerId);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      this.ackRetryTimers.delete(targetPeerId);
+    }
+  }
+
+  private async flushPendingAckReceipts(targetPeerId: MeshDevicePeerId): Promise<void> {
+    const conn = this.connections.get(targetPeerId);
+    if (!conn?.open || this.destroyed || this.ackFlushInFlight.has(targetPeerId)) return;
+    this.ackFlushInFlight.add(targetPeerId);
+    try {
+      const pending = await this.callbacks.listPendingAckReceipts(targetPeerId);
+      if (pending.length === 0) {
+        this.clearAckRetryTimer(targetPeerId);
+        return;
+      }
+
+      for (const item of pending) {
+        if (!conn.open || this.destroyed) return;
+        const authTag = await this.getAuthTag();
+        const envelope = await signMeshMessageEnvelope(
+          this.passphrase,
+          {
+            type: 'mesh:ack',
+            fromPeerId: this.myPeerId,
+            authTag,
+            receivedOperationIds: item.receivedOperationIds,
+            payloadHash: item.payloadHash,
+            syncedAt: item.syncedAt,
+            acknowledgedByPeerId: item.acknowledgedByPeerId,
+            relayPath: item.relayPath,
+            receiptId: item.receiptId,
+            operationOrigins: item.operationOrigins,
+          },
+          Date.now(),
+          this.workspaceId
+        );
+        try {
+          if (conn.open) {
+            conn.send(envelope);
+          }
+        } catch {
+          // Keep the durable queue entry; reconnect or retry will send it again.
+          break;
+        }
+      }
+      if (pending.length > 0 && conn.open) this.scheduleAckRetry(targetPeerId);
+    } finally {
+      this.ackFlushInFlight.delete(targetPeerId);
+    }
+  }
+
+  private async queueAckReceipt(item: MeshAckReceiptQueueItem): Promise<boolean> {
+    const saved = await this.callbacks.persistPendingAckReceipt(item);
+    if (saved) await this.flushPendingAckReceipts(item.targetPeerId);
+    return saved;
   }
 
   private async sendHello(
@@ -1626,6 +1826,14 @@ export class HolooPeerMeshManager {
     );
 
     const wireSnapshotJson = await encryptMeshPayloadAesGcm(this.passphrase, local.snapshotJson, this.workspaceId);
+    // Relay snapshots can contain the same sensitive accounting data as the primary
+    // snapshot. Encrypt each non-empty relay payload independently before it enters
+    // the signed wire envelope; an HMAC provides integrity, not confidentiality.
+    const wireRelayEnvelopes = await encryptMeshRelayEnvelopes(
+      this.passphrase,
+      relayEnvelopes,
+      this.workspaceId
+    );
     const authTag = await this.getAuthTag();
     const msg = await signMeshMessageEnvelope(
       this.passphrase,
@@ -1637,7 +1845,7 @@ export class HolooPeerMeshManager {
         payloadHash: local.payloadHash,
         vectorClock: local.vectorClock,
         snapshotJson: wireSnapshotJson,
-        relayEnvelopes,
+        relayEnvelopes: wireRelayEnvelopes,
         batchedOperationIds: batchedOpIds.length > 0 ? batchedOpIds : undefined,
       },
       Date.now(),
@@ -1794,36 +2002,48 @@ export class HolooPeerMeshManager {
         const plainSnapshotJson = await decryptMeshPayloadAesGcm(this.passphrase, msg.snapshotJson, {
           workspaceId: this.workspaceId,
         });
+        const plainRelayEnvelopes = await decryptMeshRelayEnvelopes(
+          this.passphrase,
+          Array.isArray(msg.relayEnvelopes) ? msg.relayEnvelopes : [],
+          this.workspaceId
+        );
         const receivedOpIds = await this.callbacks.onRemoteStateReceived({
           fromPeerId: remotePeerId,
           snapshotJson: plainSnapshotJson,
           payloadHash: msg.payloadHash,
           vectorClock: msg.vectorClock || {},
-          relayEnvelopes: Array.isArray(msg.relayEnvelopes) ? msg.relayEnvelopes : [],
+          relayEnvelopes: plainRelayEnvelopes,
           batchedOperationIds: Array.isArray(msg.batchedOperationIds)
             ? msg.batchedOperationIds
             : undefined,
         });
         this.peerLastAckedHash.set(remotePeerId, msg.payloadHash);
         this.updatePeerState(remotePeerId, { lastSyncedAt: nowIso });
-        if (conn.open) {
-          const authTag = await this.getAuthTag();
-          const ackEnvelope = await signMeshMessageEnvelope(
-            this.passphrase,
-            {
-              type: 'mesh:ack',
-              fromPeerId: this.myPeerId,
-              authTag,
-              receivedOperationIds: receivedOpIds,
-              payloadHash: msg.payloadHash,
-              syncedAt: nowIso,
-            },
-            Date.now(),
-            this.workspaceId
-          );
-          if (conn.open) {
-            conn.send(ackEnvelope);
+        if (receivedOpIds.length > 0) {
+          const originByOperation = new Map<string, MeshDevicePeerId>();
+          for (const operationId of receivedOpIds) {
+            const relay = (Array.isArray(msg.relayEnvelopes) ? msg.relayEnvelopes : [])
+              .find((entry) => entry.operationId === operationId);
+            originByOperation.set(
+              operationId,
+              relay && isValidMeshPeerId(relay.originDeviceId) ? relay.originDeviceId : remotePeerId
+            );
           }
+          const receiptId = `ack_${Date.now()}_${Math.random().toString(36).slice(2, 14)}`;
+          await this.queueAckReceipt({
+            receiptId,
+            targetPeerId: remotePeerId,
+            acknowledgedByPeerId: this.myPeerId,
+            receivedOperationIds: receivedOpIds,
+            payloadHash: msg.payloadHash,
+            syncedAt: nowIso,
+            relayPath: [this.myPeerId],
+            operationOrigins: receivedOpIds.map((operationId) => ({
+              operationId,
+              originPeerId: originByOperation.get(operationId) || remotePeerId,
+            })),
+            createdAt: nowIso,
+          });
         }
       } catch (err) {
         this.emitSyncEvent({
@@ -1839,6 +2059,15 @@ export class HolooPeerMeshManager {
       return;
     }
 
+    if (msg.type === 'mesh:ack_confirm') {
+      await this.callbacks.deletePendingAckReceipt(msg.receiptId, remotePeerId);
+      // A receipt may share the same peer queue with other pending confirmations.
+      // Re-read the durable queue immediately rather than waiting for the retry tick.
+      this.clearAckRetryTimer(remotePeerId);
+      void this.flushPendingAckReceipts(remotePeerId);
+      return;
+    }
+
     if (msg.type === 'mesh:ack') {
       if (msg.payloadHash) {
         this.peerLastAckedHash.set(remotePeerId, msg.payloadHash);
@@ -1849,20 +2078,72 @@ export class HolooPeerMeshManager {
         const ackedSet = new Set(opIds);
         this.lastFlushedBatchOpIds = this.lastFlushedBatchOpIds.filter((id) => !ackedSet.has(id));
       }
+      const acknowledgedByPeerId = msg.acknowledgedByPeerId || remotePeerId;
+      const localAckPersisted = await this.callbacks.onPeerAckReceived({
+        fromPeerId: remotePeerId,
+        acknowledgedByPeerId,
+        receivedOperationIds: opIds,
+        syncedAt: msg.syncedAt || nowIso,
+      });
+      if (!localAckPersisted) {
+        // Do not confirm this hop if the local outbox update could not be verified.
+        return;
+      }
+
+      // Route each receipt only to the actual origin device(s), never broadcast it
+      // to unrelated peers (which could incorrectly mark their outbox as delivered).
+      if (msg.receiptId && Array.isArray(msg.operationOrigins)) {
+        const nextPath = Array.from(new Set([
+          ...(Array.isArray(msg.relayPath) ? msg.relayPath : [acknowledgedByPeerId]),
+          this.myPeerId,
+        ]));
+        const grouped = groupAckRoutesByOrigin(
+          msg.operationOrigins,
+          this.myPeerId,
+          nextPath
+        );
+        let forwardingReceiptsPersisted = true;
+        for (const [targetPeerId, routes] of grouped.entries()) {
+          const saved = await this.queueAckReceipt({
+            receiptId: msg.receiptId,
+            targetPeerId,
+            acknowledgedByPeerId,
+            receivedOperationIds: routes.map((route) => route.operationId),
+            payloadHash: msg.payloadHash || '',
+            syncedAt: msg.syncedAt || nowIso,
+            relayPath: nextPath,
+            operationOrigins: routes,
+            createdAt: nowIso,
+          });
+          if (!saved) forwardingReceiptsPersisted = false;
+        }
+        if (!forwardingReceiptsPersisted) return;
+
+        // Confirm this hop only after local processing and durable forwarding queue writes.
+        const authTag = await this.getAuthTag();
+        const confirm = await signMeshMessageEnvelope(
+          this.passphrase,
+          {
+            type: 'mesh:ack_confirm',
+            fromPeerId: this.myPeerId,
+            authTag,
+            receiptId: msg.receiptId,
+          },
+          Date.now(),
+          this.workspaceId
+        );
+        if (conn.open) conn.send(confirm);
+      }
+
       this.emitSyncEvent({
         peerId: remotePeerId,
         eventType: 'ack_received',
         status: 'success',
         direction: 'inbound',
-        summary: `تایید تحویل (ACK) از «${resolvePeerShortLabel(remotePeerId)}» دریافت شد (${opIds.length} عملیات صف تسویه گردید).`,
+        summary: `تایید تحویل (ACK) از «${resolvePeerShortLabel(remotePeerId)}» دریافت شد (${opIds.length} عملیات).`,
       });
-      await this.callbacks.onPeerAckReceived({
-        fromPeerId: remotePeerId,
-        receivedOperationIds: opIds,
-        syncedAt: msg.syncedAt || nowIso,
-      });
-    }
-  }
+      return;
+    }  }
 
   private emitSyncEvent(
     partial: Omit<MeshSyncEventLog, 'id' | 'eventId' | 'timestamp' | 'peerLabel' | 'localVectorClock'> & {
@@ -1915,6 +2196,11 @@ export class HolooPeerMeshManager {
       window.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+    for (const timer of this.peerReconnectTimers.values()) window.clearTimeout(timer);
+    this.peerReconnectTimers.clear();
+    for (const timer of this.ackRetryTimers.values()) window.clearTimeout(timer);
+    this.ackRetryTimers.clear();
+    this.ackFlushInFlight.clear();
     for (const [, conn] of this.connections.entries()) {
       try {
         conn.close();
@@ -1937,6 +2223,37 @@ export class HolooPeerMeshManager {
 
 /** Named alias fulfilling the explicit PeerMeshConnector module specification */
 export class PeerMeshConnector extends HolooPeerMeshManager {}
+
+/**
+ * Encrypts every non-empty relay snapshot before it is included in a P2P wire packet.
+ * Empty snapshots are intentional compacted metadata-only envelopes and remain empty.
+ */
+export async function encryptMeshRelayEnvelopes(
+  passphrase: string,
+  envelopes: MeshRelayEnvelope[],
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
+): Promise<MeshRelayEnvelope[]> {
+  return Promise.all(envelopes.map(async (envelope) => ({
+    ...envelope,
+    snapshotJson: envelope.snapshotJson
+      ? await encryptMeshPayloadAesGcm(passphrase, envelope.snapshotJson, workspaceId)
+      : '',
+  })));
+}
+
+/** Decrypts relay snapshot payloads after the enclosing wire message MAC is verified. */
+export async function decryptMeshRelayEnvelopes(
+  passphrase: string,
+  envelopes: MeshRelayEnvelope[],
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
+): Promise<MeshRelayEnvelope[]> {
+  return Promise.all(envelopes.map(async (envelope) => ({
+    ...envelope,
+    snapshotJson: envelope.snapshotJson
+      ? await decryptMeshPayloadAesGcm(passphrase, envelope.snapshotJson, { workspaceId })
+      : '',
+  })));
+}
 
 export function buildRelayEnvelopesFromOutbox(
   items: MeshSyncOutboxItem[],

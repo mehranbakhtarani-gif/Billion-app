@@ -281,7 +281,14 @@ runCase('8. Static code guards verify syncInbox wiring, O(1) IDB count(), and co
 
   const meshHookSrc = fs.readFileSync(path.join(ROOT, 'src/hooks/useLocalFirstMeshSync.ts'), 'utf8');
   assert.ok(meshHookSrc.includes('isInboxOperationProcessed'), 'useLocalFirstMeshSync must check syncInbox');
-  assert.ok(meshHookSrc.includes('holoo:operating-mode-changed'), 'useLocalFirstMeshSync must respect 3-mode OperatingMode');
+  assert.ok(
+    meshHookSrc.includes('isMeshTransportEnabled = true'),
+    'P2P mesh must remain available in Local mode; operating mode only controls cloud sync'
+  );
+  assert.ok(
+    !meshHookSrc.includes('holoo:operating-mode-changed'),
+    'P2P transport must not be disabled by a cloud operating-mode change'
+  );
 
   const whViewSrc = fs.readFileSync(path.join(ROOT, 'src/components/WarehouseCrmOpsView.tsx'), 'utf8');
   assert.ok(whViewSrc.includes("accountCode: '10503'"), 'Consignment slips must post to 10503 instead of P&L shortage/surplus');
