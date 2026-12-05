@@ -79,7 +79,7 @@ end $$;
 
 -- A linked sales voucher without its invoice event is rejected when deferred
 -- constraints are forced before the surrounding test transaction completes.
-do $
+do $guard$
 begin
   perform set_config('holoo.actor_id', 'fixture-actor', true);
   perform set_config('holoo.transaction_id', '33333333-3333-4333-8333-333333333333', true);
@@ -102,4 +102,4 @@ begin
                and record_id='sales-voucher-orphan') then
     raise exception 'orphan linked voucher survived rejected transaction sub-block';
   end if;
-end $;
+end $guard$;
