@@ -1680,7 +1680,7 @@ export async function wipeAllLocalIndexedDbs(): Promise<{
 /**
  * Removes all Holoo Apex localStorage preferences, caches, revisions, and offline outbox entries.
  */
-export function clearHolooLocalStorageKeys(options?: { preserveTheme?: boolean }): number {
+export function clearHolooLocalStorageKeys(options?: { preserveTheme?: boolean; preserveDeviceIdentity?: boolean }): number {
   if (typeof window === 'undefined' || !window.localStorage) return 0;
   let removed = 0;
   try {
@@ -1691,6 +1691,13 @@ export function clearHolooLocalStorageKeys(options?: { preserveTheme?: boolean }
     }
     for (const key of keys) {
       if (options?.preserveTheme && (key === 'holoo_theme' || key === 'theme')) {
+        continue;
+      }
+      // Preserve the stable identifier of the currently trusted admin device.
+      if (
+        options?.preserveDeviceIdentity &&
+        (key === 'holoo_apex_device_id_v1' || key === 'holoo_apex_device_label_v1')
+      ) {
         continue;
       }
       if (key.startsWith('holoo') || key.startsWith('sbw_') || key.startsWith('atlasris')) {
