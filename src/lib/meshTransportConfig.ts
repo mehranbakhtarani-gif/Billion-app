@@ -42,11 +42,11 @@ export function validateMeshTransportConfig(input: MeshTransportConfig): MeshTra
       throw new Error('آدرس سرور سیگنالینگ معتبر نیست.');
     }
     const localHost = ['localhost', '127.0.0.1'].includes(parsed.hostname) ||
-      /^10\\./.test(parsed.hostname) ||
-      /^192\\.168\\./.test(parsed.hostname) ||
-      /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(parsed.hostname);
-    if (!['https:', 'http:'].includes(parsed.protocol)) {
-      throw new Error('آدرس سرور باید با https:// یا http:// شروع شود.');
+      /^10\./.test(parsed.hostname) ||
+      /^192\.168\./.test(parsed.hostname) ||
+      /^172\.(1[6-9]|2[0-9]|3[01])\./.test(parsed.hostname);
+    if (parsed.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(parsed.hostname)) {
+      throw new Error('برای PWA امن، سرور سیگنالینگ باید HTTPS داشته باشد؛ فقط localhost در محیط توسعه می‌تواند HTTP باشد.');
     }
     if (parsed.protocol === 'http:' && !localHost) {
       throw new Error('برای سرور غیرمحلی، HTTPS الزامی است.');
@@ -105,7 +105,7 @@ export function resolveMeshPeerOptions() {
   }
 
   const endpoint = new URL(transport.signalingUrl);
-  const path = endpoint.pathname.replace(/\\/+$/, '') || '/';
+  const path = endpoint.pathname.replace(/\/+$/, '') || '/';
   return {
     host: endpoint.hostname,
     port: endpoint.port ? Number(endpoint.port) : endpoint.protocol === 'https:' ? 443 : 80,
