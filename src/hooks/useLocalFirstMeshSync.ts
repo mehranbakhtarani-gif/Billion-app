@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccounting } from '../context/AccountingContext';
-import { useOnlineStatus } from './usePWAInstall';
 import {
   appendMeshSyncEventLog,
   archivePendingDexieOutboxBeforeRestore,
@@ -60,7 +59,6 @@ import {
 import {
   computeSnapshotDigest256Sync,
   loadOperatingMode,
-  resolveEffectiveOperatingMode,
   type OperatingMode,
 } from '../lib/offlineFirstCore';
 import {
@@ -105,7 +103,6 @@ export function useLocalFirstMeshSync() {
     showToast,
   } = useAccounting();
 
-  const rawIsOnline = useOnlineStatus();
   const [operatingMode, setOperatingMode] = useState<OperatingMode>(() => loadOperatingMode());
   useEffect(() => {
     const onModeChanged = (evt: Event) => {
@@ -119,9 +116,10 @@ export function useLocalFirstMeshSync() {
     window.addEventListener('holoo:operating-mode-changed', onModeChanged);
     return () => window.removeEventListener('holoo:operating-mode-changed', onModeChanged);
   }, []);
-  // Respect 100% Local-Only operating mode: stop PeerJS signaling when user forces 'local'
-  const isOnline =
-    resolveEffectiveOperatingMode(operatingMode, rawIsOnline).effectiveMode !== 'local';
+  // Peer-to-peer transport must not depend on navigator.onLine: domestic routing or a
+  // Wi-Fi hotspot can keep devices reachable even when the browser reports no internet.
+  // Only an explicit Local-Only operating mode disables the mesh transport.
+  const isOnline = operatingMode !== 'local';
 
   // ---- Persistent Device Storage (navigator.storage.persist) ----
   const [storagePersistence, setStoragePersistence] = useState<StoragePersistenceInfo>({
@@ -714,7 +712,7 @@ export function useLocalFirstMeshSync() {
 
     const handleVisibility = () => {
       if (!isOnline || !connectorRef.current) return;
-      if (document.visibilityState === 'visible' && navigator.onLine) {
+      if (document.visibilityState === 'visible') {
         connectorRef.current.connectToAllPeers();
       } else if (document.visibilityState === 'hidden' && navigator.onLine) {
         // Flush any buffered small transaction updates before the tab backgrounds
@@ -722,7 +720,7 @@ export function useLocalFirstMeshSync() {
       }
     };
     const handlePageHide = () => {
-      if (isOnline && connectorRef.current && navigator.onLine) {
+      if (isOnline && connectorRef.current) {
         void connectorRef.current.flushBatchedUpdates(false);
       }
     };
