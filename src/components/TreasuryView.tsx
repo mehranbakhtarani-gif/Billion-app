@@ -123,6 +123,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     'cheques' | 'calendar' | 'quick' | 'transfer' | 'rasgiri' | 'reconciliation' | 'cheque-print'
   >('cheques');
   const [showAddCheque, setShowAddCheque] = useState(false);
+  const [savingCheque, setSavingCheque] = useState(false);
+  const [savingQuickTx, setSavingQuickTx] = useState(false);
+  const [savingTransfer, setSavingTransfer] = useState(false);
+  const [savingTransition, setSavingTransition] = useState(false);
   const [chequeViewMode, setChequeViewMode] = useState<'table' | 'cards'>(() => {
     try {
       return localStorage.getItem('apex_cheques_view_v1') === 'cards' ? 'cards' : 'table';
@@ -581,6 +585,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
 
   const handleCreateCheque = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingCheque) return;
     const cleanSayadiId = normalizeDigitsToAscii(sayadiId).replace(/\s/g, '');
     const cleanSerial = normalizeDigitsToAscii(serial).trim();
     if (!/^\d{16}$/.test(cleanSayadiId) || !cleanSerial || !Number.isSafeInteger(amount) || amount <= 0) {
@@ -600,6 +605,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       showToast('لطفاً طرف‌حساب را انتخاب کنید.');
       return;
     }
+    setSavingCheque(true);
     try {
       await addCheque({
       sayadiId: cleanSayadiId,
@@ -618,6 +624,8 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'ثبت چک ناموفق بود.');
       return;
+    } finally {
+      setSavingCheque(false);
     }
     setSayadiId('');
     setSerial('');
@@ -678,7 +686,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
 
   const confirmPendingTransition = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pendingTransition) return;
+    if (!pendingTransition || savingTransition) return;
     const { cheque, targetStatus } = pendingTransition;
     if (targetStatus === 'endorsed' && !transitionEndorsePartyId) {
       showToast('طرف‌حساب دریافت‌کننده چک خرج‌شده را انتخاب کنید.');
@@ -688,6 +696,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       showToast('برای ثبت وصول/برگشت به صندوق، حساب بانکی معتبر انتخاب کنید.');
       return;
     }
+    setSavingTransition(true);
     try {
       if (targetStatus === 'endorsed') {
         await updateChequeStatus(cheque.id, 'endorsed', {
@@ -701,11 +710,14 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       setPendingTransition(null);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'تغییر وضعیت چک ثبت نشد.');
+    } finally {
+      setSavingTransition(false);
     }
   };
 
   const handleQuickTx = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingQuickTx) return;
     if (!Number.isSafeInteger(txAmount) || txAmount <= 0 || !txDesc.trim() || !treasuryAccounts.some((a) => a.code === txAccountCode)) {
       showToast('حساب خزانه معتبر، مبلغ مثبت و شرح دریافت/پرداخت را وارد کنید.');
       return;
@@ -718,6 +730,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       showToast('تاریخ تراکنش معتبر نیست.');
       return;
     }
+    setSavingQuickTx(true);
     try {
     await recordQuickTreasury({
       direction: txDir,
@@ -730,11 +743,14 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     setTxDesc('');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'ثبت دریافت/پرداخت ناموفق بود.');
+    } finally {
+      setSavingQuickTx(false);
     }
   };
 
   const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingTransfer) return;
     if (!treasuryAccounts.some((a) => a.code === fromAccountCode) || !treasuryAccounts.some((a) => a.code === toAccountCode) || fromAccountCode === toAccountCode) {
       showToast('حساب مبدأ و مقصد انتقال باید متفاوت باشند.');
       return;
@@ -747,6 +763,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       showToast('تاریخ انتقال معتبر نیست.');
       return;
     }
+    setSavingTransfer(true);
     try {
     await recordBankTransfer({
       fromAccountCode,
@@ -758,6 +775,8 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     setTransferDesc('');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'ثبت انتقال وجه ناموفق بود.');
+    } finally {
+      setSavingTransfer(false);
     }
   };
 
@@ -1147,9 +1166,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                  disabled={savingCheque}
+                  className="px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
                 >
-                  ثبت چک و صدور سند خزانه
+                  {savingCheque ? 'در حال ثبت چک...' : 'ثبت چک و صدور سند خزانه'}
                 </button>
               </div>
             </form>
@@ -1868,10 +1888,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+              disabled={savingQuickTx}
+              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
             >
               <Send className="w-4 h-4" />
-              <span>ثبت در خزانه و صدور سند دوبل</span>
+              <span>{savingQuickTx ? 'در حال ثبت...' : 'ثبت در خزانه و صدور سند دوبل'}</span>
             </button>
           </div>
         </form>
@@ -1941,10 +1962,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+              disabled={savingTransfer}
+              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
             >
               <ArrowLeftRight className="w-4 h-4" />
-              <span>ثبت انتقال وجه و صدور سند حسابداری</span>
+              <span>{savingTransfer ? 'در حال ثبت انتقال...' : 'ثبت انتقال وجه و صدور سند حسابداری'}</span>
             </button>
           </div>
         </form>
@@ -2641,9 +2663,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                disabled={savingTransition}
+                className="px-5 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
               >
-                تایید و صدور سند حسابداری
+                {savingTransition ? 'در حال ثبت وضعیت...' : 'تایید و صدور سند حسابداری'}
               </button>
             </div>
           </form>
