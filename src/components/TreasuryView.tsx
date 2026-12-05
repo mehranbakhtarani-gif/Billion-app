@@ -452,6 +452,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
           : `سند مغایرت‌گیری بانکی (سود/واریزی): ${desc}`,
         voucherType: 'treasury',
         status: 'permanent',
+        referenceId: `bank-recon-${reconBankCode}-${row.statementLine.id}`,
         lines: withdrawal > 0
           ? [
               { accountCode: adjustmentAcc.code, accountTitle: adjustmentAcc.title, description: desc, debit: withdrawal, credit: 0 },
