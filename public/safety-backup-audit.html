@@ -45,7 +45,7 @@ function deterministicHash256(input){
 }
 async function verifyDigest(raw,stored){
  const normalized=normalizeSnapshotForHashing(raw);
- const deterministic=/^d256_(\\d+)_([0-9a-f]{64})$/i.exec(stored);
+ const deterministic=/^d256_(\d+)_([0-9a-f]{64})$/i.exec(stored);
  if(deterministic)return Number(deterministic[1])===normalized.length&&deterministic[2].toLowerCase()===deterministicHash256(normalized)?'pass':'fail';
  if(!/^[0-9a-f]{64}$/i.test(stored))return 'unavailable';
  if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')return 'unavailable';
@@ -96,7 +96,7 @@ async function collect(){
  const reports=[];
  for(const backup of backups){
   const createdAt=typeof backup.createdAt==='string'?backup.createdAt:null;
-  const shaFormat=typeof backup.sha256==='string'&&(/^[0-9a-f]{64}$/i.test(backup.sha256)||/^d256_\\d+_[0-9a-f]{64}$/i.test(backup.sha256));
+  const shaFormat=typeof backup.sha256==='string'&&(/^[0-9a-f]{64}$/i.test(backup.sha256)||/^d256_\d+_[0-9a-f]{64}$/i.test(backup.sha256));
   const schemaOk=backup.schemaVersion===3;
   const snapshotText=typeof backup.snapshotJson==='string'?backup.snapshotJson:'';
   let hashStatus='unavailable',parsed=null,parseStatus='fail',structureStatus='fail';
