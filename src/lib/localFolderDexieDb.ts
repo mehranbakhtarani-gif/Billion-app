@@ -225,6 +225,12 @@ export async function listPendingMeshAckReceipts(
         MESH_DEVICES.some((device) => device.peerId === item.acknowledgedByPeerId) &&
         Array.isArray(item.receivedOperationIds) &&
         Array.isArray(item.relayPath) &&
+        Array.isArray(item.operationOrigins) &&
+        item.operationOrigins.length === item.receivedOperationIds.length &&
+        item.operationOrigins.every((route) =>
+          route && typeof route.operationId === 'string' &&
+          MESH_DEVICES.some((device) => device.peerId === route.originPeerId)
+        ) &&
         (!targetPeerId || item.targetPeerId === targetPeerId)
       );
   } catch {
