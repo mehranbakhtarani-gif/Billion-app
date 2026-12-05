@@ -31,6 +31,9 @@ test('read-only content audit canonicalizes object keys and JSON-compatible unde
 test('read-only content audit compares local sync hashes and reports only aggregate counts', () => {
   assert.ok(contentAuditSource.includes('function assessLocalSyncState(snapshot,syncState)'));
   assert.ok(contentAuditSource.includes('knownMatched,knownChanged,localOnlyIgnored,localOnlyUnignored,missingKnown'));
+  assert.ok(contentAuditSource.includes('const byCollection={}'));
+  assert.ok(contentAuditSource.includes('byCollection[collection].knownChanged++'));
+  assert.ok(contentAuditSource.includes("$('syncBreakdown').innerHTML"));
   assert.ok(contentAuditSource.includes('recordIdsIncluded:false'));
   assert.ok(contentAuditSource.includes('rawAccountingPayloadsIncluded:false'));
 });
