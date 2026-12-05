@@ -332,7 +332,10 @@ export const PartiesView: React.FC<{ initialIntent?: string; clearIntent?: () =>
       return;
     }
 
-    const nextCode = String(1000 + parties.length + 1);
+    const usedPartyCodes = new Set(parties.map((party) => String(party.code)));
+    let nextPartyNumber = 1001;
+    while (usedPartyCodes.has(String(nextPartyNumber))) nextPartyNumber += 1;
+    const nextCode = String(nextPartyNumber);
     await addParty({
       code: nextCode,
       name: name.trim(),
