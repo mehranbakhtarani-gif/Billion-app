@@ -6,6 +6,7 @@ export interface MeshIceServerConfig {
 
 export interface MeshTransportConfig {
   signalingUrl: string;
+  serverKey: string;
   iceServers: MeshIceServerConfig[];
 }
 
@@ -13,6 +14,7 @@ export const MESH_TRANSPORT_CONFIG_KEY = 'holoo_apex_mesh_transport_v1';
 
 export const DEFAULT_MESH_TRANSPORT_CONFIG: MeshTransportConfig = {
   signalingUrl: '',
+  serverKey: 'peerjs',
   iceServers: [],
 };
 
@@ -56,8 +58,11 @@ export function validateMeshTransportConfig(input: MeshTransportConfig): MeshTra
   if (!Array.isArray(input.iceServers) || input.iceServers.length > 8 || !input.iceServers.every(isIceServer)) {
     throw new Error('فهرست STUN/TURN معتبر نیست؛ فقط نشانی‌های stun:, stuns:, turn: یا turns: پذیرفته می‌شوند.');
   }
+  const serverKey = String(input.serverKey || 'peerjs').trim();
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(serverKey)) throw new Error('کلید سرور باید فقط شامل حروف انگلیسی، عدد، خط تیره یا زیرخط باشد.');
   return {
     signalingUrl,
+    serverKey,
     iceServers: input.iceServers.map((server) => ({
       urls: server.urls,
       ...(server.username ? { username: server.username } : {}),
@@ -105,6 +110,7 @@ export function resolveMeshPeerOptions() {
     host: endpoint.hostname,
     port: endpoint.port ? Number(endpoint.port) : endpoint.protocol === 'https:' ? 443 : 80,
     path,
+    key: transport.serverKey,
     secure: endpoint.protocol === 'https:',
     debug: 0,
     config: {
