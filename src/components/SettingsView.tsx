@@ -46,6 +46,7 @@ import { OfflineFirstControlPanel } from './OfflineFirstControlPanel';
 import { UiThemeCustomizerPanel } from './UiThemeCustomizerPanel';
 import { InvoiceTemplateDesigner } from './InvoiceTemplateDesigner';
 import { SupabaseAutoDiagnosticPanel } from './SupabaseAutoDiagnosticPanel';
+import { SafetyBackupManagerPanel } from './SafetyBackupManagerPanel';
 import { EnterpriseAuditPanel } from './EnterpriseAuditPanel';
 import { SystemResetCenter } from './SystemResetCenter';
 import { useInvoiceSettings } from '../lib/invoiceSettings';
@@ -1529,6 +1530,8 @@ export const SettingsView: React.FC<{
             </tbody>
           </table>
         </div>
+
+        <SafetyBackupManagerPanel />
       </div>
 
       {/* Holoo Invoice Designer & Customization Studio */}
