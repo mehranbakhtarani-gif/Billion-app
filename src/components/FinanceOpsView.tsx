@@ -43,7 +43,6 @@ export const FinanceOpsView: React.FC<{
   const {
     profile,
     accounts,
-    parties,
     vouchers,
     invoices,
     trialBalance,
