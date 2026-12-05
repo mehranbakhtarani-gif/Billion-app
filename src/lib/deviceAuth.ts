@@ -486,3 +486,49 @@ export async function issueHolooEnrollmentGrant(
   }
   return data as HolooEnrollmentGrantResponse;
 }
+
+
+export interface HolooTrustedDeviceSummary {
+  device_id: string;
+  device_label: HolooDeviceLabel;
+  role: HolooDeviceRole;
+  status: 'active' | 'revoked' | string;
+  enrolled_at?: string | null;
+  last_seen_at?: string | null;
+}
+
+async function trustedDevicesApi(path: string, init?: RequestInit): Promise<Response> {
+  const apiBase = await resolveSupabaseApiBaseUrl();
+  if (apiBase === null) throw new Error('مدیریت دستگاه‌ها در نسخه بدون سرور فعال نیست.');
+  return fetch(`${apiBase.replace(/\/$/, '')}/api/supabase/auth/devices${path}`, {
+    ...init,
+    credentials: 'include',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'HolooApex',
+      ...(init?.headers || {}),
+    },
+  });
+}
+
+export async function fetchHolooTrustedDevices(): Promise<HolooTrustedDeviceSummary[]> {
+  const response = await trustedDevicesApi('');
+  const data = await response.json().catch(() => ({})) as { devices?: HolooTrustedDeviceSummary[]; error?: string };
+  if (!response.ok || !Array.isArray(data.devices)) {
+    throw new Error(data.error || `دریافت فهرست دستگاه‌ها ناموفق بود (HTTP ${response.status}).`);
+  }
+  return data.devices;
+}
+
+export async function revokeHolooTrustedDevice(deviceId: string): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceId)) throw new Error('شناسه دستگاه معتبر نیست.');
+  const response = await trustedDevicesApi('/revoke', {
+    method: 'POST',
+    body: JSON.stringify({ deviceId }),
+  });
+  const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string };
+  if (!response.ok || !data.ok) {
+    throw new Error(data.error || `لغو دسترسی دستگاه ناموفق بود (HTTP ${response.status}).`);
+  }
+}
