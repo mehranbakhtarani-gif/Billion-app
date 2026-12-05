@@ -169,6 +169,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
   const [stockInputMode, setStockInputMode] = useState<'kg' | 'carton'>('kg');
   const [stockReason, setStockReason] = useState('');
   const [targetWarehouse, setTargetWarehouse] = useState('');
+  const [transferQty, setTransferQty] = useState<string>('');
   const [panelTab, setPanelTab] = useState<'kardex' | 'stocktake' | 'transfer'>('stocktake');
   const stockInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -2228,6 +2229,17 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                     انبار فعلی: <strong>{selectedProduct.warehouse}</strong>
                   </div>
                   <div>
+                    <label className="block text-[11px] text-slate-500 mb-1">مقدار انتقال ({selectedProduct.unit})</label>
+                    <MoneyInput
+                      allowDecimal
+                      value={transferQty}
+                      onValueChange={(value) => setTransferQty(value > 0 ? String(value) : '')}
+                      placeholder={`حداکثر ${formatWeight(selectedProduct.stock)}`}
+                      hint="مقدار باید مثبت و از موجودی قابل انتقال بیشتر نباشد."
+                      className="py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div>
                     <label className="block text-[11px] text-slate-500 mb-1">انبار مقصد</label>
                     <input
                       list="yarn-warehouses-list"
@@ -2238,8 +2250,9 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                     />
                   </div>
                   <button
-                    onClick={() => transferProductWarehouse(selectedProduct.id, targetWarehouse)}
-                    className="w-full py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                    disabled={!(Number(transferQty) > 0) || Number(transferQty) > selectedProduct.stock || !targetWarehouse.trim()}
+                    onClick={() => transferProductWarehouse(selectedProduct.id, targetWarehouse, Number(transferQty))}
+                    className="w-full py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
                   >
                     ثبت حواله انتقال به انبار مقصد
                   </button>
