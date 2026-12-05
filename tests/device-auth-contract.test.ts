@@ -101,14 +101,15 @@ assert.ok(factoryResetMigration.includes('truncate table') && factoryResetMigrat
 assert.ok(factoryResetMigration.includes('holoo_apex_audit_log') && factoryResetMigration.includes('holoo_apex_change_events'), 'Factory reset must clear audit and sync history');
 assert.ok(factoryResetMigration.includes("'__sb_auth__' || p_workspace_id"), 'Factory reset must retain workspace login credentials');
 assert.ok(factoryResetMigration.includes('revoke all on function public.holoo_apex_factory_reset'), 'Factory reset RPC must not be callable by client roles');
+assert.ok(factoryResetMigration.includes('delete from public.holoo_apex_device_sessions;') && factoryResetMigration.includes("'requiresAdminRelogin', true"), 'Factory reset must revoke stale sessions while preserving admin device credentials');
 assert.ok(server.includes("app.post('/api/supabase/factory-reset'") && server.includes('ADMIN_DEVICE_SESSION_REQUIRED'), 'Express must enforce the admin-device reset endpoint');
 assert.ok(worker.includes("'/api/supabase/factory-reset'") && worker.includes('ADMIN_DEVICE_SESSION_REQUIRED'), 'Worker must enforce the admin-device reset endpoint');
 assert.ok(hook.includes('factoryReset: options.factoryReset'), 'Cloud sync hook must route full reset separately from ordinary cloud cleanup');
 assert.ok(resetCenter.includes('factoryReset: isFactoryReset'), 'Factory reset preset must call the dedicated cloud reset endpoint');
 assert.ok(resetCenter.includes('preserveDeviceIdentity: true'), 'Local reset must preserve the stable device identity');
-assert.ok(resetCenter.includes('setDisconnectSupabaseAfterWipe(false)'), 'Factory reset must retain the admin session');
+assert.ok(resetCenter.includes('setDisconnectSupabaseAfterWipe(true)'), 'Factory reset must clear the old session after revoking it server-side');
 assert.ok(resetCenter.includes("selectedPreset !== 'full_factory'"), 'Factory reset must not create an extra backup of the data being erased');
-assert.ok(resetCenter.includes('disconnectSupabaseSession: isFactoryReset ? false'), 'Factory reset must not disconnect the active admin session');
+assert.ok(resetCenter.includes('disconnectSupabaseSession: isFactoryReset ? true'), 'Factory reset must clear the revoked session from the client');
 assert.ok(localDb.includes("key === 'holoo_apex_device_id_v1'") && localDb.includes("key === 'holoo_apex_device_label_v1'"), 'Local storage cleanup must preserve the admin device identity');
 assert.ok(!localDb.includes("'holoo_apex_device_keystore_v1'"), 'Local database cleanup must not delete the encrypted admin device keystore');
 
