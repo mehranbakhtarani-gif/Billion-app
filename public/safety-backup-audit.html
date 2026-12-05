@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>ممیزی پشتیبان‌های ایمنی | Billion</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#162235;--line:#94a3b833;--text:#e5edf8;--muted:#9aabc2;--ok:#6ee7b7;--warn:#fbbf24;--bad:#fca5a5}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:linear-gradient(145deg,#0b1220,#101827 70%,#111d30);color:var(--text);font:14px Tahoma,Arial,sans-serif;line-height:1.9}main{max-width:980px;margin:auto}.panel{background:#162235e8;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}h1{font-size:21px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}.muted{color:var(--muted);font-size:12px}.notice{padding:12px;border:1px solid #f59e0b66;border-radius:12px;background:#78350f22;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}.tile{background:#0d192a;border:1px solid var(--line);border-radius:11px;padding:11px}.k{font-size:11px;color:var(--muted)}.v{font-weight:bold;overflow-wrap:anywhere}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}button{padding:10px 15px;border:1px solid var(--line);border-radius:10px;background:#334a70;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto;background:#07101d;padding:12px;border-radius:10px;font-size:11px}.backup{border:1px solid var(--line);border-radius:12px;padding:13px;margin:10px 0;background:#0d192a}.backup h3{font-size:14px;margin:0 0 8px}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.meta dt{font-size:10px;color:var(--muted)}.meta dd{margin:0;font-size:12px;overflow-wrap:anywhere}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:1px 8px;font-size:11px;margin:2px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:8px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--muted)}.ltr{direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<main>
+<section class="panel">
+<h1>ممیزی پشتیبان‌های ایمنی Billion</h1>
+<p class="muted">بررسی محلی صحت checksum، قابلیت parse شدن JSON، نسخه ساختار و مقایسه شمار رکوردهای هر مجموعه با وضعیت فعلی دستگاه.</p>
+<div class="notice">کاملاً فقط‌خواندنی: بدون درخواست شبکه، بدون ایجاد یا ارتقای دیتابیس، بدون نوشتن یا حذف رکورد، بدون تغییر localStorage و بدون اجرای Sync، Import یا Restore. این ابزار فقط شمارش‌ها و وضعیت اعتبارسنجی را گزارش می‌کند؛ محتوای مالی، شناسه رکوردها، نام اشخاص و مبالغ نمایش داده یا صادر نمی‌شوند.</div>
+<button id="refresh">اجرای دوباره ممیزی</button> <button id="copy" disabled>کپی گزارش JSON</button>
+<p id="status" class="muted" aria-live="polite">در حال بررسی حافظه محلی…</p>
+</section>
+<section class="panel"><h2>وضعیت کلی دستگاه</h2><div id="summary" class="grid"></div></section>
+<section class="panel"><h2>نتایج هر پشتیبان ایمنی</h2><div id="backups"><p class="muted">در حال خواندن…</p></div></section>
+<section class="panel"><h2>مقایسه شمار مجموعه‌ها در برابر وضعیت فعلی</h2><p class="muted">تطابق تعدادها به معنی یکسان بودن محتوای رکوردها یا مناسب بودن پشتیبان برای بازیابی نیست.</p><div id="comparison" class="tablewrap"></div></section>
+<section class="panel"><h2>گزارش JSON</h2><pre id="json">—</pre></section>
+</main>
+<script>
+(()=>{'use strict';
+const DB='holoo_apex_operational_db_v1';
+const SYNC_KEY='holoo_apex_normalized_sync_v1:atlasris_main';
+const COLLECTIONS=['accounts','parties','products','vouchers','invoices','cheques','employees','assets','costCenters','currencies','exchangeRates','importDossiers','salesOrders','subcontractJobs','rbacOperators','auditLogs'];
+const STORE_NAMES=[...COLLECTIONS,'preUpdateBackups'];
+const LABELS={accounts:'حساب‌ها',parties:'طرف‌حساب‌ها',products:'کالاها',vouchers:'اسناد',invoices:'فاکتورها',cheques:'چک‌ها',employees:'پرسنل',assets:'دارایی‌ها',costCenters:'مراکز هزینه',currencies:'ارزها',exchangeRates:'نرخ ارز',importDossiers:'پرونده واردات',salesOrders:'سفارش‌ها',subcontractJobs:'پیمانکاری',rbacOperators:'اپراتورها',auditLogs:'ممیزی'};
+const REASONS={pwa_update:'پیش از به‌روزرسانی برنامه',schema_migration:'پیش از مهاجرت ساختار داده',manual_guard:'پشتیبان محافظتی دستی',pre_remote_restore_guard:'پیش از جایگزینی نسخه ابری'};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let latest=null;
+function normalizeSnapshotForHashing(raw){return raw.replace(/"exportedAt"\s*:\s*"[^"]*"/g,'"exportedAt":""').replace(/"mirroredAt"\s*:\s*"[^"]*"/g,'"mirroredAt":""');}
+function deterministicHash256(input){
+ const seeds=[0x811c9dc5n,0x9e3779b9n,0x85ebca6bn,0xc2b2ae35n,0x27d4eb2fn,0x165667b1n,0xd3a2646cn,0xfd7046c5n];
+ const mask32=0xffffffffn,prime=0x01000193n;
+ for(let i=0;i<input.length;i++){const ch=BigInt(input.charCodeAt(i));for(let s=0;s<seeds.length;s++){const mixed=(seeds[s]^(ch+BigInt(i*31+s*17)))&mask32;seeds[s]=((mixed*prime)^(mixed>>13n))&mask32;}}
+ for(let s=0;s<seeds.length;s++){let x=seeds[s];x^=x>>16n;x=(x*0x7feb352dn)&mask32;x^=x>>15n;x=(x*0x846ca68bn)&mask32;x^=x>>16n;seeds[s]=x;}
+ return seeds.map(v=>v.toString(16).padStart(8,'0')).join('');
+}
+async function verifyDigest(raw,stored){
+ const normalized=normalizeSnapshotForHashing(raw);
+ const deterministic=/^d256_(\d+)_([0-9a-f]{64})$/i.exec(stored);
+ if(deterministic)return Number(deterministic[1])===normalized.length&&deterministic[2].toLowerCase()===deterministicHash256(normalized)?'pass':'fail';
+ if(!/^[0-9a-f]{64}$/i.test(stored))return 'unavailable';
+ if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')return 'unavailable';
+ const bytes=new TextEncoder().encode(normalized);
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ const actual=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+ return actual===stored.toLowerCase()?'pass':'fail';
+}
+function readSyncState(){
+ try{const raw=localStorage.getItem(SYNC_KEY);if(!raw)return{status:'missing',state:null};const state=JSON.parse(raw);if(!state||state.schemaVersion!==1||!state.known)return{status:'invalid',state:null};return{status:'valid',state};}
+ catch(e){return{status:e?.name||'read_error',state:null};}
+}
+function openExistingDb(){
+ return new Promise((resolve,reject)=>{
+  let req;try{req=indexedDB.open(DB);}catch(e){reject(e);return;}
+  req.onupgradeneeded=()=>{try{req.transaction?.abort();}catch{}reject(new Error('database_upgrade_required_open_aborted'));};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('database_open_failed'));
+  req.onblocked=()=>reject(new Error('database_open_blocked'));
+ });
+}
+async function readDatabase(){
+ if(typeof indexedDB==='undefined'||typeof indexedDB.databases!=='function')throw new Error('indexeddb_presence_api_unavailable');
+ const dbs=await indexedDB.databases();
+ if(!dbs.some(x=>x.name===DB))throw new Error('operational_database_not_found');
+ const db=await openExistingDb();
+ try{
+  const missing=STORE_NAMES.filter(n=>!db.objectStoreNames.contains(n));
+  if(missing.length)throw new Error('required_store_missing');
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORE_NAMES,'readonly'),out={};
+   for(const name of STORE_NAMES){const req=tx.objectStore(name).getAll();req.onsuccess=()=>out[name]=Array.isArray(req.result)?req.result:[];req.onerror=()=>reject(req.error||new Error('readonly_store_read_failed'));}
+   tx.oncomplete=()=>resolve(out);tx.onerror=()=>reject(tx.error||new Error('readonly_transaction_failed'));tx.onabort=()=>reject(tx.error||new Error('readonly_transaction_aborted'));
+  });
+ }finally{db.close();}
+}
+function isObject(v){return Boolean(v)&&typeof v==='object'&&!Array.isArray(v);}
+function countProfile(snapshot){
+ const counts={};for(const name of COLLECTIONS)counts[name]=Array.isArray(snapshot?.[name])?snapshot[name].length:null;return counts;
+}
+function statusLabel(s){return s==='pass'?'معتبر':s==='fail'?'نامعتبر':s==='unavailable'?'قابل بررسی نیست':'ناقص';}
+function statusClass(s){return s==='pass'?'ok':s==='fail'?'bad':'warn';}
+function tile(k,v,cls=''){return '<div class="tile"><div class="k">'+esc(k)+'</div><div class="v '+cls+'">'+esc(v)+'</div></div>';}
+async function collect(){
+ const sync=readSyncState(),rows=await readDatabase();
+ const current=countProfile(rows);
+ const backups=(rows.preUpdateBackups||[]).filter(x=>isObject(x));
+ const reports=[];
+ for(const backup of backups){
+  const createdAt=typeof backup.createdAt==='string'?backup.createdAt:null;
+  const shaFormat=typeof backup.sha256==='string'&&(/^[0-9a-f]{64}$/i.test(backup.sha256)||/^d256_\d+_[0-9a-f]{64}$/i.test(backup.sha256));
+  const schemaOk=backup.schemaVersion===3;
+  const snapshotText=typeof backup.snapshotJson==='string'?backup.snapshotJson:'';
+  let hashStatus='unavailable',parsed=null,parseStatus='fail',structureStatus='fail';
+  if(snapshotText&&snapshotText.length<=8000000&&shaFormat){
+   try{hashStatus=await verifyDigest(snapshotText,backup.sha256);}catch{hashStatus='fail';}
+   try{parsed=JSON.parse(snapshotText);parseStatus=isObject(parsed)?'pass':'fail';}catch{parseStatus='fail';}
+  }else if(snapshotText.length>8000000){parseStatus='fail';}
+  const counts=countProfile(parsed);
+  const missingCollections=COLLECTIONS.filter(n=>counts[n]===null);
+  const requiredShape=isObject(parsed?.profile)&&Array.isArray(parsed?.accounts)&&Array.isArray(parsed?.vouchers);
+  structureStatus=requiredShape&&missingCollections.length===0&&parsed?.version==='holoo-apex-1.3'?'pass':parseStatus==='pass'?'partial':'fail';
+  const compared=COLLECTIONS.filter(n=>counts[n]!==null);
+  const equalCount=compared.filter(n=>counts[n]===current[n]).length;
+  const different=compared.filter(n=>counts[n]!==current[n]).map(n=>({collection:n,current:current[n],backup:counts[n],delta:counts[n]-current[n]}));
+  const sizeBytes=typeof TextEncoder!=='undefined'?new TextEncoder().encode(snapshotText).length:snapshotText.length;
+  reports.push({
+   reason:REASONS[backup.reason]||'پشتیبان ایمنی',
+   createdAt,
+   schemaVersion:Number.isFinite(backup.schemaVersion)?backup.schemaVersion:null,
+   schemaStatus:schemaOk?'pass':'fail',
+   checksumStatus:hashStatus,
+   jsonStatus:parseStatus,
+   structureStatus,
+   snapshotBytes:sizeBytes,
+   collectionCount:compared.length,
+   countProfileMatches:equalCount,
+   countProfileCompared:compared.length,
+   differingCollectionCount:different.length,
+   differingCollections:different,
+   currentCounts:current,
+   backupCounts:counts
+  });
+ }
+ reports.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+ const checksumPass=reports.filter(x=>x.checksumStatus==='pass').length;
+ const structurePass=reports.filter(x=>x.structureStatus==='pass').length;
+ const result={
+  generatedAt:new Date().toISOString(),mode:'read_only',workspaceId:'atlasris_main',
+  syncState:{status:sync.status,serverBaselineCapturedAt:sync.state?.serverBaselineCapturedAt||null,lastEventId:sync.state?String(sync.state.lastEventId??'0'):null,knownKeyCount:sync.state?Object.keys(sync.state.known||{}).length:null,ignoredKeyCount:sync.state?Object.keys(sync.state.ignoredIds||{}).length:null,pending:Boolean(sync.state?.pending),conflictCount:Object.keys(sync.state?.conflicts||{}).length},
+  local:{collectionCount:COLLECTIONS.length,recordCount:COLLECTIONS.reduce((n,k)=>n+current[k],0),counts:current},
+  safetyBackups:{count:reports.length,checksumPass,structurePass,expectedSchemaVersion:3,items:reports},
+  interpretation:{countProfileMatchIsNotContentEquality:true,restoreRecommended:false,automaticRestoreOrSyncPerformed:false},
+  safety:{networkRequestsMade:0,recordsWritten:0,recordsDeleted:0,recordsImported:0,localStorageWrites:0,databaseTransactionMode:'readonly',rawRecordIdsIncluded:false,rawAccountingPayloadsIncluded:false,personalNamesIncluded:false,amountsIncluded:false}
+ };
+ return result;
+}
+function render(r){
+ $('summary').innerHTML=[
+  tile('پشتیبان‌های موجود',r.safetyBackups.count),
+  tile('Checksum معتبر',r.safetyBackups.checksumPass,r.safetyBackups.checksumPass===r.safetyBackups.count?'ok':'warn'),
+  tile('ساختار کامل',r.safetyBackups.structurePass,r.safetyBackups.structurePass===r.safetyBackups.count?'ok':'warn'),
+  tile('رکوردهای محلی',r.local.recordCount),
+  tile('Baseline سرور',r.syncState.serverBaselineCapturedAt?'ثبت‌شده':'ثبت‌نشده',r.syncState.serverBaselineCapturedAt?'ok':'warn'),
+  tile('آخرین Event ID',r.syncState.lastEventId??'—')
+ ].join('');
+ $('backups').innerHTML=r.safetyBackups.items.length?r.safetyBackups.items.map((b,i)=>
+  '<article class="backup"><h3>'+esc(i+1)+'. '+esc(b.reason)+'</h3><div class="meta">'+
+  '<div><dt>زمان ایجاد</dt><dd>'+esc(b.createdAt)+'</dd></div>'+
+  '<div><dt>نسخه ساختار</dt><dd class="'+statusClass(b.schemaStatus)+'">'+esc(b.schemaVersion)+' · '+statusLabel(b.schemaStatus)+'</dd></div>'+
+  '<div><dt>Checksum</dt><dd class="'+statusClass(b.checksumStatus)+'">'+statusLabel(b.checksumStatus)+'</dd></div>'+
+  '<div><dt>JSON</dt><dd class="'+statusClass(b.jsonStatus)+'">'+statusLabel(b.jsonStatus)+'</dd></div>'+
+  '<div><dt>ساختار مجموعه‌ها</dt><dd class="'+statusClass(b.structureStatus)+'">'+statusLabel(b.structureStatus)+'</dd></div>'+
+  '<div><dt>حجم Snapshot</dt><dd>'+esc(b.snapshotBytes)+' بایت</dd></div>'+
+  '<div><dt>تطابق تعداد مجموعه‌ها</dt><dd>'+esc(b.countProfileMatches)+' از '+esc(b.countProfileCompared)+'</dd></div>'+
+  '<div><dt>مجموعه‌های دارای اختلاف تعداد</dt><dd>'+esc(b.differingCollectionCount)+'</dd></div>'+
+  '</div></article>').join(''):'<p class="muted">پشتیبان ایمنی پیدا نشد.</p>';
+ const rows=COLLECTIONS.map(n=>'<tr><td>'+esc(LABELS[n])+'</td><td>'+esc(r.local.counts[n])+'</td><td>'+esc(r.safetyBackups.items[0]?.backupCounts[n]??'—')+'</td></tr>').join('');
+ $('comparison').innerHTML='<table><thead><tr><th>مجموعه</th><th>وضعیت فعلی</th><th>جدیدترین پشتیبان</th></tr></thead><tbody>'+rows+'</tbody></table>';
+ $('json').textContent=JSON.stringify(r,null,2);$('copy').disabled=false;
+}
+async function refresh(){
+ $('refresh').disabled=true;$('copy').disabled=true;$('status').textContent='در حال خواندن فقط‌خواندنی…';
+ try{latest=await collect();render(latest);$('status').textContent='ممیزی آماده است؛ هیچ داده‌ای تغییر نکرد.';}
+ catch(e){latest=null;$('status').textContent='ممیزی انجام نشد: '+(e?.message||e?.name||'unknown');$('json').textContent='—';}
+ finally{$('refresh').disabled=false;}
+}
+$('refresh').addEventListener('click',refresh);
+$('copy').addEventListener('click',async()=>{if(!latest)return;try{await navigator.clipboard.writeText(JSON.stringify(latest,null,2));$('status').textContent='گزارش JSON کپی شد.';}catch{$('status').textContent='کپی خودکار در دسترس نیست؛ JSON را دستی انتخاب کن.';}});
+void refresh();
+})();
+</script>
+</body>
+</html>
