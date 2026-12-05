@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 24.12.0
       - name: Regenerate lockfile and delivery checksums (security remediation branch)
-        if: github.event_name == 'pull_request' && (github.head_ref == 'security/npm-dependency-remediation' || github.head_ref == 'fix/device-rbac-enrollment-reconciliation')
+        if: github.event_name == 'pull_request' && github.head_ref == 'security/npm-dependency-remediation'
         run: |
           rm -f package-lock.json
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund

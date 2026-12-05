@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 4614,
-      "sha256": "609b185bc2839664f377e0c5c0e18ae67ffc757b0a2a9efd6478cccc1ce383aa"
+      "bytes": 4546,
+      "sha256": "7e7ac9690cbf8e069aee3cf4ccdd2de5f4eadb653d9a12308d97706bd010eafc"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
