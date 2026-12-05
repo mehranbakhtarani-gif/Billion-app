@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T16:45:03.145Z",
+  "generatedAt": "2026-12-05T16:45:50.995Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1410,8 +1410,8 @@
     },
     {
       "path": "tests/fixtures/normalized-ledger-migration-smoke.sql",
-      "bytes": 4822,
-      "sha256": "fc32b827ad7f73c175341c3d4c6b72b5ff0181af930c7d28b3bf588760dcd9fa"
+      "bytes": 4823,
+      "sha256": "4f38d6772d6f46a7cdfbf531dd99c52804a467ceaf9bc7084546ef79b4028a24"
     },
     {
       "path": "tests/fixtures/normalized-ledger-prerequisites.sql",
