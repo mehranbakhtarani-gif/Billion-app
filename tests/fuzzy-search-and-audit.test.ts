@@ -577,11 +577,11 @@ test('all literal App navigation subkeys exist in the shared menu tree and key s
     audit: 'AuditView.tsx',
     studio: 'BrandStudioView.tsx',
   };
-  const actionIds = [...dashboardActionsSource.matchAll(/id:\\s*'([^']+)'/g)];
+  const actionIds = [...dashboardActionsSource.matchAll(/id:\s*'([^']+)'/g)];
   for (let index = 0; index < actionIds.length; index += 1) {
     const block = dashboardActionsSource.slice(actionIds[index].index, actionIds[index + 1]?.index ?? dashboardActionsSource.length);
-    const module = block.match(/module:\\s*'([^']+)'/)?.[1];
-    const intent = block.match(/intent:\\s*'([^']+)'/)?.[1];
+    const module = block.match(/module:\s*'([^']+)'/)?.[1];
+    const intent = block.match(/intent:\s*'([^']+)'/)?.[1];
     if (!module || !intent) continue;
     const viewFile = actionViewByModule[module];
     assert.ok(viewFile, `Dashboard action ${actionIds[index][1]} has no module view mapping`);
