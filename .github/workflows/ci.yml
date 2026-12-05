@@ -91,7 +91,7 @@ jobs:
           git add package-lock.json MANIFEST.json SHA256SUMS.txt
           if ! git diff --cached --quiet; then
             git commit -m "chore(security): regenerate dependency lockfile"
-            git push origin HEAD:refs/heads/security/npm-dependency-remediation
+            git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"
           fi
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
