@@ -1183,6 +1183,7 @@ export class HolooPeerMeshManager {
   private selfError: string | null = null;
   private destroyed = false;
   private reconnectTimer: number | null = null;
+  private peerReconnectTimer: number | null = null;
 
   constructor(
     myPeerId: MeshDevicePeerId,
@@ -1288,6 +1289,7 @@ export class HolooPeerMeshManager {
           // Normal when one of the other 2 devices is currently asleep/offline
           const targetMatch = errMsg.match(/holoo-mesh-[a-z0-9-]+/i);
           const targetPeer = targetMatch ? targetMatch[0] : 'peer';
+          this.schedulePeerReconnect();
           this.emitSyncEvent({
             peerId: targetPeer,
             eventType: 'peer_error',
@@ -1330,6 +1332,19 @@ export class HolooPeerMeshManager {
       });
       this.emitStatus();
     }
+  }
+
+  /**
+   * Re-establishes direct data channels when signaling is still healthy but a peer
+   * connection itself was lost. This is separate from signaling-server reconnect.
+   */
+  private schedulePeerReconnect(): void {
+    if (this.destroyed || this.peerReconnectTimer !== null) return;
+    this.peerReconnectTimer = window.setTimeout(() => {
+      this.peerReconnectTimer = null;
+      if (this.destroyed || !this.selfOnline) return;
+      this.connectToAllPeers();
+    }, 8000);
   }
 
   private scheduleReconnect(): void {
@@ -1476,6 +1491,10 @@ export class HolooPeerMeshManager {
 
     conn.on('open', () => {
       if (this.destroyed) return;
+      if (this.peerReconnectTimer !== null) {
+        window.clearTimeout(this.peerReconnectTimer);
+        this.peerReconnectTimer = null;
+      }
       this.updatePeerState(remotePeerId, {
         status: 'connected',
         lastSeenAt: new Date().toISOString(),
@@ -1500,6 +1519,7 @@ export class HolooPeerMeshManager {
       if (this.connections.get(remotePeerId) === conn) {
         this.connections.delete(remotePeerId);
         this.updatePeerState(remotePeerId, { status: 'offline' });
+        this.schedulePeerReconnect();
         this.emitSyncEvent({
           peerId: remotePeerId,
           eventType: 'connection_close',
@@ -1517,6 +1537,7 @@ export class HolooPeerMeshManager {
           status: 'offline',
           lastError: 'دستگاه همتا در دسترس نیست',
         });
+        this.schedulePeerReconnect();
         this.emitSyncEvent({
           peerId: remotePeerId,
           eventType: 'peer_error',
@@ -1921,6 +1942,10 @@ export class HolooPeerMeshManager {
     if (this.reconnectTimer !== null) {
       window.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
+    }
+    if (this.peerReconnectTimer !== null) {
+      window.clearTimeout(this.peerReconnectTimer);
+      this.peerReconnectTimer = null;
     }
     for (const [, conn] of this.connections.entries()) {
       try {
