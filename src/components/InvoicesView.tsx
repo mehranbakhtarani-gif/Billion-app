@@ -676,6 +676,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   };
 
   const handleDeleteReservedInvoice = (id: string) => {
+    if (!window.confirm('فاکتور رزروشده حذف شود؟ این نسخه موقت دیگر قابل بازیابی نخواهد بود.')) return;
     const remaining = reservedInvoices.filter((x) => x.id !== id);
     setReservedInvoicesSynced(remaining);
   };
@@ -1524,6 +1525,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   };
 
   const handleCancelInvoiceWithMoadian = async (inv: Invoice) => {
+    if (!window.confirm(`فاکتور ${inv.invoiceNumber} ابطال شود؟ در صورت قطعی بودن، اثر حسابداری آن با سند اصلاحی/معکوس مدیریت می‌شود.`)) return;
     await cancelInvoice(inv.id);
     const existingTaxId =
       moadianLinks[inv.id]?.taxId22 ||
