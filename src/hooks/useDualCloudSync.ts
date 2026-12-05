@@ -1582,56 +1582,9 @@ export function useDualCloudSync() {
       }
       if (!state.baselineCaptured) capturePreexistingLocalBaseline(state, localSnapshot);
 
-      const localIds = new Set<string>();
-      let dirtyCount = 0;
-      let ignoredLocalOnlyCount = 0;
-      let unignoredLocalOnlyCount = 0;
-      let changedKnownCount = 0;
-      let missingKnownCount = 0;
-      for (const collectionName of NORMALIZED_COLLECTIONS) {
-        const rows = Array.isArray(localSnapshot[collectionName]) ? localSnapshot[collectionName] as Array<Record<string, unknown>> : [];
-        for (const row of rows) {
-          const id = String(row?.id || '').trim();
-          if (!id) continue;
-          const key = `${collectionName}:${id}`;
-          localIds.add(key);
-          const known = state.known[key];
-          // An ignored local-only row is protected from upload, not safe to discard.
-          // Any row without a known server version must block baseline import until reconciled.
-          if (!known) {
-            dirtyCount += 1;
-            if (state.ignoredIds[key]) ignoredLocalOnlyCount += 1;
-            else unignoredLocalOnlyCount += 1;
-            continue;
-          }
-          // Known records must still be compared even if an old ignoredIds entry overlaps.
-          if (known.hash !== fingerprintWorkspacePayload(JSON.stringify(row))) {
-            dirtyCount += 1;
-            changedKnownCount += 1;
-          }
-        }
-      }
-      for (const key of Object.keys(state.known)) {
-        if (!localIds.has(key) && !key.startsWith('auditLogs:')) {
-          dirtyCount += 1;
-          missingKnownCount += 1;
-        }
-      }
-      if (dirtyCount > 0) {
-        const detail = [
-          ignoredLocalOnlyCount ? `${ignoredLocalOnlyCount} رکورد محلی محافظت‌شده و فاقد نسخه سرور` : '',
-          unignoredLocalOnlyCount ? `${unignoredLocalOnlyCount} رکورد محلی فاقد سابقه همگام‌سازی` : '',
-          changedKnownCount ? `${changedKnownCount} رکورد شناخته‌شده با محتوای تغییرکرده` : '',
-          missingKnownCount ? `${missingKnownCount} رکورد شناخته‌شده مفقودشده` : '',
-        ].filter(Boolean).join('؛ ');
-        setLastConflictNote(
-          `تطبیق اولیه متوقف شد: ${dirtyCount} مورد محلی نیازمند تطبیق است (${detail}). داده‌های محلی حفظ شدند و ارسال خودکار انجام نشد.`
-        );
-        return null;
-      }
-
       const serverSnapshot: Record<string, unknown> = { ...localSnapshot };
       const serverKnown: Record<string, NormalizedRecordVersionMeta> = {};
+      const serverDeletedByKey: Record<string, { version: number; deletedAt: string }> = {};
       for (const collectionName of NORMALIZED_COLLECTIONS) {
         const rows: Array<Record<string, unknown>> = [];
         let pageCursor: { updatedAfter: string; afterRecordId: string } | null = null;
@@ -1656,13 +1609,17 @@ export function useDualCloudSync() {
               setLastConflictNote(`تطبیق اولیه متوقف شد: ${detail} داده‌های محلی حفظ شدند.`);
               return null;
             }
-            if (!record.deleted_at || collectionName === 'auditLogs') {
-              rows.push(payload as Record<string, unknown>);
-              serverKnown[`${collectionName}:${id}`] = {
-                version: Number(record.record_version) || 1,
-                hash: fingerprintWorkspacePayload(JSON.stringify(payload)),
-              };
+            const key = `${collectionName}:${id}`;
+            const version = Number(record.record_version) || 1;
+            if (record.deleted_at && collectionName !== 'auditLogs') {
+              serverDeletedByKey[key] = { version, deletedAt: String(record.deleted_at) };
+              continue;
             }
+            rows.push(payload as Record<string, unknown>);
+            serverKnown[key] = {
+              version,
+              hash: fingerprintWorkspacePayload(JSON.stringify(payload)),
+            };
           }
           if (!page.hasMore) break;
           if (!page.nextCursor || pageCount >= 1000) {
@@ -1710,7 +1667,140 @@ export function useDualCloudSync() {
         }
       }
 
-      // Preserve the complete pre-reconcile local snapshot before any server snapshot can replace it.
+      // Build a union instead of requiring a byte-identical local snapshot. Server rows are the
+      // baseline; safe local-only rows and local edits whose server version is unchanged are staged
+      // for compare-and-swap upload. Divergent edits remain durable conflicts.
+      const mergedSnapshot: Record<string, unknown> = { ...serverSnapshot };
+      const nextConflicts: Record<string, NormalizedSyncConflictEntry> = { ...(state.conflicts || {}) };
+      for (const collectionName of NORMALIZED_COLLECTIONS) {
+        const remoteRows = Array.isArray(serverSnapshot[collectionName])
+          ? (serverSnapshot[collectionName] as Array<Record<string, unknown>>)
+          : [];
+        const mergedRows = [...remoteRows];
+        const remoteById = new Map<string, Record<string, unknown>>(remoteRows.map((row) => [String(row.id || ''), row] as const));
+        const replaceOrAppendLocal = (row: Record<string, unknown>) => {
+          const id = String(row.id || '');
+          const index = mergedRows.findIndex((item) => String(item.id || '') === id);
+          if (index >= 0) mergedRows[index] = row;
+          else mergedRows.push(row);
+        };
+
+        const localRows = Array.isArray(localSnapshot[collectionName])
+          ? (localSnapshot[collectionName] as Array<Record<string, unknown>>)
+          : [];
+        for (const localRow of localRows) {
+          const id = String(localRow?.id || '').trim();
+          if (!id) continue;
+          const key = `${collectionName}:${id}`;
+          const known = state.known[key];
+          const remoteRow = remoteById.get(id) || null;
+          const remoteMeta = serverKnown[key];
+          const tombstone = serverDeletedByKey[key];
+          const localHash = fingerprintWorkspacePayload(JSON.stringify(localRow));
+          const remoteHash = remoteRow
+            ? fingerprintWorkspacePayload(JSON.stringify(remoteRow))
+            : null;
+          const ignored = Boolean(state.ignoredIds[key]);
+
+          if (ignored) {
+            if (remoteRow && remoteHash !== localHash || tombstone) {
+              nextConflicts[key] = {
+                collectionName,
+                recordId: id,
+                remoteAction: tombstone ? 'delete' : 'upsert',
+                remoteVersion: remoteMeta?.version ?? tombstone?.version ?? 0,
+                remotePayload: remoteRow,
+                remoteDeletedAt: tombstone?.deletedAt,
+                detectedAt: new Date().toISOString(),
+              };
+              replaceOrAppendLocal(localRow);
+            } else if (!remoteRow) {
+              // Keep ignored legacy data on-device, but never upload it automatically.
+              replaceOrAppendLocal(localRow);
+            }
+            continue;
+          }
+
+          if (!known) {
+            if (!remoteRow && !tombstone) {
+              // New local-only records are retained and become expectedVersion=0 inserts.
+              replaceOrAppendLocal(localRow);
+              continue;
+            }
+            if (remoteRow && remoteHash === localHash) continue;
+            nextConflicts[key] = {
+              collectionName,
+              recordId: id,
+              remoteAction: tombstone ? 'delete' : 'upsert',
+              remoteVersion: remoteMeta?.version ?? tombstone?.version ?? 0,
+              remotePayload: remoteRow,
+              remoteDeletedAt: tombstone?.deletedAt,
+              detectedAt: new Date().toISOString(),
+            };
+            replaceOrAppendLocal(localRow);
+            continue;
+          }
+
+          if (known.hash === localHash) {
+            // Local is unchanged; the current server version (including a remote delete) wins.
+            continue;
+          }
+
+          const serverStillAtKnownVersion =
+            remoteRow !== null &&
+            remoteMeta !== undefined &&
+            remoteMeta.version === known.version &&
+            remoteHash === known.hash;
+
+          if (serverStillAtKnownVersion && collectionName !== 'auditLogs') {
+            // Only stage a local write when the remote CAS version and content still match the
+            // previously acknowledged baseline. The server RPC remains the final concurrency guard.
+            replaceOrAppendLocal(localRow);
+            continue;
+          }
+
+          if (serverStillAtKnownVersion && collectionName === 'auditLogs' && remoteRow) {
+            // Audit rows are immutable. Preserve the local revision as a new append-only event
+            // while retaining the original server row; never attempt UPDATE on an audit record.
+            const now = new Date();
+            const localRevision = {
+              ...localRow,
+              id: generateOperationUuid(),
+              timestamp: now.toLocaleString('fa-IR'),
+              isoTimestamp: now.toISOString(),
+              action: 'ثبت نسخه تکمیلی پس از تطبیق همگام‌سازی',
+              operationType: 'reconciliation' as const,
+              reason: 'حفظ نسخه محلی تغییر یافته در کنار رکورد ممیزی غیرقابل‌ویرایش سرور',
+              details: `${String(localRow.details || '')} | نسخه محلی قبلی رکورد ممیزی با شناسه ${id} در رویداد تکمیلی حفظ شد.`,
+              supersedesId: id,
+            };
+            mergedRows.push(localRevision);
+            continue;
+          }
+
+          // Both sides changed, or the remote row was deleted. Keep the local copy and expose
+          // both versions in the durable conflict resolver rather than silently discarding either.
+          nextConflicts[key] = {
+            collectionName,
+            recordId: id,
+            remoteAction: tombstone || !remoteRow ? 'delete' : 'upsert',
+            remoteVersion: remoteMeta?.version ?? tombstone?.version ?? known.version,
+            remotePayload: remoteRow,
+            remoteDeletedAt: tombstone?.deletedAt,
+            detectedAt: new Date().toISOString(),
+          };
+          replaceOrAppendLocal(localRow);
+        }
+        mergedSnapshot[collectionName] = mergedRows;
+      }
+
+      state.known = serverKnown;
+      state.conflicts = nextConflicts;
+      for (const key of Object.keys(state.ignoredIds)) {
+        if (serverKnown[key] && !nextConflicts[key]) delete state.ignoredIds[key];
+      }
+
+      // Preserve the complete pre-reconcile local snapshot before importing the non-destructive merge.
       // A successful IndexedDB commit is not enough: read the record back and verify its digest and bytes.
       const localBackupJson = JSON.stringify(localSnapshot);
       const localBackupSha256 = fingerprintWorkspacePayload(localBackupJson);
@@ -1750,7 +1840,7 @@ export function useDualCloudSync() {
         return null;
       }
 
-      const baselineJson = JSON.stringify(serverSnapshot);
+      const baselineJson = JSON.stringify(mergedSnapshot);
       suppressNextAutoSyncRef.current = true;
       if (!importBackupJson(baselineJson, { isInternalSync: true })) {
         suppressNextAutoSyncRef.current = false;
@@ -1766,12 +1856,12 @@ export function useDualCloudSync() {
       state.baselineCaptured = true;
       state.serverBaselineCapturedAt = new Date().toISOString();
       saveAccountingSyncState(supabaseWorkspaceId || 'atlasris_main', state);
-      normalizedSnapshotForNextPushRef.current = serverSnapshot;
+      normalizedSnapshotForNextPushRef.current = mergedSnapshot;
       const baselineHash = fingerprintWorkspacePayload(baselineJson);
       lastSbSyncedHashRef.current = baselineHash;
       notifyRemoteImportApplied('dual_cloud', baselineHash);
-      if (!silent) showToast('وضعیت فعلی رکوردهای سرور دریافت شد؛ داده‌های قدیمی محلی مبنای ارسال قرار نگرفتند.');
-      return serverSnapshot;
+      if (!silent) showToast('وضعیت سرور و تغییرات محلی بدون حذف داده ادغام شد؛ تغییرات امن برای ارسال آماده شدند.');
+      return mergedSnapshot;
     },
     [supabaseWorkspaceId, importBackupJson, showToast]
   );
@@ -2654,6 +2744,92 @@ export function useDualCloudSync() {
         ? (localSnapshot[entry.collectionName] as Array<Record<string, unknown>>)
         : [];
       const localRec = localArr.find((r) => String(r?.id || '') === entry.recordId) || null;
+      if (entry.collectionName === 'auditLogs' && localRec) {
+        // Audit rows are append-only in PostgreSQL. Preserve the selected local revision as a
+        // new immutable event and retain the remote/original event instead of attempting UPDATE.
+        const now = new Date();
+        const localRevision = {
+          ...localRec,
+          id: generateOperationUuid(),
+          timestamp: now.toLocaleString('fa-IR'),
+          isoTimestamp: now.toISOString(),
+          action: 'ثبت نسخه تکمیلی پس از حل تعارض همگام‌سازی',
+          operationType: 'reconciliation' as const,
+          reason: 'حفظ نسخه محلی در کنار رکورد ممیزی غیرقابل‌ویرایش سرور',
+          details: `${String(localRec.details || '')} | نسخه محلی رکورد ممیزی با شناسه قبلی ${entry.recordId} به‌صورت رویداد تکمیلی حفظ شد.`,
+          supersedesId: entry.recordId,
+        };
+        const nextAuditRows = [...localArr];
+        const localIndex = nextAuditRows.findIndex((row) => String(row?.id || '') === entry.recordId);
+        if (entry.remotePayload) {
+          if (localIndex >= 0) nextAuditRows[localIndex] = entry.remotePayload;
+          else nextAuditRows.push(entry.remotePayload);
+          state.known[conflictKey] = {
+            version: entry.remoteVersion,
+            hash: fingerprintWorkspacePayload(JSON.stringify(entry.remotePayload)),
+          };
+        } else {
+          if (localIndex >= 0) nextAuditRows.splice(localIndex, 1);
+          delete state.known[conflictKey];
+        }
+        nextAuditRows.push(localRevision);
+        localSnapshot.auditLogs = nextAuditRows;
+
+        const rawLocalSha256 = fingerprintWorkspacePayload(rawLocalJson);
+        const guardId = generateOperationUuid();
+        const guardSaved = await savePreUpdateSafetyBackup({
+          id: guardId,
+          reason: 'manual_guard',
+          schemaVersion: OP_DB_VERSION,
+          sha256: rawLocalSha256,
+          snapshotJson: rawLocalJson,
+          createdAt: new Date().toISOString(),
+          metadata: {
+            source: 'normalized_audit_log_conflict_resolution',
+            workspaceId: wid,
+          },
+        });
+        if (!guardSaved) {
+          showToast('ثبت پشتیبان پیش از حل تعارض ممیزی ناموفق بود؛ نسخه محلی دست‌نخورده ماند.');
+          return false;
+        }
+        const persistedGuard = (await listPreUpdateSafetyBackups()).find((backup) => backup.id === guardId);
+        if (
+          !persistedGuard ||
+          persistedGuard.schemaVersion !== OP_DB_VERSION ||
+          persistedGuard.sha256 !== rawLocalSha256 ||
+          persistedGuard.snapshotJson !== rawLocalJson
+        ) {
+          showToast('بازخوانی پشتیبان پیش از حل تعارض ممیزی ناموفق بود؛ هیچ تغییری اعمال نشد.');
+          return false;
+        }
+
+        const mergedAuditJson = JSON.stringify(localSnapshot);
+        suppressNextAutoSyncRef.current = true;
+        if (!importBackupJson(mergedAuditJson, { isInternalSync: true })) {
+          suppressNextAutoSyncRef.current = false;
+          showToast('اعمال نسخه تکمیلی ممیزی روی دستگاه ناموفق بود؛ نسخه محلی قبلی حفظ شد.');
+          return false;
+        }
+        if (state.conflicts) delete state.conflicts[conflictKey];
+        delete state.ignoredIds[conflictKey];
+        saveAccountingSyncState(wid, state);
+        setNormalizedConflicts((prev) => prev.filter((item) => item.key !== conflictKey));
+        normalizedSnapshotForNextPushRef.current = localSnapshot;
+        const pushed = await pushNormalizedAccountingChangesRef.current(false);
+        showToast(
+          pushed
+            ? 'تعارض ممیزی حل شد؛ نسخه محلی به‌صورت رویداد جدید و غیرقابل‌ویرایش ثبت شد.'
+            : 'تعارض ممیزی حل شد؛ نسخه محلی به‌صورت رویداد جدید روی دستگاه حفظ و برای ارسال امن آماده شد.'
+        );
+        return true;
+      }
+
+      if (entry.collectionName === 'auditLogs' && !localRec) {
+        showToast('گزارش‌های ممیزی حذف‌پذیر نیستند؛ برای حفظ زنجیره حسابرسی، نسخه سرور را انتخاب کنید.');
+        return false;
+      }
+
       const mutation: SupabaseAccountingMutationInput = localRec
         ? {
             collectionName: entry.collectionName,

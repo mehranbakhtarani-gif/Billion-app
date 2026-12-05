@@ -49,18 +49,30 @@ function test(name: string, fn: () => void) {
 
 console.log('\\n[Test Suite] Normalized baseline pre-import backup guard\\n');
 
-test('ignored local-only records and changed known records block destructive baseline import', () => {
+test('baseline reconciliation merges local-only rows and stages only CAS-safe local edits', () => {
   const reconcileStart = syncSource.indexOf('const reconcileNormalizedServerBaseline');
   const reconcileEnd = syncSource.indexOf('const pullNormalizedAccountingChanges', reconcileStart);
   const reconcileSource = syncSource.slice(reconcileStart, reconcileEnd);
   assert.ok(reconcileStart >= 0 && reconcileEnd > reconcileStart);
-  assert.ok(reconcileSource.includes('if (!known)'));
-  assert.ok(reconcileSource.includes('ignoredLocalOnlyCount += 1'));
-  assert.ok(reconcileSource.includes('unignoredLocalOnlyCount += 1'));
-  assert.ok(reconcileSource.includes('known.hash !== fingerprintWorkspacePayload(JSON.stringify(row))'));
-  assert.ok(reconcileSource.includes('missingKnownCount += 1'));
-  assert.ok(!reconcileSource.includes('if (state.ignoredIds[key]) continue;'));
-  assert.ok(reconcileSource.indexOf('if (!known)') < reconcileSource.indexOf('importBackupJson(baselineJson'));
+  assert.ok(reconcileSource.includes('const mergedSnapshot: Record<string, unknown>'));
+  assert.ok(reconcileSource.includes('New local-only records are retained'));
+  assert.ok(reconcileSource.includes('serverStillAtKnownVersion'));
+  assert.ok(reconcileSource.includes('expectedVersion=0 inserts'));
+  assert.ok(reconcileSource.includes('Both sides changed, or the remote row was deleted'));
+  assert.ok(reconcileSource.includes('state.conflicts = nextConflicts'));
+  assert.ok(reconcileSource.includes('const baselineJson = JSON.stringify(mergedSnapshot)'));
+  assert.ok(!reconcileSource.includes('if (dirtyCount > 0)'));
+  assert.ok(reconcileSource.includes('serverDeletedByKey'));
+});
+
+test('immutable audit-log local revisions are appended as new events, never updated', () => {
+  assert.ok(syncSource.includes("collectionName === 'auditLogs' && remoteRow"));
+  assert.ok(syncSource.includes("operationType: 'reconciliation' as const"));
+  assert.ok(syncSource.includes('supersedesId: id'));
+  assert.ok(syncSource.includes("entry.collectionName === 'auditLogs' && localRec"));
+  assert.ok(syncSource.includes('normalized_audit_log_conflict_resolution'));
+  assert.ok(syncSource.includes('pushNormalizedAccountingChangesRef.current(false)'));
+  assert.ok(syncSource.includes('گزارش‌های ممیزی حذف‌پذیر نیستند'));
 });
 test('baseline reconcile persists the local snapshot before importing the server snapshot', () => {
   const backupWrite = syncSource.indexOf('await savePreUpdateSafetyBackup(localBackupRecord)');
