@@ -993,7 +993,7 @@ export const SettingsView: React.FC<{
                         ورود سریع دستگاه مدیریتی (بدون رمز عبور در کار روزمره · امضاشده با کلید رمزنگاری‌شده دستگاه):
                       </p>
                       <div className="grid grid-cols-3 gap-2">
-                        {HOLOO_DEVICE_LABELS.map((label) => (
+                        {(['مهران', 'احسان', 'مغازه'] as const).map((label) => (
                           <button
                             key={label}
                             type="button"
