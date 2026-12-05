@@ -875,7 +875,9 @@ export const CurrenciesView: React.FC<{
                             </button>
                             <button
                               type="button"
-                              onClick={() => deleteExchangeRate(row.id)}
+                              onClick={() => {
+                                if (window.confirm(`نرخ ثبت‌شده ${row.currencyCode} در تاریخ ${row.date} حذف شود؟`)) void deleteExchangeRate(row.id);
+                              }}
                               className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
                               title="حذف رکورد"
                             >
