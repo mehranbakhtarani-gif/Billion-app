@@ -17,6 +17,7 @@ import {
   Printer,
   RotateCcw,
   Sparkles,
+  Send,
   Square,
   Table2,
   Wallet,
