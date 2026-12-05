@@ -1,6 +1,6 @@
 -- Controlled factory reset for the authenticated primary admin device.
 -- Business records, immutable accounting history, snapshots and sync metadata are removed atomically.
--- The current admin trusted-device credential/session and workspace passcode are deliberately retained.
+-- The active admin trusted-device credential and workspace passcode are retained; old sessions are revoked.
 create or replace function public.holoo_apex_factory_reset(
   p_workspace_id text, p_device_id text, p_session_id uuid
 )
@@ -149,7 +149,7 @@ begin
     'deletedRateLimitRows', v_rate_limit_rows,
     'deletedWorkspaceExtensions', v_workspace_extensions,
     'deletedVoucherCounters', v_voucher_counters,
-    'deletedOtherSessions', v_sessions_deleted,
+    'deletedDeviceSessions', v_sessions_deleted,
     'deletedOtherTrustedDevices', v_devices_deleted,
     'preservedAdminDevice', v_admin_device_preserved,
     'preservedAdminSession', false,
@@ -163,4 +163,4 @@ $factory_reset$;
 revoke all on function public.holoo_apex_factory_reset(text, text, uuid) from public, anon, authenticated;
 grant execute on function public.holoo_apex_factory_reset(text, text, uuid) to service_role;
 comment on function public.holoo_apex_factory_reset(text, text, uuid) is
-  'Atomic admin-only factory reset. Clears business data and history while preserving the calling active admin device/session and workspace passcode.';
+  'Atomic admin-only factory reset. Clears business data and history, preserves the calling admin device credential and workspace passcode, and revokes all old sessions.';
