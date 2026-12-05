@@ -49,7 +49,11 @@ runTest('0c. ACK receipt identity and relay path are authenticated and bounded',
   assert.ok(source.includes('relayPath[0] !== acknowledgedBy'));
   assert.ok(source.includes('relayPath[relayPath.length - 1] !== ack.fromPeerId'));
   assert.ok(source.includes('!relayPath.includes(this.myPeerId)'));
-  assert.ok(source.includes('markDexieOutboxPeerDelivered(opId, acknowledgedByPeerId)'));
+  const hookSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(hookSource.includes('markDexieOutboxPeerDelivered(opId, acknowledgedByPeerId)'));
 });
 
 runTest('0. domestic mesh transport accepts HTTPS endpoints and rejects insecure remote HTTP', () => {
