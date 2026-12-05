@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>کنترل یکپارچگی مالی محلی | Billion</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#162235;--line:#94a3b833;--text:#e5edf8;--muted:#9aabc2;--ok:#6ee7b7;--warn:#fbbf24;--bad:#fda4af}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#0b1220,#101827 70%,#111d30);color:var(--text);font:14px Tahoma,Arial,sans-serif;line-height:1.9}main{max-width:900px;margin:auto}.panel{background:#162235e8;border:1px solid var(--line);border-radius:16px;padding:17px;margin:0 0 14px}h1{font-size:21px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}.muted{color:var(--muted);font-size:12px}.notice{padding:12px;border:1px solid #f59e0b55;border-radius:12px;background:#78350f22;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px}.tile{background:#0d192a;border:1px solid var(--line);border-radius:11px;padding:11px}.k{font-size:11px;color:var(--muted)}.v{font-weight:bold;overflow-wrap:anywhere}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}button{padding:10px 15px;border:1px solid var(--line);border-radius:10px;background:#334a70;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}.result{border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0;display:flex;justify-content:space-between;gap:12px}.result strong{font-size:13px}.result span{font-weight:bold;white-space:nowrap}.pass{color:var(--ok)}.fail{color:var(--bad)}.skip{color:var(--warn)}pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#07101d;padding:12px;border-radius:10px;font-size:11px}
+</style>
+</head>
+<body>
+<main>
+<section class="panel">
+<h1>کنترل یکپارچگی فاکتور و سند حسابداری</h1>
+<p class="muted">هدف بررسی: فاکتور F-1405-103 و سند حسابداری شماره ۶، فقط روی داده‌های همین دستگاه.</p>
+<div class="notice">این صفحه کاملاً فقط‌خواندنی است: هیچ درخواست شبکه‌ای نمی‌فرستد، هیچ داده‌ای را ذخیره یا حذف نمی‌کند، تنظیمات را تغییر نمی‌دهد و Sync، Import یا Restore اجرا نمی‌کند. فقط IndexedDB را با تراکنش readonly و وضعیت همگام‌سازی را با localStorage read می‌کند.</div>
+<button id="refresh">اجرای دوباره کنترل‌ها</button>
+<p id="status" class="muted" aria-live="polite">در حال بررسی…</p>
+</section>
+<section class="panel"><h2>نتیجه کنترل‌ها</h2><div id="summary" class="grid"></div><div id="checks"></div></section>
+<section class="panel"><h2>گزارش قابل ارسال</h2><p class="muted">خروجی فقط وضعیت کنترل‌هاست؛ مبلغ، نام طرف‌حساب، شرح، شناسه رکورد، کد حساب، نام کالا یا payload صادر نمی‌شود.</p><button id="copy">کپی JSON</button><pre id="json">—</pre></section>
+</main>
+<script>
+(()=>{'use strict';
+const DB='holoo_apex_operational_db_v1';
+const SYNC_KEY='holoo_apex_normalized_sync_v1:atlasris_main';
+const STORES=['vouchers','invoices','accounts','parties','products'];
+const $=id=>document.getElementById(id);
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const safeInt=x=>typeof x==='number'?Number.isSafeInteger(x):typeof x==='string'&&/^-?\d+$/.test(x.trim())&&Number.isSafeInteger(Number(x));
+const asBig=x=>BigInt(x);
+const result=(id,label,status,detail)=>({id,label,status,detail});
+function openExistingDb(){
+ return new Promise((resolve,reject)=>{
+  let req;try{req=indexedDB.open(DB);}catch(e){reject(e);return;}
+  req.onupgradeneeded=()=>{try{req.transaction?.abort();}catch{}reject(new Error('database_upgrade_blocked_for_safety'));};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('database_open_failed'));
+  req.onblocked=()=>reject(new Error('database_open_blocked'));
+ });
+}
+function readSync(){
+ let raw;try{raw=localStorage.getItem(SYNC_KEY);}catch{throw new Error('sync_state_read_failed');}
+ if(!raw)throw new Error('sync_state_missing');
+ let s;try{s=JSON.parse(raw);}catch{throw new Error('sync_state_invalid_json');}
+ if(!s||s.schemaVersion!==1||!isObj(s.known))throw new Error('sync_state_invalid');
+ return s;
+}
+async function readRows(){
+ if(!('indexedDB' in globalThis)||typeof indexedDB.databases!=='function')throw new Error('indexeddb_presence_api_unavailable');
+ const dbs=await indexedDB.databases();
+ if(!dbs.some(x=>x.name===DB))throw new Error('operational_database_not_found');
+ const db=await openExistingDb();
+ try{
+  if(STORES.some(n=>!db.objectStoreNames.contains(n)))throw new Error('required_store_missing');
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORES,'readonly'),out={};
+   for(const name of STORES){const req=tx.objectStore(name).getAll();req.onsuccess=()=>out[name]=Array.isArray(req.result)?req.result:[];req.onerror=()=>reject(req.error||new Error('readonly_read_failed'));}
+   tx.oncomplete=()=>resolve(out);tx.onerror=()=>reject(tx.error||new Error('readonly_transaction_failed'));tx.onabort=()=>reject(tx.error||new Error('readonly_transaction_aborted'));
+  });
+ }finally{db.close();}
+}
+function isUnknown(collection,row,state){
+ const id=typeof row?.id==='string'?row.id.trim():'';
+ if(!id)return false;
+ const key=collection+':'+id,known=state.known||{},ignored=state.ignoredIds||{};
+ return !Object.prototype.hasOwnProperty.call(known,key)&&!Object.prototype.hasOwnProperty.call(ignored,key);
+}
+function fnv1a(input,seed){let h=seed>>>0;for(let i=0;i<input.length;i++){h^=input.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16).padStart(8,'0');}
+function canonicalLines(lines){return lines.map(l=>String(l.accountCode??'').trim()+'|'+String(l.partyId||'').trim()+'|'+String(l.costCenterId||'').trim()+'|'+Math.round(Number(l.debit)||0)+'|'+Math.round(Number(l.credit)||0)).join(';');}
+async function verifySeal(v){
+ if(!v.integrityHash)return 'not_present';
+ const canonical=canonicalLines(v.lines);
+ if(v.integrityHash.startsWith('vseal_')){
+  const raw=String(v.voucherNumber)+'|'+String(v.date).trim()+'|'+v.voucherType+'|'+Math.round(v.totalDebit)+'|'+Math.round(v.totalCredit)+'|'+canonical;
+  const expected='vseal_'+fnv1a(raw,0x811c9dc5)+fnv1a(raw.split('').reverse().join(''),0x9e3779b9);
+  return expected===v.integrityHash?'pass':'fail';
+ }
+ if(v.integrityHash.startsWith('vseal2_')){
+  if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')return 'unavailable';
+  const raw='v2|'+String(v.date).trim()+'|'+v.voucherType+'|'+Math.round(v.totalDebit)+'|'+Math.round(v.totalCredit)+'|'+canonical;
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+  const hex=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  return 'vseal2_'+hex===v.integrityHash?'pass':'fail';
+ }
+ return 'fail';
+}
+function jalaliDateShape(v){return typeof v==='string'&&/^\d{4}\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/.test(v);}
+function accountRequiresParty(code,a){
+ if(a?.requiresParty===true)return true;if(a?.requiresParty===false)return false;
+ return ['104','301','103','302'].some(prefix=>String(code||'').startsWith(prefix));
+}
+async function collect(){
+ const state=readSync(),rows=await readRows();
+ const unknown=(name)=>rows[name].filter(r=>isUnknown(name,r,state));
+ const vouchers=unknown('vouchers').filter(v=>Number(v.voucherNumber)===6&&v.date==='1405/09/12');
+ const invoices=unknown('invoices').filter(i=>i.invoiceNumber==='F-1405-103'&&i.date==='1405/09/12');
+ const checks=[];
+ if(vouchers.length!==1||invoices.length!==1)throw new Error('target_record_count_mismatch');
+ const v=vouchers[0],i=invoices[0],lines=Array.isArray(v.lines)?v.lines:[];
+ const accountMap=new Map(rows.accounts.map(a=>[String(a.code),a]));
+ const partyIds=new Set(rows.parties.map(p=>String(p.id)));
+ const productIds=new Set(rows.products.map(p=>String(p.id)));
+ checks.push(result('linkage','ارتباط دوطرفه فاکتور و سند',i.voucherId===v.id&&v.referenceId===i.id?'pass':'fail','برابری ارجاع‌ها'));
+ checks.push(result('dates','سازگاری تاریخ شمسی',jalaliDateShape(i.date)&&jalaliDateShape(v.date)&&i.date===v.date?'pass':'fail','فرمت و برابری تاریخ'));
+ checks.push(result('lifecycle','وضعیت چرخه اسناد',i.status==='issued'&&i.invoiceType==='sale'&&v.status==='permanent'&&v.voucherType==='sales'?'pass':'fail','وضعیت و نوع فاکتور/سند'));
+ let lineStructure=lines.length>=2,dr=0n,cr=0n,accountsOk=true,partiesOk=true;
+ for(const line of lines){
+  if(!isObj(line)||!safeInt(line.debit)||!safeInt(line.credit)){lineStructure=false;continue;}
+  const d=asBig(line.debit),c=asBig(line.credit);
+  if(d<0n||c<0n||(d===0n&&c===0n)||(d>0n&&c>0n))lineStructure=false;
+  dr+=d;cr+=c;
+  const a=accountMap.get(String(line.accountCode||'').trim());
+  if(!a||a.active===false||a.level==='group'||a.level==='kol')accountsOk=false;
+  if(accountRequiresParty(line.accountCode,a)&&(!line.partyId||!partyIds.has(String(line.partyId))))partiesOk=false;
+ }
+ checks.push(result('line_structure','ساختار ردیف‌های سند',lineStructure?'pass':'fail','حداقل دو ردیف؛ اعداد صحیح نامنفی؛ هر ردیف فقط یک سمت'));
+ checks.push(result('balance','توازن بدهکار و بستانکار',lineStructure&&dr>0n&&dr===cr?'pass':'fail','مقایسه دقیق ریالی با BigInt؛ مبلغ نمایش داده نمی‌شود'));
+ const headerOk=safeInt(v.totalDebit)&&safeInt(v.totalCredit)&&dr===asBig(v.totalDebit)&&cr===asBig(v.totalCredit);
+ checks.push(result('header_totals','انطباق جمع سربرگ با ردیف‌ها',headerOk?'pass':'fail','جمع‌های سربرگ با جمع ردیف‌ها'));
+ checks.push(result('accounts','اعتبار حساب‌های استفاده‌شده',accountsOk?'pass':'fail','وجود، فعال بودن و سطح مجاز حساب'));
+ checks.push(result('parties','وجود طرف‌حساب‌های الزامی',partiesOk?'pass':'fail','فقط کنترل وجود شناسه؛ هیچ مشخصه‌ای نمایش داده نمی‌شود'));
+ const invNums=['subtotal','discount','vatAmount','grandTotal','paidCash','paidBank','paidCheque','creditAmount'];
+ const invInts=invNums.every(k=>safeInt(i[k]));
+ let invoiceMath='unavailable';
+ if(invInts&&i.invoiceType!=='proforma'&&i.invoiceType!=='waste'){
+  const subtotal=asBig(i.subtotal),discount=asBig(i.discount),vat=asBig(i.vatAmount),grand=asBig(i.grandTotal);
+  const pay=asBig(i.paidCash)+asBig(i.paidBank)+asBig(i.paidCheque)+asBig(i.creditAmount);
+  invoiceMath=discount<=subtotal&&subtotal-discount+vat===grand&&pay===grand?'pass':'fail';
+ }else if(invInts){invoiceMath=i.discount<=i.subtotal?'pass':'fail';}
+ checks.push(result('invoice_totals','سازگاری جمع‌ها و تسویه فاکتور',invoiceMath,'کنترل صحیح ریالی؛ بدون افشای ارقام'));
+ const items=Array.isArray(i.items)?i.items:[];
+ const itemsOk=items.length>0&&items.every(x=>isObj(x)&&productIds.has(String(x.productId))&&Number.isFinite(x.quantity)&&x.quantity>0&&safeInt(x.unitPrice)&&safeInt(x.discount??0)&&safeInt(x.vatAmount??0)&&safeInt(x.lineTotal));
+ checks.push(result('invoice_items','ساختار اقلام فاکتور',itemsOk?'pass':'fail','وجود کالا و اعتبار نوع داده؛ تعداد اقلام با ردیف‌های سند برابر فرض نشده'));
+ const seal=await verifySeal(v);
+ checks.push(result('integrity_seal','مهر یکپارچگی سند',seal==='pass'?'pass':seal==='not_present'?'skip':seal==='unavailable'?'skip':'fail',seal==='not_present'?'برای این سند مهر ثبت نشده':seal==='unavailable'?'امکان محاسبه مهر در این مرورگر فراهم نیست':'مقایسه مهر با محتوای سند'));
+ const passed=checks.filter(c=>c.status==='pass').length,failed=checks.filter(c=>c.status==='fail').length,skipped=checks.filter(c=>c.status==='skip').length;
+ return {
+  generatedAt:new Date().toISOString(),mode:'read_only',workspaceId:'atlasris_main',
+  target:{invoice:'F-1405-103',voucherNumber:6},
+  syncState:{status:'valid',serverBaselineCapturedAt:state.serverBaselineCapturedAt??null,lastEventId:String(state.lastEventId??'0'),pending:Boolean(state.pending),conflictCount:Object.keys(state.conflicts||{}).length},
+  checks,summary:{total:checks.length,passed,failed,skipped,overall:failed?'fail':skipped?'partial':'pass'},
+  safety:{networkRequestsMade:0,recordsWritten:0,recordsDeleted:0,recordsImported:0,localStorageWrites:0,databaseTransactionMode:'readonly',rawRecordIdsIncluded:false,amountsIncluded:false,partyDataIncluded:false,accountCodesIncluded:false,productNamesIncluded:false,freeTextIncluded:false}
+ };
+}
+function labelStatus(s){return s==='pass'?'تأیید شد':s==='fail'?'مردود':'قابل ارزیابی نبود';}
+function render(r){
+ $('summary').innerHTML=[
+  ['موفق',r.summary.passed,'ok'],['ناموفق',r.summary.failed,r.summary.failed?'bad':'ok'],['ردشده/نامشخص',r.summary.skipped,'warn'],['نتیجه کلی',r.summary.overall,r.summary.overall==='pass'?'ok':r.summary.overall==='fail'?'bad':'warn']
+ ].map(x=>'<div class="tile"><div class="k">'+x[0]+'</div><div class="v '+x[2]+'">'+x[1]+'</div></div>').join('');
+ $('checks').innerHTML=r.checks.map(c=>'<div class="result"><strong>'+c.label+'</strong><span class="'+(c.status==='pass'?'pass':c.status==='fail'?'fail':'skip')+'">'+labelStatus(c.status)+'</span></div>').join('');
+ $('json').textContent=JSON.stringify(r,null,2);
+}
+let latest=null;
+async function refresh(){
+ $('refresh').disabled=true;$('status').textContent='در حال خواندن فقط‌خواندنی…';
+ try{latest=await collect();render(latest);$('status').textContent='کنترل‌ها تمام شد؛ هیچ داده‌ای تغییر نکرد.';}
+ catch(e){latest=null;$('status').textContent='خطا در خواندن: '+(e?.message||e?.name||'unknown');$('summary').textContent='گزارش قابل تولید نیست.';$('checks').textContent='هیچ داده‌ای تغییر نکرد.';$('json').textContent='—';}
+ finally{$('refresh').disabled=false;}
+}
+$('refresh').addEventListener('click',refresh);
+$('copy').addEventListener('click',async()=>{if(!latest)return;try{await navigator.clipboard.writeText(JSON.stringify(latest,null,2));$('status').textContent='JSON کپی شد.';}catch{$('status').textContent='کپی خودکار در دسترس نیست؛ JSON را دستی انتخاب کن.';}});
+void refresh();
+})();
+</script>
+</body>
+</html>
