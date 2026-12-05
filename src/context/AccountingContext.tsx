@@ -4340,16 +4340,30 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return false;
       }
 
-      const cloudSnapshot = parsed.snapshot_payload && typeof parsed.snapshot_payload === 'object'
+      const canonicalJson = typeof parsed.snapshotCanonicalJson === 'string'
+        ? parsed.snapshotCanonicalJson
+        : '';
+      let cloudSnapshot = parsed.snapshot_payload && typeof parsed.snapshot_payload === 'object'
         ? parsed.snapshot_payload as Record<string, unknown>
         : null;
-      if (cloudSnapshot) {
+      const isCloudEnvelope = Boolean(canonicalJson || cloudSnapshot);
+      let importJsonText = jsonText;
+      if (isCloudEnvelope) {
+        if (!cloudSnapshot && canonicalJson) {
+          try {
+            cloudSnapshot = JSON.parse(canonicalJson) as Record<string, unknown>;
+          } catch {
+            showToast('متن canonical Snapshot قابل تجزیه نیست.', 'error');
+            return false;
+          }
+        }
+        if (!cloudSnapshot || Array.isArray(cloudSnapshot)) {
+          showToast('ساختار Snapshot ابری نامعتبر است.', 'error');
+          return false;
+        }
         const metadata = parsed.metadata && typeof parsed.metadata === 'object'
           ? parsed.metadata as Record<string, unknown>
           : null;
-        const canonicalJson = typeof parsed.snapshotCanonicalJson === 'string'
-          ? parsed.snapshotCanonicalJson
-          : '';
         const snapshotHash = typeof metadata?.snapshot_hash === 'string'
           ? metadata.snapshot_hash.toLowerCase()
           : '';
@@ -4424,6 +4438,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             showToast('ساختار یکی از رکوردهای Snapshot ابری معتبر نیست؛ بازیابی متوقف شد.', 'error');
             return false;
           }
+          // Import only the verified payload; do not duplicate the large canonical JSON string.
+          importJsonText = JSON.stringify({ snapshot_payload: cloudSnapshot });
         } catch {
           showToast('اعتبارسنجی رمزنگاری‌شده Snapshot ابری ناموفق بود.', 'error');
           return false;
@@ -4475,7 +4491,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return false;
       }
 
-      const restored = importBackupJson(jsonText);
+      const restored = importBackupJson(importJsonText);
       if (restored) {
         showToast('نسخه پشتیبان معتبر بازیابی شد؛ نسخه وضعیت قبلی نیز برای بازگشت حفظ شده است.');
       }
