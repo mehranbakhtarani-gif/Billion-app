@@ -124,8 +124,13 @@ async function getOrCreateNonExtractableWrappingKey(db: IDBDatabase): Promise<Cr
   if (!subtle) return null;
   try {
     const existing = await idbGet<CryptoKey>(db, DEVICE_WRAPPING_KEY_ID);
-    if (existing && existing.type === 'secret' && existing.extractable === false) {
-      return existing;
+    if (existing !== undefined) {
+      // Never replace a previously persisted wrapping key: doing so would make every
+      // existing encrypted device secret undecryptable and silently orphan this device.
+      if (existing && existing.type === 'secret' && existing.extractable === false) {
+        return existing;
+      }
+      return null;
     }
     const generated = await subtle.generateKey(
       { name: 'AES-GCM', length: 256 },
@@ -243,14 +248,23 @@ export async function getOrCreateProtectedTrustedDeviceSecret(
   if (db && wrappingKey) {
     try {
       const existingEnv = await idbGet<EncryptedSecretEnvelope>(db, idbSecretKey);
-      if (existingEnv && existingEnv.v === 1 && existingEnv.ciphertext) {
-        const unsealed = await unsealSecretWithWrappingKey(wrappingKey, existingEnv);
-        if (unsealed) {
-          purgeLegacyPlaintextSecret(legacyStorageKey);
-          return unsealed;
+      if (existingEnv !== undefined) {
+        if (!existingEnv || existingEnv.v !== 1 || !existingEnv.ciphertext) {
+          throw new DeviceSecureKeystoreError(
+            'رکورد کلید امن قبلی دستگاه قابل خواندن نیست؛ برای جلوگیری از قطع دسترسی، هیچ کلید تازه‌ای جایگزین نشد.'
+          );
         }
+        const unsealed = await unsealSecretWithWrappingKey(wrappingKey, existingEnv);
+        if (!unsealed) {
+          throw new DeviceSecureKeystoreError(
+            'کلید رمزنگاری‌شده قبلی دستگاه بازگشایی نشد؛ داده قبلی حفظ شد و از ساخت کلید جایگزین خودداری شد.'
+          );
+        }
+        purgeLegacyPlaintextSecret(legacyStorageKey);
+        return unsealed;
       }
 
+      // Only create a secret when no prior encrypted record exists for this device.
       // Migrate any legacy plaintext secret strictly into sealed AES-GCM IndexedDB and purge localStorage
       const legacySecret = readLegacyPlaintextSecret(legacyStorageKey);
       const targetSecret = legacySecret || generateCryptographicSecretHex();
