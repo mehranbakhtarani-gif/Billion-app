@@ -42,6 +42,7 @@ assert.ok(snapshotRoute.includes('result.integrityVerified !== true'), 'Snapshot
 
 assert.ok(server.includes("app.post('/api/supabase/snapshots'") && server.includes('rpc/holoo_create_workspace_snapshot_from_db'), 'Express must expose atomic snapshot creation');
 assert.ok(server.includes("app.get('/api/supabase/snapshots/:snapshotId'"), 'Express must expose snapshot download');
+assert.ok(server.includes('rpc/holoo_get_verified_workspace_snapshot') && server.includes('result.integrityVerified !== true'), 'Express snapshot downloads must verify stored integrity before returning payloads');
 assert.ok(client.includes('/api/supabase/snapshots'), 'Client must use the dedicated snapshot API');
 assert.ok(worker.includes('async scheduled(controller, env, ctx)') && worker.includes('runDailyCloudSnapshots'), 'Cloudflare must create daily snapshots on a server schedule independent of open app sessions');
 assert.ok(worker.includes('24 * 60 * 60 * 1000') && workerConfig.includes('crons = [\"0 */6 * * *\"]'), 'Server backup job must check every six hours and create at most one snapshot per 24 hours');
