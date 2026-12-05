@@ -21,7 +21,7 @@ The PeerJS key is an access gate, not a substitute for application authenticatio
 
 ## Native Windows host (without Docker)
 
-Docker is optional. When Node.js LTS is installed on the Windows laptop:
+Docker is optional. The launcher supports Windows PowerShell 5.1 and PowerShell 7; install Node.js LTS on the Windows laptop:
 
 1. Put the trusted TLS certificate at `certs/fullchain.pem` and its private key at `certs/privkey.pem` inside this directory. The certificate SAN must match the LAN hostname or IP address that the Android phones will use.
 2. Open PowerShell in this directory and run `./start-windows.ps1`.

@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T22:27:10.387Z",
+  "generatedAt": "2026-12-05T22:29:11.159Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 316,
+  "fileCount": 317,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -125,8 +125,8 @@
     },
     {
       "path": "deploy/mesh-signaling/README.md",
-      "bytes": 5241,
-      "sha256": "5e107cc2c923c2da2e98607aa5c82711e2c911040449e2d48dbe10d1a5f42e0b"
+      "bytes": 5294,
+      "sha256": "8b84980a037791c52c9efeff139184bc42d3143528aa8e0630c4d024c7af53b0"
     },
     {
       "path": "deploy/mesh-signaling/docker-compose.yml",
@@ -135,8 +135,8 @@
     },
     {
       "path": "deploy/mesh-signaling/start-windows.ps1",
-      "bytes": 1882,
-      "sha256": "03c8650225158159ea1550213a4fd7461d77fbd6ad35a4569302f929631bd337"
+      "bytes": 2529,
+      "sha256": "f477146a5911ab8bcda1e5baed5e638429883f224f94cd10ae6c79ae22e2349b"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3346,
-      "sha256": "528d2c0e3c18d250149065201cd8fb34e294655394b8a2eaa8f109d2f0bd75f2"
+      "bytes": 3391,
+      "sha256": "7dfc5780ad65ab645e5b6e55e15b09117214e6236022357bef7b975461ff5ee8"
     },
     {
       "path": "public/_redirects",
@@ -1567,6 +1567,11 @@
       "path": "tests/voucher-templates.test.ts",
       "bytes": 11859,
       "sha256": "4494c37c1758c03ba046c00907a8e538951a30e0e49f379520569147a92853ff"
+    },
+    {
+      "path": "tests/windows-peerjs-launcher.test.ts",
+      "bytes": 1148,
+      "sha256": "d80a1bf960f98773c4c560273a722596e7d79a55d50b50a5009b1fe43d23fa15"
     },
     {
       "path": "tsconfig.json",
