@@ -197,6 +197,7 @@ export const FinanceOpsView: React.FC<{
       showToast('برای تسویه تنخواه، ابتدا یک حساب بانکی یا صندوق معتبر در کدینگ تعریف و انتخاب کنید.');
       return;
     }
+    if (!window.confirm('هزینه‌های معوق تنخواه به مبلغ ' + formatMoney(pendingPettyTotal, 'IRR') + ' از حساب «' + bankAcc.title + '» تسویه و سند دائم صادر شود؟')) return;
     const invalidExpense = pendingPettyItems.find((item) => !expenseAccounts.some((a) => a.code === item.categoryAccountCode));
     if (invalidExpense) {
       showToast(`سرفصل هزینه «${invalidExpense.title}» دیگر در کدینگ وجود ندارد؛ پیش از تسویه آن را اصلاح کنید.`);
@@ -410,6 +411,7 @@ export const FinanceOpsView: React.FC<{
       showToast('مبالغ اقساط از محدوده امن محاسبات مالی خارج شده‌اند؛ مبلغ وام یا نرخ سود را کاهش دهید.');
       return;
     }
+    if (!window.confirm('وام «' + loanTitle.trim() + '» به مبلغ ' + formatMoney(principalIrr, 'IRR') + ' ثبت و سند دائم دریافت اصل تسهیلات از «' + bankAcc.title + '» به حساب بدهی «' + liabilityAcc.title + '» صادر شود؟')) return;
     setCreatingLoan(true);
     try {
       const openingVoucher = await createVoucher({
@@ -479,6 +481,7 @@ export const FinanceOpsView: React.FC<{
         showToast('حساب بدهی تسهیلات، هزینه مالی یا حساب بانکی معتبر در کدینگ پیدا نشد؛ سند قسط صادر نشد.');
         return;
       }
+      if (!window.confirm('پرداخت قسط ' + toPersianDigits(inst.index) + ' و صدور سند دائم به مبلغ ' + formatMoney(inst.totalIrr, 'IRR') + ' از حساب «' + bankAcc.title + '» انجام شود؟')) return;
 
       const lines: VoucherLine[] = [];
       if (inst.principalIrr > 0 && loanLiabilityAcc) {
@@ -1186,7 +1189,7 @@ export const FinanceOpsView: React.FC<{
                 className="inline-flex items-center gap-1.5 px-4 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
               >
                 <Coins className="w-4 h-4" />
-                <span>{creatingLoan ? 'در حال ثبت و صدور سند...' : 'محاسبه جدول اقساط و ثبت وام'}</span>
+                <span>{creatingLoan ? 'در حال ثبت و صدور سند...' : 'ثبت وام و صدور سند دریافت اصل تسهیلات'}</span>
               </button>
             </div>
           </form>
