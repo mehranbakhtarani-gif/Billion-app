@@ -2,6 +2,7 @@ import { resolveSupabaseApiBaseUrl } from './dualCloudSync';
 
 export interface SupabaseCloudSnapshotMeta {
   id: string;
+  workspace_id?: string;
   device_label: string;
   snapshot_size_bytes: number;
   voucher_count: number;
