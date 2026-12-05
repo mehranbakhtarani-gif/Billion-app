@@ -625,6 +625,15 @@ begin
     return new;
   end if;
 
+  -- A permanent voucher is an immutable accounting source. Corrections must be
+  -- represented by a separate reversal/correction voucher, never by rewriting it.
+  if tg_op = 'UPDATE'
+     and old.collection_name = 'vouchers'
+     and old.payload->>'status' = 'permanent' then
+    raise exception 'permanent_voucher_is_immutable:%', old.record_id
+      using errcode = '55000';
+  end if;
+
   v_actor_id := nullif(current_setting('holoo.actor_id', true), '');
   v_transaction_id := nullif(current_setting('holoo.transaction_id', true), '')::uuid;
   if v_actor_id is null or v_transaction_id is null then
