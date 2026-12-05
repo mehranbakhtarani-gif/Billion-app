@@ -1246,7 +1246,7 @@ export interface MeshSyncCallbacks {
     receivedOperationIds: string[];
     syncedAt: string;
     acknowledgedByPeerId: MeshDevicePeerId;
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   persistPendingAckReceipt: (item: MeshAckReceiptQueueItem) => Promise<boolean>;
   listPendingAckReceipts: (targetPeerId: MeshDevicePeerId) => Promise<MeshAckReceiptQueueItem[]>;
   deletePendingAckReceipt: (receiptId: string, targetPeerId: MeshDevicePeerId) => Promise<void>;
@@ -1695,9 +1695,10 @@ export class HolooPeerMeshManager {
     }
   }
 
-  private async queueAckReceipt(item: MeshAckReceiptQueueItem): Promise<void> {
+  private async queueAckReceipt(item: MeshAckReceiptQueueItem): Promise<boolean> {
     const saved = await this.callbacks.persistPendingAckReceipt(item);
     if (saved) await this.flushPendingAckReceipts(item.targetPeerId);
+    return saved;
   }
 
   private async sendHello(
@@ -2040,12 +2041,16 @@ export class HolooPeerMeshManager {
         this.lastFlushedBatchOpIds = this.lastFlushedBatchOpIds.filter((id) => !ackedSet.has(id));
       }
       const acknowledgedByPeerId = msg.acknowledgedByPeerId || remotePeerId;
-      await this.callbacks.onPeerAckReceived({
+      const localAckPersisted = await this.callbacks.onPeerAckReceived({
         fromPeerId: remotePeerId,
         acknowledgedByPeerId,
         receivedOperationIds: opIds,
         syncedAt: msg.syncedAt || nowIso,
       });
+      if (!localAckPersisted) {
+        // Do not confirm this hop if the local outbox update could not be verified.
+        return;
+      }
 
       // Route each receipt only to the actual origin device(s), never broadcast it
       // to unrelated peers (which could incorrectly mark their outbox as delivered).
@@ -2059,8 +2064,9 @@ export class HolooPeerMeshManager {
           this.myPeerId,
           nextPath
         );
+        let forwardingReceiptsPersisted = true;
         for (const [targetPeerId, routes] of grouped.entries()) {
-          await this.queueAckReceipt({
+          const saved = await this.queueAckReceipt({
             receiptId: msg.receiptId,
             targetPeerId,
             acknowledgedByPeerId,
@@ -2071,7 +2077,9 @@ export class HolooPeerMeshManager {
             operationOrigins: routes,
             createdAt: nowIso,
           });
+          if (!saved) forwardingReceiptsPersisted = false;
         }
+        if (!forwardingReceiptsPersisted) return;
 
         // Confirm this hop only after local processing and durable forwarding queue writes.
         const authTag = await this.getAuthTag();
