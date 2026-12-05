@@ -4364,7 +4364,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           typeof cloudSnapshot.workspaceId !== 'string' ||
           cloudSnapshot.schemaVersion !== 1 ||
           (typeof metadata.workspace_id === 'string' && metadata.workspace_id !== cloudSnapshot.workspaceId) ||
-          (expectedWorkspaceId && cloudSnapshot.workspaceId !== expectedWorkspaceId)
+          (!expectedWorkspaceId || cloudSnapshot.workspaceId !== expectedWorkspaceId)
         ) {
           showToast('Snapshot ابری فاقد تأیید صحت، شناسه فضای کاری یا شمار رکورد معتبر است.', 'error');
           return false;
