@@ -1008,7 +1008,8 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
       await writeSecurityAudit(cfg, 'sbw_' + wid, rawDeviceInstanceId, label, 'device_login', 'rate_limited', 'Rate limit exceeded from ' + ip);
       return reply({ error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۱۵ دقیقه دیگر تلاش کنید.', code: 'RATE_LIMITED' }, 429);
     }
-    const secretHash = createHash('sha256').update(wid + ':' + rawDeviceInstanceId + ':' + deviceSecret).digest('hex');
+    let effectiveDeviceInstanceId = rawDeviceInstanceId;
+    let secretHash = createHash('sha256').update(wid + ':' + effectiveDeviceInstanceId + ':' + deviceSecret).digest('hex');
     const nowIso = new Date().toISOString();
     let assignedRole = resolveDeviceRole(undefined, label);
     try {
@@ -1026,7 +1027,49 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
         return reply({ error: 'پایگاه داده دستگاه‌های مجاز در دسترس نیست؛ ورود مسدود شد.', code: 'TRUSTED_DEVICE_STORE_UNAVAILABLE' }, 503);
       }
       const rows = await devResp.json().catch(() => []);
-      const existing = Array.isArray(rows) ? rows[0] : null;
+      let existing = Array.isArray(rows) ? rows[0] : null;
+      // Recover a trusted device when its local device ID was lost but its original
+      // high-entropy secret survived in the browser keystore. The secret is checked
+      // against the server's stored hash using the server-side device ID; no enrollment
+      // or secret rotation occurs on this path.
+      if (!existing) {
+        const recoveryQ = new URLSearchParams({
+          workspace_id: 'eq.' + wid,
+          device_label: 'eq.' + label,
+          status: 'eq.active',
+          select: 'device_id,device_label,device_secret_hash,status,role',
+          limit: '2',
+        });
+        const recoveryResp = await fetch(cfg.base + '/rest/v1/holoo_apex_trusted_devices?' + recoveryQ, {
+          headers: sbHeaders(cfg),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!recoveryResp.ok) {
+          return reply({ error: 'بررسی امن دستگاه قبلی در پایگاه داده ناموفق بود؛ ورود مسدود شد.', code: 'TRUSTED_DEVICE_STORE_UNAVAILABLE' }, 503);
+        }
+        const recoveryRows = await recoveryResp.json().catch(() => []);
+        const recoverable = Array.isArray(recoveryRows) ? recoveryRows : [];
+        if (recoverable.length === 1) {
+          const candidate = recoverable[0];
+          const candidateHash = createHash('sha256')
+            .update(wid + ':' + String(candidate.device_id || '') + ':' + deviceSecret)
+            .digest('hex');
+          if (candidate.device_id && safeStrEq(candidate.device_secret_hash, candidateHash)) {
+            existing = candidate;
+            effectiveDeviceInstanceId = String(candidate.device_id);
+            secretHash = candidateHash;
+            await writeSecurityAudit(
+              cfg,
+              'sbw_' + wid,
+              effectiveDeviceInstanceId,
+              label,
+              'device_login',
+              'device_recovered_by_secret',
+              'Recovered existing trusted device after local device ID loss; no enrollment performed'
+            );
+          }
+        }
+      }
       if (existing) {
         if (existing.status === 'revoked') {
           await writeSecurityAudit(cfg, 'sbw_' + wid, rawDeviceInstanceId, label, 'device_login', 'revoked_device_blocked', 'Blocked revoked device');
@@ -1050,7 +1093,7 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
         }
         assignedRole = resolveDeviceRole(existing.role, existing.device_label || label);
         await fetch(
-          cfg.base + '/rest/v1/holoo_apex_trusted_devices?workspace_id=eq.' + encodeURIComponent(wid) + '&device_id=eq.' + encodeURIComponent(rawDeviceInstanceId),
+          cfg.base + '/rest/v1/holoo_apex_trusted_devices?workspace_id=eq.' + encodeURIComponent(wid) + '&device_id=eq.' + encodeURIComponent(effectiveDeviceInstanceId),
           {
             method: 'PATCH',
             headers: sbHeaders(cfg, { Prefer: 'return=minimal' }),
@@ -1182,7 +1225,7 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
     const sid = randomUUID();
     let token;
     try {
-      token = signDeviceToken({ v: 2, sid, wid, label, did: rawDeviceInstanceId, role: assignedRole, iat, exp }, env);
+      token = signDeviceToken({ v: 2, sid, wid, label, did: effectiveDeviceInstanceId, role: assignedRole, iat, exp }, env);
     } catch {
       return reply({ error: 'کلید امضای نشست در Worker پیکربندی نشده است.', code: 'SESSION_SECRET_MISSING' }, 503);
     }
@@ -1194,7 +1237,7 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
         body: JSON.stringify({
           session_id: sid,
           workspace_id: wid,
-          device_id: rawDeviceInstanceId,
+          device_id: effectiveDeviceInstanceId,
           device_label: label,
           role: assignedRole,
           token_hash: tokenHash,
