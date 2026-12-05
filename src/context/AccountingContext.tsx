@@ -1762,8 +1762,21 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const addCheque = useCallback(
     async (payload: Omit<Cheque, 'id' | 'ownerId'>, skipVoucher = false) => {
       if (!assertPermission('canManageTreasury', skipVoucher)) return;
+      const cleanSayadiId = String(payload.sayadiId || '')
+        .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+        .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+        .replace(/\s/g, '');
+      if (!/^\d{16}$/.test(cleanSayadiId)) {
+        throw new Error('شناسه صیادی باید دقیقاً ۱۶ رقم باشد.');
+      }
+      if (cheques.some((cheque) => String(cheque.sayadiId || '').replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660)).replace(/\s/g, '') === cleanSayadiId)) {
+        throw new Error('این شناسه صیادی قبلاً ثبت شده است.');
+      }
+      if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
+        throw new Error('مبلغ چک باید عدد صحیح و بزرگ‌تر از صفر باشد.');
+      }
       const id = generateSafeId('chq');
-      const full: Cheque = { ...payload, id, ownerId };
+      const full: Cheque = { ...payload, sayadiId: cleanSayadiId, id, ownerId };
 
       if (!skipVoucher) {
         const lines: VoucherLine[] =
@@ -1824,7 +1837,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       // A rejected/closed-period voucher must never leave an unposted cheque in treasury.
       setCheques((prev) => [full, ...prev]);
     },
-    [ownerId, createVoucher, assertPermission]
+    [cheques, ownerId, createVoucher, assertPermission]
   );
 
   const updateCheque = useCallback(
