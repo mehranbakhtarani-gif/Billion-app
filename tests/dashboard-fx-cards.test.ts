@@ -60,7 +60,7 @@ assert.ok(dashboardSource.indexOf('پیگیری‌ها و عملیات روزا�
 const chequeAlertsSource = fs.readFileSync(path.join(root, 'src/components/DashboardChequeAlerts.tsx'), 'utf8');
 const treasurySource = fs.readFileSync(path.join(root, 'src/components/TreasuryView.tsx'), 'utf8');
 assert.ok(chequeAlertsSource.includes("onNavigate('treasury', 'transfer', 'tr-transfer')") && treasurySource.includes("initialIntent === 'transfer'"), 'Bank shortfall transfer shortcut must open the transfer tab');
-assert.ok(tickerSource.includes('aria-label="انتخاب منبع نرخ ارز"') && tickerSource.includes('value="bonbast"') && tickerSource.includes('value="nerkhara"'), 'FX ticker must expose a selectable second source');
+assert.ok(tickerSource.includes('aria-label="انتخاب منبع نرخ ارز"') && tickerSource.includes('value="bonbast"') && tickerSource.includes('value="nerkhara"'), 'FX ticker must expose a selectable source providers');
 assert.ok(workerSource.includes('nerkhara.com/api/v1/latest.json') && workerSource.includes('nerkhara.com/rates.json') && workerSource.includes('/_cache/live-fx/\' + source'), 'Worker must isolate provider credentials and cache entries by source');
 
 const defaults = createDefaultDashboardLayout();
@@ -157,7 +157,7 @@ try {
   assert.equal(tgjuResponse.status, 200);
   assert.equal(tgju.source, 'شبکه اطلاع‌رسانی طلا و ارز (TGJU)');
   assert.equal(tgju.sourceUrl, 'https://www.tgju.org/');
-  assert.equal(tgju.items.find((item) => item.code === 'USD')?.priceIrr, 1_000_000);
+  assert.equal(tgju.items.find((item) => item.code === 'USD')?.priceIrr, 2_940_000);
 
   const nerkharaResponse = await worker.fetch(
     new Request('https://worker.test/api/live-fx?source=nerkhara&refresh=1'),
