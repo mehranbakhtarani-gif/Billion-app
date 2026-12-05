@@ -882,8 +882,19 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const addAccount = useCallback(
     async (acc: Omit<Account, 'id' | 'ownerId'>) => {
       if (!assertPermission('canCreateVoucher')) return;
+      const cleanCode = String(acc.code || '').replace(/\D/g, '');
+      if (!/^\d{2,12}$/.test(cleanCode) || accounts.some((account) => account.code === cleanCode)) {
+        showToast('کد حساب باید ۲ تا ۱۲ رقم و در کدینگ یکتا باشد.', 'error');
+        return;
+      }
+      const requiredParentLevel = acc.level === 'kol' ? 'group' : acc.level === 'moein' ? 'kol' : acc.level === 'tafsili' ? 'moein' : null;
+      const parent = acc.parentCode ? accounts.find((account) => account.code === acc.parentCode) : undefined;
+      if ((requiredParentLevel && (!parent || parent.level !== requiredParentLevel)) || (!requiredParentLevel && acc.parentCode)) {
+        showToast('سطح حساب والد با سطح حساب جدید سازگار نیست.', 'error');
+        return;
+      }
       const id = generateSafeId('acc');
-      const full: Account = { ...acc, id, ownerId };
+      const full: Account = { ...acc, code: cleanCode, id, ownerId };
       setAccounts((prev) => [...prev, full]);
       showToast(`حساب «${acc.title}» با کد ${acc.code} در کدینگ ثبت شد.`);
     },
@@ -898,6 +909,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!assertPermission('canCreateVoucher')) return;
       const existing = accounts.find((a) => a.id === accountId);
       if (!existing) return;
+      if (patch.parentCode !== undefined) {
+        const requiredParentLevel = existing.level === 'kol' ? 'group' : existing.level === 'moein' ? 'kol' : existing.level === 'tafsili' ? 'moein' : null;
+        const parent = patch.parentCode ? accounts.find((account) => account.code === patch.parentCode) : undefined;
+        if ((requiredParentLevel && (!parent || parent.level !== requiredParentLevel)) || (!requiredParentLevel && patch.parentCode)) {
+          showToast('سطح حساب والد با سطح حساب موجود سازگار نیست.', 'error');
+          return;
+        }
+      }
 
       setAccounts((prev) =>
         prev.map((a) => (a.id === accountId ? { ...a, ...patch } : a))
@@ -919,8 +938,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const hasLines = vouchers.some((v) => v.lines.some((l) => l.accountCode === acc.code));
       const usedByParty = parties.some((p) => p.accountCode === acc.code);
       const usedInImport = importDossiers.some((d) => d.costs.some((c) => c.accountCode === acc.code));
-      if (hasLines || usedByParty || usedInImport) {
-        showToast('این حساب دارای سابقه گردش در اسناد، طرف‌حساب‌ها یا پرونده‌های واردات است و جهت حفظ یکپارچگی دفاتر قابل حذف نیست.', 'error');
+      const hasChildren = accounts.some((child) => child.parentCode === acc.code);
+      if (hasLines || usedByParty || usedInImport || hasChildren) {
+        showToast('این حساب دارای سابقه گردش، وابستگی طرف‌حساب/پرونده واردات یا حساب فرزند است و جهت حفظ یکپارچگی کدینگ قابل حذف نیست.', 'error');
         return false;
       }
       setAccounts((prev) => prev.filter((a) => a.id !== accountId));
