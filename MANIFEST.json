@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T01:38:52.240Z",
+  "generatedAt": "2026-12-05T01:39:41.589Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -796,7 +796,7 @@
     {
       "path": "src/context/AccountingContext.tsx",
       "bytes": 190594,
-      "sha256": "753f5d789415f5f56b428afa0969da87907c0c2bee0f9bbfd9acfa4eebea5baa"
+      "sha256": "cf54147019e4b2f8f17096de0d1552f44d9ab4f8b6c04951123ae21632562fb8"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1500,8 +1500,8 @@
     },
     {
       "path": "tests/normalized-baseline-backup-guard.test.ts",
-      "bytes": 6139,
-      "sha256": "59a22e73647d2e7e2ba767f892a4d47c471208d3af9724e3c23fd10297f3ff58"
+      "bytes": 6210,
+      "sha256": "43a38cc8d6b6a2673ef7b74433bee8975c9114e866d19b6ca62fd62092680363"
     }
   ]
 }
