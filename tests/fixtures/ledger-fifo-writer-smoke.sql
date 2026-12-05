@@ -112,6 +112,62 @@ select pg_temp.add_event(
 );
 commit;
 
+-- End-to-end normalized-record -> event-envelope -> production ledger writer path.
+-- Seed the product's pre-state without actor context, then update it in the posting transaction.
+insert into public.holoo_apex_records(
+  workspace_id,collection_name,record_id,payload,updated_by_device
+) values (
+  'bridge-fixture','products','bridge-product',
+  '{"id":"bridge-product","stock":10,"buyPrice":100,"fifoLayers":[{"id":"bridge-lot-a","receivedQuantity":5,"remainingQuantity":5,"unitCost":100,"receivedAt":"1405/09/01","sourceType":"purchase","lotNumber":"A","sourceInvoiceId":"seed-a"},{"id":"bridge-lot-b","receivedQuantity":5,"remainingQuantity":5,"unitCost":200,"receivedAt":"1405/09/02","sourceType":"purchase","lotNumber":"B","sourceInvoiceId":"seed-b"}]}'::jsonb,
+  'bridge-device'
+);
+
+begin;
+set local holoo.actor_id = 'bridge-actor';
+set local holoo.transaction_id = '20000000-0000-4000-8000-000000000001';
+
+insert into public.holoo_apex_records(
+  workspace_id,collection_name,record_id,payload,updated_by_device
+) values (
+  'bridge-fixture','invoices','bridge-invoice',
+  '{"id":"bridge-invoice","voucherId":"bridge-voucher","date":"1405/09/14","invoiceType":"sale","grandTotal":1000,"vatAmount":0,"paidCash":1000,"paidBank":0,"paidCheque":0,"creditAmount":0,"items":[{"productId":"bridge-product","quantity":6,"fifoAllocations":[{"layerId":"bridge-lot-a","quantity":5,"unitCost":100},{"layerId":"bridge-lot-b","quantity":1,"unitCost":200}]}]}'::jsonb,
+  'bridge-device'
+);
+
+update public.holoo_apex_records
+set payload = '{"id":"bridge-product","stock":4,"buyPrice":100,"fifoLayers":[{"id":"bridge-lot-a","receivedQuantity":5,"remainingQuantity":0,"unitCost":100,"receivedAt":"1405/09/01","sourceType":"purchase","lotNumber":"A","sourceInvoiceId":"seed-a"},{"id":"bridge-lot-b","receivedQuantity":5,"remainingQuantity":4,"unitCost":200,"receivedAt":"1405/09/02","sourceType":"purchase","lotNumber":"B","sourceInvoiceId":"seed-b"}]}'::jsonb
+where workspace_id='bridge-fixture' and collection_name='products' and record_id='bridge-product';
+
+insert into public.holoo_apex_records(
+  workspace_id,collection_name,record_id,payload,updated_by_device
+) values (
+  'bridge-fixture','vouchers','bridge-voucher',
+  '{"id":"bridge-voucher","status":"permanent","voucherNumber":99,"date":"1405/09/14","voucherType":"sales","referenceId":"bridge-invoice","description":"Normalized bridge sale","currencyCode":"IRR","totalDebit":1700,"totalCredit":1700,"lines":[{"accountCode":"10101","accountTitle":"Cash","debit":1000,"credit":0},{"accountCode":"60101","accountTitle":"Sales revenue","debit":0,"credit":1000},{"accountCode":"70101","accountTitle":"Cost of goods sold","debit":700,"credit":0},{"accountCode":"10501","accountTitle":"Inventory","debit":0,"credit":700}]}'::jsonb,
+  'bridge-device'
+);
+commit;
+
+do $bridge_assert$
+begin
+  if (select count(*) from public.holoo_apex_events
+      where workspace_id='bridge-fixture'
+        and transaction_id='20000000-0000-4000-8000-000000000001'
+        and actor_id='bridge-actor'
+        and entity_type in ('invoices','products','vouchers')) <> 3 then
+    raise exception 'normalized records did not emit all three trusted actor events';
+  end if;
+  if (select count(*) from public.holoo_apex_ledger_journals
+      where workspace_id='bridge-fixture' and voucher_id='bridge-voucher') <> 1 then
+    raise exception 'normalized permanent voucher did not reach the production ledger writer';
+  end if;
+  if (select sum(debit) from public.holoo_apex_ledger_lines
+      where workspace_id='bridge-fixture' and voucher_id='bridge-voucher'
+        and account_code='70101') <> 700 then
+    raise exception 'normalized bridge sale did not preserve FIFO-derived COGS';
+  end if;
+end
+$bridge_assert$;
+
 -- An otherwise balanced sale with no product snapshot must abort the complete event batch.
 do $rollback$
 begin
