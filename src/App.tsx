@@ -20,7 +20,6 @@ import {
   Database,
   Eye,
   EyeOff,
-  FileCheck2,
   FileSpreadsheet,
   FileText,
   GitCompareArrows,
@@ -81,7 +80,6 @@ import {
   TOPBAR_BUTTON_KEYS,
   TOPBAR_GLASS_OPTIONS,
   TOPBAR_PRESETS,
-  TopBarPreferences,
   TopBarPresetId,
   countVisibleTopBarButtons,
   detectActiveTopBarPreset,
@@ -186,7 +184,7 @@ import {
   findGroupIdForModule,
   getBreadcrumbLabel,
 } from './lib/holooMenuTree';
-import { formatCompactMoney, toPersianDigits } from './lib/format';
+import { toPersianDigits } from './lib/format';
 import { computeChequeAlerts, useChequeAlertPreferences } from './lib/chequeAlerts';
 import { RBAC_ROLE_LABELS } from './lib/enterpriseAccounting';
 
@@ -220,12 +218,10 @@ export default function App() {
     accounts,
     parties,
     cheques,
-    vouchers,
     trialBalance,
     balanceSheet,
     auditReport,
     activeOperator,
-    deviceId,
     deviceLabel,
     localSnapshots,
     lastLocalBackupAt,
@@ -238,7 +234,7 @@ export default function App() {
     exportBackupJson,
   } = useAccounting();
 
-  const { onlineDevices, otherOnlineDevices, setPresenceModule } =
+  const { otherOnlineDevices, setPresenceModule } =
     useWorkspaceExtensions();
 
   useGlobalTableCrosshairEngine();
@@ -385,18 +381,6 @@ export default function App() {
     [cheques, accounts, trialBalance, parties, chequeAlertPrefs.leadDays, chequeAlertPrefs.snoozedMap]
   );
 
-  const pendingDraftVouchers = useMemo(
-    () =>
-      vouchers
-        .filter((v) => v.status === 'draft')
-        .sort((a, b) => b.voucherNumber - a.voucherNumber)
-        .slice(0, 4),
-    [vouchers]
-  );
-  const totalDraftVoucherCount = useMemo(
-    () => vouchers.filter((v) => v.status === 'draft').length,
-    [vouchers]
-  );
 
   const [activeModule, setActiveModule] = useState<ActiveModule>('dashboard');
   const [moduleIntent, setModuleIntent] = useState<string | undefined>(undefined);
@@ -546,7 +530,6 @@ export default function App() {
   const combinedPendingQueueCount = localMesh.pendingOutboxCount + pendingQueueCount;
 
   const systemHealthHasCritical = auditReport.errorCount > 0 || !balanceSheet.isBalanced;
-  const systemHealthHasWarning = auditReport.warningCount > 0 || !isOnline;
 
   const [globalTableDensity, setGlobalTableDensity] = useTableDensity();
 

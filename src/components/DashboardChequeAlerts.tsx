@@ -10,7 +10,6 @@ import {
   Clock,
   EyeOff,
   Landmark,
-  MessageCircle,
   RotateCcw,
   Send,
   ShieldAlert,
@@ -33,7 +32,6 @@ import {
   subscribeNativeNotificationState,
 } from '../lib/nativeNotifications';
 import {
-  buildWhatsAppShareUrl,
   formatCompactMoney,
   formatMoney,
   toPersianDigits,
@@ -499,13 +497,6 @@ export const DashboardChequeAlerts: React.FC<DashboardChequeAlertsProps> = ({ on
             const isReceivable = ch.direction === 'receivable';
             const isClearing = clearingChequeId === ch.id;
             const isBusy = busyChequeId === ch.id;
-            const waUrl = isReceivable
-              ? buildWhatsAppShareUrl(
-                  formatChequeReminderText(alert, profile.companyName, unit),
-                  alert.partyPhone
-                )
-              : '';
-
             return (
               <div
                 key={ch.id}

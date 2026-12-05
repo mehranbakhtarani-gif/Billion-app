@@ -7,12 +7,10 @@ import {
   Edit3,
   FileSpreadsheet,
   LayoutGrid,
-  MessageCircle,
   MessageSquare,
   Percent,
   Plus,
   Printer,
-  Send,
   Table2,
   Trash2,
   X,
@@ -23,7 +21,6 @@ import { computePartyLedger } from '../lib/accountingEngine';
 import { PRICING_TIER_LABELS } from '../lib/enterpriseAccounting';
 import {
   buildSmsUrl,
-  buildWhatsAppUrl,
   computeAbcIntelligence,
   formatPartyStatementShareMessage,
 } from '../lib/apexExtensions';

@@ -29,7 +29,6 @@ import {
   computeIncomeStatement,
   computePartyBalances,
   computeTrialBalance,
-  computeVoucherIntegrityHash,
   verifyVoucherIntegrityHash,
   extractFiscalYearFromDate,
   isValidShamsiDate,

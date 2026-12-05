@@ -40,7 +40,6 @@ import type {
 } from '../../types/accounting';
 import {
   formatCompactMoney,
-  formatMoney,
   getTodayShamsi,
   toPersianDigits,
 } from '../../lib/format';

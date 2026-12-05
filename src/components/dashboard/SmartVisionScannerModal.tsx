@@ -4,7 +4,6 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
-  FileSpreadsheet,
   FileText,
   Landmark,
   Loader2,

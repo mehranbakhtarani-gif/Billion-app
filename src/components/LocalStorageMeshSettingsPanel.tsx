@@ -10,7 +10,6 @@ import {
   KeyRound,
   Laptop,
   Network,
-  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Smartphone,

@@ -25,8 +25,6 @@ import {
   Printer,
   Repeat,
   RotateCcw,
-  Rows3,
-  Rows4,
   Scale,
   Sparkles,
   Trash2,
@@ -894,11 +892,6 @@ export const VouchersView: React.FC<{
     lines.reduce((s, l) => s + (Number.isFinite(Number(l.foreignDebit)) ? Math.max(0, Number(l.foreignDebit)) : 0), 0),
     fxDecimals
   );
-  const foreignTotalCredit = roundCurrency(
-    lines.reduce((s, l) => s + (Number.isFinite(Number(l.foreignCredit)) ? Math.max(0, Number(l.foreignCredit)) : 0), 0),
-    fxDecimals
-  );
-  const foreignBalanceDiff = roundCurrency(foreignTotalDebit - foreignTotalCredit, fxDecimals);
   const isBalanced = balanceDiff === 0 && totalDebit > 0 && lines.length >= 2;
 
   const smartWarnings = useMemo(

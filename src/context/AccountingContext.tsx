@@ -1313,11 +1313,6 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ordered.forEach((v, idx) => numMap.set(v.id, idx + 1));
     }
 
-    const changedVouchers = vouchers.filter((v) => {
-      const nextNum = numMap.get(v.id) ?? v.voucherNumber;
-      return v.voucherNumber !== nextNum;
-    });
-
     setVouchers((prev) =>
       prev.map((v) => {
         const nextNum = numMap.get(v.id) ?? v.voucherNumber;

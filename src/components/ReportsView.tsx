@@ -10,9 +10,7 @@ import {
   Download,
   FileCode2,
   FileText,
-  MessageCircle,
   Printer,
-  Send,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -121,7 +119,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
     activeOperator,
     includeDraftsInReports,
     setIncludeDraftsInReports,
-    postBrokerCommissionVoucher,
     showToast,
   } = useAccounting();
   const unit = profile.currencyUnit;
