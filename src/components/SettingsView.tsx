@@ -1222,7 +1222,6 @@ export const SettingsView: React.FC<{
                                         return;
                                       }
                                       const exportEnvelope = {
-                                        snapshot_payload: res.snapshot,
                                         snapshotCanonicalJson: res.snapshotCanonicalJson,
                                         integrityVerified: res.integrityVerified === true,
                                         metadata: res.metadata,
@@ -1253,7 +1252,6 @@ export const SettingsView: React.FC<{
                                         return;
                                       }
                                       const envelope = JSON.stringify({
-                                        snapshot_payload: res.snapshot,
                                         snapshotCanonicalJson: res.snapshotCanonicalJson,
                                         integrityVerified: true,
                                         metadata: res.metadata,
