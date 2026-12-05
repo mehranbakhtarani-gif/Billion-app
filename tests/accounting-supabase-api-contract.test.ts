@@ -47,6 +47,14 @@ const hardeningMigration = fs.readFileSync(
   'utf8'
 );
 
+
+for (const contract of ['p_actor_id: ctx.actor.uid']) {
+  assert.ok(server.includes(contract), `Missing trusted actor propagation: ${contract}`);
+}
+for (const contract of ['p_actor_id: actor.uid']) {
+  assert.ok(worker.includes(contract), `Missing Worker trusted actor propagation: ${contract}`);
+}
+
 const requiredServerContracts = [
   "app.get('/api/supabase/accounting/migration/inventory'",
   "app.get('/api/supabase/accounting/records/:collection'",
