@@ -5,6 +5,7 @@ import {
   type MeshDevicePeerId,
   type MeshSyncEventLog,
   type MeshSyncOutboxItem,
+  type MeshAckReceiptQueueItem,
 } from './localFolderDexieDb';
 
 // ==================== TYPES ====================
@@ -297,6 +298,16 @@ export type MeshWireMessageBody =
       acknowledgedByPeerId?: MeshDevicePeerId;
       /** Ordered authenticated relay path; prevents ACK forwarding loops. */
       relayPath?: MeshDevicePeerId[];
+      /** Stable receipt ID used for durable hop-by-hop delivery confirmation. */
+      receiptId?: string;
+      /** Original device for each operation; ACKs route only to these origins. */
+      operationOrigins?: Array<{ operationId: string; originPeerId: MeshDevicePeerId }>;
+    }
+  | {
+      type: 'mesh:ack_confirm';
+      fromPeerId: MeshDevicePeerId;
+      authTag: string;
+      receiptId: string;
     };
 
 export type MeshWireMessage = MeshWireMessageBody & MeshEnvelopeSecurityFields;
@@ -912,7 +923,16 @@ export async function computeMeshMessageMac(
         ? { acknowledgedByPeerId: msg.acknowledgedByPeerId }
         : {}),
       ...(Array.isArray(msg.relayPath) ? { relayPath: msg.relayPath.map(String) } : {}),
+      ...(typeof msg.receiptId === 'string' ? { receiptId: msg.receiptId } : {}),
+      ...(Array.isArray(msg.operationOrigins)
+        ? { operationOrigins: msg.operationOrigins.map((entry) => ({
+            operationId: String(entry.operationId),
+            originPeerId: String(entry.originPeerId),
+          })) }
+        : {}),
     };
+  } else if (msg.type === 'mesh:ack_confirm') {
+    bodyStruct = { receiptId: msg.receiptId ?? null };
   }
 
   const envelopeCanonical = canonicalJsonStringify({
@@ -1118,12 +1138,33 @@ export async function verifyMeshMessageEnvelope(params: {
       relayPath[relayPath.length - 1] !== ack.fromPeerId ||
       !Array.isArray(ack.receivedOperationIds) ||
       ack.receivedOperationIds.length > 500 ||
-      ack.receivedOperationIds.some((id) => typeof id !== 'string' || id.length < 1 || id.length > 256)
+      ack.receivedOperationIds.some((id) => typeof id !== 'string' || id.length < 1 || id.length > 256) ||
+      typeof ack.receiptId !== 'string' ||
+      ack.receiptId.length < 8 ||
+      ack.receiptId.length > 128 ||
+      !Array.isArray(ack.operationOrigins) ||
+      ack.operationOrigins.length !== ack.receivedOperationIds.length ||
+      ack.operationOrigins.some((entry) =>
+        !entry || typeof entry.operationId !== 'string' ||
+        !ack.receivedOperationIds?.includes(entry.operationId) ||
+        !isValidMeshPeerId(entry.originPeerId)
+      )
     ) {
       return {
         ok: false,
         reason: 'invalid_structure',
         detail: 'Malformed ACK receipt identity, relay path, or operation list',
+      };
+    }
+  }
+
+  if (msg.type === 'mesh:ack_confirm') {
+    const confirm = msg as Partial<Extract<MeshWireMessageBody, { type: 'mesh:ack_confirm' }>>;
+    if (typeof confirm.receiptId !== 'string' || confirm.receiptId.length < 8 || confirm.receiptId.length > 128) {
+      return {
+        ok: false,
+        reason: 'invalid_structure',
+        detail: 'Malformed ACK confirmation receipt ID',
       };
     }
   }
@@ -1189,6 +1230,9 @@ export interface MeshSyncCallbacks {
     syncedAt: string;
     acknowledgedByPeerId: MeshDevicePeerId;
   }) => Promise<void>;
+  persistPendingAckReceipt: (item: MeshAckReceiptQueueItem) => Promise<boolean>;
+  listPendingAckReceipts: (targetPeerId: MeshDevicePeerId) => Promise<MeshAckReceiptQueueItem[]>;
+  deletePendingAckReceipt: (receiptId: string, targetPeerId: MeshDevicePeerId) => Promise<void>;
   onStatusChange: (peers: MeshPeerRuntimeState[], selfOnline: boolean, selfError: string | null) => void;
   onSyncEvent?: (event: Omit<MeshSyncEventLog, 'id'>) => void;
 }
