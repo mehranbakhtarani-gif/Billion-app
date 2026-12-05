@@ -60,9 +60,9 @@ export const SmartBreadcrumbBar: React.FC<SmartBreadcrumbBarProps> = ({
   }, [openMenu]);
 
   const currentGroup = useMemo(() => {
-    const groupId = findGroupIdForModule(activeModule, moduleIntent);
+    const groupId = findGroupIdForModule(activeModule, moduleIntent, activeSubKey ?? undefined);
     return HOLOO_MENU_TREE.find((g) => g.id === groupId) ?? HOLOO_MENU_TREE[0];
-  }, [activeModule, moduleIntent]);
+  }, [activeModule, moduleIntent, activeSubKey]);
 
   const currentSubItem = useMemo(() => {
     if (!currentGroup?.items) return null;
