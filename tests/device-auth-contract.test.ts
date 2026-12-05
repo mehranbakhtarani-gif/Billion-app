@@ -47,6 +47,14 @@ assert.ok(client.includes('deviceSecret'), 'Client must send the local cryptogra
 assert.ok(app.includes('loginWithDeviceAuth(label)'), 'UI must expose the three device choices');
 assert.ok(hook.includes('loginWithHolooDevice(label, supabaseWorkspaceId, deviceId'), 'Supabase hook must pass stable deviceInstanceId');
 
+const deviceLoginStart = hook.indexOf('const loginWithDeviceAuth');
+const deviceLoginEnd = hook.indexOf('const logoutIndependentSupabase', deviceLoginStart);
+const deviceLoginSource = hook.slice(deviceLoginStart, deviceLoginEnd);
+assert.ok(deviceLoginSource.includes('sbBootstrappedActorRef.current = null;'), 'Device login must allow the auth-state bootstrap effect to run');
+assert.ok(deviceLoginSource.includes('cloudBootstrapReadyActorRef.current = null;'), 'Device login must block auto-sync until normalized baseline bootstrap completes');
+assert.ok(!deviceLoginSource.includes('await pullNormalizedAccountingChangesRef.current(true);'), 'Device login must not call normalized pull with stale pre-login auth state');
+assert.ok(hook.includes("if (supabaseAuthSource === 'supabase_device') {") && hook.includes('await pullNormalizedAccountingChangesRef.current(silent);') && hook.includes('await pushNormalizedAccountingChangesRef.current(silent);'), 'Device bootstrap must use the normalized pull-then-push path after auth state commits');
+
 // 4. Workspace extensions optimistic concurrency contracts
 const extensions = fs.readFileSync(path.join(root, 'src/context/WorkspaceExtensionsContext.tsx'), 'utf8');
 const syncClient = fs.readFileSync(path.join(root, 'src/lib/dualCloudSync.ts'), 'utf8');
