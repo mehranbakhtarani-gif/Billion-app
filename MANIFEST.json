@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T23:53:14.958Z",
+  "generatedAt": "2026-12-05T23:54:22.620Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -725,8 +725,8 @@
     },
     {
       "path": "src/components/TreasuryView.tsx",
-      "bytes": 132970,
-      "sha256": "4903848227088e9366ac6dd1042afb6eb5dc6266cb8bc810165433ca58509eb6"
+      "bytes": 133244,
+      "sha256": "d44277b67e8c58f1df1f8e463f55b8ff80cc27592d0dc55ab71929380db91748"
     },
     {
       "path": "src/components/UiThemeCustomizerPanel.tsx",
@@ -1460,8 +1460,8 @@
     },
     {
       "path": "tests/finance-tab-interactions.test.ts",
-      "bytes": 9561,
-      "sha256": "3efa156cbb455433bf9e481c9b393b799ac25cf37441bcf173c5979d54b40154"
+      "bytes": 9754,
+      "sha256": "ed5fbda4e8231fd9f5037b00e8b0e88bed63ddae73d473618a998459e2b18459"
     },
     {
       "path": "tests/full-remediation-verification.test.ts",
