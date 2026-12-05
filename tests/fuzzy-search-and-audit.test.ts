@@ -557,6 +557,8 @@ test('all literal App navigation subkeys exist in the shared menu tree and key s
   assert.ok(!appSource.includes("'tool-backup'"), 'No stale cloud backup navigation key may remain');
   const settingsSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SettingsView.tsx'), 'utf8');
   assert.ok(settingsSource.includes("initialIntent === 'cloud'"), 'Cloud settings navigation must scroll to the cloud panel');
+  const breadcrumbSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SmartBreadcrumbBar.tsx'), 'utf8');
+  assert.ok(breadcrumbSource.includes('findGroupIdForModule(activeModule, moduleIntent, activeSubKey ?? undefined)'), 'Breadcrumb group must follow the exact active submenu');
   assert.ok(smartSearchSource.includes("{ id: 'currency', label: 'ارزها' }"), 'Currency results must have a dedicated search filter');
   assert.ok(smartSearchSource.includes('{toPersianDigits(count)}'), 'Search category badges must show the actual result count');
 });
