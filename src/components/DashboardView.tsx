@@ -47,12 +47,10 @@ import {
   Inbox,
   Landmark,
   LayoutDashboard,
-  Mic,
   Package,
   Plus,
   RotateCcw,
   Scale,
-  Search,
   ShieldAlert,
   Ship,
   ShoppingCart,
@@ -60,7 +58,6 @@ import {
   Sparkles,
   Users,
   WifiOff,
-  X,
   Zap,
 } from 'lucide-react';
 import { useAccounting } from '../context/AccountingContext';
