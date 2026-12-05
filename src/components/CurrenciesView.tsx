@@ -277,6 +277,7 @@ export const CurrenciesView: React.FC<{
 
   // Converter Computation
   const converterResult = useMemo(() => {
+    if (!isValidJalaliDate(convDate)) return null;
     const fromRate = getEffectiveExchangeRate(convFrom, convDate, exchangeRates, currencies);
     const toRate = getEffectiveExchangeRate(convTo, convDate, exchangeRates, currencies);
     const toDef = currencies.find((c) => normalizeCurrencyCode(c.code) === normalizeCurrencyCode(convTo));
@@ -1238,6 +1239,10 @@ export const CurrenciesView: React.FC<{
           </div>
 
           <div className="mt-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+            {!converterResult ? (
+              <div className="text-xs font-medium text-rose-700 dark:text-rose-300">تاریخ ملاک نامعتبر است؛ نتیجه تبدیل تا انتخاب تاریخ شمسی معتبر نمایش داده نمی‌شود.</div>
+            ) : (
+              <>
             <div className="text-xs text-slate-500 dark:text-slate-400">نتیجه تبدیل:</div>
             <div className="text-2xl font-extrabold text-teal-800 dark:text-teal-300 font-code tabular-nums">
               {convTo === BASE_CURRENCY_CODE
@@ -1261,6 +1266,8 @@ export const CurrenciesView: React.FC<{
                 </span>
               )}
             </div>
+              </>
+            )}
           </div>
         </div>
       )}
