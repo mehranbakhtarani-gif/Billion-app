@@ -65,6 +65,12 @@ assert.ok(treasury.includes('isValidJalaliDate(issueDate)'));
 assert.ok(treasury.includes('treasuryAccounts.some((a) => a.code === fromAccountCode)'));
 assert.ok(treasury.includes('bankAccounts.some((account) => account.code === transitionBankCode)'));
 assert.ok(treasury.includes('ثبت انتقال وجه ناموفق بود'));
+assert.ok(treasury.includes('disabled={savingCheque}') && treasury.includes('disabled={savingQuickTx}') && treasury.includes('disabled={savingTransfer}') && treasury.includes('disabled={savingTransition}'));
+assert.ok(accounts.includes('requiredParentLevel') && accounts.includes('parentOptions.map'));
+assert.ok(currencies.includes('if (!isValidJalaliDate(convDate)) return null;'));
+assert.ok(currencies.includes('Number.isSafeInteger(rateValueIrr)'));
+assert.ok(invoices.includes('فاکتور ${inv.invoiceNumber} ابطال شود؟'));
+assert.ok(vouchers.includes('سند موقت شماره ${toPersianDigits(v.voucherNumber)} حذف شود؟'));
 
 // Financial surfaces retain horizontal/vertical overflow containers for narrow screens and long tables.
 for (const [name, source] of [
