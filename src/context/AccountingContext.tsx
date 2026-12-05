@@ -101,6 +101,8 @@ import {
   getOrCreateDeviceId,
   listLocalSnapshots,
   loadLocalSnapshotPayload,
+  loadLocalSnapshotRecord,
+  verifyLocalBackupIntegrity,
   LocalBackupSnapshotMeta,
   readSyncCloseSnapshot,
   saveDeviceLabel,
@@ -4654,12 +4656,22 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         companyName: cur.companyName,
         ...cur.counts,
       });
-      if (meta) setLastLocalBackupAt(meta.savedAtShamsi);
+      if (!meta) {
+        if (alsoDownload) downloadBackupFileToDevice(payloadJson, cur.fiscalYear);
+        showToast(
+          alsoDownload
+            ? 'ذخیره داخلی ناموفق بود؛ فقط فایل JSON دانلود شد.'
+            : 'ذخیره پشتیبان در حافظه داخلی ناموفق بود. فضای دستگاه و مجوز ذخیره‌سازی را بررسی کنید.',
+          'error'
+        );
+        return;
+      }
+      setLastLocalBackupAt(meta.savedAtShamsi);
       const list = await listLocalSnapshots();
       setLocalSnapshots(list);
       if (alsoDownload) {
         downloadBackupFileToDevice(payloadJson, cur.fiscalYear);
-        showToast('نسخه پشتیبان هم در حافظه داخلی دستگاه ذخیره و هم به صورت فایل دانلود شد.');
+        showToast('نسخه پشتیبان در حافظه داخلی ذخیره و فایل JSON نیز دانلود شد.');
       } else {
         showToast('نسخه پشتیبان فوری با موفقیت در حافظه داخلی این دستگاه ذخیره شد.');
       }
@@ -4669,12 +4681,58 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const restoreFromLocalSnapshot = useCallback(
     async (snapshotId: string): Promise<boolean> => {
-      const payload = await loadLocalSnapshotPayload(snapshotId);
-      if (!payload) {
+      const selected = await loadLocalSnapshotRecord(snapshotId);
+      if (!selected) {
         showToast('فایل پشتیبان انتخاب‌شده در حافظه دستگاه یافت نشد.');
         return false;
       }
-      return importBackupJson(payload);
+      const integrity = verifyLocalBackupIntegrity(selected);
+      if (!integrity.valid) {
+        showToast(
+          integrity.errors.join(' ') || 'اعتبارسنجی نسخه پشتیبان ناموفق بود؛ هیچ داده‌ای بازیابی نشد.',
+          'error'
+        );
+        return false;
+      }
+
+      const dbStats = await getOperationalDbStats();
+      if (!dbStats.supported) {
+        showToast('پایگاه داده محلی در این مرورگر در دسترس نیست؛ بازیابی متوقف شد.', 'error');
+        return false;
+      }
+      if (dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0) {
+        showToast('صف همگام‌سازی دارای عملیات در انتظار است؛ ابتدا صف را همگام یا تعیین‌تکلیف کنید.', 'error');
+        return false;
+      }
+
+      // Preserve the currently loaded workspace before replacing it with a historical snapshot.
+      const current = latestBackupRef.current;
+      const currentPayload = current.exportFn();
+      const guardMeta = await saveLocalSnapshot({
+        payloadJson: currentPayload,
+        reason: 'pre_migration',
+        companyName: current.companyName,
+        ...current.counts,
+      });
+      if (!guardMeta) {
+        showToast('تهیه نسخه پشتیبان از وضعیت فعلی ناموفق بود؛ بازیابی انجام نشد.', 'error');
+        return false;
+      }
+      const guardSnapshot = await loadLocalSnapshotRecord(guardMeta.id);
+      if (
+        !guardSnapshot ||
+        guardSnapshot.payloadJson !== currentPayload ||
+        !verifyLocalBackupIntegrity(guardSnapshot).valid
+      ) {
+        showToast('تأیید مجدد پشتیبان وضعیت فعلی ناموفق بود؛ بازیابی متوقف شد.', 'error');
+        return false;
+      }
+
+      const restored = importBackupJson(selected.payloadJson);
+      if (restored) {
+        showToast('نسخه پشتیبان معتبر بازیابی شد؛ نسخه وضعیت قبلی نیز برای بازگشت حفظ شده است.');
+      }
+      return restored;
     },
     [importBackupJson, showToast]
   );
