@@ -673,7 +673,7 @@ export function useLocalFirstMeshSync() {
           setIsP2PSyncing(false);
         }
       },
-      onPeerAckReceived: async ({ fromPeerId, receivedOperationIds }) => {
+      onPeerAckReceived: async ({ acknowledgedByPeerId, receivedOperationIds }) => {
         // Strictly acknowledge ONLY the exact operationIds confirmed by the peer.
         // Never blindly mark newer pending outbox items that were queued after the packet was sent.
         const uniqueAckedIds = Array.from(
@@ -684,7 +684,7 @@ export function useLocalFirstMeshSync() {
           )
         );
         for (const opId of uniqueAckedIds) {
-          await markDexieOutboxPeerDelivered(opId, fromPeerId);
+          await markDexieOutboxPeerDelivered(opId, acknowledgedByPeerId);
         }
         await refreshOutboxAndLogs();
       },
