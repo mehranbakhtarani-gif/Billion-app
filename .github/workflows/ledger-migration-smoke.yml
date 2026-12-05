@@ -44,3 +44,20 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d ledger_test -v ON_ERROR_STOP=1 -f tests/fixtures/normalized-ledger-migration-smoke.sql
+
+      - name: Create isolated database for production ledger writer
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres ledger_writer_test
+      - name: Bootstrap production ledger/FIFO writer fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d ledger_writer_test -v ON_ERROR_STOP=1 -f tests/fixtures/ledger-writer-prerequisites.sql
+      - name: Apply ledger bridge migration to writer fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d ledger_writer_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612050003_normalized_record_ledger_capture.sql
+      - name: Verify production writer for standalone, sale, purchase, returns, waste, FIFO and rollback
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d ledger_writer_test -v ON_ERROR_STOP=1 -f tests/fixtures/ledger-fifo-writer-smoke.sql
