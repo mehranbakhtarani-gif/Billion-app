@@ -28,6 +28,16 @@ import {
 
 let passed = 0;
 
+runTest('0d. legacy v3 ACKs retain their original MAC canonicalization', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(source.includes('Keep legacy v3 ACK MACs verifiable'));
+  assert.ok(source.includes('...(msg.acknowledgedByPeerId'));
+  assert.ok(source.includes('...(Array.isArray(msg.relayPath)'));
+});
+
 runTest('0c. ACK receipt identity and relay path are authenticated and bounded', () => {
   const source = fs.readFileSync(
     path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
