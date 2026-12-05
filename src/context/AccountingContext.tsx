@@ -1879,13 +1879,20 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }) => {
       if (!assertPermission('canManageTreasury')) return;
       const party = parties.find((p) => p.id === payload.partyId);
-      if (!party) return;
+      if (!party) throw new Error('طرف‌حساب دریافت/پرداخت معتبر نیست.');
+      if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
+        throw new Error('مبلغ دریافت/پرداخت باید عدد صحیح و بزرگ‌تر از صفر باشد.');
+      }
       const cashAcc = accounts.find((a) => a.code === payload.accountCode);
-      const cashCode = cashAcc?.code || '10201';
-      const cashTitle = cashAcc?.title || 'بانک ملت — حساب جاری شرکتی';
+      if (!cashAcc || !(cashAcc.code.startsWith('101') || cashAcc.code.startsWith('102'))) {
+        throw new Error('حساب خزانه انتخاب‌شده در کدینگ وجود ندارد یا حساب نقد/بانک نیست.');
+      }
       const partyCode = party.accountCode || (party.partyType === 'vendor' ? '30101' : '10401');
-      const partyTitle =
-        partyCode === '30101' ? 'بستانکاران و تأمین‌کنندگان' : 'بدهکاران تجاری و مشتریان';
+      const partyAcc = accounts.find((a) => a.code === partyCode);
+      if (!partyAcc) throw new Error('حساب معین طرف‌حساب در کدینگ پیدا نشد؛ ابتدا کدینگ طرف‌حساب را اصلاح کنید.');
+      const cashCode = cashAcc.code;
+      const cashTitle = cashAcc.title;
+      const partyTitle = partyAcc.title;
 
       const lines: VoucherLine[] =
         payload.direction === 'receipt'
@@ -2108,7 +2115,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
       const fromAcc = accounts.find((a) => a.code === payload.fromAccountCode);
       const toAcc = accounts.find((a) => a.code === payload.toAccountCode);
-      if (!fromAcc || !toAcc || payload.amount <= 0) return;
+      if (!fromAcc || !toAcc ||
+        !(fromAcc.code.startsWith('101') || fromAcc.code.startsWith('102')) ||
+        !(toAcc.code.startsWith('101') || toAcc.code.startsWith('102'))) {
+        throw new Error('حساب مبدأ و مقصد باید حساب نقد یا بانک معتبر در کدینگ باشند.');
+      }
+      if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
+        throw new Error('مبلغ انتقال باید عدد صحیح و بزرگ‌تر از صفر باشد.');
+      }
 
       await createVoucher({
         date: payload.date,
