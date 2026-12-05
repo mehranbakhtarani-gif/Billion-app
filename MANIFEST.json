@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T23:06:10.111Z",
+  "generatedAt": "2026-12-05T23:41:02.422Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 318,
+  "fileCount": 319,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3431,
-      "sha256": "558b63908a5929ddeebd752e0a53eb025c033491bf0576423b093b387d8076c9"
+      "bytes": 3477,
+      "sha256": "f799c851b66424a9e3cd0ed5d1e2102ff1ce95931bd00a9fad6d2bfb446f6aae"
     },
     {
       "path": "public/_redirects",
@@ -290,8 +290,8 @@
     },
     {
       "path": "src/components/AccountsView.tsx",
-      "bytes": 24218,
-      "sha256": "fabd931efc1f119e969c88f228369bd76083e2612edfb52e73d7eab356967c77"
+      "bytes": 25944,
+      "sha256": "792d25718a7f6542ad1d70730efcb0ed22bf4ff11e36a2ff1c4fc766323db370"
     },
     {
       "path": "src/components/AgingDrilldownBar.tsx",
@@ -370,8 +370,8 @@
     },
     {
       "path": "src/components/CurrenciesView.tsx",
-      "bytes": 70800,
-      "sha256": "040815b70721d64565be231b88ae1ed98b1741954dc4524d6fc05d7dec1b56a2"
+      "bytes": 72722,
+      "sha256": "ffa1978c6c71d46ad5c45e3aa2471d2353b299047598a68a3a80e1fdefa1c0f0"
     },
     {
       "path": "src/components/DashboardActionSearch.tsx",
@@ -420,8 +420,8 @@
     },
     {
       "path": "src/components/FinanceOpsView.tsx",
-      "bytes": 64688,
-      "sha256": "f5537aba455c35b206676e8fa39b5dd6c20701ecaeb7318603a2d014535df5a5"
+      "bytes": 70056,
+      "sha256": "9abdd07db66f2e8ff04c49dc492410f596dd689d70ad0b0dbe00ae0227457160"
     },
     {
       "path": "src/components/FinancialHeatmapCalendar.tsx",
@@ -550,8 +550,8 @@
     },
     {
       "path": "src/components/PartiesView.tsx",
-      "bytes": 62598,
-      "sha256": "d6ff27ac22c31cd3f73f3c57d3d6fa4a8d19d8d46f44220905fbb8e80cf220eb"
+      "bytes": 63154,
+      "sha256": "37cf1a48afb1c85f0be57bfcdc0c0a3ab1ae82eb36159b48a3b4c508cddceae0"
     },
     {
       "path": "src/components/PartyLedgerDrawer.tsx",
@@ -725,8 +725,8 @@
     },
     {
       "path": "src/components/TreasuryView.tsx",
-      "bytes": 132531,
-      "sha256": "9988d172e4bd48ceb100c44f8ef454b5a3a79077e4b9ff4f306314a95cce9509"
+      "bytes": 130274,
+      "sha256": "6887cd0c8a7a9adbc5ff8ace2cf96840045fa54457b6490c8074d1145b79dda7"
     },
     {
       "path": "src/components/UiThemeCustomizerPanel.tsx",
@@ -860,8 +860,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 199470,
-      "sha256": "7cdb94d8aac8e2d062c152cd2d5ec4faa8912d739127d6861e512df6d3d3c8a2"
+      "bytes": 203991,
+      "sha256": "492fd28532447d80740ad03be1ef4aef2ed41de2e5042609a0cc656f7488b5f8"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -955,8 +955,8 @@
     },
     {
       "path": "src/lib/apexExtensions.ts",
-      "bytes": 21428,
-      "sha256": "4bcce976c9bfb63713452adab67d38fad62909ccaa94d852305236c994d4357e"
+      "bytes": 21551,
+      "sha256": "9e3aed628a542ac61698fee6b2566f0899c43e8f0d59484859ddd0d7e03698d2"
     },
     {
       "path": "src/lib/audioFeedback.ts",
@@ -1457,6 +1457,11 @@
       "path": "tests/erp-integrity-audit.test.ts",
       "bytes": 54665,
       "sha256": "06ee966b4b1dd5b393f7897af22ea27f6c5e39655e41bf5c16b447a3f2c5dc1d"
+    },
+    {
+      "path": "tests/finance-tab-interactions.test.ts",
+      "bytes": 5724,
+      "sha256": "555d502bd2e7ce93909075350360ca776fc53106548ae34c8e07fa0ba21ed73e"
     },
     {
       "path": "tests/full-remediation-verification.test.ts",
