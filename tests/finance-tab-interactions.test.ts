@@ -93,6 +93,7 @@ assert.ok(batchCheques.includes('disabled={submitting || eligibleCheques.length 
 assert.ok(!batchCheques.includes("bankAccounts[0]?.code || '10201'"));
 assert.ok(treasury.includes('حساب هزینه کارمزد بانکی 80901'));
 assert.ok(treasury.includes('حساب درآمد متفرقه بانکی 60301'));
+assert.ok(treasury.includes('referenceId: `bank-recon-${reconBankCode}-${row.statementLine.id}`'));
 assert.ok(treasury.includes('disabled={savingCheque}') && treasury.includes('disabled={savingQuickTx}') && treasury.includes('disabled={savingTransfer}') && treasury.includes('disabled={savingTransition}'));
 assert.ok(accounts.includes('requiredParentLevel') && accounts.includes('parentOptions.map'));
 assert.ok(currencies.includes('if (!isValidJalaliDate(convDate)) return null;'));
