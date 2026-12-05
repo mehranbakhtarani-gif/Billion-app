@@ -12,7 +12,6 @@ import { toPersianDigits } from '../lib/format';
 import {
   applyUiThemeToDocument,
   computeContrastRatio,
-  DEFAULT_UI_THEME,
   isDefaultUiTheme,
   loadUiThemeFromStorage,
   normalizeHexColor,
