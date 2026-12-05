@@ -77,13 +77,13 @@ begin
   end if;
 end $$;
 
--- A linked sales voucher without its invoice event is rejected at deferred commit.
-do $$
+-- A linked sales voucher without its invoice event is rejected when deferred
+-- constraints are forced before the surrounding test transaction completes.
+do $
 begin
+  perform set_config('holoo.actor_id', 'fixture-actor', true);
+  perform set_config('holoo.transaction_id', '33333333-3333-4333-8333-333333333333', true);
   begin
-    begin;
-    set local holoo.actor_id = 'fixture-actor';
-    set local holoo.transaction_id = '33333333-3333-4333-8333-333333333333';
     insert into public.holoo_apex_records(
       workspace_id, collection_name, record_id, payload, updated_by_device
     ) values (
@@ -91,9 +91,15 @@ begin
       '{"status":"permanent","voucherType":"sales","referenceId":"missing-invoice","lines":[]}'::jsonb,
       'fixture-device'
     );
-    commit;
+    set constraints all immediate;
     raise exception 'linked voucher without invoice event unexpectedly committed';
   exception when sqlstate '22023' then
-    rollback;
+    null;
   end;
-end $$;
+  if exists (select 1 from public.holoo_apex_records
+             where workspace_id='fixture-workspace'
+               and collection_name='vouchers'
+               and record_id='sales-voucher-orphan') then
+    raise exception 'orphan linked voucher survived rejected transaction sub-block';
+  end if;
+end $;
