@@ -52,7 +52,7 @@ import { SystemResetCenter } from './SystemResetCenter';
 import { useInvoiceSettings } from '../lib/invoiceSettings';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { HOLOO_DEVICE_LABELS } from '../lib/deviceAuth';
+import { HOLOO_DEVICE_LABELS, issueHolooEnrollmentGrant, type HolooEnrollmentGrantResponse } from '../lib/deviceAuth';
 import {
   createSupabaseCloudSnapshot,
   deleteSupabaseCloudSnapshot,
@@ -126,7 +126,23 @@ export const SettingsView: React.FC<{
 
   const [profilePhotoBusy, setProfilePhotoBusy] = useState(false);
   const [manualUpdateBusy, setManualUpdateBusy] = useState(false);
+  const [deviceGrantBusy, setDeviceGrantBusy] = useState(false);
+  const [issuedDeviceGrant, setIssuedDeviceGrant] = useState<HolooEnrollmentGrantResponse | null>(null);
   const profilePhotoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleIssueDeviceGrant = async (targetLabel: 'احسان' | 'مغازه') => {
+    setDeviceGrantBusy(true);
+    setIssuedDeviceGrant(null);
+    try {
+      const grant = await issueHolooEnrollmentGrant(targetLabel, 15);
+      setIssuedDeviceGrant(grant);
+      showToast(`کد ثبت دستگاه «${targetLabel}» صادر شد.`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'صدور کد ثبت دستگاه ناموفق بود.', 'error');
+    } finally {
+      setDeviceGrantBusy(false);
+    }
+  };
 
   const [sbSettingsPasscode, setSbSettingsPasscode] = useState('');
   const [pendingSwitchOpId, setPendingSwitchOpId] = useState<string | null>(null);
@@ -2199,6 +2215,45 @@ export const SettingsView: React.FC<{
         </div>
         <PWAInstallButton />
       </div>
+
+
+      {/* Trusted Device Enrollment */}
+      {deviceLabel === 'مهران' && (
+        <section className="rounded-xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-5 space-y-4">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">مدیریت دستگاه‌ها و صدور کد ثبت</h3>
+              <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                فقط مدیر اصلی می‌تواند برای دستگاه احسان یا مغازه کد ثبت یک‌بارمصرف صادر کند. کد پس از ۱۵ دقیقه منقضی می‌شود و فقط یک بار قابل استفاده است.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void handleIssueDeviceGrant('احسان')} disabled={deviceGrantBusy}
+              className="rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50">
+              {deviceGrantBusy ? 'در حال صدور...' : 'صدور کد برای احسان'}
+            </button>
+            <button type="button" onClick={() => void handleIssueDeviceGrant('مغازه')} disabled={deviceGrantBusy}
+              className="rounded-lg bg-slate-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50">
+              {deviceGrantBusy ? 'در حال صدور...' : 'صدور کد برای مغازه'}
+            </button>
+          </div>
+          {issuedDeviceGrant && (
+            <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-2">
+              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                کد ثبت «{issuedDeviceGrant.targetLabel}» — فقط همین بار نمایش داده می‌شود
+              </p>
+              <code dir="ltr" className="block break-all rounded bg-white dark:bg-slate-950 p-3 text-sm font-bold text-slate-900 dark:text-white select-all">
+                {issuedDeviceGrant.enrollmentGrantToken}
+              </code>
+              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                اعتبار تا {new Date(issuedDeviceGrant.expiresAt).toLocaleTimeString('fa-IR')}؛ کد را فقط به صاحب همان دستگاه بده.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Security Reminder */}
       <div className="p-4 rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400">
