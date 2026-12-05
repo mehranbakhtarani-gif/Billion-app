@@ -16,6 +16,8 @@ export interface SupabaseCloudSnapshotResult {
   ok: boolean;
   snapshots?: SupabaseCloudSnapshotMeta[];
   snapshot?: Record<string, unknown>;
+  snapshotCanonicalJson?: string;
+  integrityVerified?: boolean;
   metadata?: SupabaseCloudSnapshotMeta;
   id?: string;
   createdAt?: string;
@@ -87,6 +89,9 @@ export async function downloadSupabaseCloudSnapshot(snapshotId: string): Promise
     const data = await response.json().catch(() => ({})) as SupabaseCloudSnapshotResult;
     if (!response.ok || data.ok !== true || !data.snapshot) {
       return { ok: false, error: data.error || `دریافت Snapshot ناموفق بود (HTTP ${response.status}).` };
+    }
+    if (data.integrityVerified !== true || typeof data.snapshotCanonicalJson !== 'string' || !data.metadata) {
+      return { ok: false, error: 'Snapshot از نظر صحت رمزنگاری‌شده و متادیتا تأیید نشد.' };
     }
     return data;
   } catch {
