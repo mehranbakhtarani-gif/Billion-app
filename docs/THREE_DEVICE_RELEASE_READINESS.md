@@ -13,10 +13,13 @@ This document separates implemented software from infrastructure and physical-de
 ## Current implementation evidence
 
 - Local-first storage, outbox, peer mesh, ACK/retry handling, merge logic, tombstones, and cloud snapshot APIs exist in the application.
-- Cloud snapshots are created server-side through an atomic PostgreSQL RPC, hash-checked, and retained with a three-snapshot policy. See `tests/supabase-cloud-snapshots.test.ts`.
-- **Cloud snapshot restore is not currently an in-app restore workflow.** The Settings UI downloads a cloud snapshot as JSON; it does not apply the snapshot to normalized live tables or local IndexedDB. Treat cloud snapshots as verified export/recovery material until a separately reviewed restore/import path is implemented and tested.
+- Cloud snapshots are created server-side through an atomic PostgreSQL RPC, hash-checked, and retained with a three-snapshot policy. All three currently retained production snapshots were rechecked against the stored SHA-256, byte size, record count, workspace ID, and schema version.
+- Cloud snapshot download now calls a service-role-only PostgreSQL verification RPC. It returns PostgreSQL's exact canonical JSON text; the client independently recomputes SHA-256 and compares the parsed payload before accepting a restore.
+- Settings now provides guarded cloud restore to the current device. It requires the authenticated workspace ID to match, an empty sync outbox, local database availability, a valid snapshot schema and record count, and a pre-restore local snapshot that is written and read back before import. It does not perform a destructive server-wide rollback; later sync reconciles newer server data and conflicts.
 - Device authentication uses signed sessions and per-device protected secrets, with server-side trusted-device records and rate limiting. See `tests/device-auth-contract.test.ts`.
-- Local backup code keeps IndexedDB snapshots and a synchronous localStorage recovery slot. The UI supports local snapshot restore and download/import paths; selected-folder backup depends on browser filesystem support and user permission.
+- Local backup persistence now reports success only after IndexedDB commit or a read-back-verified localStorage fallback. Local restore verifies its checksum and creates a verified pre-restore copy; it refuses to replace data while operations are pending in the sync outbox.
+- The production Cloudflare Worker was updated to version 29. Its Supabase URL binding, service-role secret binding, and six-hour cron schedule were preserved and verified after deployment.
+- Cloud snapshots cover normalized database records and workspace extensions. They do **not** currently include binary attachments or the locally stored company profile photo; use local JSON/folder backups for those until a dedicated object-storage path is provisioned.
 - The domestic/local PeerJS server deployment template and Windows launcher are in `deploy/mesh-signaling/`.
 
 ## Known blockers / not yet proven
@@ -25,9 +28,9 @@ This document separates implemented software from infrastructure and physical-de
 2. **Offline LAN HTTPS:** the Windows signaling launcher requires a certificate trusted by both Android devices and Windows. A self-signed certificate that is not trusted on every client will fail from the HTTPS PWA. No certificate, local DNS mapping, or Windows firewall rule is provisioned by this repository.
 3. **Domestic network path:** no domestic server has been provisioned or verified reachable from the intended Iranian networks. Server location alone does not prove domestic routing.
 4. **TURN:** no TURN service/credentials are provisioned. Same-LAN host candidates may be enough for the first LAN test; cross-network/NAT-restricted scenarios need a reachable TURN service.
-5. **Cloud storage configuration:** verify live environment bindings, storage quotas, credentials, and scheduled worker execution in the actual Supabase/Cloudflare projects. Source code and CI cannot prove live secrets or provider-side configuration.
-6. **Device enrollment:** verify all three physical devices are enrolled under the intended labels, and test revocation/recovery without rotating or exposing device secrets.
-7. **Recovery drill:** verify restore from a local IndexedDB snapshot, exported file, and selected folder using a disposable test workspace. Cloud snapshots are currently downloadable exports, not an in-app restore source; a safe normalized-record cloud restore workflow remains a separate implementation task.
+5. **Attachment storage:** Supabase Storage is not provisioned for binary attachments/profile images. Database snapshots cover normalized records and workspace extensions only; the local file/folder backup path remains necessary for media.
+6. **Device enrollment:** only one active trusted device is currently enrolled in the production workspace; the two Android phones and Windows laptop still need individual enrollment and physical revocation/recovery tests.
+7. **Recovery drill:** the production snapshot integrity check has passed for all three retained snapshots, and guarded restore code is in place. A full restore drill on a disposable device/workspace is still required before relying on disaster recovery.
 
 ## Required acceptance tests
 
@@ -59,15 +62,16 @@ Run these in order and record device label, app build, network type, start/end t
 
 ### D. Cloud and domestic path
 
-- With internet available, create and download a cloud snapshot; verify its hash and metadata.
-- Confirm scheduled snapshot execution and retention in the provider dashboard/logs.
+- With internet available, create and download a cloud snapshot; verify its server-side and client-side SHA-256 checks, canonical payload equality, workspace ID, record count, and size metadata.
+- Confirm scheduled snapshot execution and three-version retention in the provider dashboard/logs.
+- On a disposable workspace, restore a cloud snapshot and verify the pre-restore guard, empty-outbox gate, and subsequent conflict-aware sync.
 - Repeat with public internet blocked but the intended domestic route enabled. Verify actual reachability before claiming domestic support.
 - If cross-network ICE fails, configure short-lived TURN credentials and repeat connection tests.
 
 ### E. Recovery and device loss
 
 - On a disposable workspace, restore local IndexedDB snapshots, exported JSON backups, and selected-folder backups to a clean test profile.
-- For cloud snapshots, verify download, SHA-256 integrity, record counts, and workspace identity. Do not write a downloaded cloud snapshot into live tables until a transactional restore path with pre-restore safety snapshot, schema validation, authorization, and rollback has been implemented.
+- For cloud snapshots, use the guarded Settings restore flow. Verify SHA-256, schema, workspace ID, record count, empty outbox, and read-back of the pre-restore local snapshot before import.
 - Simulate loss of one device; confirm the other two retain complete data.
 - Re-enroll/recover the replacement device using the approved recovery flow; verify no silent replacement of an existing device secret.
 - Revoke a test device and confirm it cannot authenticate or join the mesh.
