@@ -906,8 +906,12 @@ export async function computeMeshMessageMac(
         : [],
       payloadHash: msg.payloadHash ?? null,
       syncedAt: msg.syncedAt ?? null,
-      acknowledgedByPeerId: msg.acknowledgedByPeerId ?? msg.fromPeerId,
-      relayPath: Array.isArray(msg.relayPath) ? msg.relayPath.map(String) : [msg.fromPeerId],
+      // Keep legacy v3 ACK MACs verifiable: only authenticate relay metadata
+      // when it is actually present on the wire.
+      ...(msg.acknowledgedByPeerId
+        ? { acknowledgedByPeerId: msg.acknowledgedByPeerId }
+        : {}),
+      ...(Array.isArray(msg.relayPath) ? { relayPath: msg.relayPath.map(String) } : {}),
     };
   }
 
