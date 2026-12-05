@@ -692,7 +692,7 @@ begin
   ) values (
     gen_random_uuid(), new.workspace_id, v_central_sequence, v_device_id, v_device_sequence,
     v_transaction_id, new.collection_name, new.record_id, v_action, 1, v_base_revision,
-    v_event_payload, md5(v_event_payload::text), v_actor_id, clock_timestamp()
+    v_event_payload, encode(extensions.digest(v_event_payload::text, 'sha256'), 'hex'), v_actor_id, clock_timestamp()
   );
 
   insert into public.holoo_apex_event_entities(
