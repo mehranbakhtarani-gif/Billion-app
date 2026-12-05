@@ -27,7 +27,6 @@ import {
   type SmartSearchCategory,
   type SmartSearchResultItem,
 } from '../lib/smartGlobalSearch';
-import { getIndexedHolooMenus } from '../lib/holooMenuTree';
 import { normalizeSpokenPersianNumbers } from '../lib/financialVoiceSearch';
 import { toPersianDigits } from '../lib/format';
 
@@ -47,6 +46,7 @@ const CATEGORY_TABS: { id: SmartSearchCategory; label: string }[] = [
   { id: 'party', label: 'طرف‌حساب‌ها' },
   { id: 'product', label: 'کالا و انبار' },
   { id: 'cheque', label: 'چک صیادی' },
+  { id: 'currency', label: 'ارزها' },
 ];
 
 function getCategoryIcon(cat: SmartSearchResultItem['category']) {
@@ -129,7 +129,6 @@ export const SmartGlobalSearchModal: React.FC<{
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const totalMenuCount = useMemo(() => getIndexedHolooMenus().length, []);
 
   const speech = usePersianSpeechRecognition({
     onInterim: (text) => {
@@ -323,7 +322,7 @@ export const SmartGlobalSearchModal: React.FC<{
                           active ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
-                        {toPersianDigits(tab.id === 'menu' && !debouncedQuery.trim() ? totalMenuCount : count)}
+                        {toPersianDigits(count)}
                       </span>
                     )}
                   </button>
