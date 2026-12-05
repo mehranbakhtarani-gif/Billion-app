@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T17:39:41.283Z",
+  "generatedAt": "2026-12-05T17:41:09.657Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -665,8 +665,8 @@
     },
     {
       "path": "src/components/SystemResetCenter.tsx",
-      "bytes": 35253,
-      "sha256": "997ccc0361bd892332ade58ba1070b02c4ec2cd14d86c645bdfbb0360934eb4d"
+      "bytes": 35315,
+      "sha256": "d107d102109a9f4cda313a9360c0f93784ba2fc316a750683168c9a5c97ff910"
     },
     {
       "path": "src/components/TableColumnCustomizer.tsx",
@@ -965,8 +965,8 @@
     },
     {
       "path": "src/lib/dualCloudSync.ts",
-      "bytes": 56714,
-      "sha256": "84ba332ab77d47a2fd7daaff54b21be9f7033f5456a5cd12e5208fcd92d20102"
+      "bytes": 56916,
+      "sha256": "f16024615a6d6c02a9aacccfd79730c0967570a59ba37cc58d2fed1c5755278b"
     },
     {
       "path": "src/lib/duplicateDetector.ts",
@@ -1385,8 +1385,8 @@
     },
     {
       "path": "tests/device-auth-contract.test.ts",
-      "bytes": 10925,
-      "sha256": "a676d378a61e2a791f83a929d33797fbcd6a9595d0110f821b30bb9aed347e3f"
+      "bytes": 11217,
+      "sha256": "d896406a785a76336155823bc3ec3806d93180d4def2d25af5aa85fab3a3801c"
     },
     {
       "path": "tests/enterprise-mesh-atomicity-audit.test.ts",
