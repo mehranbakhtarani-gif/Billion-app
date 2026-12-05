@@ -956,7 +956,7 @@
     {
       "path": "src/lib/deviceAuth.ts",
       "bytes": 15694,
-      "sha256": "27ccc133f4c4db0eb279c308585fbdec08a4fd303bd4111992befa383665913a"
+      "sha256": "6ae32351a0129fdee2c93cad8d3e39f9d1ec059d1c2e0637a3ac9497d0119c7a"
     },
     {
       "path": "src/lib/documentVault.ts",
@@ -1381,7 +1381,7 @@
     {
       "path": "tests/device-auth-contract.test.ts",
       "bytes": 8710,
-      "sha256": "4dd485bad80be2b55c4737d81e0ce84e9e8e8b36c32e46a99b1bde7bbc27bc96"
+      "sha256": "a7e3d4f5ad4dab3b89aa6869e444e5a53fb2cecccab814f77a18b13cab9dec60"
     },
     {
       "path": "tests/enterprise-mesh-atomicity-audit.test.ts",
