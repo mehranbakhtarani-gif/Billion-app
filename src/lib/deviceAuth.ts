@@ -105,6 +105,17 @@ function idbGet<T>(db: IDBDatabase, key: string): Promise<T | undefined> {
   });
 }
 
+function idbGetAllKeys(db: IDBDatabase): Promise<IDBValidKey[]> {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(DEVICE_KEYSTORE_STORE, 'readonly');
+      const req = tx.objectStore(DEVICE_KEYSTORE_STORE).getAllKeys();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
+    } catch { resolve([]); }
+  });
+}
+
 function idbPut(db: IDBDatabase, key: string, value: unknown): Promise<boolean> {
   return new Promise((resolve) => {
     try {
@@ -308,6 +319,74 @@ export async function getOrCreateProtectedTrustedDeviceSecret(
 }
 
 /**
+ * Read-only discovery of previously sealed device credentials for this workspace.
+ * Never creates or overwrites a key.
+ */
+async function findExistingProtectedTrustedDeviceCredentials(
+  workspaceId: string
+): Promise<Array<{ deviceInstanceId: string; deviceSecret: string }>> {
+  const prefix = `secret:${workspaceId}:`;
+  const found = new Map<string, string>();
+  const db = await openDeviceKeystoreDb();
+  if (db) {
+    try {
+      const wrappingKey = await idbGet<CryptoKey>(db, DEVICE_WRAPPING_KEY_ID);
+      if (wrappingKey && wrappingKey.type === 'secret' && wrappingKey.extractable === false) {
+        for (const key of await idbGetAllKeys(db)) {
+          if (typeof key !== 'string' || !key.startsWith(prefix)) continue;
+          const deviceInstanceId = key.slice(prefix.length);
+          if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceInstanceId)) continue;
+          const envelope = await idbGet<EncryptedSecretEnvelope>(db, key);
+          if (!envelope || envelope.v !== 1 || !envelope.ciphertext) continue;
+          const secret = await unsealSecretWithWrappingKey(wrappingKey, envelope);
+          if (secret) found.set(deviceInstanceId, secret);
+        }
+      }
+    } finally {
+      try { db.close(); } catch { /* ignore */ }
+    }
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const legacyPrefix = `${TRUSTED_DEVICE_SECRET_PREFIX}${workspaceId}:`;
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(legacyPrefix)) continue;
+        const id = key.slice(legacyPrefix.length);
+        if (/^[A-Za-z0-9_-]{6,64}$/.test(id) && !found.has(id)) {
+          const secret = readLegacyPlaintextSecret(key);
+          if (secret) found.set(id, secret);
+        }
+      }
+    }
+  } catch { /* best-effort legacy lookup */ }
+  return Array.from(found, ([deviceInstanceId, deviceSecret]) => ({ deviceInstanceId, deviceSecret }));
+}
+
+async function requestTrustedDeviceSession(
+  apiUrl: string, workspaceId: string, label: HolooDeviceLabel,
+  deviceInstanceId: string, deviceSecret: string, enrollmentCode?: string
+): Promise<HolooDeviceSession> {
+  const payload: Record<string, string> = { workspaceId, deviceLabel: label, deviceInstanceId, deviceSecret };
+  if (enrollmentCode?.trim()) payload.enrollmentGrantToken = enrollmentCode.trim();
+  const response = await fetch(apiUrl, {
+    method: 'POST', credentials: 'include', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'HolooApex' },
+    body: JSON.stringify(payload),
+  });
+  const data = (await response.json().catch(() => ({}))) as Partial<HolooDeviceSession> & { error?: string; code?: string };
+  if (!response.ok) {
+    const err = new Error(data.error || `ورود دستگاه ناموفق بود (HTTP ${response.status}).`) as Error & { code?: string };
+    err.code = data.code;
+    throw err;
+  }
+  if (!data.workspaceId || !data.deviceId || !data.deviceLabel || !data.expiresAt) {
+    throw new Error('پاسخ ورود دستگاه معتبر نیست.');
+  }
+  return data as HolooDeviceSession;
+}
+
+/**
  * Trusted device-selection login (مهران / احسان / مغازه).
  * Daily operation requires only tapping the device name (zero password prompt), while the
  * server/Worker verifies the physical device's cryptographic secret hash, applies persistent
@@ -319,56 +398,43 @@ export async function loginWithHolooDevice(
   deviceInstanceId: string,
   enrollmentCode?: string
 ): Promise<HolooDeviceSession> {
-  if (!HOLOO_DEVICE_LABELS.includes(label)) {
-    throw new Error('نام دستگاه معتبر نیست (فقط مهران، احسان یا مغازه مجاز است).');
-  }
-  if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceInstanceId)) {
-    throw new Error('شناسه یکتای این دستگاه معتبر نیست.');
-  }
+  if (!HOLOO_DEVICE_LABELS.includes(label)) throw new Error('نام دستگاه معتبر نیست (فقط مهران، احسان یا مغازه مجاز است).');
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceInstanceId)) throw new Error('شناسه یکتای این دستگاه معتبر نیست.');
   const apiBase = await resolveSupabaseApiBaseUrl();
-  if (apiBase === null) {
-    throw new Error('ورود دستگاهی در نسخه بدون سرور فعال نیست.');
-  }
-  const deviceSecret = await getOrCreateProtectedTrustedDeviceSecret(workspaceId, deviceInstanceId);
-  const apiUrl = apiBase
-    ? `${apiBase.replace(/\/$/, '')}/api/supabase/auth/device/login`
-    : '/api/supabase/auth/device/login';
+  if (apiBase === null) throw new Error('ورود دستگاهی در نسخه بدون سرور فعال نیست.');
+  const apiUrl = `${apiBase.replace(/\/$/, '')}/api/supabase/auth/device/login`;
 
-  const payload: Record<string, string> = {
-    workspaceId,
-    deviceLabel: label,
-    deviceInstanceId,
-    deviceSecret,
-  };
-  if (enrollmentCode && enrollmentCode.trim().length > 0) {
-    payload.enrollmentCode = enrollmentCode.trim();
+  // Try credentials already sealed in this browser before creating anything new.
+  const stored = await findExistingProtectedTrustedDeviceCredentials(workspaceId);
+  const candidates = stored.filter((item) => item.deviceInstanceId !== deviceInstanceId);
+  const currentStored = stored.find((item) => item.deviceInstanceId === deviceInstanceId);
+  if (currentStored) candidates.push(currentStored);
+  let lastRecoverableError: (Error & { code?: string }) | null = null;
+  for (const candidate of candidates) {
+    try {
+      const session = await requestTrustedDeviceSession(apiUrl, workspaceId, label, candidate.deviceInstanceId, candidate.deviceSecret);
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('holoo:supabase-device-session'));
+      return session;
+    } catch (error) {
+      const authError = error as Error & { code?: string };
+      if (authError.code === 'ENROLLMENT_GRANT_REQUIRED' || authError.code === 'DEVICE_SPOOFING_BLOCKED') {
+        lastRecoverableError = authError;
+        continue;
+      }
+      throw error;
+    }
   }
-
-  const response = await fetch(apiUrl, {
-    method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'HolooApex' },
-    body: JSON.stringify(payload),
-  });
-  const data = (await response.json().catch(() => ({}))) as Partial<HolooDeviceSession> & {
-    error?: string;
-    code?: string;
-  };
-  if (!response.ok) {
-    const err = new Error(data.error || `ورود دستگاه ناموفق بود (HTTP ${response.status}).`) as Error & {
-      code?: string;
-    };
-    err.code = data.code;
+  if (candidates.length > 0 && !enrollmentCode) {
+    const err = new Error('کلیدهای امن قبلی این مرورگر پیدا شدند، اما هیچ‌کدام با دستگاه ثبت‌شده در سرور تطبیق نکردند. هیچ کلیدی جایگزین یا دستگاهی ثبت نشد.') as Error & { code?: string };
+    err.code = lastRecoverableError?.code || 'DEVICE_RECOVERY_NOT_MATCHED';
     throw err;
   }
-  if (!data.workspaceId || !data.deviceId || !data.deviceLabel || !data.expiresAt) {
-    throw new Error('پاسخ ورود دستگاه معتبر نیست.');
-  }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('holoo:supabase-device-session'));
-  }
-  return data as HolooDeviceSession;
+
+  // New enrollment only follows the explicit one-time grant flow.
+  const deviceSecret = await getOrCreateProtectedTrustedDeviceSecret(workspaceId, deviceInstanceId);
+  const session = await requestTrustedDeviceSession(apiUrl, workspaceId, label, deviceInstanceId, deviceSecret, enrollmentCode);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('holoo:supabase-device-session'));
+  return session;
 }
 
 export interface HolooEnrollmentGrantResponse {
