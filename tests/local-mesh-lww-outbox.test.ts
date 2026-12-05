@@ -178,6 +178,67 @@ runTest('2. mergeWorkspacesDeterministicLWW converges deterministically across 3
   assert.equal(parsedBA.profile.companyName, 'پارس نخ مهران (آپدیت موبایل)');
 });
 
+runTest('2b. three-device LWW merge converges for all six delivery orders', () => {
+  const devices = [
+    {
+      peerId: 'holoo-mesh-mehran-laptop',
+      snapshot: {
+        vouchers: [
+          { id: 'v_shared', uuid: 'v_shared', deviceId: 'holoo-mesh-mehran-laptop', updatedAt: '2026-11-24T10:00:00.000Z', isDeleted: false, description: 'laptop version' },
+          { id: 'v_laptop', uuid: 'v_laptop', deviceId: 'holoo-mesh-mehran-laptop', updatedAt: '2026-11-24T10:01:00.000Z', isDeleted: false, description: 'laptop-only document' },
+        ],
+      },
+    },
+    {
+      peerId: 'holoo-mesh-mehran-phone1',
+      snapshot: {
+        vouchers: [
+          { id: 'v_shared', uuid: 'v_shared', deviceId: 'holoo-mesh-mehran-phone1', updatedAt: '2026-11-24T10:02:00.000Z', isDeleted: false, description: 'phone1 version' },
+          { id: 'v_phone1', uuid: 'v_phone1', deviceId: 'holoo-mesh-mehran-phone1', updatedAt: '2026-11-24T10:03:00.000Z', isDeleted: false, description: 'phone1-only document' },
+        ],
+      },
+    },
+    {
+      peerId: 'holoo-mesh-mehran-phone2',
+      snapshot: {
+        vouchers: [
+          { id: 'v_shared', uuid: 'v_shared', deviceId: 'holoo-mesh-mehran-phone2', updatedAt: '2026-11-24T10:04:00.000Z', isDeleted: false, description: 'phone2 latest version' },
+          { id: 'v_phone2', uuid: 'v_phone2', deviceId: 'holoo-mesh-mehran-phone2', updatedAt: '2026-11-24T10:05:00.000Z', isDeleted: false, description: 'phone2-only document' },
+        ],
+      },
+    },
+  ];
+  const permutations = [
+    [0, 1, 2], [0, 2, 1], [1, 0, 2],
+    [1, 2, 0], [2, 0, 1], [2, 1, 0],
+  ];
+  const projections = permutations.map((order) => {
+    const merged = order.slice(1).reduce(
+      (current, index) =>
+        mergeWorkspacesDeterministicLWW(
+          current,
+          JSON.stringify(devices[index].snapshot),
+          'holoo-mesh-mehran-laptop'
+        ).mergedSnapshotJson,
+      JSON.stringify(devices[order[0]].snapshot)
+    );
+    const rows = JSON.parse(merged).vouchers as Array<{ id: string; description: string }>;
+    return rows
+      .map((row) => [row.id, row.description] as const)
+      .sort(([a], [b]) => a.localeCompare(b));
+  });
+
+  for (const projection of projections.slice(1)) {
+    assert.deepEqual(projection, projections[0]);
+  }
+  assert.deepEqual(projections[0], [
+    ['v_laptop', 'laptop-only document'],
+    ['v_phone1', 'phone1-only document'],
+    ['v_phone2', 'phone2-only document'],
+    ['v_shared', 'phone2 latest version'],
+  ]);
+});
+
 runTest('3. safeParseJsonObject strips prototype pollution payloads', () => {
   const malicious = '{"__proto__":{"polluted":true},"constructor":{"bad":1},"safe":42}';
   const parsed = safeParseJsonObject(malicious);
