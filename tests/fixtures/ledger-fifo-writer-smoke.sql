@@ -196,11 +196,11 @@ $rollback$;
 
 do $assert$
 begin
-  if (select count(*) from public.holoo_apex_ledger_journals) <> 6 then
-    raise exception 'expected 6 posted journals, got %',(select count(*) from public.holoo_apex_ledger_journals);
+  if (select count(*) from public.holoo_apex_ledger_journals) <> 7 then
+    raise exception 'expected 7 posted journals, got %',(select count(*) from public.holoo_apex_ledger_journals);
   end if;
-  if (select count(*) from public.holoo_apex_ledger_lines) <> 16 then
-    raise exception 'expected 16 ledger lines, got %',(select count(*) from public.holoo_apex_ledger_lines);
+  if (select count(*) from public.holoo_apex_ledger_lines) <> 20 then
+    raise exception 'expected 20 ledger lines, got %',(select count(*) from public.holoo_apex_ledger_lines);
   end if;
   if exists (select 1 from public.holoo_apex_ledger_journals where abs(total_debit-total_credit)>=0.0001) then
     raise exception 'unbalanced ledger journal detected';
@@ -223,4 +223,4 @@ begin
 end
 $assert$;
 
-select 'PASS: standalone, sale FIFO, purchase receipt, sale return, purchase return, waste and atomic rollback' as result;
+select 'PASS: normalized bridge, standalone, sale FIFO, purchase receipt, sale return, purchase return, waste and atomic rollback' as result;
