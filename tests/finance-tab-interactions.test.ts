@@ -57,6 +57,12 @@ assert.ok(accountingContext.indexOf('await createVoucher({\n          date: payl
 assert.ok(accountingContext.includes('شناسه صیادی باید دقیقاً ۱۶ رقم باشد'));
 assert.ok(accountingContext.includes('حساب خزانه انتخاب‌شده در کدینگ وجود ندارد'));
 assert.ok(accountingContext.includes('حساب مبدأ و مقصد باید حساب نقد یا بانک معتبر در کدینگ باشند'));
+assert.ok(accountingContext.includes("isReceipt ? '10301' : '30201'"), 'Cheque settlements must post to cheque receivable/payable accounts, not the customer receivable account');
+assert.ok(accountingContext.includes("payload.method === 'cash' ? '101' : payload.method === 'bank' ? '102' : null"));
+assert.ok(accountingContext.includes('مبلغ تسویه نمی‌تواند از مانده نسیه فاکتور بیشتر باشد'));
+assert.ok(invoices.includes('if (!isValidJalaliDate(date))'));
+assert.ok(vouchers.includes('if (!isValidJalaliDate(date))'));
+assert.ok(!invoices.includes('parties.find((p) => p.id === partyId) ?? parties[0]'));
 assert.ok(accountingContext.includes('const hasChildren = accounts.some((child) => child.parentCode === acc.code)'));
 assert.ok(accountingContext.includes('سطح حساب والد با سطح حساب موجود سازگار نیست.'));
 assert.ok(accountingContext.includes('حساب معین طرف‌حساب در کدینگ وجود ندارد'));
