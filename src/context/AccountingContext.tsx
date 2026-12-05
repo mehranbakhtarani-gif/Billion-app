@@ -110,6 +110,7 @@ import {
 } from '../lib/localBackup';
 import { planPeriodReopening } from '../lib/accountingIntegrityEngine';
 import { computeSnapshotSha256Hex } from '../lib/offlineFirstCore';
+import { loadOfflineOutbox } from '../lib/dualCloudSync';
 import {
   Holo203SourcePayload,
   HoloMigrationResult,
@@ -4734,7 +4735,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         showToast('پایگاه داده محلی در این مرورگر در دسترس نیست؛ بازیابی متوقف شد.');
         return false;
       }
-      if (dbStats.pendingOutboxCount > 0) {
+      if (dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0) {
         showToast('صف عملیات همگام‌سازی محلی دارای عملیات در انتظار است؛ ابتدا وضعیت صف باید بررسی شود.');
         return false;
       }

@@ -87,8 +87,8 @@ test('safety restore validates schema, checksum, essential collections, and pend
   assert.ok(restoreSource.includes('actualHash !== selected.sha256'));
   assert.ok(restoreSource.includes('!Array.isArray(parsed.accounts)'));
   assert.ok(restoreSource.includes('!Array.isArray(parsed.vouchers)'));
-  assert.ok(restoreSource.includes('dbStats.pendingOutboxCount > 0'));
-  assert.ok(restoreSource.indexOf('dbStats.pendingOutboxCount > 0') < restoreSource.indexOf('importBackupJson(selected.snapshotJson)'));
+  assert.ok(restoreSource.includes('dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0'));
+  assert.ok(restoreSource.indexOf('dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0') < restoreSource.indexOf('importBackupJson(selected.snapshotJson)'));
 });
 
 test('restore protects and readback-verifies the current local snapshot before applying the selected backup', () => {
