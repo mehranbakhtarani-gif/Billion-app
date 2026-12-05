@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/202611300009_workspace_snapshots.sql'), 'utf8');
+const atomicMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261205203000_atomic_cloud_snapshots.sql'), 'utf8');
 const worker = fs.readFileSync(path.join(root, 'worker/index.js'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server.ts'), 'utf8');
 const client = fs.readFileSync(path.join(root, 'src/lib/supabaseSnapshots.ts'), 'utf8');
@@ -18,14 +19,21 @@ assert.ok(migration.includes('enable row level security'), 'Snapshot archive mus
 assert.ok(migration.includes('revoke all on table public.holoo_apex_workspace_snapshots from public, anon, authenticated'), 'Browser roles must not access snapshot payloads directly');
 assert.ok(migration.includes('grant all on table public.holoo_apex_workspace_snapshots to service_role'), 'Trusted server role must access snapshots');
 
-assert.ok(worker.includes('async function snapshotRoutes'), 'Worker must implement snapshot routes');
-assert.ok(worker.includes('rpc/holoo_create_workspace_snapshot_from_db'), 'Snapshots must be built atomically inside PostgreSQL from normalized records');
-assert.ok(worker.includes('MVCC-consistent read'), 'Worker must document the atomic database snapshot boundary');
-assert.ok(!worker.includes('holoo_apex_records?'), 'Worker must not page through live records during snapshot creation');
-assert.ok(worker.includes('snapshotSizeBytes'), 'Worker must return snapshot size metadata');
-assert.ok(server.includes("app.post('/api/supabase/snapshots'"), 'Express must expose snapshot creation');
+assert.ok(atomicMigration.includes('holoo_create_workspace_snapshot_from_db'), 'Database must expose atomic server-side snapshot creation');
+assert.ok(atomicMigration.includes('jsonb_agg') && atomicMigration.includes('pg_advisory_xact_lock'), 'Atomic snapshot must aggregate one consistent record set and serialize retention');
+assert.ok(atomicMigration.includes('extensions.digest') && atomicMigration.includes('grant execute on function'), 'Atomic snapshot must hash content and restrict execution to the trusted server role');
+const snapshotRouteStart = worker.indexOf('async function snapshotRoutes');
+const snapshotRouteEnd = worker.indexOf('\\nasync function ', snapshotRouteStart + 1);
+const snapshotRoute = worker.slice(snapshotRouteStart, snapshotRouteEnd > snapshotRouteStart ? snapshotRouteEnd : undefined);
+assert.ok(snapshotRouteStart >= 0, 'Worker must implement snapshot routes');
+assert.ok(snapshotRoute.includes('rpc/holoo_create_workspace_snapshot_from_db'), 'Snapshots must be built atomically inside PostgreSQL from normalized records');
+assert.ok(snapshotRoute.includes('MVCC-consistent read'), 'Worker must document the atomic database snapshot boundary');
+assert.ok(!snapshotRoute.includes('holoo_apex_records?'), 'Worker must not page through live records during snapshot creation');
+assert.ok(snapshotRoute.includes('snapshotSizeBytes'), 'Worker must return snapshot size metadata');
+assert.ok(server.includes("app.post('/api/supabase/snapshots'") && server.includes('rpc/holoo_create_workspace_snapshot_from_db'), 'Express must expose atomic snapshot creation');
 assert.ok(server.includes("app.get('/api/supabase/snapshots/:snapshotId'"), 'Express must expose snapshot download');
 assert.ok(client.includes('/api/supabase/snapshots'), 'Client must use the dedicated snapshot API');
+assert.ok(client.includes('maybeCreateDailySupabaseCloudSnapshot') && dualSync.includes('maybeCreateDailySupabaseCloudSnapshot'), 'Signed manager device must create rolling daily cloud snapshots when auto-backup is enabled');
 assert.ok(settings.includes('آرشیو Snapshot ابری') && settings.includes('بازیابی مستقیم Snapshot'), 'Settings must disclose current archive and restore capabilities');
 
 assert.ok(server.includes("app.get('/api/supabase/accounting/records/:collection'"), 'Express must expose paginated current normalized records');
