@@ -32,7 +32,6 @@ import {
   subscribeNativeNotificationState,
 } from '../lib/nativeNotifications';
 import {
-  buildWhatsAppShareUrl,
   formatCompactMoney,
   formatMoney,
   toPersianDigits,
