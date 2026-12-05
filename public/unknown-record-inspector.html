@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>بررسی رکوردهای ناشناخته | Billion</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#162235;--line:#94a3b833;--text:#e5edf8;--muted:#9aabc2;--ok:#6ee7b7;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#0b1220,#101827 70%,#111d30);color:var(--text);font:14px Tahoma,Arial,sans-serif;line-height:1.9}main{max-width:920px;margin:auto}.panel{background:#162235e8;border:1px solid var(--line);border-radius:16px;padding:17px;margin:0 0 14px}h1{font-size:21px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}.muted{color:var(--muted);font-size:12px}.notice{padding:12px;border:1px solid #f59e0b55;border-radius:12px;background:#78350f22;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}.tile{background:#0d192a;border:1px solid var(--line);border-radius:11px;padding:11px}.k{font-size:11px;color:var(--muted)}.v{font-weight:bold;overflow-wrap:anywhere}.ok{color:var(--ok)}.warn{color:var(--warn)}button{padding:10px 15px;border:1px solid var(--line);border-radius:10px;background:#334a70;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto;background:#07101d;padding:12px;border-radius:10px;font-size:11px}.record{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;background:#0d192a}.record h3{font-size:14px;margin:0 0 8px}.record dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;margin:0}.record dt{font-size:11px;color:var(--muted)}.record dd{margin:0;overflow-wrap:anywhere}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:8px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<section class="panel">
+<h1>بررسی محدود رکوردهای ناشناخته Billion</h1>
+<p class="muted">این ابزار فقط چهارچوب اطلاعاتی رکوردهای محلیِ خارج از فهرست known/ignored را می‌خواند؛ شناسه خام و محتوای کامل رکورد را نمایش یا صادر نمی‌کند.</p>
+<div class="notice">کاملاً فقط‌خواندنی: بدون شبکه، بدون ایجاد یا ارتقای دیتابیس، بدون نوشتن یا حذف رکورد و بدون تغییر localStorage. هیچ عملیات Sync، Import یا Restore اجرا نمی‌شود. لطفاً این صفحه را روی همان دستگاه و مرورگری باز کن که داده‌های محلی Billion در آن قرار دارد.</div>
+<button id="refresh">خواندن دوباره</button> <button id="copy">کپی JSON</button>
+<p id="status" class="muted" aria-live="polite">در حال بررسی…</p>
+</section>
+<section class="panel">
+<h2>خلاصه بررسی</h2><div id="summary" class="grid"></div>
+<p class="muted">اطلاعات قابل گزارش محدود به شماره و تاریخ سند، نوع و وضعیت، تعداد ردیف/اقلام و فراداده غیرمحتوایی گزارش ممیزی است. مبالغ، نام اشخاص، شناسه‌ها، توضیحات آزاد، اقلام سند، before/after، payload و اطلاعات هویتی اپراتور عمداً حذف می‌شوند.</p>
+</section>
+<section class="panel"><h2>شمارش مجموعه‌های بررسی‌شده</h2><div id="counts" class="tablewrap"></div></section>
+<section class="panel"><h2>فراداده رکوردهای ناشناخته</h2><div id="records"><p class="muted">—</p></div></section>
+<section class="panel"><h2>گزارش JSON برای ارسال</h2><pre id="json">—</pre></section>
+</main>
+<script>
+(()=>{'use strict';
+const DB='holoo_apex_operational_db_v1';
+const PREFIX='holoo_apex_normalized_sync_v1:';
+const WORKSPACE='atlasris_main';
+const TARGETS=['vouchers','invoices','auditLogs'];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=(v,max=80)=>typeof v==='string'?v.trim().slice(0,max):null;
+const safeNumber=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+async function digest(s){
+ if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')throw new Error('secure_hash_unavailable');
+ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function readSyncState(){
+ try{
+  const raw=localStorage.getItem(PREFIX+WORKSPACE);
+  if(!raw)return{status:'missing',state:null};
+  const state=JSON.parse(raw);
+  if(!state||state.schemaVersion!==1||!state.known)return{status:'invalid',state:null};
+  return{status:'valid',state};
+ }catch(e){return{status:e?.name||'read_error',state:null};}
+}
+function openExistingDb(){
+ return new Promise((resolve,reject)=>{
+  let request;
+  try{request=indexedDB.open(DB);}catch(e){reject(e);return;}
+  request.onupgradeneeded=()=>{
+   try{request.transaction?.abort();}catch{}
+   reject(new Error('database_upgrade_was_blocked_for_safety'));
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('database_open_failed'));
+  request.onblocked=()=>reject(new Error('database_open_blocked'));
+ });
+}
+async function readTargetRows(){
+ if(typeof indexedDB==='undefined'||typeof indexedDB.databases!=='function')throw new Error('indexeddb_presence_api_unavailable');
+ const databases=await indexedDB.databases();
+ if(!databases.some(item=>item.name===DB))throw new Error('operational_database_not_found');
+ const db=await openExistingDb();
+ try{
+  const available=TARGETS.filter(name=>db.objectStoreNames.contains(name));
+  if(available.length!==TARGETS.length)throw new Error('required_store_missing');
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(available,'readonly');
+   const result={};
+   for(const name of available){
+    const request=tx.objectStore(name).getAll();
+    request.onsuccess=()=>{result[name]=Array.isArray(request.result)?request.result:[];};
+    request.onerror=()=>reject(request.error||new Error('readonly_store_read_failed'));
+   }
+   tx.oncomplete=()=>resolve(result);
+   tx.onerror=()=>reject(tx.error||new Error('readonly_transaction_failed'));
+   tx.onabort=()=>reject(tx.error||new Error('readonly_transaction_aborted'));
+  });
+ }finally{db.close();}
+}
+function metadataFor(collection,row){
+ if(collection==='vouchers')return{
+  documentNumber:safeNumber(row.voucherNumber),
+  date:clean(row.date,24),
+  fiscalYear:clean(row.fiscalYear,12),
+  documentType:clean(row.voucherType,32),
+  status:clean(row.status,24),
+  lineCount:Array.isArray(row.lines)?row.lines.length:null
+ };
+ if(collection==='invoices')return{
+  documentNumber:clean(row.invoiceNumber,48),
+  date:clean(row.date,24),
+  documentType:clean(row.invoiceType,32),
+  status:clean(row.status,24),
+  itemCount:Array.isArray(row.items)?row.items.length:null
+ };
+ return{
+  timestamp:clean(row.timestamp,48),
+  isoTimestamp:clean(row.isoTimestamp,48),
+  module:clean(row.module,48),
+  action:clean(row.action,48),
+  operationType:clean(row.operationType,32),
+  operatorRole:clean(row.operatorRole,32)
+ };
+}
+function labelFor(collection){return collection==='vouchers'?'سند حسابداری':collection==='invoices'?'فاکتور':'رویداد ممیزی';}
+async function collect(){
+ const sync=readSyncState();
+ if(!sync.state)throw new Error('sync_state_'+sync.status);
+ const rows=await readTargetRows();
+ const known=sync.state.known||{};
+ const ignored=sync.state.ignoredIds||{};
+ const result=[];
+ const counts={};
+ for(const collection of TARGETS){
+  const items=rows[collection]||[];
+  const count={local:items.length,known:0,ignored:0,unclassified:0};
+  for(const row of items){
+   const id=typeof row?.id==='string'?row.id.trim():'';
+   if(!id)continue;
+   const key=collection+':'+id;
+   if(Object.prototype.hasOwnProperty.call(known,key)){count.known++;continue;}
+   if(Object.prototype.hasOwnProperty.call(ignored,key)){count.ignored++;continue;}
+   count.unclassified++;
+   result.push({
+    collection,
+    recordFingerprint:await digest(key),
+    classification:'unclassified',
+    metadata:metadataFor(collection,row)
+   });
+  }
+  counts[collection]=count;
+ }
+ return{
+  generatedAt:new Date().toISOString(),
+  mode:'read_only',
+  workspaceId:WORKSPACE,
+  syncState:{
+   status:sync.status,
+   baselineCaptured:sync.state.baselineCaptured===true,
+   serverBaselineCapturedAt:sync.state.serverBaselineCapturedAt||null,
+   lastEventId:String(sync.state.lastEventId??'0'),
+   pending:Boolean(sync.state.pending),
+   conflictCount:Object.keys(sync.state.conflicts||{}).length
+  },
+  scope:{collections:TARGETS,recordCount:result.length,metadataPolicy:'allowlist_only_no_raw_ids_no_payloads'},
+  collections:counts,
+  unclassifiedRecords:result,
+  safety:{
+   networkRequestsMade:0,
+   recordsWritten:0,
+   recordsDeleted:0,
+   recordsImported:0,
+   localStorageWrites:0,
+   databaseTransactionMode:'readonly',
+   rawRecordIdsIncluded:false,
+   rawAccountingPayloadsIncluded:false,
+   freeTextFieldsIncluded:false
+  }
+ };
+}
+function tile(k,v,cls=''){return '<div class="tile"><div class="k">'+esc(k)+'</div><div class="v '+cls+'">'+esc(v)+'</div></div>';}
+function render(report){
+ $('summary').innerHTML=[
+  tile('رکورد ناشناخته',report.scope.recordCount,report.scope.recordCount?'warn':'ok'),
+  tile('وضعیت baseline سرور',report.syncState.serverBaselineCapturedAt?'ثبت‌شده':'ثبت‌نشده',report.syncState.serverBaselineCapturedAt?'ok':'warn'),
+  tile('عملیات در انتظار',report.syncState.pending?'وجود دارد':'وجود ندارد',report.syncState.pending?'warn':'ok'),
+  tile('تعارض همگام‌سازی',report.syncState.conflictCount)
+ ].join('');
+ const names={vouchers:'اسناد حسابداری',invoices:'فاکتورها',auditLogs:'گزارش ممیزی'};
+ $('counts').innerHTML='<table><thead><tr><th>مجموعه</th><th>محلی</th><th>known</th><th>ignored</th><th>ناشناخته</th></tr></thead><tbody>'+
+  Object.entries(report.collections).map(([name,c])=>'<tr><td>'+esc(names[name])+'</td><td>'+c.local+'</td><td>'+c.known+'</td><td>'+c.ignored+'</td><td>'+c.unclassified+'</td></tr>').join('')+
+  '</tbody></table>';
+ const labels={documentNumber:'شماره سند',date:'تاریخ',fiscalYear:'سال مالی',documentType:'نوع',status:'وضعیت',lineCount:'تعداد ردیف',itemCount:'تعداد اقلام',timestamp:'زمان ثبت',isoTimestamp:'زمان دقیق UTC',module:'بخش',action:'عملیات',operationType:'نوع عملیات',operatorRole:'نقش ثبت‌کننده'};
+ $('records').innerHTML=report.unclassifiedRecords.length?report.unclassifiedRecords.map((record,index)=>
+  '<article class="record"><h3>'+esc(index+1)+'. '+esc(labelFor(record.collection))+'</h3><dl>'+
+  Object.entries(record.metadata).map(([key,value])=>'<div><dt>'+esc(labels[key]||key)+'</dt><dd>'+esc(value===null?'ثبت نشده':value)+'</dd></div>').join('')+
+  '<div><dt>اثر انگشت محرمانه‌ساز شناسه</dt><dd dir="ltr">'+esc(record.recordFingerprint)+'</dd></div>'+
+  '</dl></article>').join(''):'<p class="muted">رکورد ناشناخته‌ای در سه مجموعه هدف پیدا نشد.</p>';
+ $('json').textContent=JSON.stringify(report,null,2);
+}
+let latest=null;
+async function refresh(){
+ $('refresh').disabled=true;$('status').textContent='در حال خواندن فقط‌خواندنی…';
+ try{latest=await collect();render(latest);$('status').textContent='گزارش آماده است؛ هیچ داده‌ای تغییر نکرد.';}
+ catch(error){latest=null;$('status').textContent='خطا در خواندن: '+(error?.message||error?.name||'unknown');}
+ finally{$('refresh').disabled=false;}
+}
+$('refresh').addEventListener('click',refresh);
+$('copy').addEventListener('click',async()=>{
+ if(!latest)return;
+ try{await navigator.clipboard.writeText(JSON.stringify(latest,null,2));$('status').textContent='JSON کپی شد.';}
+ catch{$('status').textContent='کپی خودکار در دسترس نیست؛ JSON را دستی انتخاب کن.';}
+});
+void refresh();
+})();
+</script>
+</body>
+</html>
