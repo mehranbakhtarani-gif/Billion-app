@@ -37,6 +37,7 @@ export const LocalStorageMeshSettingsPanel: React.FC<{
 }> = ({ localMesh, dualCloud, highlighted = false, onOpenQueueMonitor }) => {
   const [passphraseDraft, setPassphraseDraft] = useState(localMesh.meshPassphrase);
   const [signalingUrlDraft, setSignalingUrlDraft] = useState(() => loadMeshTransportConfig().signalingUrl);
+  const [serverKeyDraft, setServerKeyDraft] = useState(() => loadMeshTransportConfig().serverKey);
   const [iceServersDraft, setIceServersDraft] = useState(() => JSON.stringify(loadMeshTransportConfig().iceServers, null, 2));
   const [transportError, setTransportError] = useState<string | null>(null);
   const { localFolderStatus, storagePersistence } = localMesh;
@@ -385,6 +386,13 @@ export const LocalStorageMeshSettingsPanel: React.FC<{
               className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white" />
           </div>
           <div className="space-y-1">
+            <label htmlFor="mesh-server-key" className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">کلید PeerServer</label>
+            <input id="mesh-server-key" type="text" dir="ltr" value={serverKeyDraft}
+              onChange={(e) => setServerKeyDraft(e.target.value)}
+              autoComplete="off"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white" />
+          </div>
+          <div className="space-y-1">
             <label htmlFor="mesh-ice-servers" className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">تنظیمات STUN/TURN به‌صورت JSON (اختیاری)</label>
             <textarea id="mesh-ice-servers" dir="ltr" rows={4} value={iceServersDraft}
               onChange={(e) => setIceServersDraft(e.target.value)}
@@ -397,7 +405,7 @@ export const LocalStorageMeshSettingsPanel: React.FC<{
             <button type="button" onClick={() => {
               try {
                 const parsed = JSON.parse(iceServersDraft) as MeshIceServerConfig[];
-                saveMeshTransportConfig({ signalingUrl: signalingUrlDraft, iceServers: parsed });
+                saveMeshTransportConfig({ signalingUrl: signalingUrlDraft, serverKey: serverKeyDraft, iceServers: parsed });
                 setTransportError(null);
                 localMesh.restartMeshConnection();
               } catch (error) {
