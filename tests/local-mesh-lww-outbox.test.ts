@@ -62,6 +62,15 @@ async function runAsyncTest(name: string, fn: () => Promise<void>) {
   console.log(`✓ ${name}`);
 }
 
+runTest('0a. mesh outbox with no declared recipients is never considered delivered', () => {
+  const merged = mergeOutboxPeerDeliveryState(
+    { target: 'p2p_mesh', status: 'pending', deliveredToPeers: [], requiredPeers: [] },
+    { target: 'p2p_mesh', status: 'pending', deliveredToPeers: [], requiredPeers: [] }
+  );
+  assert.equal(merged.status, 'pending');
+  assert.deepEqual(merged.requiredPeers, []);
+});
+
 runTest('0b. outbox merges peer delivery requirements without dropping undelivered peers', () => {
   const merged = mergeOutboxPeerDeliveryState(
     {
