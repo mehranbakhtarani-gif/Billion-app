@@ -61,6 +61,8 @@ assert.ok(accountingContext.includes('حساب مبدأ و مقصد باید ح�
 assert.ok(accountingContext.includes("isReceipt ? '10301' : '30201'"), 'Cheque settlements must post to cheque receivable/payable accounts, not the customer receivable account');
 assert.ok(accountingContext.includes("payload.method === 'cash' ? '101' : payload.method === 'bank' ? '102' : null"));
 assert.ok(accountingContext.includes('مبلغ تسویه نمی‌تواند از مانده نسیه فاکتور بیشتر باشد'));
+assert.ok(accountingContext.includes("referenceId: `settle_${inv.id}_${generateSafeId('payment')}`"));
+assert.ok(accountingContext.includes('allowDuplicate: true'));
 assert.ok(invoices.includes('if (!isValidJalaliDate(date))'));
 assert.ok(vouchers.includes('if (!isValidJalaliDate(date))'));
 assert.ok(!invoices.includes('parties.find((p) => p.id === partyId) ?? parties[0]'));
