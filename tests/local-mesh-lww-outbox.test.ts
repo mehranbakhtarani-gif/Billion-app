@@ -823,7 +823,7 @@ runTest('10. mesh passphrase persistence fails closed and never reports an unsav
   assert.ok(meshSource.includes("localStorage.getItem(MESH_PASSPHRASE_KEY) !== clean"));
   assert.ok(!meshSource.includes('// ignore storage quota errors when running in restricted environments'));
   assert.ok(hookSource.includes('catch (error) {\n        playErrorTone();'));
-  assert.ok(hookSource.includes('اتصال شبکه تغییر نکرد'));
+  assert.ok(meshSource.includes('اتصال شبکه تغییر نکرد'));
   assert.ok(hookSource.includes('setMeshPassphraseState(clean);'));
 });
 
