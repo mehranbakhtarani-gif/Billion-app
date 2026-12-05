@@ -3278,6 +3278,73 @@ async function startServer() {
   });
 
   // Owner-scoped Supabase Cloud Storage Reset (deletes current snapshot, rolling backups, and/or audit logs for the authenticated workspace ONLY)
+  // Full factory reset — requires the currently authenticated primary admin device session.
+  app.post('/api/supabase/factory-reset', async (req: Request, res: Response) => {
+    if (!hasValidCsrfGuard(req)) {
+      res.status(403).json({ error: 'درخواست بازنشانی کارخانه‌ای نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' });
+      return;
+    }
+    const cfg = getValidatedSupabaseConfig();
+    if (!cfg) {
+      res.status(503).json({ error: 'Supabase در تنظیمات سرور پیکربندی نشده است.', code: 'NOT_CONFIGURED' });
+      return;
+    }
+    if (isReadOnlySupabaseKey(cfg)) {
+      res.status(403).json({ error: 'کلید Supabase مجوز بازنشانی ندارد.', code: 'INVALID_ANON_KEY' });
+      return;
+    }
+
+    const verified = await resolveSupabaseActor(req);
+    if (
+      !verified ||
+      verified.authSource !== 'supabase_device' ||
+      verified.role !== 'admin' ||
+      !verified.workspaceId ||
+      !verified.deviceId ||
+      !verified.sessionId ||
+      !/^[0-9a-f-]{36}$/i.test(verified.sessionId)
+    ) {
+      res.status(403).json({
+        error: 'بازنشانی کامل فقط با نشست فعال دستگاه مدیر اصلی مجاز است.',
+        code: 'ADMIN_DEVICE_SESSION_REQUIRED',
+      });
+      return;
+    }
+
+    try {
+      const rpcResp = await fetch(`${cfg.baseUrl}/rest/v1/rpc/holoo_apex_factory_reset`, {
+        method: 'POST',
+        headers: buildSupabaseHeaders(cfg),
+        body: JSON.stringify({
+          p_workspace_id: verified.workspaceId,
+          p_device_id: verified.deviceId,
+          p_session_id: verified.sessionId,
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!rpcResp.ok) {
+        const code = await extractSafePostgrestCode(rpcResp);
+        res.status(code === '42501' ? 403 : 502).json({
+          error: 'اجرای بازنشانی کارخانه‌ای در دیتابیس Supabase ناموفق بود.',
+          code: code === '42501' ? 'ADMIN_DEVICE_SESSION_REQUIRED' : code,
+        });
+        return;
+      }
+      const summary = (await rpcResp.json().catch(() => ({}))) as Record<string, unknown>;
+      res.json({
+        ...summary,
+        ok: summary.ok === true,
+        workspaceId: verified.workspaceId,
+        resetAt: new Date().toISOString(),
+      });
+    } catch {
+      res.status(502).json({
+        error: 'ارتباط با Supabase برای بازنشانی کارخانه‌ای برقرار نشد.',
+        code: 'SUPABASE_FACTORY_RESET_FAILED',
+      });
+    }
+  });
+
   app.post('/api/supabase/reset', async (req: Request, res: Response) => {
     if (!hasValidCsrfGuard(req)) {
       res.status(403).json({ error: 'درخواست پاکسازی نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' });
