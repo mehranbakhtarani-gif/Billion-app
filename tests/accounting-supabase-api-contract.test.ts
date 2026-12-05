@@ -37,6 +37,7 @@ for (const contract of [
   "new.collection_name = 'vouchers'",
   "old.payload->>'status' = 'permanent'",
   'normalized_accounting_actor_context_missing',
+  'permanent_voucher_is_immutable',
   "after insert or update of payload, deleted_at",
   "create constraint trigger trg_holoo_guard_normalized_linked_voucher_event",
   'normalized_linked_voucher_requires_invoice_in_same_batch',
