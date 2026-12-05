@@ -519,6 +519,7 @@ test('every sidebar submenu has a valid target view, recognized intent, and matc
     studio: 'BrandStudioView.tsx',
   };
   const indexed = getIndexedHolooMenus();
+  assert.equal(findGroupIdForModule('settings'), 'settings', 'Module-only settings navigation must resolve to the Settings group, not Activity');
   const keys = indexed.map((item) => item.key);
   assert.equal(new Set(keys).size, keys.length, 'Menu keys must be unique');
 
