@@ -1795,8 +1795,8 @@ export function useDualCloudSync() {
           }
 
           const serverStillAtKnownVersion =
-            Boolean(remoteRow) &&
-            Boolean(remoteMeta) &&
+            remoteRow !== null &&
+            remoteMeta !== undefined &&
             remoteMeta.version === known.version &&
             remoteHash === known.hash;
 
