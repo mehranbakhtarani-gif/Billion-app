@@ -1100,6 +1100,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             }
           : {}),
         referenceId: payload.referenceId,
+        ...(payload.allowDuplicate ? { duplicateAllowed: true } : {}),
         ...(payload.reversalOfVoucherId ? { reversalOfVoucherId: payload.reversalOfVoucherId } : {}),
         lines: cleanLines,
         _version: 1,
