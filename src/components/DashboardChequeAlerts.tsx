@@ -442,7 +442,7 @@ export const DashboardChequeAlerts: React.FC<DashboardChequeAlertsProps> = ({ on
               </span>
               <button
                 type="button"
-                onClick={() => onNavigate('treasury', 'transfer', 'tr-transfer')}
+                onClick={() => onNavigate('treasury', 'transfer')}
                 className="underline hover:text-rose-900 dark:hover:text-rose-300 whitespace-nowrap"
               >
                 انتقال وجه
