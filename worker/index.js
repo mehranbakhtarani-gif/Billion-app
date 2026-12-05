@@ -596,13 +596,13 @@ const parseNum = (v) => {
 
 function fxTimestampFromTehranClock(value, now = Date.now()) {
   const raw = value?.ts ?? value?.timestamp ?? value?.updated_at ?? value?.t;
-  if (typeof raw === 'number' || (typeof raw === 'string' && /^\\d{10,13}$/.test(raw))) {
+  if (typeof raw === 'number' || (typeof raw === 'string' && /^\d{10,13}$/.test(raw))) {
     const numeric = Number(raw);
     const timestamp = numeric < 1e12 ? numeric * 1000 : numeric;
     return Number.isFinite(timestamp) ? timestamp : null;
   }
   const text = String(raw || '');
-  const match = text.match(/(\\d{1,2}):(\\d{2})(?::(\\d{2}))?/);
+  const match = text.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if (!match) {
     const parsed = Date.parse(text);
     return Number.isFinite(parsed) ? parsed : null;
