@@ -486,8 +486,12 @@ export function saveMeshPassphrase(passphrase: string): void {
   const clean = assertStrongMeshPassphrase(passphrase);
   try {
     localStorage.setItem(MESH_PASSPHRASE_KEY, clean);
-  } catch {
-    // ignore storage quota errors when running in restricted environments
+    if (localStorage.getItem(MESH_PASSPHRASE_KEY) !== clean) {
+      throw new Error('MESH_PASSPHRASE_PERSISTENCE_FAILED: ذخیره کلید امنیتی شبکه تأیید نشد.');
+    }
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'unknown storage error';
+    throw new Error(`MESH_PASSPHRASE_PERSISTENCE_FAILED: کلید امنیتی در این دستگاه ذخیره نشد (${detail}). اتصال شبکه تغییر نکرد.`);
   }
 }
 
