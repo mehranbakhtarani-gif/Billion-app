@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T12:53:00.000Z",
+  "generatedAt": "2026-12-05T13:02:00.000Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -830,8 +830,8 @@
     },
     {
       "path": "src/hooks/useDualCloudSync.ts",
-      "bytes": 129231,
-      "sha256": "96b4bf047c49b166adaf12b08f09c233b30fcf24b6b4d8fcef6c70caff839da4"
+      "bytes": 126848,
+      "sha256": "4d0ec7e1eac9325981ea2b016cb329311eaa1f203820c6fefdfc815fa9c32500"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
