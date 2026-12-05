@@ -210,8 +210,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 181346,
-      "sha256": "e10ebadefafc0ff2db24d26fd2f6b0662c05981006563ad66cd146c2b29dc049"
+      "bytes": 180836,
+      "sha256": "dd7fd70ead2a2f4a92b04f8567e2413211b884bc70c3a8c221a6c8e98b35fcc9"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -395,13 +395,13 @@
     },
     {
       "path": "src/components/DashboardChequeAlerts.tsx",
-      "bytes": 32368,
-      "sha256": "3b434552c937eabdcb4f95ec855090bf19f80ac40ea6a29dcd3db207bc02578f"
+      "bytes": 32096,
+      "sha256": "062287debb5ec86cd4dc97ba452eea59e37e4546c8edcb086cd08f6beaea02da"
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 98243,
-      "sha256": "c9a5f825b0f493eb59bf2e0902c4531cbfc6cc7d8b9edd19daaadef5d2c5c843"
+      "bytes": 98221,
+      "sha256": "5a1a1b20db0cd2d29fd33853ea0ba5fb8c9e7a7cb4bba7c288137aabcce825e1"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -435,8 +435,8 @@
     },
     {
       "path": "src/components/FinanceOpsView.tsx",
-      "bytes": 64701,
-      "sha256": "6686785366618e8764a950619b041ffb52f722bca6b47e7f89091e576f137b8d"
+      "bytes": 64688,
+      "sha256": "cf227b0e0b6f4d8d51f751443a6a0975cc78b425a89025ecc2dc868c68909ff1"
     },
     {
       "path": "src/components/FinancialHeatmapCalendar.tsx",
@@ -460,8 +460,8 @@
     },
     {
       "path": "src/components/ImportAndSubcontractView.tsx",
-      "bytes": 81104,
-      "sha256": "b3d5633f31d3ae730b85e5ae581f7c49ae76dcf147678f1c54fad87a9a41a4ce"
+      "bytes": 81000,
+      "sha256": "86ccaa194bfe3b9e0aec719229c9db671f5a49ef631357c35227a7f5ed67d8a4"
     },
     {
       "path": "src/components/InlineQuickEditCell.tsx",
@@ -490,8 +490,8 @@
     },
     {
       "path": "src/components/InvoicesView.tsx",
-      "bytes": 243013,
-      "sha256": "6fe48766491d57fea45ff1334ee78e59400c12e65ff5d84e3a6e073bb53878eb"
+      "bytes": 242970,
+      "sha256": "4788b7df976ca6acc5de85185985d99c021a599f85a2ef624d6e18de0e1db020"
     },
     {
       "path": "src/components/InvoiceTemplateDesigner.tsx",
@@ -510,8 +510,8 @@
     },
     {
       "path": "src/components/LocalStorageMeshSettingsPanel.tsx",
-      "bytes": 19415,
-      "sha256": "024da84139663dce8640a13ad8e4ba6de8b9d0d902c12e654cfb59cc0fd51d78"
+      "bytes": 19402,
+      "sha256": "31eccd0cd23dbc8b0a5e52b026f39839624acde1a773e3259a309398ebe9f84c"
     },
     {
       "path": "src/components/MeshInitialSetupModal.tsx",
@@ -560,8 +560,8 @@
     },
     {
       "path": "src/components/PartiesView.tsx",
-      "bytes": 62643,
-      "sha256": "9bbae0a79ab01f0a2152fc24af74471f80fcdf8ceab3d5e1cad639dd8dd2990d"
+      "bytes": 62598,
+      "sha256": "ef9ac4752a665f9ae1ca5f0db5346341c25b60a962c7ba168b577124c6b202c0"
     },
     {
       "path": "src/components/PartyLedgerDrawer.tsx",
@@ -625,8 +625,8 @@
     },
     {
       "path": "src/components/ReportsView.tsx",
-      "bytes": 146833,
-      "sha256": "475562efcb36f98050769e3bb565c71ead495bc3efa7e307632b868572e2416b"
+      "bytes": 146775,
+      "sha256": "61fce6d019dcc8be59e3adaf40ab280843cfeb861128d952499204b441df7649"
     },
     {
       "path": "src/components/ResourcePressureBanner.tsx",
@@ -1485,8 +1485,8 @@
     },
     {
       "path": "tsconfig.json",
-      "bytes": 587,
-      "sha256": "01a54f95b49f1c648548c6981076e6d100a542bf420a5c08cd9244db91adddd6"
+      "bytes": 673,
+      "sha256": "2dd6398f1773bd108b33b7b46ab7d8421f4d457061918136d9dcc07d583bb038"
     },
     {
       "path": "vercel.json",
