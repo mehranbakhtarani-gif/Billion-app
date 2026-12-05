@@ -313,21 +313,21 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     cheque: Cheque;
     targetStatus: ChequeStatus;
   } | null>(null);
-  const [transitionBankCode, setTransitionBankCode] = useState('10201');
+  const [transitionBankCode, setTransitionBankCode] = useState(bankAccounts[0]?.code ?? '');
   const [transitionEndorsePartyId, setTransitionEndorsePartyId] = useState(parties[0]?.id ?? '');
 
   // Quick Receipt / Payment state
   const [txDir, setTxDir] = useState<'receipt' | 'payment'>('receipt');
-  const [txAccountCode, setTxAccountCode] = useState(treasuryAccounts[0]?.code ?? '10201');
+  const [txAccountCode, setTxAccountCode] = useState(treasuryAccounts[0]?.code ?? '');
   const [txPartyId, setTxPartyId] = useState(parties[0]?.id ?? '');
   const [txAmount, setTxAmount] = useState(0);
   const [txDate, setTxDate] = useState(getTodayShamsi());
   const [txDesc, setTxDesc] = useState('');
 
   // Bank/Cash Transfer state
-  const [fromAccountCode, setFromAccountCode] = useState(treasuryAccounts[0]?.code ?? '10101');
+  const [fromAccountCode, setFromAccountCode] = useState(treasuryAccounts[0]?.code ?? '');
   const [toAccountCode, setToAccountCode] = useState(
-    treasuryAccounts[1]?.code ?? treasuryAccounts[0]?.code ?? '10201'
+    treasuryAccounts[1]?.code ?? ''
   );
   const [transferAmount, setTransferAmount] = useState(0);
   const [transferDate, setTransferDate] = useState(getTodayShamsi());
@@ -676,31 +676,43 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       return;
     }
     if (nextStatus === 'cleared' || (ch.status === 'cleared' && nextStatus === 'in_box')) {
-      setTransitionBankCode(bankAccounts[0]?.code ?? '10201');
+      setTransitionBankCode(bankAccounts[0]?.code ?? '');
       setPendingTransition({ cheque: ch, targetStatus: nextStatus });
       return;
     }
-    await updateChequeStatus(ch.id, nextStatus);
+    try {
+      await updateChequeStatus(ch.id, nextStatus);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'تغییر وضعیت چک ناموفق بود.');
+    }
   };
 
   const confirmPendingTransition = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pendingTransition) return;
     const { cheque, targetStatus } = pendingTransition;
-    if (targetStatus === 'endorsed') {
-      if (!transitionEndorsePartyId) {
-        showToast('طرف‌حساب دریافت‌کننده چک خرج‌شده را انتخاب کنید.');
-        return;
-      }
-      await updateChequeStatus(cheque.id, 'endorsed', {
-        endorsePartyId: transitionEndorsePartyId,
-      });
-    } else {
-      await updateChequeStatus(cheque.id, targetStatus, {
-        bankAccountCode: transitionBankCode,
-      });
+    if (targetStatus === 'endorsed' && !transitionEndorsePartyId) {
+      showToast('طرف‌حساب دریافت‌کننده چک خرج‌شده را انتخاب کنید.');
+      return;
     }
-    setPendingTransition(null);
+    if (targetStatus !== 'endorsed' && !bankAccounts.some((account) => account.code === transitionBankCode)) {
+      showToast('برای ثبت وصول/برگشت به صندوق، حساب بانکی معتبر انتخاب کنید.');
+      return;
+    }
+    try {
+      if (targetStatus === 'endorsed') {
+        await updateChequeStatus(cheque.id, 'endorsed', {
+          endorsePartyId: transitionEndorsePartyId,
+        });
+      } else {
+        await updateChequeStatus(cheque.id, targetStatus, {
+          bankAccountCode: transitionBankCode,
+        });
+      }
+      setPendingTransition(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'تغییر وضعیت چک ثبت نشد.');
+    }
   };
 
   const handleQuickTx = async (e: React.FormEvent) => {
