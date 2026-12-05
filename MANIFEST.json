@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T01:24:47.267Z",
+  "generatedAt": "2026-12-05T01:36:07.834Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -250,8 +250,8 @@
     },
     {
       "path": "src/components/BackupGuardianBadge.tsx",
-      "bytes": 11105,
-      "sha256": "06adecc1b7240f7e4debb226273629586c26465b5570129622881aa40be6ecad"
+      "bytes": 16423,
+      "sha256": "bf3869de697a5c013c53ad56df4a03c15bb01c4179510d1ea49f7aa181653655"
     },
     {
       "path": "src/components/BankSmsParserModal.tsx",
@@ -795,8 +795,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 184719,
-      "sha256": "814abe70890b76e263974e87d22cb9c3a5a722760b3846ca52e42587447bbd4b"
+      "bytes": 190502,
+      "sha256": "fc8398cd60f7aba21892650fec88ff7d47a70faa0e4d183c29e9838d7d7daebe"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1080,8 +1080,8 @@
     },
     {
       "path": "src/lib/operationalDb.ts",
-      "bytes": 59569,
-      "sha256": "58ac3ed0e020b1913a1486bc717a246d5cac74eceb2675f62d7f8bb2374af8ee"
+      "bytes": 60965,
+      "sha256": "100f1dbeb6cc9c09ea5b40b28b1c649912f10d3ef6deebbbb3cc070215f209c8"
     },
     {
       "path": "src/lib/p2pMeshSync.ts",
@@ -1500,8 +1500,8 @@
     },
     {
       "path": "tests/normalized-baseline-backup-guard.test.ts",
-      "bytes": 2688,
-      "sha256": "202590ba744a55fe08b581f5a6de0bdf06daaccc24370a1780109c8475cd4b99"
+      "bytes": 6070,
+      "sha256": "04c0ee058c9c78613cb81594b86bf9fc3b4c404d02f71130bc769ab77e4c926e"
     }
   ]
 }

@@ -7,6 +7,18 @@ const syncSource = fs.readFileSync(
   path.join(root, 'src/hooks/useDualCloudSync.ts'),
   'utf8'
 );
+const operationalDbSource = fs.readFileSync(
+  path.join(root, 'src/lib/operationalDb.ts'),
+  'utf8'
+);
+const accountingContextSource = fs.readFileSync(
+  path.join(root, 'src/context/AccountingContext.tsx'),
+  'utf8'
+);
+const backupGuardianSource = fs.readFileSync(
+  path.join(root, 'src/components/BackupGuardianBadge.tsx'),
+  'utf8'
+);
 
 function test(name: string, fn: () => void) {
   try {
@@ -57,4 +69,49 @@ test('backup is stored as a pre-remote-restore guard with workspace and feed met
   assert.ok(syncSource.includes('serverEventCursor: eventCursor'));
 });
 
+test('safety backup retention is bounded and preserves the selected source during restore', () => {
+  assert.ok(operationalDbSource.includes('MAX_PRE_UPDATE_SAFETY_BACKUPS = 12'));
+  assert.ok(operationalDbSource.includes('options: { preserveIds?: string[] } = {}'));
+  assert.ok(operationalDbSource.includes('const protectedIds = new Set([rec.id, ...(options.preserveIds || [])])'));
+  assert.ok(operationalDbSource.includes('store.delete(row.id)'));
+  assert.ok(operationalDbSource.includes("db.transaction(['preUpdateBackups'], 'readwrite')"));
+});
+
+test('safety restore validates schema, checksum, essential collections, and pending outbox before import', () => {
+  const restoreStart = accountingContextSource.indexOf('const restorePreUpdateSafetyBackup');
+  const restoreEnd = accountingContextSource.indexOf('const removeLocalSnapshot', restoreStart);
+  const restoreSource = accountingContextSource.slice(restoreStart, restoreEnd);
+  assert.ok(restoreStart >= 0 && restoreEnd > restoreStart);
+  assert.ok(restoreSource.includes('selected.schemaVersion !== OP_DB_VERSION'));
+  assert.ok(restoreSource.includes('computeSnapshotSha256Hex(selected.snapshotJson)'));
+  assert.ok(restoreSource.includes('actualHash !== selected.sha256'));
+  assert.ok(restoreSource.includes('!Array.isArray(parsed.accounts)'));
+  assert.ok(restoreSource.includes('!Array.isArray(parsed.vouchers)'));
+  assert.ok(restoreSource.includes('dbStats.pendingOutboxCount > 0'));
+  assert.ok(restoreSource.indexOf('dbStats.pendingOutboxCount > 0') < restoreSource.indexOf('importBackupJson(selected.snapshotJson)'));
+});
+
+test('restore protects and readback-verifies the current local snapshot before applying the selected backup', () => {
+  const restoreStart = accountingContextSource.indexOf('const restorePreUpdateSafetyBackup');
+  const restoreEnd = accountingContextSource.indexOf('const removeLocalSnapshot', restoreStart);
+  const restoreSource = accountingContextSource.slice(restoreStart, restoreEnd);
+  const save = restoreSource.indexOf('await savePreUpdateSafetyBackup(currentBackup,');
+  const readback = restoreSource.indexOf('await listPreUpdateSafetyBackups()', save);
+  const verify = restoreSource.indexOf('persistedCurrent.snapshotJson !== currentSnapshotJson', readback);
+  const apply = restoreSource.indexOf('importBackupJson(selected.snapshotJson)');
+  assert.ok(save >= 0);
+  assert.ok(readback > save);
+  assert.ok(verify > readback);
+  assert.ok(apply > verify);
+  assert.ok(restoreSource.includes("reason: 'manual_guard'"));
+  assert.ok(restoreSource.includes('preserveIds: [selected.id]'));
+});
+
+test('safety backup manager requires explicit confirmation and renders metadata only', () => {
+  assert.ok(backupGuardianSource.includes('window.confirm('));
+  assert.ok(backupGuardianSource.includes('listPreUpdateSafetyBackups()'));
+  assert.ok(backupGuardianSource.includes('handleRestoreSafetyBackup'));
+  assert.ok(!backupGuardianSource.includes('backup.snapshotJson'));
+  assert.ok(!backupGuardianSource.includes('backup.sha256'));
+});
 console.log('\\nAll normalized baseline backup guard tests passed.\\n');

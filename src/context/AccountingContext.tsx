@@ -82,6 +82,10 @@ import {
   commitInvoiceOperationalTx,
   commitStockAdjustmentOperationalTx,
   getOperationalDbStats,
+  listPreUpdateSafetyBackups,
+  OP_DB_VERSION,
+  type PreUpdateSafetyBackupRecord,
+  savePreUpdateSafetyBackup,
   loadOperationalWorkspace,
   OperationalDbStats,
   OperationalRevisionConflictError,
@@ -105,6 +109,7 @@ import {
   setAutoBackupOnClosePref,
 } from '../lib/localBackup';
 import { planPeriodReopening } from '../lib/accountingIntegrityEngine';
+import { computeSnapshotSha256Hex } from '../lib/offlineFirstCore';
 import {
   Holo203SourcePayload,
   HoloMigrationResult,
@@ -123,6 +128,7 @@ interface AccountingContextValue {
   lastLocalBackupAt: string | null;
   triggerLocalBackupNow: (alsoDownload?: boolean) => Promise<void>;
   restoreFromLocalSnapshot: (snapshotId: string) => Promise<boolean>;
+  restorePreUpdateSafetyBackup: (backupId: string) => Promise<boolean>;
   removeLocalSnapshot: (snapshotId: string) => Promise<void>;
   profile: CompanyProfile;
   accounts: Account[];
@@ -4677,6 +4683,125 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [importBackupJson, showToast]
   );
 
+  const restorePreUpdateSafetyBackup = useCallback(
+    async (backupId: string): Promise<boolean> => {
+      if (!assertPermission('canManageSettings')) return false;
+      if (!backupId || typeof backupId !== 'string') return false;
+
+      const backups = await listPreUpdateSafetyBackups();
+      const selected = backups.find((item) => item.id === backupId);
+      if (!selected) {
+        showToast('نسخه پشتیبان ایمنی انتخاب‌شده در حافظه دستگاه یافت نشد.');
+        return false;
+      }
+      if (
+        selected.schemaVersion !== OP_DB_VERSION ||
+        !/^[0-9a-f]{64}$/i.test(selected.sha256) ||
+        typeof selected.snapshotJson !== 'string' ||
+        selected.snapshotJson.length === 0 ||
+        selected.snapshotJson.length > 8_000_000 ||
+        !Number.isFinite(Date.parse(selected.createdAt))
+      ) {
+        showToast('نسخه پشتیبان ایمنی با نسخه پایگاه داده یا ساختار مورد انتظار سازگار نیست؛ بازیابی متوقف شد.');
+        return false;
+      }
+
+      let parsed: Record<string, unknown>;
+      try {
+        const actualHash = await computeSnapshotSha256Hex(selected.snapshotJson);
+        if (actualHash !== selected.sha256) {
+          showToast('مهر صحت نسخه پشتیبان ایمنی معتبر نیست؛ هیچ داده‌ای بازیابی نشد.');
+          return false;
+        }
+        parsed = JSON.parse(selected.snapshotJson) as Record<string, unknown>;
+      } catch {
+        showToast('خواندن یا اعتبارسنجی محتوای نسخه پشتیبان ایمنی ناموفق بود.');
+        return false;
+      }
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        Array.isArray(parsed) ||
+        !Array.isArray(parsed.accounts) ||
+        !Array.isArray(parsed.vouchers)
+      ) {
+        showToast('ساختار نسخه پشتیبان فاقد مجموعه‌های ضروری حساب‌ها و اسناد است.');
+        return false;
+      }
+
+      const dbStats = await getOperationalDbStats();
+      if (!dbStats.supported) {
+        showToast('پایگاه داده محلی در این مرورگر در دسترس نیست؛ بازیابی متوقف شد.');
+        return false;
+      }
+      if (dbStats.pendingOutboxCount > 0) {
+        showToast('صف عملیات همگام‌سازی محلی دارای عملیات در انتظار است؛ ابتدا وضعیت صف باید بررسی شود.');
+        return false;
+      }
+
+      // Protect the current state before importing the selected historical snapshot.
+      const currentSnapshotJson = exportBackupJson();
+      let currentSnapshot: Record<string, unknown>;
+      try {
+        currentSnapshot = JSON.parse(currentSnapshotJson) as Record<string, unknown>;
+      } catch {
+        showToast('تهیه نسخه پشتیبان از وضعیت فعلی ناموفق بود؛ بازیابی متوقف شد.');
+        return false;
+      }
+      if (
+        !currentSnapshot ||
+        typeof currentSnapshot !== 'object' ||
+        !Array.isArray(currentSnapshot.accounts) ||
+        !Array.isArray(currentSnapshot.vouchers)
+      ) {
+        showToast('وضعیت فعلی برای تهیه پشتیبان ایمنی ساختار معتبر ندارد؛ بازیابی متوقف شد.');
+        return false;
+      }
+
+      const currentHash = await computeSnapshotSha256Hex(currentSnapshotJson);
+      const currentBackupId = 'manual_guard_before_safety_restore_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const currentBackup: PreUpdateSafetyBackupRecord = {
+        id: currentBackupId,
+        reason: 'manual_guard',
+        schemaVersion: OP_DB_VERSION,
+        sha256: currentHash,
+        snapshotJson: currentSnapshotJson,
+        createdAt: new Date().toISOString(),
+        metadata: {
+          source: 'safety_backup_restore',
+          restoredBackupId: selected.id,
+          restoredBackupCreatedAt: selected.createdAt,
+        },
+      };
+      const currentSaved = await savePreUpdateSafetyBackup(currentBackup, {
+        preserveIds: [selected.id],
+      });
+      if (!currentSaved) {
+        showToast('ذخیره پشتیبان از وضعیت فعلی ناموفق بود؛ بازیابی نسخه قدیمی انجام نشد.');
+        return false;
+      }
+      const persistedBackups = await listPreUpdateSafetyBackups();
+      const persistedCurrent = persistedBackups.find((item) => item.id === currentBackupId);
+      if (
+        !persistedCurrent ||
+        persistedCurrent.schemaVersion !== OP_DB_VERSION ||
+        persistedCurrent.sha256 !== currentHash ||
+        persistedCurrent.snapshotJson !== currentSnapshotJson
+      ) {
+        showToast('تأیید مجدد پشتیبان وضعیت فعلی ناموفق بود؛ بازیابی متوقف شد.');
+        return false;
+      }
+
+      const imported = importBackupJson(selected.snapshotJson);
+      if (!imported) {
+        showToast('بارگذاری نسخه انتخاب‌شده انجام نشد؛ پشتیبان وضعیت فعلی حفظ شده است.');
+        return false;
+      }
+      showToast('نسخه پشتیبان ایمنی بارگذاری شد؛ پشتیبان وضعیت قبلی نیز برای بازگشت حفظ شده است.');
+      return true;
+    },
+    [assertPermission, exportBackupJson, importBackupJson, showToast]
+  );
   const removeLocalSnapshot = useCallback(
     async (snapshotId: string) => {
       if (!assertPermission('canDeleteRecords')) return;
@@ -4701,6 +4826,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         lastLocalBackupAt,
         triggerLocalBackupNow,
         restoreFromLocalSnapshot,
+        restorePreUpdateSafetyBackup,
         removeLocalSnapshot,
         profile,
         accounts,

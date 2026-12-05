@@ -1401,22 +1401,52 @@ export interface PreUpdateSafetyBackupRecord {
   metadata?: Record<string, unknown>;
 }
 
-/** Saves an immutable pre-update / pre-migration safety backup inside IndexedDB */
+/** Maximum retained safety snapshots; the newest and explicitly protected snapshots are kept. */
+export const MAX_PRE_UPDATE_SAFETY_BACKUPS = 12;
+
+/**
+ * Saves a safety snapshot and prunes old entries in the same IndexedDB transaction.
+ * preserveIds is used by restore flows so the selected source snapshot cannot be pruned
+ * while the current state is being protected.
+ */
 export async function savePreUpdateSafetyBackup(
-  rec: PreUpdateSafetyBackupRecord
+  rec: PreUpdateSafetyBackupRecord,
+  options: { preserveIds?: string[] } = {}
 ): Promise<boolean> {
   if (!isIndexedDbAvailable()) return false;
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openOperationalDb();
+    db = await openOperationalDb();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(['preUpdateBackups'], 'readwrite');
-      tx.objectStore('preUpdateBackups').put(rec);
+      const tx = db!.transaction(['preUpdateBackups'], 'readwrite');
+      const store = tx.objectStore('preUpdateBackups');
+      store.put(rec);
+      const rowsRequest = store.getAll();
+      rowsRequest.onsuccess = () => {
+        const byId = new Map<string, PreUpdateSafetyBackupRecord>();
+        for (const row of (rowsRequest.result as PreUpdateSafetyBackupRecord[]) || []) {
+          if (row && typeof row.id === 'string') byId.set(row.id, row);
+        }
+        byId.set(rec.id, rec);
+        const rows = [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        const protectedIds = new Set([rec.id, ...(options.preserveIds || [])]);
+        let excess = Math.max(0, rows.length - MAX_PRE_UPDATE_SAFETY_BACKUPS);
+        for (const row of rows) {
+          if (excess <= 0) break;
+          if (protectedIds.has(row.id)) continue;
+          store.delete(row.id);
+          excess -= 1;
+        }
+      };
+      rowsRequest.onerror = () => reject(rowsRequest.error);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Safety backup transaction aborted'));
     });
     db.close();
     return true;
   } catch {
+    try { db?.close(); } catch { /* ignore */ }
     return false;
   }
 }
