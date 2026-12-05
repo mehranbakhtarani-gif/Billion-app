@@ -826,7 +826,7 @@ export function computeAuditReport(input: {
         seenRefMap.set(v.referenceId, v);
       }
     }
-    if (!v.reversalOfVoucherId && !v.duplicateAllowed && v.voucherType !== 'opening' && v.voucherType !== 'closing') {
+    if (!v.reversalOfVoucherId && !v.referenceId?.startsWith('settle_') && v.voucherType !== 'opening' && v.voucherType !== 'closing') {
       const fp = computeVoucherFingerprint({
         date: v.date,
         voucherType: v.voucherType,
@@ -2791,11 +2791,10 @@ function buildCanonicalVoucherLines(lines: VoucherLine[]): string {
  * online and offline modes never causes false-positive tamper alerts.
  */
 export function computeVoucherIntegrityHash(
-  v: Pick<Voucher, 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines' | 'duplicateAllowed'>
+  v: Pick<Voucher, 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines'>
 ): string {
   const canonicalLines = buildCanonicalVoucherLines(v.lines);
-  const duplicateMarker = v.duplicateAllowed ? '|duplicate-allowed' : '';
-  const payload = `v2|${String(v.date).trim()}|${v.voucherType}|${Math.round(v.totalDebit)}|${Math.round(v.totalCredit)}|${canonicalLines}${duplicateMarker}`;
+  const payload = `v2|${String(v.date).trim()}|${v.voucherType}|${Math.round(v.totalDebit)}|${Math.round(v.totalCredit)}|${canonicalLines}`;
   return `vseal2_${sha256HexSync(payload)}`;
 }
 
@@ -2804,7 +2803,7 @@ export function computeVoucherIntegrityHash(
  * for seamless backward compatibility with previously archived vouchers.
  */
 export function verifyVoucherIntegrityHash(
-  v: Pick<Voucher, 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines' | 'integrityHash' | 'duplicateAllowed'>
+  v: Pick<Voucher, 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines' | 'integrityHash'>
 ): boolean {
   if (!v.integrityHash) return true;
   if (v.integrityHash.startsWith('vseal2_')) {
