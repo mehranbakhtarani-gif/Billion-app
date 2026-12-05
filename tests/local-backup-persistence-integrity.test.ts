@@ -68,4 +68,29 @@ test('local restore verifies source, blocks pending outbox, and preserves a veri
   assert.ok(source.indexOf('verifyLocalBackupIntegrity(guardSnapshot).valid') < source.indexOf('importBackupJson(selected.payloadJson)'));
 });
 
+test('cloud snapshot download and restore verify the exact server-canonical JSON bytes', () => {
+  const workerSource = fs.readFileSync(path.join(root, 'worker/index.js'), 'utf8');
+  const clientSource = fs.readFileSync(path.join(root, 'src/lib/supabaseSnapshots.ts'), 'utf8');
+  const settingsSource = fs.readFileSync(path.join(root, 'src/components/SettingsView.tsx'), 'utf8');
+  const detailStart = workerSource.indexOf('if (detailMatch && method === \'GET\')');
+  const detailEnd = workerSource.indexOf('if (detailMatch && method === \'DELETE\')', detailStart);
+  const detailRoute = workerSource.slice(detailStart, detailEnd);
+  const restoreStart = contextSource.indexOf('const restoreBackupJsonSafely');
+  const restoreEnd = contextSource.indexOf('const resetWorkspaceTables', restoreStart);
+  const restoreSource = contextSource.slice(restoreStart, restoreEnd);
+  assert.ok(detailStart >= 0 && detailEnd > detailStart);
+  assert.ok(detailRoute.includes('rpc/holoo_get_verified_workspace_snapshot'));
+  assert.ok(detailRoute.includes('result.integrityVerified !== true'));
+  assert.ok(detailRoute.includes('snapshotCanonicalJson'));
+  assert.ok(clientSource.includes('data.integrityVerified !== true'));
+  assert.ok(clientSource.includes('typeof data.snapshotCanonicalJson !== \'string\''));
+  assert.ok(restoreSource.includes('actualHash !== snapshotHash'));
+  assert.ok(restoreSource.includes('stableJson(canonicalSnapshot) !== stableJson(cloudSnapshot)'));
+  assert.ok(restoreSource.includes('metadata.record_count !== cloudSnapshot.records.length'));
+  assert.ok(restoreSource.includes('expectedWorkspaceId && cloudSnapshot.workspaceId !== expectedWorkspaceId'));
+  assert.ok(restoreSource.indexOf('verifyLocalBackupIntegrity(guardSnapshot).valid') < restoreSource.indexOf('importBackupJson(jsonText)'));
+  assert.ok(settingsSource.includes('بازیابی امن'));
+  assert.ok(settingsSource.includes('snapshotCanonicalJson: res.snapshotCanonicalJson'));
+});
+
 console.log('\\nPASS  local backup persistence and restore integrity\\n');
