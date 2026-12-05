@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T17:41:09.657Z",
+  "generatedAt": "2026-12-05T17:42:24.125Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -665,8 +665,8 @@
     },
     {
       "path": "src/components/SystemResetCenter.tsx",
-      "bytes": 35315,
-      "sha256": "d107d102109a9f4cda313a9360c0f93784ba2fc316a750683168c9a5c97ff910"
+      "bytes": 35313,
+      "sha256": "802a9ce4cb2e9cdd2aebc32e1705e163c330388561104b50593354829707b45d"
     },
     {
       "path": "src/components/TableColumnCustomizer.tsx",
@@ -840,8 +840,8 @@
     },
     {
       "path": "src/hooks/useDualCloudSync.ts",
-      "bytes": 127618,
-      "sha256": "f09640e8dd4435f0e2299dce5acc3cd0c47fe9bc5a97b43799f818e64aee148d"
+      "bytes": 127683,
+      "sha256": "ea6029029d44d558455337d52f3b521db51fb5b7fe567201d3d40b49799182b7"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
@@ -1310,8 +1310,8 @@
     },
     {
       "path": "supabase/migrations/202612050004_admin_factory_reset.sql",
-      "bytes": 7399,
-      "sha256": "b8899a3683d08761fb8ec215406e97eb8c68dc40f4eb4f868f84b70cd3761b7b"
+      "bytes": 7382,
+      "sha256": "5fb91c7415462c0cd3515df7f8a0d7bf6bd03bdd6900329d8484ad18629e6c5b"
     },
     {
       "path": "supabase/schema.sql",
@@ -1385,8 +1385,8 @@
     },
     {
       "path": "tests/device-auth-contract.test.ts",
-      "bytes": 11217,
-      "sha256": "d896406a785a76336155823bc3ec3806d93180d4def2d25af5aa85fab3a3801c"
+      "bytes": 11489,
+      "sha256": "d81a23807b08a0ec9d7cb0771dc19ebcd20ba8604b7bf6214f7fa6d9f3235e59"
     },
     {
       "path": "tests/enterprise-mesh-atomicity-audit.test.ts",
