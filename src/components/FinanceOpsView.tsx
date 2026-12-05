@@ -99,6 +99,11 @@ export const FinanceOpsView: React.FC<{
     [accounts]
   );
 
+  const loanLiabilityAccounts = useMemo(
+    () => accounts.filter((a) => (a.level === 'moein' || a.level === 'tafsili') && a.category === 'liability'),
+    [accounts]
+  );
+
   const leafAccounts = useMemo(
     () => accounts.filter((a) => a.level === 'moein' || a.level === 'tafsili'),
     [accounts]
@@ -349,8 +354,12 @@ export const FinanceOpsView: React.FC<{
   const [loanTitle, setLoanTitle] = useState('');
   const [loanBankName, setLoanBankName] = useState('');
   const [loanBankCode, setLoanBankCode] = useState(
-    bankCashAccounts.find((a) => a.code.startsWith('102'))?.code || '10201'
+    bankCashAccounts.find((a) => a.code.startsWith('102'))?.code || ''
   );
+  const [loanLiabilityCode, setLoanLiabilityCode] = useState(
+    loanLiabilityAccounts.find((a) => a.code.startsWith('301') || a.code.startsWith('401'))?.code || loanLiabilityAccounts[0]?.code || ''
+  );
+  const [creatingLoan, setCreatingLoan] = useState(false);
   const [loanNumber, setLoanNumber] = useState('');
   const [loanPrincipalDisplay, setLoanPrincipalDisplay] = useState('');
   const [loanInterestPct, setLoanInterestPct] = useState('');
@@ -359,7 +368,7 @@ export const FinanceOpsView: React.FC<{
   const [expandedLoanId, setExpandedLoanId] = useState<string | null>(null);
   const [payingInstallmentKey, setPayingInstallmentKey] = useState<string | null>(null);
 
-  const handleCreateLoan = (e: React.FormEvent) => {
+  const handleCreateLoan = async (e: React.FormEvent) => {
     e.preventDefault();
     const principalIrr = Math.round((Number(loanPrincipalDisplay) || 0) * displayFactor);
     const months = Number(loanMonths);
@@ -380,8 +389,10 @@ export const FinanceOpsView: React.FC<{
       showToast('تاریخ شروع تسهیلات معتبر نیست.');
       return;
     }
-    if (!bankCashAccounts.some((a) => a.code === loanBankCode)) {
-      showToast('برای تسهیلات، یک حساب بانکی/صندوق معتبر انتخاب کنید.');
+    const bankAcc = bankCashAccounts.find((a) => a.code === loanBankCode);
+    const liabilityAcc = loanLiabilityAccounts.find((a) => a.code === loanLiabilityCode);
+    if (!bankAcc || !liabilityAcc) {
+      showToast('برای ثبت وام، حساب بانکی و حساب بدهی تسهیلات را از کدینگ انتخاب کنید.');
       return;
     }
     const schedule = buildBankLoanSchedule({
@@ -390,27 +401,58 @@ export const FinanceOpsView: React.FC<{
       installmentCount: months,
       startDate: loanStartDate || getTodayShamsi(),
     });
-    const loan: BankLoan = {
-      id: generateSafeId('loan'),
-      title: loanTitle.trim(),
-      bankName: loanBankName.trim() || 'بانک',
-      bankAccountCode: loanBankCode,
-      loanNumber: loanNumber.trim() || `LN-${Date.now().toString().slice(-5)}`,
-      startDate: loanStartDate || getTodayShamsi(),
-      principalIrr,
-      annualInterestPct: rate,
-      installmentCount: months,
-      installments: schedule,
-    };
-    updateExtensions((prev) => ({
-      ...prev,
-      bankLoans: [loan, ...prev.bankLoans],
-    }));
-    setExpandedLoanId(loan.id);
-    setLoanTitle('');
-    setLoanNumber('');
-    setLoanPrincipalDisplay('');
-    showToast('قرارداد تسهیلات و جدول اقساط اصل و سود با موفقیت ایجاد شد.');
+    setCreatingLoan(true);
+    try {
+      const openingVoucher = await createVoucher({
+        date: loanStartDate,
+        description: `دریافت اصل تسهیلات «${loanTitle.trim()}» از ${loanBankName.trim() || bankAcc.title}`,
+        voucherType: 'treasury',
+        status: 'permanent',
+        lines: [
+          {
+            accountCode: bankAcc.code,
+            accountTitle: bankAcc.title,
+            description: `واریز اصل تسهیلات ${loanTitle.trim()}`,
+            debit: principalIrr,
+            credit: 0,
+          },
+          {
+            accountCode: liabilityAcc.code,
+            accountTitle: liabilityAcc.title,
+            description: `شناسایی بدهی اصل تسهیلات ${loanTitle.trim()}`,
+            debit: 0,
+            credit: principalIrr,
+          },
+        ],
+      });
+      const loan: BankLoan = {
+        id: generateSafeId('loan'),
+        title: loanTitle.trim(),
+        bankName: loanBankName.trim() || 'بانک',
+        bankAccountCode: bankAcc.code,
+        liabilityAccountCode: liabilityAcc.code,
+        openingVoucherId: openingVoucher.id,
+        loanNumber: loanNumber.trim() || `LN-${Date.now().toString().slice(-5)}`,
+        startDate: loanStartDate,
+        principalIrr,
+        annualInterestPct: rate,
+        installmentCount: months,
+        installments: schedule,
+      };
+      updateExtensions((prev) => ({
+        ...prev,
+        bankLoans: [loan, ...prev.bankLoans],
+      }));
+      setExpandedLoanId(loan.id);
+      setLoanTitle('');
+      setLoanNumber('');
+      setLoanPrincipalDisplay('');
+      showToast(`قرارداد وام ثبت و سند دریافت اصل تسهیلات #${toPersianDigits(openingVoucher.voucherNumber)} صادر شد.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت وام و سند دریافت اصل تسهیلات ناموفق بود. وام به فهرست اضافه نشد.');
+    } finally {
+      setCreatingLoan(false);
+    }
   };
 
   const handlePayLoanInstallment = async (loan: BankLoan, instIndex: number) => {
@@ -419,7 +461,9 @@ export const FinanceOpsView: React.FC<{
     const key = `${loan.id}-${instIndex}`;
     setPayingInstallmentKey(key);
     try {
-      const loanLiabilityAcc = accounts.find((a) => a.category === 'liability' && (a.code.startsWith('301') || a.code.startsWith('401')));
+      const loanLiabilityAcc = loan.liabilityAccountCode
+        ? accounts.find((a) => a.code === loan.liabilityAccountCode && a.category === 'liability')
+        : loanLiabilityAccounts.find((a) => a.code.startsWith('301') || a.code.startsWith('401')) || loanLiabilityAccounts[0];
       const interestExpAcc = expenseAccounts.find((a) => a.code.startsWith('802') || a.title.includes('مالی')) || expenseAccounts[0];
       const bankAcc = bankCashAccounts.find((a) => a.code === loan.bankAccountCode);
       if ((inst.principalIrr > 0 && !loanLiabilityAcc) || (inst.interestIrr > 0 && !interestExpAcc) || !bankAcc) {
@@ -428,7 +472,7 @@ export const FinanceOpsView: React.FC<{
       }
 
       const lines: VoucherLine[] = [];
-      if (inst.principalIrr > 0) {
+      if (inst.principalIrr > 0 && loanLiabilityAcc) {
         lines.push({
           accountCode: loanLiabilityAcc.code,
           accountTitle: loanLiabilityAcc.title,
@@ -437,7 +481,7 @@ export const FinanceOpsView: React.FC<{
           credit: 0,
         });
       }
-      if (inst.interestIrr > 0) {
+      if (inst.interestIrr > 0 && interestExpAcc) {
         lines.push({
           accountCode: interestExpAcc.code,
           accountTitle: interestExpAcc.title,
@@ -495,6 +539,7 @@ export const FinanceOpsView: React.FC<{
   // ---------------- TAB 4: FISCAL YEAR ROLLOVER & ARCHIVE ----------------
   const suggestedNextYear = String((parseInt(profile.fiscalYear, 10) || 1405) + 1);
   const [nextYearInput, setNextYearInput] = useState(suggestedNextYear);
+  useEffect(() => setNextYearInput(suggestedNextYear), [suggestedNextYear]);
   const [createOpeningVoucherFlag, setCreateOpeningVoucherFlag] = useState(true);
   const [rollingOver, setRollingOver] = useState(false);
 
@@ -1064,6 +1109,18 @@ export const FinanceOpsView: React.FC<{
                 </select>
               </div>
               <div>
+                <label className="block text-slate-500 mb-1">حساب بدهی تسهیلات</label>
+                <select
+                  value={loanLiabilityCode}
+                  onChange={(e) => setLoanLiabilityCode(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                >
+                  {loanLiabilityAccounts.map((a) => (
+                    <option key={a.code} value={a.code}>{a.code} — {a.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label className="block text-slate-500 mb-1">اصل مبلغ تسهیلات ({unitName})</label>
                 <MoneyInput
                   value={loanPrincipalDisplay}
@@ -1116,10 +1173,11 @@ export const FinanceOpsView: React.FC<{
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                disabled={creatingLoan}
+                className="inline-flex items-center gap-1.5 px-4 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
               >
                 <Coins className="w-4 h-4" />
-                <span>محاسبه جدول اقساط و ثبت وام</span>
+                <span>{creatingLoan ? 'در حال ثبت و صدور سند...' : 'محاسبه جدول اقساط و ثبت وام'}</span>
               </button>
             </div>
           </form>
