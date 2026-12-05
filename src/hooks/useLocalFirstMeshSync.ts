@@ -572,18 +572,6 @@ export function useLocalFirstMeshSync() {
             }
           }
 
-          // 3) Advance vector clock deterministically
-          const nextClock: Record<string, number> = { ...vectorClockRef.current };
-          for (const [k, v] of Object.entries(remoteClock || {})) {
-            const num = Number(v) || 0;
-            if (num > (nextClock[k] || 0)) {
-              nextClock[k] = num;
-            }
-          }
-          vectorClockRef.current = nextClock;
-          setVectorClock(nextClock);
-          saveVectorClock(nextClock);
-
           if (anyChanged) {
             // Anti-loop guard: suppress local mutation echo during remote import
             isRemoteUpdateRef.current = true;
@@ -591,6 +579,11 @@ export function useLocalFirstMeshSync() {
               const ok = alreadyImportedBySafeRestore
                 ? true
                 : latestImportRef.current(currentMergedJson, { isInternalSync: true });
+              if (!ok) {
+                // Never ACK a remote operation unless the merged workspace was actually applied.
+                // Keep the sender's outbox item pending so it can be retried safely.
+                return [];
+              }
               if (ok) {
                 const mergedFp = computePayloadFingerprint(currentMergedJson);
                 lastObservedFingerprintRef.current = mergedFp;
@@ -602,7 +595,7 @@ export function useLocalFirstMeshSync() {
                   );
                 }
                 for (const opId of ackedOpIds) {
-                  void recordInboxOperation({
+                  await recordInboxOperation({
                     operationId: opId,
                     sourceDeviceId: fromPeerId,
                     payloadHash: mergedFp,
@@ -640,6 +633,17 @@ export function useLocalFirstMeshSync() {
               }, 1600);
             }
           }
+
+          // Advance and persist the remote vector clock only after a successful import
+          // (or when the incoming snapshot was already represented locally).
+          const nextClock: Record<string, number> = { ...vectorClockRef.current };
+          for (const [k, v] of Object.entries(remoteClock || {})) {
+            const num = Number(v) || 0;
+            if (num > (nextClock[k] || 0)) nextClock[k] = num;
+          }
+          vectorClockRef.current = nextClock;
+          setVectorClock(nextClock);
+          saveVectorClock(nextClock);
 
           await recordSyncEvent({
             eventId: `mevt_pull_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
