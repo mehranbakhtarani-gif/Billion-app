@@ -954,12 +954,16 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const addParty = useCallback(
     async (party: Omit<Party, 'id' | 'ownerId'>) => {
       if (!assertAnyPermission(['canCreateVoucher', 'canIssueInvoice', 'canManageTreasury'])) return;
+      if (party.accountCode && !accounts.some((account) => account.code === party.accountCode)) {
+        showToast('حساب معین طرف‌حساب در کدینگ وجود ندارد؛ ابتدا حساب معتبر تعریف کنید.', 'error');
+        return;
+      }
       const id = generateSafeId('pty');
       const full: Party = { ...party, id, ownerId };
       setParties((prev) => [full, ...prev]);
       showToast(`طرف‌حساب «${party.name}» با موفقیت تعریف شد.`);
     },
-    [ownerId, showToast, assertAnyPermission]
+    [accounts, ownerId, showToast, assertAnyPermission]
   );
 
   const updateParty = useCallback(
@@ -967,6 +971,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!assertAnyPermission(['canCreateVoucher', 'canIssueInvoice', 'canManageTreasury'])) return;
       const existing = parties.find((p) => p.id === partyId);
       if (!existing) return;
+      if (patch.accountCode && !accounts.some((account) => account.code === patch.accountCode)) {
+        showToast('حساب معین جدید طرف‌حساب در کدینگ وجود ندارد.', 'error');
+        return;
+      }
       const expectedVersion = existing._version ?? 1;
       setParties((prev) =>
         prev.map((p) =>
@@ -977,7 +985,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       );
       showToast(`اطلاعات طرف‌حساب «${patch.name ?? existing.name}» به‌روزرسانی شد.`);
     },
-    [parties, deviceId, showToast, assertAnyPermission]
+    [accounts, parties, deviceId, showToast, assertAnyPermission]
   );
 
   const deleteParty = useCallback(
