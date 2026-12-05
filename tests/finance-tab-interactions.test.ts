@@ -15,9 +15,10 @@ const currencies = read('src/components/CurrenciesView.tsx');
 const invoices = read('src/components/InvoicesView.tsx');
 const vouchers = read('src/components/VouchersView.tsx');
 const menu = read('src/lib/holooMenuTree.ts');
+const accountingContext = read('src/context/AccountingContext.tsx');
 
 // Finance navigation must route the operational financial group to real modules.
-for (const key of ['inv-sale', 'voucher-new', 'tr-cheques', 'fin-petty', 'fin-recurring', 'fin-loans', 'fin-rollover', 'tr-fx-reval', 'accounts-all', 'parties']) {
+for (const key of ['inv-sale', 'inv-purchase', 'inv-list', 'inv-reserved', 'inv-proforma', 'inv-sale-ret', 'voucher-new', 'voucher-cartable', 'voucher-list', 'voucher-drafts', 'tr-cheques', 'tr-quick', 'tr-transfer', 'tr-reconciliation', 'fin-petty', 'tr-fx-reval', 'accounts-all', 'parties']) {
   assert.ok(menu.includes(`key: '${key}'`), `Missing financial navigation item: ${key}`);
 }
 
@@ -39,6 +40,11 @@ assert.ok(finance.includes('دریافت اصل تسهیلات'));
 assert.ok(finance.includes('loan.liabilityAccountCode'));
 assert.ok(finance.includes('loanLiabilityAccounts'));
 assert.ok(!finance.includes('accounts[0]'));
+assert.ok(accountingContext.indexOf('await createVoucher({\n          date: payload.issueDate') < accountingContext.indexOf('setCheques((prev) => [full, ...prev])'), 'Cheque state must only be committed after the accounting voucher succeeds');
+assert.ok(accountingContext.includes('شناسه صیادی باید دقیقاً ۱۶ رقم باشد'));
+assert.ok(accountingContext.includes('حساب خزانه انتخاب‌شده در کدینگ وجود ندارد'));
+assert.ok(accountingContext.includes('حساب مبدأ و مقصد باید حساب نقد یا بانک معتبر در کدینگ باشند'));
+assert.ok(accountingContext.includes('const hasChildren = accounts.some((child) => child.parentCode === acc.code)'));
 
 // Fiscal rollover must be sequential, guarded against duplicate archives, and confirmed.
 assert.ok(finance.includes('Number(cleanNext) !== currentYear + 1'));
