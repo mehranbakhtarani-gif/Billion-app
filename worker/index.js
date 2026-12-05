@@ -1379,66 +1379,15 @@ async function snapshotRoutes(req, u, env, reply) {
     }
     if (raw.length > 1024) return reply({ error: 'درخواست Snapshot نامعتبر است.' }, 413);
     try {
-      const records = [];
-      for (let offset = 0; offset < 20000; offset += 1000) {
-        const q = new URLSearchParams({
-          workspace_id: 'eq.' + actor.workspaceId,
-          select: 'collection_name,record_id,payload,record_version,fiscal_year,sequence_no,created_at,updated_at,deleted_at',
-          order: 'collection_name.asc,record_id.asc',
-          limit: '1000',
-        });
-        const r = await fetch(rest + 'holoo_apex_records?' + q, {
-          headers: sbHeaders(cfg, { Range: offset + '-' + (offset + 999) }),
-          signal: AbortSignal.timeout(12000),
-        });
-        if (!r.ok) return reply({ error: 'خواندن رکوردهای نرمال‌شده برای Snapshot ناموفق بود.', code: 'SNAPSHOT_SOURCE_READ_FAILED' }, 502);
-        const rows = await r.json();
-        if (!Array.isArray(rows)) return reply({ error: 'ساختار رکوردهای Supabase معتبر نیست.' }, 502);
-        records.push(...rows);
-        if (rows.length < 1000) break;
-        if (offset === 19000) {
-          return reply({ error: 'تعداد رکوردها از سقف Snapshot فعلی بیشتر است؛ آرشیو انجام نشد.', code: 'SNAPSHOT_RECORD_LIMIT' }, 413);
-        }
-      }
-      const extensionQuery = new URLSearchParams({
-        workspace_id: 'eq.' + actor.workspaceId,
-        select: 'payload,revision,updated_at',
-        limit: '1',
-      });
-      const extensionResponse = await fetch(rest + 'holoo_apex_workspace_extensions?' + extensionQuery, {
-        headers: sbHeaders(cfg),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!extensionResponse.ok) return reply({ error: 'خواندن تنظیمات فضای کاری برای Snapshot ناموفق بود.' }, 502);
-      const extensionRows = await extensionResponse.json();
-      const snapshot = {
-        schemaVersion: 1,
-        workspaceId: actor.workspaceId,
-        createdAt: new Date().toISOString(),
-        records,
-        workspaceExtensions: Array.isArray(extensionRows) ? extensionRows[0] || null : null,
-      };
-      const snapshotJson = JSON.stringify(snapshot);
-      const sizeBytes = new TextEncoder().encode(snapshotJson).length;
-      if (sizeBytes < 1 || sizeBytes > 8388608) {
-        return reply({ error: 'حجم Snapshot باید حداکثر ۸ مگابایت باشد.', code: 'SNAPSHOT_SIZE_LIMIT' }, 413);
-      }
-      const count = (name) => records.filter((row) => row.collection_name === name && !row.deleted_at).length;
-      const hash = createHash('sha256').update(snapshotJson).digest('hex');
-      const r = await fetch(rest + 'rpc/holoo_create_workspace_snapshot', {
+      // The database builds the complete snapshot from one MVCC-consistent read.
+      // This avoids mixing records from different moments while paging through REST.
+      const r = await fetch(rest + 'rpc/holoo_create_workspace_snapshot_from_db', {
         method: 'POST',
         headers: sbHeaders(cfg),
         body: JSON.stringify({
           p_workspace_id: actor.workspaceId,
           p_device_id: actor.deviceId,
           p_device_label: actor.deviceLabel,
-          p_snapshot_json: snapshot,
-          p_snapshot_hash: hash,
-          p_snapshot_size_bytes: sizeBytes,
-          p_voucher_count: count('vouchers'),
-          p_invoice_count: count('invoices'),
-          p_product_count: count('products'),
-          p_record_count: records.length,
         }),
         signal: AbortSignal.timeout(20000),
       });
@@ -1447,7 +1396,10 @@ async function snapshotRoutes(req, u, env, reply) {
         if (String(err?.code || '') === '42501') {
           return reply({ error: 'سطح دسترسی دستگاه در پایگاه داده برای ایجاد Snapshot مجاز نیست.', code: 'INSUFFICIENT_DEVICE_ROLE' }, 403);
         }
-        return reply({ error: 'ثبت Snapshot در Supabase ناموفق بود.', code: 'SNAPSHOT_CREATE_FAILED' }, 502);
+        if (String(err?.code || '') === '54000') {
+          return reply({ error: 'حجم یا تعداد رکوردهای Snapshot از سقف مجاز بیشتر است.', code: 'SNAPSHOT_SIZE_LIMIT' }, 413);
+        }
+        return reply({ error: 'ثبت Snapshot اتمیک در Supabase ناموفق بود.', code: 'SNAPSHOT_CREATE_FAILED' }, 502);
       }
       const result = await r.json();
       if (!result?.ok || !result?.id) return reply({ error: 'پاسخ ایجاد Snapshot معتبر نیست.' }, 502);
@@ -1457,13 +1409,14 @@ async function snapshotRoutes(req, u, env, reply) {
           id: result.id,
           createdAt: result.createdAt,
           prunedCount: Number(result.prunedCount) || 0,
-          recordCount: records.length,
-          snapshotSizeBytes: sizeBytes,
+          recordCount: Number(result.recordCount) || 0,
+          snapshotSizeBytes: Number(result.snapshotSizeBytes) || 0,
+          hashVerified: result.hashVerified === true,
         },
         200
       );
     } catch {
-      return reply({ error: 'ساخت Snapshot از مخزن نرمال‌شده Supabase ناموفق بود.', code: 'SNAPSHOT_CREATE_NETWORK_ERROR' }, 502);
+      return reply({ error: 'ساخت Snapshot اتمیک از مخزن Supabase ناموفق بود.', code: 'SNAPSHOT_CREATE_NETWORK_ERROR' }, 502);
     }
   }
 
