@@ -788,6 +788,7 @@ export const VouchersView: React.FC<{
 
   const handleBulkFinalizeSelected = async () => {
     if (selectedVouchersBulkSummary.draftIds.length === 0 || bulkFinalizing) return;
+    if (!window.confirm(`${toPersianDigits(selectedVouchersBulkSummary.draftIds.length)} سند موقت منتخب دائم و قطعی شوند؟ پس از قطعی‌سازی، اصلاح فقط با سند معکوس ممکن است.`)) return;
     setBulkFinalizing(true);
     let done = 0;
     try {
@@ -1174,6 +1175,7 @@ export const VouchersView: React.FC<{
   };
 
   const handleReversePermanent = async (v: Voucher) => {
+    if (!window.confirm(`برای سند دائم شماره ${toPersianDigits(v.voucherNumber)} سند معکوس صادر شود؟ سند اصلی حذف یا ویرایش نخواهد شد.`)) return;
     const rev = await createReversingVoucher(v.id);
     if (rev) {
       setSelectedId(rev.id);
@@ -1184,6 +1186,7 @@ export const VouchersView: React.FC<{
   };
 
   const handleDeleteDraft = async (v: Voucher) => {
+    if (!window.confirm(`سند موقت شماره ${toPersianDigits(v.voucherNumber)} حذف شود؟ این عملیات قابل بازگشت نیست.`)) return;
     const snapshot = {
       date: v.date,
       description: v.description,
@@ -1392,7 +1395,9 @@ export const VouchersView: React.FC<{
 
           {draftCount > 0 && (
             <button
-              onClick={() => finalizeAllDraftVouchers()}
+              onClick={() => {
+                if (window.confirm(`تمام ${toPersianDigits(draftCount)} سند موقت دائم و قطعی شوند؟ اصلاح بعدی فقط با سند معکوس ممکن است.`)) void finalizeAllDraftVouchers();
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
             >
               <Lock className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
@@ -1400,7 +1405,9 @@ export const VouchersView: React.FC<{
             </button>
           )}
           <button
-            onClick={() => renumberVouchersChronologically()}
+            onClick={() => {
+              if (window.confirm('شماره اسناد بر اساس تاریخ دوباره مرتب شود؟ این عملیات شماره‌های فعلی را تغییر می‌دهد.')) void renumberVouchersChronologically();
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
           >
             <ListOrdered className="w-4 h-4 text-slate-500 dark:text-slate-400" />
@@ -2544,7 +2551,9 @@ export const VouchersView: React.FC<{
                           </button>
                           <button
                             type="button"
-                            onClick={() => finalizeVoucher(v.id)}
+                            onClick={() => {
+                              if (window.confirm(`سند موقت شماره ${toPersianDigits(v.voucherNumber)} دائم و قطعی شود؟`)) void finalizeVoucher(v.id);
+                            }}
                             className="px-3 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                           >
                             دائم‌سازی
@@ -3240,7 +3249,9 @@ export const VouchersView: React.FC<{
                           <span>حذف</span>
                         </button>
                         <button
-                          onClick={() => finalizeVoucher(selectedVoucher.id)}
+                          onClick={() => {
+                            if (window.confirm(`سند شماره ${toPersianDigits(selectedVoucher.voucherNumber)} دائم و قطعی شود؟`)) void finalizeVoucher(selectedVoucher.id);
+                          }}
                           className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg shadow-xs cursor-pointer whitespace-nowrap"
                         >
                           <Lock className="w-3.5 h-3.5" />
