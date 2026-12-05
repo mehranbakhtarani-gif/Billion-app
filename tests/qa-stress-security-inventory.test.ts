@@ -998,17 +998,17 @@ console.log('\nALL QA STRESS, INVENTORY, ACCOUNTING MATH & SECURITY TESTS PASSED
   assert.equal(transfer.transferredQty, 2.5, 'Partial transfer must move only the requested quantity');
   assert.equal(transfer.updatedProduct.stock, 10, 'Transfer must preserve total product stock across warehouses');
   assert.equal(
-    transfer.updatedProduct.costLayers.reduce((sum, layer) => sum + layer.remainingQty, 0),
+    (transfer.updatedProduct.costLayers ?? []).reduce((sum, layer) => sum + layer.remainingQty, 0),
     10,
     'Source and destination layers must preserve total remaining quantity'
   );
   assert.equal(
-    transfer.updatedProduct.costLayers.find((layer) => layer.warehouse === 'انبار مبدأ')?.remainingQty,
+    (transfer.updatedProduct.costLayers ?? []).find((layer) => layer.warehouse === 'انبار مبدأ')?.remainingQty,
     7.5,
     'Source warehouse must retain the untransferred quantity'
   );
   assert.equal(
-    transfer.updatedProduct.costLayers.find((layer) => layer.warehouse === 'انبار مقصد')?.remainingQty,
+    (transfer.updatedProduct.costLayers ?? []).find((layer) => layer.warehouse === 'انبار مقصد')?.remainingQty,
     2.5,
     'Destination warehouse must receive only the transferred quantity'
   );
