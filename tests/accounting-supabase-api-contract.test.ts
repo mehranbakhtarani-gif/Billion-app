@@ -37,6 +37,8 @@ for (const contract of [
   "after insert or update of payload, deleted_at",
   "create constraint trigger trg_holoo_guard_normalized_linked_voucher_event",
   'normalized_linked_voucher_requires_invoice_in_same_batch',
+  "v_after->>'voucherType' in ('sales', 'purchase')",
+  "invoice_record.collection_name = 'invoices'",
   'holoo_apex_capture_posted_voucher_to_ledger',
 ]) {
   assert.ok(ledgerCaptureMigration.includes(contract), `Missing normalized ledger capture contract: ${contract}`);
