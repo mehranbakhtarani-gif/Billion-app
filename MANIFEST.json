@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T23:04:17.979Z",
+  "generatedAt": "2026-12-05T23:05:05.931Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -380,8 +380,8 @@
     },
     {
       "path": "src/components/DashboardChequeAlerts.tsx",
-      "bytes": 32081,
-      "sha256": "3ecb32ffd33fbeed8485cfcc883ad32c940c8858a0e2c9bd2b9e9db7e9cd3c0e"
+      "bytes": 32096,
+      "sha256": "3006a11860cbd886b139654d4cc1d454fd9f1466d9ce549083279c7f8514c033"
     },
     {
       "path": "src/components/DashboardView.tsx",
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/lib/holooMenuTree.ts",
-      "bytes": 23254,
-      "sha256": "09cac63a24ad11a36a21a265c10659c246fa5fb421c2a62563fe5cc6bb9a063e"
+      "bytes": 23616,
+      "sha256": "b5c1dfcf8ed432473b9058fdf9539ceae8dbe456191d173a06b758c19d2e839f"
     },
     {
       "path": "src/lib/inventoryCostingEngine.ts",
@@ -1430,8 +1430,8 @@
     },
     {
       "path": "tests/dashboard-fx-cards.test.ts",
-      "bytes": 9722,
-      "sha256": "02b090d073933503aea5691a4858ba379c9d54b21d36463158a68d5b5cc872d8"
+      "bytes": 9737,
+      "sha256": "12ba72e35e9135ff8723120d9331901cff6e127a37c7772edc7d56b12b529534"
     },
     {
       "path": "tests/deep-audit-3device-bigint.test.ts",
