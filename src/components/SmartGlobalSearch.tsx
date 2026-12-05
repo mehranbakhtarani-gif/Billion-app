@@ -234,6 +234,8 @@ export const SmartGlobalSearchModal: React.FC<{
                 }}
                 placeholder="جستجو در منوها (انبارگردانی، حقوق، تراز، تنظیمات...)، اسناد، فاکتورها و حساب‌ها..."
                 aria-label="عبارت جستجوی هوشمند"
+                aria-controls="smart-search-results"
+                aria-activedescendant={results[safeActiveIndex] ? `smart-search-option-${results[safeActiveIndex].id}` : undefined}
                 className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
               />
 
@@ -590,14 +592,22 @@ export const SmartDashboardSearchBox: React.FC<{
                 منو، سند یا حسابی مطابق با «{value.trim()}» پیدا نشد.
               </div>
             ) : (
-              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+              <div
+                id="smart-search-results"
+                role="listbox"
+                aria-label="نتایج جستجوی هوشمند"
+                className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80"
+              >
                 {results.map((item, idx) => {
                   const Icon = getCategoryIcon(item.category);
                   const isActive = idx === safeActiveIndex;
                   return (
                     <button
                       key={item.id}
+                      id={`smart-search-option-${item.id}`}
                       type="button"
+                      role="option"
+                      aria-selected={isActive}
                       onMouseEnter={() => setActiveIndex(idx)}
                       onMouseDown={(e) => {
                         e.preventDefault();
