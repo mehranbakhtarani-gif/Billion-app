@@ -18,6 +18,7 @@ declare
   v_product_count integer := 0;
   v_size_bytes integer := 0;
   v_hash text;
+  v_hash_verified boolean := false;
   v_result jsonb;
 begin
   if p_workspace_id is null or p_workspace_id !~ '^[A-Za-z0-9_-]{3,48}$'
@@ -104,10 +105,25 @@ begin
     v_record_count::integer
   ) into v_result;
 
+  select
+    s.snapshot_hash = v_hash
+    and s.snapshot_hash = encode(extensions.digest(convert_to(s.snapshot_payload::text, 'UTF8'), 'sha256'), 'hex')
+    and s.snapshot_size_bytes = v_size_bytes
+    and s.record_count = v_record_count
+    and jsonb_array_length(s.snapshot_payload->'records') = v_record_count
+  into v_hash_verified
+  from public.holoo_apex_workspace_snapshots s
+  where s.workspace_id = p_workspace_id
+    and s.id = (v_result->>'id')::uuid;
+
+  if coalesce(v_hash_verified, false) is not true then
+    raise exception 'Snapshot readback verification failed' using errcode = 'XX000';
+  end if;
+
   return v_result || jsonb_build_object(
     'recordCount', v_record_count,
     'snapshotSizeBytes', v_size_bytes,
-    'hashVerified', true
+    'hashVerified', v_hash_verified
   );
 end;
 $function$;
