@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 293,
+  "fileCount": 294,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -162,6 +162,11 @@
       "path": "public/baseline-diagnostics.html",
       "bytes": 14394,
       "sha256": "49a6f19db179583d2a024ea53b09ef2ab00fd5e6ed5bcd3b93b26a5c62caaeaf"
+    },
+    {
+      "path": "public/baseline-diagnostics-detail.html",
+      "bytes": 14643,
+      "sha256": "c39a415abc06725da4d38bc2f210868e72ac79bb73f8e363cfe4b4b21cf95521"
     },
     {
       "path": "public/favicon.ico",
