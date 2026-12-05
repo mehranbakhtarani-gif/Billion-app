@@ -599,7 +599,24 @@ test('executeSmartGlobalSearch locates HOLOO_MENU_TREE items by Persian labels, 
       ownerId: 'u-1',
       code: 'USD',
       name: 'دلار آمریکا',
-      symbol: ' must be discoverable by its exact label and preserve its route payload.
+      symbol: '$',
+      isBase: false,
+      decimalPlaces: 2,
+      defaultRateToIrr: 950000,
+      active: true,
+    }],
+    trialBalance: [],
+    partyBalances: new Map(),
+    unit: 'IRT',
+  };
+
+  const currencySearch = executeSmartGlobalSearch('USD', emptyDataset, { category: 'currency' });
+  assert.equal(currencySearch.counts.currency, 1);
+  assert.equal(currencySearch.results[0]?.module, 'currencies');
+  assert.equal(currencySearch.results[0]?.intent, 'rates');
+  assert.equal(currencySearch.results[0]?.subKey, 'tr-fx-reval');
+
+  // Every indexed submenu must be discoverable by its exact label and preserve its route payload.
   for (const menuItem of getIndexedHolooMenus()) {
     const exact = executeSmartGlobalSearch(menuItem.label, emptyDataset, { category: 'menu', maxResults: 100 });
     assert.ok(
