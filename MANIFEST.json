@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T20:58:57.713Z",
+  "generatedAt": "2026-12-05T21:02:40.045Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 5627,
-      "sha256": "182cc138627aed9b401af33cac047117dd09b3bbe26a048951b039ac5fa395fc"
+      "bytes": 5819,
+      "sha256": "72f890afb013a7c50a82f9d9bf3bbe7fc1cfcb247903869df109e9fd34dc4983"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -125,8 +125,8 @@
     },
     {
       "path": "deploy/mesh-signaling/README.md",
-      "bytes": 4797,
-      "sha256": "955825f02d4f239741b6bbb54aee7cae350cc3791207a41c9a2acbcd93914a3d"
+      "bytes": 5241,
+      "sha256": "5e107cc2c923c2da2e98607aa5c82711e2c911040449e2d48dbe10d1a5f42e0b"
     },
     {
       "path": "deploy/mesh-signaling/docker-compose.yml",
@@ -880,8 +880,8 @@
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
-      "bytes": 62571,
-      "sha256": "69b08e22d831b1b6629ffc5ebca4b523353de39002e393d6779c7581d433cee3"
+      "bytes": 62260,
+      "sha256": "da8132b8f59bedf0620491cbd40a4210eb2b25b5f45c2c1c25f06e7f60734c53"
     },
     {
       "path": "src/hooks/useMemoryLeakGuard.ts",
@@ -1390,8 +1390,8 @@
     },
     {
       "path": "tests/audit-10point-remediation.test.ts",
-      "bytes": 10962,
-      "sha256": "315dc8b1d2f7d2ab7fc040af0b7657477c00739d779e6a06375459e12aefe3a3"
+      "bytes": 11156,
+      "sha256": "b0b8644d6a556e7e497335495faca30b5cdfc0ef7a21ef953ee30b101f662431"
     },
     {
       "path": "tests/audit-21-remediation.test.ts",
@@ -1470,8 +1470,8 @@
     },
     {
       "path": "tests/local-mesh-lww-outbox.test.ts",
-      "bytes": 15730,
-      "sha256": "3a5214212fab1d3b3c7651b780b4c53772dbbc450dd4006594f6fc6c68dcef11"
+      "bytes": 18245,
+      "sha256": "0137a2963d6ec52798f50835f5932bb824a52199cae89c5020d8803088689f85"
     },
     {
       "path": "tests/memory-leak-guard.test.ts",
@@ -1495,8 +1495,8 @@
     },
     {
       "path": "tests/offline-first-atomicity-audit.test.ts",
-      "bytes": 21412,
-      "sha256": "c4db9df0cee30437f67c6fa415431d76bac24e2378e04e42f8a4ec7f0002fc77"
+      "bytes": 21503,
+      "sha256": "ce5e2de7ec8ab87f746b1fe6040a9fc0b4038853a880eba312efdea576f10963"
     },
     {
       "path": "tests/offline-first-pwa-25-scenarios.test.ts",
