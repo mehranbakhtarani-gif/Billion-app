@@ -34,6 +34,22 @@ export interface MeshRelayEnvelope {
   summary: string;
 }
 
+export function groupAckRoutesByOrigin(
+  routes: Array<{ operationId: string; originPeerId: MeshDevicePeerId }>,
+  currentPeerId: MeshDevicePeerId,
+  relayPath: MeshDevicePeerId[]
+): Map<MeshDevicePeerId, Array<{ operationId: string; originPeerId: MeshDevicePeerId }>> {
+  const grouped = new Map<MeshDevicePeerId, Array<{ operationId: string; originPeerId: MeshDevicePeerId }>>();
+  const visited = new Set(relayPath);
+  for (const route of routes) {
+    if (route.originPeerId === currentPeerId || visited.has(route.originPeerId)) continue;
+    const existing = grouped.get(route.originPeerId) || [];
+    existing.push(route);
+    grouped.set(route.originPeerId, existing);
+  }
+  return grouped;
+}
+
 export interface MeshBatchConfig {
   /** Quiet window (ms) to coalesce consecutive small updates into a single version-vector exchange */
   batchWindowMs: number;
@@ -2041,16 +2057,11 @@ export class HolooPeerMeshManager {
           ...(Array.isArray(msg.relayPath) ? msg.relayPath : [acknowledgedByPeerId]),
           this.myPeerId,
         ]));
-        const grouped = new Map<MeshDevicePeerId, Array<{ operationId: string; originPeerId: MeshDevicePeerId }>>();
-        for (const route of msg.operationOrigins) {
-          if (
-            route.originPeerId === this.myPeerId ||
-            nextPath.includes(route.originPeerId)
-          ) continue;
-          const list = grouped.get(route.originPeerId) || [];
-          list.push(route);
-          grouped.set(route.originPeerId, list);
-        }
+        const grouped = groupAckRoutesByOrigin(
+          msg.operationOrigins,
+          this.myPeerId,
+          nextPath
+        );
         for (const [targetPeerId, routes] of grouped.entries()) {
           await this.queueAckReceipt({
             receiptId: msg.receiptId,
