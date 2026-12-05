@@ -29,6 +29,7 @@ jobs:
       - name: Regenerate lockfile and delivery checksums (security remediation branch)
         if: github.event_name == 'pull_request' && github.head_ref == 'security/npm-dependency-remediation'
         run: |
+          rm -f package-lock.json
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           node --input-type=module <<'NODE'
           import crypto from 'node:crypto';
