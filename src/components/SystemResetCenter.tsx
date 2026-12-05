@@ -141,7 +141,8 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
       setWipeLocalIndexedDb(true);
       setWipeLocalStorage(true);
       setWipeSupabaseCloud(Boolean(dualCloud?.isSupabaseAuthenticated));
-      setDisconnectSupabaseAfterWipe(true);
+      // Preserve the signed admin session and encrypted device keystore after reset.
+      setDisconnectSupabaseAfterWipe(false);
     } else if (preset === 'restore_demo') {
       setRestoreDemoMode(true);
       setWipeTablesBlank(false);
@@ -174,6 +175,19 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
     ) {
       return;
     }
+    const isFactoryReset = selectedPreset === 'full_factory';
+    if (isFactoryReset && (!dualCloud?.isSupabaseAuthenticated || !wipeSupabaseCloud)) {
+      setExecutionReport({
+        completedAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        succeeded: [],
+        warnings: ['برای بازنشانی کامل، ابتدا با نشست فعال دستگاه مدیر اصلی به Supabase متصل شو؛ تا آن زمان داده‌های محلی نیز پاک نمی‌شوند.'],
+        shouldReload: false,
+      });
+      setConfirmPhrase('');
+      setConfirmStepOpen(false);
+      return;
+    }
+
     setIsExecuting(true);
     setExecutionReport(null);
 
@@ -187,9 +201,21 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
         const cloudRes = await dualCloud.wipeCloudStorage({
           supabase: wipeSupabaseCloud,
           disconnectSupabaseSession: disconnectSupabaseAfterWipe,
+          factoryReset: isFactoryReset,
         });
         succeeded.push(...cloudRes.details);
         warnings.push(...cloudRes.warnings);
+        if (isFactoryReset && !cloudRes.ok) {
+          setExecutionReport({
+            completedAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+            succeeded,
+            warnings,
+            shouldReload: false,
+          });
+          setConfirmPhrase('');
+          setConfirmStepOpen(false);
+          return;
+        }
       } else if (wipeSupabaseCloud) {
         warnings.push('ماژول همگام‌سازی ابری در این نما متصل نبود.');
       }
@@ -226,7 +252,7 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
 
       // 4. LocalStorage & Sync Preferences Wipe
       if (wipeLocalStorage) {
-        const removedCount = clearHolooLocalStorageKeys({ preserveTheme: true });
+        const removedCount = clearHolooLocalStorageKeys({ preserveTheme: true, preserveDeviceIdentity: true });
         succeeded.push(
           `حافظه محلی مرورگر (LocalStorage، صف آفلاین و کش‌ها) پاکسازی شد (${toPersianDigits(removedCount)} کلید حذف شد).`
         );
