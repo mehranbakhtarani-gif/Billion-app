@@ -60,8 +60,8 @@ assert.ok(dashboardSource.indexOf('پیگیری‌ها و عملیات روزا�
 const chequeAlertsSource = fs.readFileSync(path.join(root, 'src/components/DashboardChequeAlerts.tsx'), 'utf8');
 const treasurySource = fs.readFileSync(path.join(root, 'src/components/TreasuryView.tsx'), 'utf8');
 assert.ok(chequeAlertsSource.includes("onNavigate('treasury', 'transfer', 'tr-transfer')") && treasurySource.includes("initialIntent === 'transfer'"), 'Bank shortfall transfer shortcut must open the transfer tab');
-assert.ok(tickerSource.includes('aria-label="انتخاب منبع نرخ ارز"') && tickerSource.includes('value="netarz"'), 'FX ticker must expose a selectable second source');
-assert.ok(workerSource.includes('NETARZ_FX_API_KEY') && workerSource.includes('/_cache/live-fx/\' + source'), 'Worker must isolate provider credentials and cache entries by source');
+assert.ok(tickerSource.includes('aria-label="انتخاب منبع نرخ ارز"') && tickerSource.includes('value="bonbast"') && tickerSource.includes('value="nerkhara"'), 'FX ticker must expose a selectable second source');
+assert.ok(workerSource.includes('nerkhara.com/api/v1/latest.json') && workerSource.includes('nerkhara.com/rates.json') && workerSource.includes('/_cache/live-fx/\' + source'), 'Worker must isolate provider credentials and cache entries by source');
 
 const defaults = createDefaultDashboardLayout();
 assert.deepEqual(normalizeDashboardLayout(null), defaults);
@@ -103,7 +103,8 @@ const originalFetch = globalThis.fetch;
 const originalCaches = (globalThis as unknown as { caches?: unknown }).caches;
 const cacheEntries = new Map<string, Response>();
 const pendingWrites: Promise<unknown>[] = [];
-let netarzRequestCount = 0;
+let nerkharaRequestCount = 0;
+let bonbastRequestCount = 0;
 (globalThis as unknown as { caches: unknown }).caches = {
   default: {
     match: async (request: Request) => cacheEntries.get(request.url)?.clone() || undefined,
@@ -117,25 +118,30 @@ try {
     if (url === 'https://call1.tgju.org/ajax.json') {
       return new Response(JSON.stringify({
         current: {
-          price_dollar_rl: { p: '1,000,000', h: '1,010,000', l: '990,000', d: '10,000', dp: '1', dt: 'high', t: '10:00' },
-          price_eur: { p: '1,100,000', d: '0', dp: '0', dt: 'flat', t: '10:00' },
-          price_aed: { p: '270,000', d: '1,000', dp: '0.4', dt: 'high', t: '10:00' },
-          price_cny: { p: '140,000', d: '500', dp: '0.3', dt: 'high', t: '10:00' },
+          price_dollar_rl: { p: '2,940,000', h: '2,950,000', l: '2,930,000', d: '10,000', dp: '0.3', dt: 'high', t: '23:00:00' },
+          price_eur: { p: '3,200,000', d: '0', dp: '0', dt: 'flat', t: '23:00:00' },
+          price_aed: { p: '800,000', d: '1,000', dp: '0.4', dt: 'high', t: '23:00:00' },
+          price_cny: { p: '440,000', d: '500', dp: '0.3', dt: 'high', t: '23:00:00' },
         },
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
-    if (url.startsWith('https://netarz.ir/api/fx/v1/rates?')) {
-      netarzRequestCount += 1;
+    if (url === 'https://nerkhara.com/api/v1/latest.json') {
+      nerkharaRequestCount += 1;
       return new Response(JSON.stringify({
-        data: ['USD', 'EUR', 'AED', 'CNY'].map((code) => ({
-          code,
-          mid: 100_000,
-          buy: 99_000,
-          sell: 101_000,
-          unit: 1,
-          change_24h_percent: 0.5,
+        generated_utc: new Date().toISOString(),
+        items: ['usd', 'eur', 'aed', 'cny'].map((id) => ({
+          id, unit: 'IRT', price: 294700, change_pct: -0.7,
+          updated_utc: new Date().toISOString(), stale: false,
         })),
-        meta: { as_of: '2026-12-06T10:00:00+03:30', quote_currency: 'IRT', delayed_minutes: 15 },
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url === 'https://nerkhara.com/rates.json') {
+      bonbastRequestCount += 1;
+      return new Response(JSON.stringify({
+        generated_utc: new Date().toISOString(), stale: false,
+        usd: { timestamp_utc: new Date().toISOString(), sources: [
+          { source: 'TGJU', price: 294000 }, { source: 'BONBAST', price: 295400 },
+        ] },
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     throw new Error('Unexpected external request: ' + url);
@@ -153,28 +159,38 @@ try {
   assert.equal(tgju.sourceUrl, 'https://www.tgju.org/');
   assert.equal(tgju.items.find((item) => item.code === 'USD')?.priceIrr, 1_000_000);
 
-  const missingKeyResponse = await worker.fetch(
-    new Request('https://worker.test/api/live-fx?source=netarz&refresh=1'),
+  const nerkharaResponse = await worker.fetch(
+    new Request('https://worker.test/api/live-fx?source=nerkhara&refresh=1'),
     {},
     context as never
   );
-  const missingKey = await missingKeyResponse.json() as { code?: string };
-  assert.equal(missingKeyResponse.status, 503);
-  assert.equal(missingKey.code, 'NETARZ_API_KEY_NOT_CONFIGURED');
+  const nerkhara = await nerkharaResponse.json() as { source: string; stale?: boolean; items: Array<{ code: string; priceIrr: number }> };
+  assert.equal(nerkharaResponse.status, 200);
+  assert.match(nerkhara.source, /نرخ‌آرا/);
+  assert.equal(nerkhara.items.find((item) => item.code === 'USD')?.priceIrr, 2_947_000, 'NerkhAra IRT must convert to IRR exactly once');
+  assert.equal(nerkhara.stale, false);
+  assert.equal(nerkharaRequestCount, 1);
 
-  const netarzResponse = await worker.fetch(
-    new Request('https://worker.test/api/live-fx?source=netarz&refresh=1'),
-    { NETARZ_FX_API_KEY: 'test-netarz-key' },
+  const bonbastResponse = await worker.fetch(
+    new Request('https://worker.test/api/live-fx?source=bonbast&refresh=1'),
+    {},
     context as never
   );
-  const netarz = await netarzResponse.json() as { source: string; sourceUrl: string; items: Array<{ code: string; priceIrr: number }> };
-  assert.equal(netarzResponse.status, 200);
-  assert.equal(netarz.source, 'نِت‌اَرز (API نرخ ارز) · تأخیر 15 دقیقه');
-  assert.equal(netarz.sourceUrl, 'https://netarz.ir/');
-  assert.equal(netarzRequestCount, 1, 'The full currency board should consume one API request');
-  assert.match(netarz.source, /۱۵ دقیقه|15 دقیقه/, 'The provider delay must be disclosed in the source label');
-  assert.equal(netarz.items.find((item) => item.code === 'USD')?.priceIrr, 1_000_000);
-  assert.equal(cacheEntries.size, 2, 'Provider caches must remain isolated');
+  const bonbast = await bonbastResponse.json() as { source: string; stale?: boolean; items: Array<{ code: string; priceIrr: number }> };
+  assert.equal(bonbastResponse.status, 200);
+  assert.match(bonbast.source, /بن‌بست/);
+  assert.equal(bonbast.items.length, 1, 'Bonbast quote must not be fabricated for unsupported currencies');
+  assert.equal(bonbast.items[0].priceIrr, 2_954_000, 'Bonbast Toman must convert to IRR exactly once');
+  assert.equal(bonbast.stale, false);
+  assert.equal(bonbastRequestCount, 1);
+
+  const unsupportedResponse = await worker.fetch(
+    new Request('https://worker.test/api/live-fx?source=unknown&refresh=1'),
+    {},
+    context as never
+  );
+  assert.equal(unsupportedResponse.status, 400, 'Unknown providers must not silently fall back to TGJU');
+  assert.equal(cacheEntries.size, 3, 'Provider caches must remain isolated');
   await Promise.all(pendingWrites);
 } finally {
   globalThis.fetch = originalFetch;
@@ -182,4 +198,4 @@ try {
   else (globalThis as unknown as { caches: unknown }).caches = originalCaches;
 }
 
-console.log(`✓ Dashboard and FX card audit passed (${checkedRoutes} navigation targets, card layout, currency math, TGJU and NetArz adapters)`);
+console.log(`✓ Dashboard and FX card audit passed (${checkedRoutes} navigation targets, card layout, currency math, TGJU, NerkhAra and Bonbast adapters)`);
