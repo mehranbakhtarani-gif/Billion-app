@@ -74,9 +74,12 @@ export const LiveFxTickerCard: React.FC<{
 }> = ({ onNavigate }) => {
   const { profile, exchangeRates, upsertExchangeRate, showToast, logActivity } = useAccounting();
   const [source, setSource] = useState<FxSourceId>(() => loadFxSource());
-  const [data, setData] = useState<CachedLiveFxPayload | null>(
-    () => loadCachedFx(source) || buildLocalFxResponseFromRates(exchangeRates)
-  );
+  const [data, setData] = useState<CachedLiveFxPayload | null>(() => {
+    const cached = loadCachedFx(source);
+    if (cached) return cached;
+    const local = buildLocalFxResponseFromRates(exchangeRates);
+    return local.items.length > 0 ? local : null;
+  });
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [syncingToErp, setSyncingToErp] = useState(false);
@@ -134,7 +137,9 @@ export const LiveFxTickerCard: React.FC<{
     setSource(nextSource);
     workerBackoffRef.current = false;
     setError(null);
-    setData(loadCachedFx(nextSource) || buildLocalFxResponseFromRates(exchangeRates));
+    const cached = loadCachedFx(nextSource);
+    const local = buildLocalFxResponseFromRates(exchangeRates);
+    setData(cached || (local.items.length > 0 ? local : null));
     setIsOfflineFallback(true);
     try {
       localStorage.setItem(FX_SOURCE_STORAGE_KEY, nextSource);
@@ -310,6 +315,10 @@ export const LiveFxTickerCard: React.FC<{
           >
             تلاش مجدد
           </button>
+        </div>
+      ) : orderedItems.length === 0 ? (
+        <div className="pt-5 text-center text-xs text-slate-500 dark:text-slate-400">
+          برای نمایش نرخ معتبر، اتصال منبع را برقرار کنید یا ابتدا نرخ ارز را در دفتر محلی ثبت کنید.
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-slate-100 dark:divide-slate-800 pt-3">
