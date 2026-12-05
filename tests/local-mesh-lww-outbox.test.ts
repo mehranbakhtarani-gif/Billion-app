@@ -209,6 +209,36 @@ runTest('2. tombstone-only merge is marked changed so the deletion metadata is d
   assert.equal(parsed.products.length, 0);
 });
 
+runTest('2a. equal-time tombstones choose the same device tie-breaker in either merge order', () => {
+  const deletedAt = '2026-12-01T10:00:00.000Z';
+  const fromPhone1 = JSON.stringify({
+    products: [],
+    _meshTombstones: {
+      products: {
+        'p_same_time': { deletedAt, deviceId: 'holoo-mesh-mehran-phone1' },
+      },
+    },
+  });
+  const fromPhone2 = JSON.stringify({
+    products: [],
+    _meshTombstones: {
+      products: {
+        'p_same_time': { deletedAt, deviceId: 'holoo-mesh-mehran-phone2' },
+      },
+    },
+  });
+  const forward = mergeWorkspacesDeterministicLWW(
+    fromPhone1, fromPhone2, 'holoo-mesh-mehran-laptop'
+  );
+  const reverse = mergeWorkspacesDeterministicLWW(
+    fromPhone2, fromPhone1, 'holoo-mesh-mehran-laptop'
+  );
+  const winnerForward = JSON.parse(forward.mergedSnapshotJson)._meshTombstones.products.p_same_time;
+  const winnerReverse = JSON.parse(reverse.mergedSnapshotJson)._meshTombstones.products.p_same_time;
+  assert.deepEqual(winnerForward, winnerReverse);
+  assert.equal(winnerForward.deviceId, 'holoo-mesh-mehran-phone2');
+});
+
 runTest('2a. tombstones older than 30 days still prevent stale offline-device resurrection', () => {
   const now = Date.now();
   const deletedAt = new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString();
