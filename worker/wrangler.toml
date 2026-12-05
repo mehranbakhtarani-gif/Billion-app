@@ -1,0 +1,14 @@
+name = "holoo-apex-api"
+main = "index.js"
+compatibility_date = "2026-11-27"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+SUPABASE_URL = "https://pnzxxdaxvjfacztussxl.supabase.co"
+
+[triggers]
+crons = ["0 2 * * *"]
+
+# Keep SUPABASE_SERVICE_ROLE_KEY as a Cloudflare secret:
+# wrangler secret put SUPABASE_SERVICE_ROLE_KEY
