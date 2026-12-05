@@ -1,4 +1,6 @@
 -- Bridge normalized accounting record writes into the immutable event-backed ledger.
+-- The pre-existing deferred trigger holoo_apex_capture_posted_voucher_to_ledger
+-- remains the sole writer of immutable journal headers and lines.
 -- This migration is forward-only. It does not backfill or rewrite existing financial records.
 begin;
 
