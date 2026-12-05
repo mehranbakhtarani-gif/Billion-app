@@ -27,6 +27,7 @@ import {
   type SmartSearchCategory,
   type SmartSearchResultItem,
 } from '../lib/smartGlobalSearch';
+import { getIndexedHolooMenus } from '../lib/holooMenuTree';
 import { normalizeSpokenPersianNumbers } from '../lib/financialVoiceSearch';
 import { toPersianDigits } from '../lib/format';
 
@@ -127,6 +128,7 @@ export const SmartGlobalSearchModal: React.FC<{
   const debouncedQuery = useDebouncedValue(query, 70);
   const [category, setCategory] = useState<SmartSearchCategory>('all');
   const [activeIndex, setActiveIndex] = useState(0);
+  const totalMenuCount = useMemo(() => getIndexedHolooMenus().length, []);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
