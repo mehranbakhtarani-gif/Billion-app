@@ -543,7 +543,7 @@ test('every sidebar submenu has a valid target view, recognized intent, and matc
 test('all literal App navigation subkeys exist in the shared menu tree and key shortcuts target real entries', () => {
   const appSource = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
   const menuKeys = new Set(getIndexedHolooMenus().map((item) => item.key));
-  const literalRoutes = [...appSource.matchAll(/navigate\\(\\s*'([^']+)'\\s*,\\s*(?:'[^']*'|undefined)\\s*,\\s*'([^']+)'\\s*\\)/g)];
+  const literalRoutes = [...appSource.matchAll(/navigate\(\s*'([^']+)'\s*,\s*(?:'[^']*'|undefined)\s*,\s*'([^']+)'\s*\)/g)];
   for (const route of literalRoutes) {
     assert.ok(menuKeys.has(route[2]), `Unknown navigation subKey: ${route[2]}`);
   }
@@ -592,6 +592,19 @@ test('executeSmartGlobalSearch locates HOLOO_MENU_TREE items by Persian labels, 
     partyBalances: new Map(),
     unit: 'IRT',
   };
+
+  // Every indexed submenu must be discoverable by its exact label and preserve its route payload.
+  for (const menuItem of getIndexedHolooMenus()) {
+    const exact = executeSmartGlobalSearch(menuItem.label, emptyDataset, { category: 'menu', maxResults: 100 });
+    assert.ok(
+      exact.results.some((item) =>
+        item.subKey === menuItem.key &&
+        item.module === menuItem.module &&
+        item.intent === menuItem.intent
+      ),
+      `Exact search failed to return the correct route for ${menuItem.key}`
+    );
+  }
 
   // Menu by exact/partial Persian label with Arabic char
   const m1 = executeSmartGlobalSearch('انبارگرداني', emptyDataset);
