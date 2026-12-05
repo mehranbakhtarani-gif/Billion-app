@@ -1161,6 +1161,7 @@ export async function verifyMeshMessageEnvelope(params: {
           ack.receiptId.length > 128 ||
           !Array.isArray(ack.operationOrigins) ||
           ack.operationOrigins.length !== ack.receivedOperationIds.length ||
+          new Set(ack.operationOrigins.map((entry) => entry?.operationId)).size !== ack.operationOrigins.length ||
           ack.operationOrigins.some((entry) =>
             !entry || typeof entry.operationId !== 'string' ||
             !ack.receivedOperationIds?.includes(entry.operationId) ||
