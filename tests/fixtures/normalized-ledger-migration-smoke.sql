@@ -37,7 +37,29 @@ begin
       where workspace_id='fixture-workspace' and collection_name='vouchers' and record_id='opening-1') is not null then
     raise exception 'rejected permanent voucher update changed stored data';
   end if;
-end $$;
+end $;
+
+-- Even privileged physical DELETE cannot erase a permanent voucher.
+do $delete_guard$
+begin
+  begin
+    delete from public.holoo_apex_records
+      where workspace_id='fixture-workspace'
+        and collection_name='vouchers'
+        and record_id='opening-1';
+    raise exception 'permanent voucher physical DELETE unexpectedly succeeded';
+  exception when sqlstate '55000' then
+    null;
+  end;
+  if not exists (
+    select 1 from public.holoo_apex_records
+    where workspace_id='fixture-workspace'
+      and collection_name='vouchers'
+      and record_id='opening-1'
+  ) then
+    raise exception 'permanent voucher was physically deleted despite guard';
+  end if;
+end $delete_guard$;
 
 -- A permanent voucher without trusted actor/transaction context fails closed.
 do $$
