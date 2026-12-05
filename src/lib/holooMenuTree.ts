@@ -585,6 +585,10 @@ export function findGroupIdForModule(
       if (g.items?.some((it) => it.module === mod && it.intent === intent)) return g.id;
     }
   }
+  const sameNamedGroup = HOLOO_MENU_TREE.find(
+    (g) => g.id === mod && g.items?.some((it) => it.module === mod)
+  );
+  if (sameNamedGroup) return sameNamedGroup.id;
   for (const g of HOLOO_MENU_TREE) {
     if (g.items?.some((it) => it.module === mod)) return g.id;
   }
