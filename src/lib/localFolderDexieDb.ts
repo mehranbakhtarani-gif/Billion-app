@@ -1102,7 +1102,9 @@ export function mergeWorkspacesDeterministicLWW(
     updatedCount += 1;
   }
 
-  const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+  // Tombstones must outlive arbitrarily long offline periods. A time-based TTL can
+  // resurrect deleted records when a device reconnects after being offline >30 days.
+  // Retain tombstones until a future all-device acknowledgement/watermark compaction exists.
   const nowMs = Date.now();
 
   type TombstoneEntry = { deletedAt: string; deviceId: string };
@@ -1128,7 +1130,7 @@ export function mergeWorkspacesDeterministicLWW(
 
   const recordTombstone = (col: string, key: string, entry: TombstoneEntry) => {
     const ts = parseTimestampMs(entry.deletedAt);
-    if (ts > 0 && nowMs - ts > TOMBSTONE_TTL_MS) return; // expired tombstone
+    if (ts <= 0) return; // Ignore malformed tombstones; never expire valid ones by wall-clock age.
     if (!mergedTombstones[col]) mergedTombstones[col] = {};
     const existing = mergedTombstones[col][key];
     if (!existing || parseTimestampMs(entry.deletedAt) >= parseTimestampMs(existing.deletedAt)) {
