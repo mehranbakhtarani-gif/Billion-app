@@ -1,0 +1,4 @@
+{$MESH_DOMAIN} {
+  tls /certs/fullchain.pem /certs/privkey.pem
+  reverse_proxy peerjs:9000
+}
