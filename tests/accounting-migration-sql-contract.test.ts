@@ -33,4 +33,23 @@ assert.ok(liveParityMigration.includes('from public, anon, authenticated;'));
 assert.ok(liveParityMigration.includes('grant execute on function public.holoo_apply_accounting_batch(text, text, uuid, text, jsonb)'));
 assert.ok(liveParityMigration.includes('to service_role;'));
 
+
+const reconciliationMigration = readFileSync(
+  new URL('../supabase/migrations/202612050001_device_rbac_enrollment_reconciliation.sql', import.meta.url),
+  'utf8',
+);
+assert.equal((reconciliationMigration.match(/create or replace function public\.holoo_apply_accounting_batch/gi) || []).length, 1);
+assert.match(reconciliationMigration, /create table if not exists public\.holoo_apex_enrollment_grants/i);
+assert.match(reconciliationMigration, /create or replace function public\.holoo_enroll_trusted_device/i);
+assert.match(reconciliationMigration, /create or replace function public\.holoo_provision_workspace_bootstrap_grant/i);
+assert.match(reconciliationMigration, /holoo_assert_device_collection_permission/i);
+assert.match(reconciliationMigration, /update public\.holoo_apex_device_sessions/i);
+assert.match(reconciliationMigration, /holoo_apex_trusted_devices_role_check/);
+assert.match(reconciliationMigration, /holoo_apex_device_sessions_role_check/);
+assert.match(reconciliationMigration, /Return quantity exceeds source invoice balance/);
+assert.match(reconciliationMigration, /Cannot delete source invoice while active returns exist/);
+const reconciledBatchStart = reconciliationMigration.search(/create or replace function public\.holoo_apply_accounting_batch/i);
+const reconciledBatch = reconciliationMigration.slice(reconciledBatchStart);
+assert.ok(reconciledBatch.indexOf('holoo_assert_device_collection_permission') < reconciledBatch.indexOf('insert into public.holoo_apex_operation_ledger'));
+
 console.log('Accounting migration SQL contract tests passed.');

@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T15:15:11.878Z",
+  "generatedAt": "2026-12-05T15:29:20.205Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 300,
+  "fileCount": 301,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 4561,
-      "sha256": "1ccc7eebe39ecdb0d32a3eb461f066e310e9856bb30d4e4f38f264fd68711480"
+      "bytes": 4546,
+      "sha256": "7e7ac9690cbf8e069aee3cf4ccdd2de5f4eadb653d9a12308d97706bd010eafc"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -1299,6 +1299,11 @@
       "sha256": "16e59dc1e4cf016557189b2feb1af099eae7289dcc7b7de55c59319581b7138e"
     },
     {
+      "path": "supabase/migrations/202612050001_device_rbac_enrollment_reconciliation.sql",
+      "bytes": 53145,
+      "sha256": "218abb6808b614e0a7e93821a9f0c6a6df6c761522d3d5398459d4cbbce15cd1"
+    },
+    {
       "path": "supabase/schema.sql",
       "bytes": 2385,
       "sha256": "2094c16f217fcf3e107a5bcd3492b694156301c12a374c183056d91363dde0b8"
@@ -1310,8 +1315,8 @@
     },
     {
       "path": "tests/accounting-migration-sql-contract.test.ts",
-      "bytes": 2194,
-      "sha256": "61c8f1cdd0271e0485dd0d6cb18bec1be111d18439e72f126d45164661ab40c8"
+      "bytes": 3709,
+      "sha256": "40eb2860b364aebfe088a4da87600c340b18a6b4187334c18509e2f5065f6382"
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
