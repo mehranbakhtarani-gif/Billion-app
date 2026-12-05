@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T15:29:20.205Z",
+  "generatedAt": "2026-12-05T15:43:17.023Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 301,
+  "fileCount": 302,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -1304,6 +1304,11 @@
       "sha256": "158f08c0b4af25e2b36d286a02b246374f905f74598ee7aa1ae61023dddda95c"
     },
     {
+      "path": "supabase/migrations/202612050002_fix_trusted_device_trigger_search_path.sql",
+      "bytes": 358,
+      "sha256": "f607c52c42a98bacf18ad83917ce97cc8229604856866d255fc05e7380e97618"
+    },
+    {
       "path": "supabase/schema.sql",
       "bytes": 2385,
       "sha256": "2094c16f217fcf3e107a5bcd3492b694156301c12a374c183056d91363dde0b8"
@@ -1315,8 +1320,8 @@
     },
     {
       "path": "tests/accounting-migration-sql-contract.test.ts",
-      "bytes": 3709,
-      "sha256": "40eb2860b364aebfe088a4da87600c340b18a6b4187334c18509e2f5065f6382"
+      "bytes": 4088,
+      "sha256": "ad37a21a9f9779b2628afcf9e8ea7e1ec15bbc13a282aa5ac0e8e5b9f274e6c9"
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
