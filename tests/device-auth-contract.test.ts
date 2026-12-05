@@ -86,4 +86,28 @@ assert.ok(server.includes('RBAC_COLLECTION_MATRIX') && server.includes('checkCol
 assert.ok(worker.includes('RBAC_COLLECTION_MATRIX') && worker.includes('checkCollectionPermission'), 'Worker must enforce full RBAC matrix');
 assert.ok(server.includes("'auditLogs'"));
 
+
+ // 6. Full factory reset must be atomic, primary-admin-only and preserve the active admin identity.
+const factoryResetMigration = fs.readFileSync(
+  path.join(root, 'supabase/migrations/202612050004_admin_factory_reset.sql'),
+  'utf8'
+);
+const resetCenter = fs.readFileSync(path.join(root, 'src/components/SystemResetCenter.tsx'), 'utf8');
+const localDb = fs.readFileSync(path.join(root, 'src/lib/operationalDb.ts'), 'utf8');
+assert.ok(factoryResetMigration.includes('holoo_apex_factory_reset'), 'Factory reset RPC must exist');
+assert.ok(factoryResetMigration.includes('p_session_id uuid'), 'Factory reset must be bound to the exact admin session');
+assert.ok(factoryResetMigration.includes("d.role = 'admin'") && factoryResetMigration.includes("s.role = 'admin'"), 'Factory reset must require active admin device and session');
+assert.ok(factoryResetMigration.includes('truncate table') && factoryResetMigration.includes('holoo_apex_records'), 'Factory reset must clear normalized business records');
+assert.ok(factoryResetMigration.includes('holoo_apex_audit_log') && factoryResetMigration.includes('holoo_apex_change_events'), 'Factory reset must clear audit and sync history');
+assert.ok(factoryResetMigration.includes("'__sb_auth__' || p_workspace_id"), 'Factory reset must retain workspace login credentials');
+assert.ok(factoryResetMigration.includes('revoke all on function public.holoo_apex_factory_reset'), 'Factory reset RPC must not be callable by client roles');
+assert.ok(server.includes("app.post('/api/supabase/factory-reset'") && server.includes('ADMIN_DEVICE_SESSION_REQUIRED'), 'Express must enforce the admin-device reset endpoint');
+assert.ok(worker.includes("'/api/supabase/factory-reset'") && worker.includes('ADMIN_DEVICE_SESSION_REQUIRED'), 'Worker must enforce the admin-device reset endpoint');
+assert.ok(hook.includes('factoryReset: options.factoryReset'), 'Cloud sync hook must route full reset separately from ordinary cloud cleanup');
+assert.ok(resetCenter.includes('factoryReset: isFactoryReset'), 'Factory reset preset must call the dedicated cloud reset endpoint');
+assert.ok(resetCenter.includes('preserveDeviceIdentity: true'), 'Local reset must preserve the stable device identity');
+assert.ok(resetCenter.includes('setDisconnectSupabaseAfterWipe(false)'), 'Factory reset must retain the admin session');
+assert.ok(localDb.includes("key === 'holoo_apex_device_id_v1'") && localDb.includes("key === 'holoo_apex_device_label_v1'"), 'Local storage cleanup must preserve the admin device identity');
+assert.ok(!localDb.includes("'holoo_apex_device_keystore_v1'"), 'Local database cleanup must not delete the encrypted admin device keystore');
+
 console.log('PASS  signed trusted-device auth and workspace extension contracts');
