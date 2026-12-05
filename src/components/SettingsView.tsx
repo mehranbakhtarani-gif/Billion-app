@@ -52,7 +52,7 @@ import { SystemResetCenter } from './SystemResetCenter';
 import { useInvoiceSettings } from '../lib/invoiceSettings';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { HOLOO_DEVICE_LABELS, issueHolooEnrollmentGrant, type HolooEnrollmentGrantResponse } from '../lib/deviceAuth';
+import { issueHolooEnrollmentGrant, fetchHolooTrustedDevices, revokeHolooTrustedDevice, type HolooEnrollmentGrantResponse, type HolooTrustedDeviceSummary } from '../lib/deviceAuth';
 import {
   createSupabaseCloudSnapshot,
   deleteSupabaseCloudSnapshot,
@@ -128,7 +128,35 @@ export const SettingsView: React.FC<{
   const [manualUpdateBusy, setManualUpdateBusy] = useState(false);
   const [deviceGrantBusy, setDeviceGrantBusy] = useState(false);
   const [issuedDeviceGrant, setIssuedDeviceGrant] = useState<HolooEnrollmentGrantResponse | null>(null);
+  const [trustedDevices, setTrustedDevices] = useState<HolooTrustedDeviceSummary[]>([]);
+  const [trustedDevicesBusy, setTrustedDevicesBusy] = useState(false);
   const profilePhotoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const refreshTrustedDevices = async () => {
+    setTrustedDevicesBusy(true);
+    try {
+      setTrustedDevices(await fetchHolooTrustedDevices());
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'دریافت فهرست دستگاه‌ها ناموفق بود.', 'error');
+    } finally {
+      setTrustedDevicesBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (deviceLabel === 'مهران') void refreshTrustedDevices();
+  }, [deviceLabel]);
+
+  const handleRevokeTrustedDevice = async (deviceId: string) => {
+    if (!window.confirm('دسترسی این دستگاه لغو شود؟ این عملیات ورودهای بعدی آن را متوقف می‌کند.')) return;
+    try {
+      await revokeHolooTrustedDevice(deviceId);
+      showToast('دسترسی دستگاه لغو شد.');
+      await refreshTrustedDevices();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'لغو دسترسی دستگاه ناموفق بود.', 'error');
+    }
+  };
 
   const handleIssueDeviceGrant = async (targetLabel: 'احسان' | 'مغازه') => {
     setDeviceGrantBusy(true);
@@ -2238,6 +2266,31 @@ export const SettingsView: React.FC<{
               className="rounded-lg bg-slate-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50">
               {deviceGrantBusy ? 'در حال صدور...' : 'صدور کد برای مغازه'}
             </button>
+          </div>
+          <div className="space-y-2 border-t border-slate-200 dark:border-slate-800 pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">دستگاه‌های ثبت‌شده</h4>
+              <button type="button" onClick={() => void refreshTrustedDevices()} disabled={trustedDevicesBusy}
+                className="text-xs font-semibold text-teal-700 dark:text-teal-400 disabled:opacity-50">
+                {trustedDevicesBusy ? 'در حال دریافت...' : 'به‌روزرسانی فهرست'}
+              </button>
+            </div>
+            {trustedDevices.length === 0 ? (
+              <p className="text-xs text-slate-500">دستگاهی در فهرست دریافت‌شده وجود ندارد.</p>
+            ) : trustedDevices.map((device) => (
+              <div key={device.device_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 p-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{device.device_label} · {device.role === 'admin' ? 'مدیر' : device.role === 'accountant' ? 'حسابدار' : 'انباردار'}</p>
+                  <p className="text-[11px] text-slate-500">وضعیت: {device.status === 'active' ? 'فعال' : 'لغوشده'} · آخرین فعالیت: {device.last_seen_at ? new Date(device.last_seen_at).toLocaleString('fa-IR') : 'ثبت نشده'}</p>
+                </div>
+                {device.status === 'active' && device.device_label !== 'مهران' && (
+                  <button type="button" onClick={() => void handleRevokeTrustedDevice(device.device_id)}
+                    className="rounded-md border border-rose-300 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:border-rose-900 dark:text-rose-300">
+                    لغو دسترسی
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
           {issuedDeviceGrant && (
             <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-2">
