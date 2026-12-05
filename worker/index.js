@@ -594,90 +594,117 @@ const parseNum = (v) => {
   return Number.isFinite(z) ? z : 0;
 };
 
-async function rates() {
+async function rates(source = 'tgju', env = {}) {
   const specs = [
-    ['USD', 'price_dollar_rl', 'دلار آمریکا', '$'],
-    ['EUR', 'price_eur', 'یورو اروپا', '€'],
-    ['AED', 'price_aed', 'درهم امارات', 'د.إ'],
-    ['CNY', 'price_cny', 'یوان چین', '¥'],
+    ['USD', 'دلار آمریکا', '$'],
+    ['EUR', 'یورو اروپا', '€'],
+    ['AED', 'درهم امارات', 'د.إ'],
+    ['CNY', 'یوان چین', '¥'],
   ];
   const items = [];
+
+  if (source === 'netarz') {
+    const apiKey = String(env.NETARZ_FX_API_KEY || '').trim();
+    if (!apiKey) {
+      const error = new Error('NETARZ_API_KEY_NOT_CONFIGURED');
+      error.code = 'NETARZ_API_KEY_NOT_CONFIGURED';
+      throw error;
+    }
+    const results = await Promise.all(specs.map(async ([code, name, symbol]) => {
+      try {
+        const response = await fetch('https://netarz.ir/api/fx/v1/rates/' + code, {
+          headers: {
+            Authorization: 'Bearer ' + apiKey,
+            Accept: 'application/json',
+            'User-Agent': 'Mozilla/5.0 (compatible; HolooApexERP/1.0)',
+          },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) return null;
+        const payload = await response.json();
+        const value = payload?.data || {};
+        const meta = payload?.meta || {};
+        const unit = Math.max(1, parseNum(value.unit) || 1);
+        const midToman = parseNum(value.mid) || ((parseNum(value.buy) + parseNum(value.sell)) / 2);
+        const priceIrr = Math.round((midToman * 10) / unit);
+        if (!Number.isFinite(priceIrr) || priceIrr <= 0) return null;
+        const changePercent = parseNum(value.change_24h_percent);
+        const direction = changePercent > 0 ? 'up' : changePercent < 0 ? 'down' : 'flat';
+        const changeIrr = Math.round(priceIrr * Math.abs(changePercent) / 100) * (direction === 'down' ? -1 : 1);
+        const asOf = meta.as_of ? Date.parse(meta.as_of) : NaN;
+        return {
+          code,
+          name,
+          symbol,
+          priceIrr,
+          changeIrr,
+          changePercent: Math.abs(changePercent) * (direction === 'down' ? -1 : 1),
+          direction,
+          updatedTime: Number.isFinite(asOf)
+            ? new Date(asOf).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+            : '',
+        };
+      } catch {
+        return null;
+      }
+    }));
+    items.push(...results.filter(Boolean));
+    if (!items.length) throw Error('NETARZ_RATE_FETCH_FAILED');
+    const firstMetaTime = Date.now();
+    return {
+      fetchedAt: firstMetaTime,
+      source: 'نِت‌اَرز (API نرخ ارز)',
+      sourceUrl: 'https://netarz.ir/',
+      items,
+    };
+  }
+
+  if (source !== 'tgju') throw Error('FX_SOURCE_NOT_SUPPORTED');
+
   try {
-    const r = await fetch('https://call1.tgju.org/ajax.json', {
+    const response = await fetch('https://call1.tgju.org/ajax.json', {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HolooApexERP/1.0)' },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(8000),
     });
-    if (r.ok) {
-      const cur = (await r.json())?.current || {};
-      for (const [code, key, name, symbol] of specs) {
-        const v = cur[key];
-        if (!v) continue;
-        const priceIrr = Math.round(parseNum(v.p));
+    if (response.ok) {
+      const current = (await response.json())?.current || {};
+      const tgjuSpecs = [
+        ['USD', 'price_dollar_rl', 'دلار آمریکا', '$'],
+        ['EUR', 'price_eur', 'یورو اروپا', '€'],
+        ['AED', 'price_aed', 'درهم امارات', 'د.إ'],
+        ['CNY', 'price_cny', 'یوان چین', '¥'],
+      ];
+      for (const [code, key, name, symbol] of tgjuSpecs) {
+        const value = current[key];
+        if (!value) continue;
+        const priceIrr = Math.round(parseNum(value.p));
         if (priceIrr <= 0) continue;
-        const dt = String(v.dt || '').toLowerCase();
-        const direction = dt === 'high' ? 'up' : dt === 'low' ? 'down' : 'flat';
-        const d = Math.round(parseNum(v.d));
-        const p = Math.abs(parseNum(v.dp));
+        const changeType = String(value.dt || '').toLowerCase();
+        const direction = changeType === 'high' ? 'up' : changeType === 'low' ? 'down' : 'flat';
+        const delta = Math.round(parseNum(value.d));
+        const percent = Math.abs(parseNum(value.dp));
         items.push({
           code,
           name,
           symbol,
           priceIrr,
-          highIrr: Math.round(parseNum(v.h)) || undefined,
-          lowIrr: Math.round(parseNum(v.l)) || undefined,
-          changeIrr: direction === 'down' ? -Math.abs(d) : Math.abs(d),
-          changePercent: direction === 'down' ? -p : p,
+          highIrr: Math.round(parseNum(value.h)) || undefined,
+          lowIrr: Math.round(parseNum(value.l)) || undefined,
+          changeIrr: direction === 'down' ? -Math.abs(delta) : Math.abs(delta),
+          changePercent: direction === 'down' ? -percent : percent,
           direction,
-          updatedTime: String(v.t || v.ts || ''),
+          updatedTime: String(value.t || value.ts || ''),
         });
       }
     }
-  } catch {}
-  if (items.length < 4) {
-    try {
-      const r = await fetch('https://alanchand.com/currencies-price', {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HolooApexERP/1.0)' },
-        signal: AbortSignal.timeout(6000),
-      });
-      if (r.ok) {
-        const html = await r.text();
-        const existing = new Set(items.map((x) => x.code));
-        const fallback = [
-          ['USD', 'usd', 'دلار آمریکا', '$'],
-          ['EUR', 'eur', 'یورو اروپا', '€'],
-          ['AED', 'aed', 'درهم امارات', 'د.إ'],
-          ['CNY', 'cny', 'یوان چین', '¥'],
-        ];
-        for (const [code, slug, name, symbol] of fallback) {
-          if (existing.has(code)) continue;
-          const idx = html.indexOf('currencies-price/' + slug);
-          if (idx < 0) continue;
-          const chunk = html.slice(idx, idx + 700).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-          const m = chunk.match(/([۰-۹0-9]{2,3}[,،][۰-۹0-9]{3})/);
-          if (m) {
-            const toman = parseNum(m[1]);
-            if (toman > 1000) {
-              items.push({
-                code,
-                name,
-                symbol,
-                priceIrr: Math.round(toman * 10),
-                changeIrr: 0,
-                changePercent: 0,
-                direction: 'flat',
-                updatedTime: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
-              });
-            }
-          }
-        }
-      }
-    } catch {}
+  } catch {
+    // The UI can continue with its last saved snapshot when TGJU is unavailable.
   }
-  if (!items.length) throw Error('no rates');
+  if (!items.length) throw Error('TGJU_RATE_FETCH_FAILED');
   return {
     fetchedAt: Date.now(),
-    source: 'بازار آزاد تهران (همگام با chand.app)',
-    sourceUrl: 'https://chand.app/',
+    source: 'شبکه اطلاع‌رسانی طلا و ارز (TGJU)',
+    sourceUrl: 'https://www.tgju.org/',
     items,
   };
 }
@@ -2317,14 +2344,15 @@ export default {
       return publicOut({ status: 'ok', service: 'holoo-apex-cloudflare-worker', timestamp: new Date().toISOString() }, 200);
     }
     if (u.pathname === '/api/live-fx' && req.method === 'GET') {
+      const source = u.searchParams.get('source') === 'netarz' ? 'netarz' : 'tgju';
       const cache = caches.default;
-      const key = new Request(new URL('/_cache/live-fx', req.url));
+      const key = new Request(new URL('/_cache/live-fx/' + source, req.url));
       if (u.searchParams.get('refresh') !== '1') {
         const hit = await cache.match(key);
         if (hit) return publicOut({ ...(await hit.json()), cached: true }, 200);
       }
       try {
-        const data = await rates();
+        const data = await rates(source, env);
         ctx.waitUntil(
           cache.put(
             key,
@@ -2332,10 +2360,14 @@ export default {
           )
         );
         return publicOut({ ...data, cached: false }, 200);
-      } catch {
+      } catch (error) {
+        const code = String(error?.code || error?.message || 'FX_RATE_FETCH_FAILED');
+        if (source === 'netarz' && code === 'NETARZ_API_KEY_NOT_CONFIGURED') {
+          return publicOut({ error: 'برای استفاده از منبع نِت‌اَرز، کلید API باید به‌صورت امن در Worker تنظیم شود.', code, items: [] }, 503);
+        }
         const hit = await cache.match(key);
         if (hit) return publicOut({ ...(await hit.json()), cached: true, stale: true }, 200);
-        return publicOut({ error: 'امکان دریافت لحظه‌ای نرخ ارز از سرور منبع وجود ندارد.', items: [] }, 502);
+        return publicOut({ error: 'امکان دریافت نرخ از منبع انتخاب‌شده وجود ندارد.', code, items: [] }, 502);
       }
     }
 
