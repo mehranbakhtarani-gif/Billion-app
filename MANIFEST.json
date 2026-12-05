@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T22:03:03.157Z",
+  "generatedAt": "2026-12-05T22:17:40.965Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 313,
+  "fileCount": 314,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -165,8 +165,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3290,
-      "sha256": "3f758f7c057f51636ee03368f1a6aaa03ace276353b6c60f5834d0e0cfc498d7"
+      "bytes": 3346,
+      "sha256": "528d2c0e3c18d250149065201cd8fb34e294655394b8a2eaa8f109d2f0bd75f2"
     },
     {
       "path": "public/_redirects",
@@ -855,8 +855,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 190431,
-      "sha256": "cebd172740868728c2abe1bfa6b707abfed9884ea16186a13b3816f0c95ea3ce"
+      "bytes": 193003,
+      "sha256": "9b3341b09e7c02da970e9ee9ee21734fa645afe7d6a79614512c0cdbd2b9d334"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1075,8 +1075,8 @@
     },
     {
       "path": "src/lib/localBackup.ts",
-      "bytes": 14000,
-      "sha256": "09aeca666e436da228fd71d1bec69ab103c678b6ad1ccc2aa26266218b731074"
+      "bytes": 15241,
+      "sha256": "d6fc5a2841bebd5f257cacca0630402fa3ac19f2a938b71ca8ece4fd4cfda8b4"
     },
     {
       "path": "src/lib/localFolderDexieDb.ts",
@@ -1467,6 +1467,11 @@
       "path": "tests/lifecycle-audit-and-offline-ai.test.ts",
       "bytes": 18934,
       "sha256": "cd8f4985c30a897b9e85e622a1d8ec7edf03e8949e66e22016855d9896db5b74"
+    },
+    {
+      "path": "tests/local-backup-persistence-integrity.test.ts",
+      "bytes": 3811,
+      "sha256": "0fdf7b4ee7ba3c75b87032b5b81784054fe3e62e33583447876508851e7ef2fe"
     },
     {
       "path": "tests/local-mesh-lww-outbox.test.ts",
