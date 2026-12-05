@@ -2924,7 +2924,7 @@ export function useDualCloudSync() {
             void clearPendingSyncOutboxOperations();
             details.push(
               sbRes.factoryReset
-                ? `بازنشانی کامل ابر انجام شد: ${toPersianDigits(sbRes.deletedRecordRows || 0)} رکورد برنامه، ${toPersianDigits(sbRes.deletedChangeEvents || 0)} رویداد تغییر، ${toPersianDigits((sbRes.deletedApplicationAuditRows || 0) + (sbRes.deletedServerAuditRows || 0))} سابقه ممیزی و ${toPersianDigits(sbRes.deletedWorkspaceRows || 0)} اسنپ‌شات/بکاپ حذف شد؛ نشست و دستگاه مدیر حفظ شد.`
+                ? `بازنشانی کامل ابر انجام شد: ${toPersianDigits(sbRes.deletedRecordRows || 0)} رکورد برنامه، ${toPersianDigits(sbRes.deletedChangeEvents || 0)} رویداد تغییر، ${toPersianDigits((sbRes.deletedApplicationAuditRows || 0) + (sbRes.deletedServerAuditRows || 0))} سابقه ممیزی و ${toPersianDigits(sbRes.deletedWorkspaceRows || 0)} اسنپ‌شات/بکاپ حذف شد؛ اعتبار دستگاه مدیر حفظ شد و برای شروع پاک، ورود مجدد لازم است.`
                 : `فضای ابری Supabase پاکسازی شد (${toPersianDigits(sbRes.deletedBackups || 0)} نسخه پشتیبان و اسنپ‌شات اصلی حذف شد).`
             );
             if (options.disconnectSupabaseSession) {
