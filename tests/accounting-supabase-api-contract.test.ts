@@ -42,6 +42,7 @@ for (const contract of [
   'normalized_linked_voucher_requires_invoice_in_same_batch',
   "v_after->>'voucherType' in ('sales', 'purchase')",
   "invoice_record.collection_name = 'invoices'",
+  "encode(extensions.digest(v_event_payload::text, 'sha256'), 'hex')",
   'holoo_apex_capture_posted_voucher_to_ledger',
 ]) {
   assert.ok(ledgerCaptureMigration.includes(contract), `Missing normalized ledger capture contract: ${contract}`);
