@@ -379,7 +379,7 @@ export const BatchChequeWizardModal: React.FC<BatchChequeWizardModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={submitting || eligibleCheques.length === 0}
+                    disabled={submitting || eligibleCheques.length === 0 || !bankAccounts.some((account) => account.code === effectiveBankCode)}
                     onClick={() => void handleExecute()}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
                   >
