@@ -262,7 +262,7 @@ interface AccountingContextValue {
     chequeId: string,
     newStatus: ChequeStatus,
     options?: { bankAccountCode?: string; endorsePartyId?: string }
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   recordQuickTreasury: (payload: {
     direction: 'receipt' | 'payment';
     accountCode: string;
@@ -1871,9 +1871,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       newStatus: ChequeStatus,
       options?: { bankAccountCode?: string; endorsePartyId?: string }
     ) => {
-      if (!assertPermission('canManageTreasury')) return;
+      if (!assertPermission('canManageTreasury')) return false;
       const chq = cheques.find((c) => c.id === chequeId);
-      if (!chq || chq.status === newStatus) return;
+      if (!chq || chq.status === newStatus) return false;
 
       const plan = planChequeStatusTransition({
         cheque: chq,
@@ -1885,7 +1885,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       });
       if (!plan.ok) {
         showToast(plan.error || 'تغییر وضعیت درخواستی برای این چک مجاز نیست.', 'error');
-        return;
+        return false;
       }
 
       // Atomic order: post & validate GL voucher FIRST (checks closed fiscal year & balance)
@@ -1910,6 +1910,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (plan.lines.length < 2) {
         showToast(plan.description || 'وضعیت چک صیادی به‌روزرسانی شد.');
       }
+      return true;
     },
     [cheques, accounts, parties, createVoucher, showToast, assertPermission]
   );
