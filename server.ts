@@ -1903,7 +1903,7 @@ async function startServer() {
           body: JSON.stringify({
             p_rate_key: key,
             p_max_attempts: 10,
-            p_window_seconds: 900,
+            p_window_seconds: 180,
           }),
           signal: AbortSignal.timeout(4000),
         });
@@ -1918,7 +1918,7 @@ async function startServer() {
     const now = Date.now();
     const rec = expressAuthRateMap.get(key);
     if (!rec || now > rec.resetAt) {
-      expressAuthRateMap.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+      expressAuthRateMap.set(key, { count: 1, resetAt: now + 3 * 60 * 1000 });
       return true;
     }
     if (rec.count >= 10) return false;
@@ -2194,7 +2194,7 @@ async function startServer() {
     if (!allowed) {
       await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_login', 'rate_limited', `Rate limited from ${ip}`);
       res.status(429).json({
-        error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۱۵ دقیقه دیگر تلاش کنید.',
+        error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۳ دقیقه دیگر تلاش کنید.',
         code: 'RATE_LIMITED',
       });
       return;
