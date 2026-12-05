@@ -208,6 +208,7 @@ export interface Voucher {
   foreignTotalCredit?: number;
   referenceId?: string;
   reversalOfVoucherId?: string;
+  duplicateAllowed?: boolean; // Explicitly permitted identical postings (e.g. separate partial settlements)
   integrityHash?: string; // Deterministic tamper-detection seal for permanent vouchers
   lines: VoucherLine[];
   _version?: number;
