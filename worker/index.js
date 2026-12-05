@@ -29,7 +29,7 @@ const out = (d, s = 200, o = '', allowed = new Set(DEFAULT_ORIGINS)) =>
     },
   });
 
-const AUTH_RATE_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_RATE_WINDOW_MS = 3 * 60 * 1000;
 const AUTH_RATE_MAX = 10;
 const authAttempts = new Map();
 const checkAuthRateLimit = (key) => {
@@ -1006,7 +1006,7 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
     const rateAllowed = await checkPersistentAuthRateLimit(cfg, `device-login:${ip}:${wid}:${label}`);
     if (!rateAllowed) {
       await writeSecurityAudit(cfg, 'sbw_' + wid, rawDeviceInstanceId, label, 'device_login', 'rate_limited', 'Rate limit exceeded from ' + ip);
-      return reply({ error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۱۵ دقیقه دیگر تلاش کنید.', code: 'RATE_LIMITED' }, 429);
+      return reply({ error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۳ دقیقه دیگر تلاش کنید.', code: 'RATE_LIMITED' }, 429);
     }
     let effectiveDeviceInstanceId = rawDeviceInstanceId;
     let secretHash = createHash('sha256').update(wid + ':' + effectiveDeviceInstanceId + ':' + deviceSecret).digest('hex');
