@@ -567,11 +567,22 @@ export function getIndexedHolooMenus(): IndexedMenuEntry[] {
   return entries;
 }
 
-export function findGroupIdForModule(mod: ActiveModule, intent?: string): string {
+export function findGroupIdForModule(
+  mod: ActiveModule,
+  intent?: string,
+  subKey?: string
+): string {
+  if (subKey) {
+    for (const g of HOLOO_MENU_TREE) {
+      if (g.items?.some((it) => it.module === mod && it.key === subKey)) return g.id;
+    }
+  }
   for (const g of HOLOO_MENU_TREE) {
     if (g.directModule === mod) return g.id;
-    if (g.items?.some((it) => it.module === mod && (!intent || it.intent === intent))) {
-      return g.id;
+  }
+  if (intent) {
+    for (const g of HOLOO_MENU_TREE) {
+      if (g.items?.some((it) => it.module === mod && it.intent === intent)) return g.id;
     }
   }
   for (const g of HOLOO_MENU_TREE) {
