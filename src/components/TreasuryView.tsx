@@ -418,8 +418,8 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
   };
 
   const handlePostBankAdjustment = async (row: ReconciledBankRow) => {
-    if (postingReconRowId || row.reviewStatus !== 'pending_review') {
-      showToast('این ردیف قبلاً بررسی یا در حال ثبت است؛ از صدور سند تکراری جلوگیری شد.');
+    if (postingReconRowId || row.reviewStatus !== 'pending_review' || row.isDuplicateInStatement) {
+      showToast(row.isDuplicateInStatement ? 'این ردیف در صورت‌حساب تکراری است و قابل ثبت سند نیست.' : 'این ردیف قبلاً بررسی یا در حال ثبت است؛ از صدور سند تکراری جلوگیری شد.');
       return;
     }
     const bankAcc = accounts.find((account) => account.code === reconBankCode && account.level !== 'group' && account.level !== 'kol');
