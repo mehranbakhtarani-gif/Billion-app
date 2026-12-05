@@ -1495,8 +1495,8 @@
     },
     {
       "path": "vite.config.ts",
-      "bytes": 6311,
-      "sha256": "b0da7a53558959bed49c949638042f8273fb6328b5ca10c587714cfa32b240b7"
+      "bytes": 6408,
+      "sha256": "945443f75d324ac747ec9a899c2e4b9844f044182386347d62bf047997ae0a13"
     },
     {
       "path": "worker/index.js",
