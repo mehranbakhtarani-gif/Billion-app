@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T13:02:00.000Z",
+  "generatedAt": "2026-12-05T13:10:00.000Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -830,8 +830,8 @@
     },
     {
       "path": "src/hooks/useDualCloudSync.ts",
-      "bytes": 126848,
-      "sha256": "4d0ec7e1eac9325981ea2b016cb329311eaa1f203820c6fefdfc815fa9c32500"
+      "bytes": 126887,
+      "sha256": "873a1aee8b4afa8d93cb1f75707878d37f1082d07d3fd667b3c84974b9ea606d"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
@@ -1425,8 +1425,8 @@
     },
     {
       "path": "tests/normalized-baseline-backup-guard.test.ts",
-      "bytes": 9227,
-      "sha256": "e053c31b2e517e4db8c5a412a347152ea1f3b96597cbf9f1244f53a420722dc1"
+      "bytes": 9301,
+      "sha256": "e2db8f451f8a4c0af80660d419f26be134b0ce582c9d0882818299ec5d700c5a"
     },
     {
       "path": "tests/offline-first-atomicity-audit.test.ts",
