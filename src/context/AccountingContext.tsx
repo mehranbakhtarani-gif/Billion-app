@@ -1653,7 +1653,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [vouchers, finalizeVoucher, profile.currencyUnit, showToast, assertPermission]);
 
   const transferProductWarehouse = useCallback(
-    async (productId: string, targetWarehouse: string) => {
+    async (productId: string, targetWarehouse: string, qty?: number) => {
       if (!assertPermission('canEditInventory')) return;
       const prod = products.find((p) => p.id === productId);
       if (!prod || !targetWarehouse.trim()) return;
@@ -1675,6 +1675,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           product: prod,
           targetWarehouse: cleanWh,
           date: today,
+          qty,
           costingMethod: profile.defaultCostingMethod ?? 'fifo',
           closedFiscalYears: profile.closedFiscalYears ?? [],
           accounts,
