@@ -64,9 +64,7 @@ assert.ok(accountingContext.includes("payload.method === 'cash' ? '101' : payloa
 assert.ok(accountingContext.includes('مبلغ تسویه نمی‌تواند از مانده نسیه فاکتور بیشتر باشد'));
 assert.ok(accountingContext.includes("referenceId: `settle_${inv.id}_${generateSafeId('payment')}`"));
 assert.ok(accountingContext.includes('allowDuplicate: true'));
-assert.ok(accountingContext.includes('duplicateAllowed: true'));
-assert.ok(accountingEngine.includes('duplicateMarker = v.duplicateAllowed'));
-assert.ok(accountingEngine.includes('!v.duplicateAllowed && v.voucherType'));
+assert.ok(accountingEngine.includes("!v.referenceId?.startsWith('settle_') && v.voucherType"));
 assert.ok(invoices.includes('if (!isValidJalaliDate(date))'));
 assert.ok(vouchers.includes('if (!isValidJalaliDate(date))'));
 assert.ok(!invoices.includes('parties.find((p) => p.id === partyId) ?? parties[0]'));
