@@ -45,6 +45,13 @@ assert.ok(accountingContext.includes('شناسه صیادی باید دقیقا�
 assert.ok(accountingContext.includes('حساب خزانه انتخاب‌شده در کدینگ وجود ندارد'));
 assert.ok(accountingContext.includes('حساب مبدأ و مقصد باید حساب نقد یا بانک معتبر در کدینگ باشند'));
 assert.ok(accountingContext.includes('const hasChildren = accounts.some((child) => child.parentCode === acc.code)'));
+assert.ok(accountingContext.includes('سطح حساب والد با سطح حساب موجود سازگار نیست.'));
+assert.ok(accountingContext.includes('حساب معین طرف‌حساب در کدینگ وجود ندارد'));
+assert.ok(parties.includes('usedPartyCodes') && parties.includes('nextPartyNumber'));
+assert.ok(vouchers.includes('تمام ${toPersianDigits(draftCount)} سند موقت دائم و قطعی شوند؟'));
+assert.ok(vouchers.includes('برای سند دائم شماره'));
+assert.ok(invoices.includes('فاکتور رزروشده حذف شود؟'));
+assert.ok(currencies.includes('نرخ ثبت‌شده ${row.currencyCode} در تاریخ ${row.date} حذف شود؟'));
 
 // Fiscal rollover must be sequential, guarded against duplicate archives, and confirmed.
 assert.ok(finance.includes('Number(cleanNext) !== currentYear + 1'));
