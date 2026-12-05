@@ -54,6 +54,7 @@ import {
   markSyncOutboxOperationStatus,
   OP_DB_VERSION,
   recordInboxOperation,
+  listPreUpdateSafetyBackups,
   savePreUpdateSafetyBackup,
 } from '../lib/operationalDb';
 import { getTodayShamsi, toPersianDigits } from '../lib/format';
@@ -1683,6 +1684,46 @@ export function useDualCloudSync() {
           setLastConflictNote(`تطبیق اولیه متوقف شد: ${detail}؛ ارسال محلی مسدود باقی ماند.`);
           return null;
         }
+      }
+
+      // Preserve the complete pre-reconcile local snapshot before any server snapshot can replace it.
+      // A successful IndexedDB commit is not enough: read the record back and verify its digest and bytes.
+      const localBackupJson = JSON.stringify(localSnapshot);
+      const localBackupSha256 = fingerprintWorkspacePayload(localBackupJson);
+      const localBackupId = generateOperationUuid();
+      const localBackupRecord = {
+        id: localBackupId,
+        reason: 'pre_remote_restore_guard' as const,
+        schemaVersion: OP_DB_VERSION,
+        sha256: localBackupSha256,
+        snapshotJson: localBackupJson,
+        createdAt: new Date().toISOString(),
+        metadata: {
+          source: 'normalized_server_baseline_reconcile',
+          workspaceId: supabaseWorkspaceId || 'atlasris_main',
+          serverEventCursor: eventCursor,
+        },
+      };
+      const localBackupSaved = await savePreUpdateSafetyBackup(localBackupRecord);
+      if (!localBackupSaved) {
+        setLastConflictNote(
+          'تطبیق اولیه متوقف شد: ثبت پشتیبان کامل اطلاعات محلی در IndexedDB ناموفق بود. هیچ snapshot سروری اعمال نشد و baseline ثبت نشد.'
+        );
+        return null;
+      }
+      const persistedLocalBackup = (await listPreUpdateSafetyBackups()).find(
+        (backup) => backup.id === localBackupId
+      );
+      if (
+        !persistedLocalBackup ||
+        persistedLocalBackup.schemaVersion !== OP_DB_VERSION ||
+        persistedLocalBackup.sha256 !== localBackupSha256 ||
+        persistedLocalBackup.snapshotJson !== localBackupJson
+      ) {
+        setLastConflictNote(
+          'تطبیق اولیه متوقف شد: کنترل بازخوانی و صحت پشتیبان محلی ناموفق بود. هیچ snapshot سروری اعمال نشد و baseline ثبت نشد.'
+        );
+        return null;
       }
 
       const baselineJson = JSON.stringify(serverSnapshot);
