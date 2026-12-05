@@ -402,6 +402,15 @@ export const SettingsView: React.FC<{
         localFolderMeshRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
       clearIntent?.();
+    } else if (initialIntent === 'cloud') {
+      setTimeout(() => {
+        cloudRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setHighlightedSection('cloud');
+      }, 60);
+      setTimeout(() => {
+        setHighlightedSection((curr) => (curr === 'cloud' ? null : curr));
+      }, 2400);
+      clearIntent?.();
     } else if (initialIntent === 'local-backup') {
       setTimeout(() => {
         localBackupRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });

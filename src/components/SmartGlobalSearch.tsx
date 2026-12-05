@@ -47,6 +47,7 @@ const CATEGORY_TABS: { id: SmartSearchCategory; label: string }[] = [
   { id: 'party', label: 'طرف‌حساب‌ها' },
   { id: 'product', label: 'کالا و انبار' },
   { id: 'cheque', label: 'چک صیادی' },
+  { id: 'currency', label: 'ارزها' },
 ];
 
 function getCategoryIcon(cat: SmartSearchResultItem['category']) {
@@ -127,9 +128,9 @@ export const SmartGlobalSearchModal: React.FC<{
   const debouncedQuery = useDebouncedValue(query, 70);
   const [category, setCategory] = useState<SmartSearchCategory>('all');
   const [activeIndex, setActiveIndex] = useState(0);
+  const totalMenuCount = useMemo(() => getIndexedHolooMenus().length, []);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const totalMenuCount = useMemo(() => getIndexedHolooMenus().length, []);
 
   const speech = usePersianSpeechRecognition({
     onInterim: (text) => {
@@ -233,6 +234,11 @@ export const SmartGlobalSearchModal: React.FC<{
                 }}
                 placeholder="جستجو در منوها (انبارگردانی، حقوق، تراز، تنظیمات...)، اسناد، فاکتورها و حساب‌ها..."
                 aria-label="عبارت جستجوی هوشمند"
+                role="combobox"
+                aria-haspopup="listbox"
+                aria-expanded={results.length > 0}
+                aria-controls="smart-search-results"
+                aria-activedescendant={results[safeActiveIndex] ? `smart-search-option-${results[safeActiveIndex].id}` : undefined}
                 className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
               />
 
@@ -323,7 +329,7 @@ export const SmartGlobalSearchModal: React.FC<{
                           active ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
-                        {toPersianDigits(tab.id === 'menu' && !debouncedQuery.trim() ? totalMenuCount : count)}
+                        {toPersianDigits(count)}
                       </span>
                     )}
                   </button>
@@ -589,14 +595,22 @@ export const SmartDashboardSearchBox: React.FC<{
                 منو، سند یا حسابی مطابق با «{value.trim()}» پیدا نشد.
               </div>
             ) : (
-              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+              <div
+                id="smart-search-results"
+                role="listbox"
+                aria-label="نتایج جستجوی هوشمند"
+                className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80"
+              >
                 {results.map((item, idx) => {
                   const Icon = getCategoryIcon(item.category);
                   const isActive = idx === safeActiveIndex;
                   return (
                     <button
                       key={item.id}
+                      id={`smart-search-option-${item.id}`}
                       type="button"
+                      role="option"
+                      aria-selected={isActive}
                       onMouseEnter={() => setActiveIndex(idx)}
                       onMouseDown={(e) => {
                         e.preventDefault();

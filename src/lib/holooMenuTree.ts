@@ -473,6 +473,13 @@ export const HOLOO_MENU_TREE: MenuGroup[] = [
         keywords: 'تنظیمات نام شرکت سال مالی ریال تومان ابر supabase ریست بازنشانی خام کردن دیتابیس پاک کردن کل اطلاعات settings reset',
       },
       {
+        key: 'tool-cloud',
+        label: 'همگام‌سازی ابری و پشتیبان‌گیری',
+        module: 'settings',
+        intent: 'cloud',
+        keywords: 'ذخیره ابری پشتیبان گیری snapshot supabase اتصال فضای ابری cloud backup sync',
+      },
+      {
         key: 'tool-local-backup',
         label: 'پشتیبان داخلی و همزمانی دستگاه‌ها',
         module: 'settings',
@@ -560,13 +567,28 @@ export function getIndexedHolooMenus(): IndexedMenuEntry[] {
   return entries;
 }
 
-export function findGroupIdForModule(mod: ActiveModule, intent?: string): string {
-  for (const g of HOLOO_MENU_TREE) {
-    if (g.directModule === mod) return g.id;
-    if (g.items?.some((it) => it.module === mod && (!intent || it.intent === intent))) {
-      return g.id;
+export function findGroupIdForModule(
+  mod: ActiveModule,
+  intent?: string,
+  subKey?: string
+): string {
+  if (subKey) {
+    for (const g of HOLOO_MENU_TREE) {
+      if (g.items?.some((it) => it.module === mod && it.key === subKey)) return g.id;
     }
   }
+  for (const g of HOLOO_MENU_TREE) {
+    if (g.directModule === mod) return g.id;
+  }
+  if (intent) {
+    for (const g of HOLOO_MENU_TREE) {
+      if (g.items?.some((it) => it.module === mod && it.intent === intent)) return g.id;
+    }
+  }
+  const sameNamedGroup = HOLOO_MENU_TREE.find(
+    (g) => g.id === mod && g.items?.some((it) => it.module === mod)
+  );
+  if (sameNamedGroup) return sameNamedGroup.id;
   for (const g of HOLOO_MENU_TREE) {
     if (g.items?.some((it) => it.module === mod)) return g.id;
   }

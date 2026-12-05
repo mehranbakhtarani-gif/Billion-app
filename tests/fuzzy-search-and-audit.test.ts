@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   fuzzyFilterAndRank,
   fuzzyScoreFields,
@@ -34,7 +36,12 @@ import {
   parseFinancialVoiceQuery,
   type FinancialVoiceSearchDataset,
 } from '../src/lib/financialVoiceSearch';
-import { getIndexedHolooMenus, HOLOO_MENU_TREE } from '../src/lib/holooMenuTree';
+import {
+  findGroupIdForModule,
+  getBreadcrumbLabel,
+  getIndexedHolooMenus,
+  HOLOO_MENU_TREE,
+} from '../src/lib/holooMenuTree';
 import {
   executeSmartGlobalSearch,
   type SmartGlobalSearchDataset,
@@ -493,6 +500,106 @@ test('getIndexedHolooMenus indexes 100% of groups and sub-items in HOLOO_MENU_TR
   assert.ok(indexed.some((m) => m.key === 'tool-settings' && m.module === 'settings'));
 });
 
+test('every sidebar submenu has a valid target view, recognized intent, and matching breadcrumb', () => {
+  const componentByModule: Record<string, string> = {
+    invoices: 'InvoicesView.tsx',
+    vouchers: 'VouchersView.tsx',
+    audit: 'AuditView.tsx',
+    accounts: 'AccountsView.tsx',
+    parties: 'PartiesView.tsx',
+    inventory: 'InventoryView.tsx',
+    treasury: 'TreasuryView.tsx',
+    currencies: 'CurrenciesView.tsx',
+    commercial: 'ImportAndSubcontractView.tsx',
+    corporate: 'CorporateView.tsx',
+    'finance-ops': 'FinanceOpsView.tsx',
+    'warehouse-crm': 'WarehouseCrmOpsView.tsx',
+    reports: 'ReportsView.tsx',
+    settings: 'SettingsView.tsx',
+    studio: 'BrandStudioView.tsx',
+  };
+  const indexed = getIndexedHolooMenus();
+  assert.equal(findGroupIdForModule('settings'), 'settings', 'Module-only settings navigation must resolve to the Settings group, not Activity');
+  const keys = indexed.map((item) => item.key);
+  assert.equal(new Set(keys).size, keys.length, 'Menu keys must be unique');
+
+  for (const group of HOLOO_MENU_TREE) {
+    for (const item of group.items ?? []) {
+      const componentFile = componentByModule[item.module];
+      assert.ok(componentFile, `Missing component mapping for ${item.key} -> ${item.module}`);
+      const source = fs.readFileSync(path.join(process.cwd(), 'src/components', componentFile), 'utf8');
+      if (item.intent) {
+        assert.ok(
+          source.includes(`initialIntent === '${item.intent}'`) ||
+            source.includes(`initialIntent === "${item.intent}"`),
+          `Submenu ${item.key} has no initialIntent handler for ${item.intent}`
+        );
+      }
+      assert.equal(findGroupIdForModule(item.module, item.intent, item.key), group.id, `Wrong parent group for ${item.key}`);
+      assert.equal(getBreadcrumbLabel(item.module, item.key), item.label, `Wrong breadcrumb for ${item.key}`);
+    }
+  }
+});
+
+test('all literal App navigation subkeys exist in the shared menu tree and key shortcuts target real entries', () => {
+  const appSource = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
+  const menuKeys = new Set(getIndexedHolooMenus().map((item) => item.key));
+  const literalRoutes = [...appSource.matchAll(/navigate\(\s*'([^']+)'\s*,\s*(?:'[^']*'|undefined)\s*,\s*'([^']+)'\s*\)/g)];
+  for (const route of literalRoutes) {
+    assert.ok(menuKeys.has(route[2]), `Unknown navigation subKey: ${route[2]}`);
+  }
+  assert.ok(appSource.includes("navigate('inventory', undefined, 'inv-products')"), 'F6 must navigate to the actual product-list submenu');
+  assert.ok(!appSource.includes("'inventory-base'"), 'No stale inventory-base navigation key may remain');
+  assert.ok(appSource.includes("navigate('settings', 'cloud', 'tool-cloud')"), 'Cloud shortcuts must target the registered cloud settings entry');
+  assert.ok(!appSource.includes("setActiveModule('settings')"), 'Settings shortcuts must not bypass navigation state/history');
+  assert.ok(appSource.includes('keyTarget.isContentEditable'), 'Global function shortcuts must not hijack editable content');
+  assert.ok(appSource.includes('aria-expanded={isOpen}') && appSource.includes('aria-controls={isOpen ? `menu-group-${group.id}` : undefined}'), 'Expandable sidebar groups must expose their expanded state');
+  const smartSearchSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SmartGlobalSearch.tsx'), 'utf8');
+  assert.ok(smartSearchSource.includes('role="listbox"') && smartSearchSource.includes('role="option"') && smartSearchSource.includes('aria-activedescendant') && smartSearchSource.includes('role="combobox"'), 'Keyboard search results must expose listbox/option semantics');
+  assert.ok(!appSource.includes("'tool-backup'"), 'No stale cloud backup navigation key may remain');
+  const dashboardActionsSource = fs.readFileSync(path.join(process.cwd(), 'src/components/DashboardActionSearch.tsx'), 'utf8');
+  for (const match of dashboardActionsSource.matchAll(/subKey:\s*'([^']+)'/g)) {
+    assert.ok(menuKeys.has(match[1]), `Dashboard action search uses an unknown menu key: ${match[1]}`);
+  }
+  const actionViewByModule: Record<string, string> = {
+    invoices: 'InvoicesView.tsx',
+    vouchers: 'VouchersView.tsx',
+    treasury: 'TreasuryView.tsx',
+    'finance-ops': 'FinanceOpsView.tsx',
+    currencies: 'CurrenciesView.tsx',
+    accounts: 'AccountsView.tsx',
+    parties: 'PartiesView.tsx',
+    inventory: 'InventoryView.tsx',
+    'warehouse-crm': 'WarehouseCrmOpsView.tsx',
+    commercial: 'ImportAndSubcontractView.tsx',
+    corporate: 'CorporateView.tsx',
+    reports: 'ReportsView.tsx',
+    settings: 'SettingsView.tsx',
+    audit: 'AuditView.tsx',
+    studio: 'BrandStudioView.tsx',
+  };
+  const actionIds = [...dashboardActionsSource.matchAll(/id:\s*'([^']+)'/g)];
+  for (let index = 0; index < actionIds.length; index += 1) {
+    const block = dashboardActionsSource.slice(actionIds[index].index, actionIds[index + 1]?.index ?? dashboardActionsSource.length);
+    const module = block.match(/module:\s*'([^']+)'/)?.[1];
+    const intent = block.match(/intent:\s*'([^']+)'/)?.[1];
+    if (!module || !intent) continue;
+    const viewFile = actionViewByModule[module];
+    assert.ok(viewFile, `Dashboard action ${actionIds[index][1]} has no module view mapping`);
+    const viewSource = fs.readFileSync(path.join(process.cwd(), 'src/components', viewFile), 'utf8');
+    assert.ok(
+      viewSource.includes(`initialIntent === '${intent}'`) || viewSource.includes(`initialIntent === "${intent}"`),
+      `Dashboard action ${actionIds[index][1]} has no handler for intent ${intent}`
+    );
+  }
+  const settingsSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SettingsView.tsx'), 'utf8');
+  assert.ok(settingsSource.includes("initialIntent === 'cloud'"), 'Cloud settings navigation must scroll to the cloud panel');
+  const breadcrumbSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SmartBreadcrumbBar.tsx'), 'utf8');
+  assert.ok(breadcrumbSource.includes('findGroupIdForModule(activeModule, moduleIntent, activeSubKey ?? undefined)'), 'Breadcrumb group must follow the exact active submenu');
+  assert.ok(smartSearchSource.includes("{ id: 'currency', label: 'ارزها' }"), 'Currency results must have a dedicated search filter');
+  assert.ok(smartSearchSource.includes('{toPersianDigits(count)}'), 'Search category badges must show the actual result count');
+});
+
 test('executeSmartGlobalSearch locates HOLOO_MENU_TREE items by Persian labels, synonyms, Arabic chars, and English terms', () => {
   const emptyDataset: SmartGlobalSearchDataset = {
     accounts: [
@@ -525,11 +632,40 @@ test('executeSmartGlobalSearch locates HOLOO_MENU_TREE items by Persian labels, 
     ],
     cheques: [],
     invoices: [],
-    currencies: [],
+    currencies: [{
+      id: 'cur-usd',
+      ownerId: 'u-1',
+      code: 'USD',
+      name: 'دلار آمریکا',
+      symbol: '$',
+      isBase: false,
+      decimalPlaces: 2,
+      defaultRateToIrr: 950000,
+      active: true,
+    }],
     trialBalance: [],
     partyBalances: new Map(),
     unit: 'IRT',
   };
+
+  const currencySearch = executeSmartGlobalSearch('USD', emptyDataset, { category: 'currency' });
+  assert.equal(currencySearch.counts.currency, 1);
+  assert.equal(currencySearch.results[0]?.module, 'currencies');
+  assert.equal(currencySearch.results[0]?.intent, 'rates');
+  assert.equal(currencySearch.results[0]?.subKey, 'tr-fx-reval');
+
+  // Every indexed submenu must be discoverable by its exact label and preserve its route payload.
+  for (const menuItem of getIndexedHolooMenus()) {
+    const exact = executeSmartGlobalSearch(menuItem.label, emptyDataset, { category: 'menu', maxResults: 100 });
+    assert.ok(
+      exact.results.some((item) =>
+        item.subKey === menuItem.key &&
+        item.module === menuItem.module &&
+        item.intent === menuItem.intent
+      ),
+      `Exact search failed to return the correct route for ${menuItem.key}`
+    );
+  }
 
   // Menu by exact/partial Persian label with Arabic char
   const m1 = executeSmartGlobalSearch('انبارگرداني', emptyDataset);

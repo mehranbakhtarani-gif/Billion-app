@@ -559,7 +559,7 @@ export default function App() {
   const navigate = useCallback((mod: ActiveModule, intent?: string, subKey?: string) => {
     prefetchModule(mod);
     setMobileMenuOpen(false);
-    const gid = findGroupIdForModule(mod, intent);
+    const gid = findGroupIdForModule(mod, intent, subKey);
     if (gid !== 'dashboard') {
       setOpenGroups((prev) => (prev[gid] ? prev : { ...prev, [gid]: true }));
     }
@@ -583,6 +583,10 @@ export default function App() {
     const [, target, ...rest] = navHistory;
     setNavHistory([target, ...rest]);
     prefetchModule(target.module);
+    const targetGroupId = findGroupIdForModule(target.module, target.intent, target.subKey ?? undefined);
+    if (targetGroupId !== 'dashboard') {
+      setOpenGroups((prev) => (prev[targetGroupId] ? prev : { ...prev, [targetGroupId]: true }));
+    }
     startModuleTransition(() => {
       setActiveModule(target.module);
       setModuleIntent(target.intent);
@@ -627,6 +631,13 @@ export default function App() {
         setMobileMenuOpen(false);
         return;
       }
+
+      const keyTarget = e.target;
+      const isEditingText =
+        keyTarget instanceof HTMLElement &&
+        (keyTarget.isContentEditable ||
+          Boolean(keyTarget.closest('input, textarea, select, [contenteditable="true"]')));
+      if (isEditingText && !e.altKey && !(e.ctrlKey || e.metaKey)) return;
 
       if (
         (e.altKey && e.key.toLowerCase() === 'p') ||
@@ -725,7 +736,7 @@ export default function App() {
           break;
         case 'F6':
           e.preventDefault();
-          navigate('inventory', undefined, 'inventory-base');
+          navigate('inventory', undefined, 'inv-products');
           break;
         case 'F7':
           e.preventDefault();
@@ -859,6 +870,8 @@ export default function App() {
           <div key={group.id} className="space-y-0.5">
             <button
               type="button"
+              aria-expanded={isOpen}
+              aria-controls={isOpen ? `menu-group-${group.id}` : undefined}
               onMouseEnter={prefetchThisGroup}
               onFocus={prefetchThisGroup}
               onClick={() => {
@@ -898,7 +911,10 @@ export default function App() {
             </button>
 
             {isOpen && group.items && (
-              <div className="pr-5 pl-1 pt-1 pb-1.5 space-y-0.5 border-r border-slate-200/80 dark:border-white/[0.07] mr-5">
+              <div
+                id={`menu-group-${group.id}`}
+                className="pr-5 pl-1 pt-1 pb-1.5 space-y-0.5 border-r border-slate-200/80 dark:border-white/[0.07] mr-5"
+              >
                 {group.items.map((sub) => {
                   const isSubActive = activeSubKey
                     ? activeSubKey === sub.key
@@ -2044,7 +2060,7 @@ export default function App() {
                                 type="button"
                                 onClick={() => {
                                   setShowCloudPopover(false);
-                                  setActiveModule('settings');
+                                  navigate('settings', 'cloud', 'tool-cloud');
                                 }}
                                 className="font-bold underline hover:text-rose-900 dark:hover:text-rose-100 cursor-pointer"
                               >
@@ -2101,7 +2117,7 @@ export default function App() {
                               type="button"
                               onClick={() => {
                                 setShowCloudPopover(false);
-                                setActiveModule('settings');
+                                navigate('settings', 'cloud', 'tool-cloud');
                               }}
                               className="text-teal-700 dark:text-teal-400 font-semibold hover:underline"
                             >
@@ -2618,7 +2634,7 @@ export default function App() {
                             type="button"
                             onClick={() => {
                               setShowToolsMenu(false);
-                              navigate('settings', 'cloud-backup', 'tool-backup');
+                              navigate('settings', 'cloud', 'tool-cloud');
                             }}
                             className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                           >
@@ -3054,7 +3070,7 @@ export default function App() {
                           type="button"
                           onClick={() => {
                             setShowAccountMenu(false);
-                            navigate('settings', 'cloud-backup', 'tool-backup');
+                            navigate('settings', 'cloud', 'tool-cloud');
                           }}
                           className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/35 transition-colors cursor-pointer"
                         >
