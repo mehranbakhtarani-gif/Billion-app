@@ -695,6 +695,12 @@ export function useLocalFirstMeshSync() {
           if (!persisted) allPersisted = false;
         }
         await refreshOutboxAndLogs();
+        // Drain the next bounded relay batch as soon as ACK progress frees slots.
+        // This prevents operations beyond the per-message relay cap from waiting
+        // for an unrelated future edit or a device reconnect.
+        if (allPersisted && uniqueAckedIds.length > 0) {
+          void connectorRef.current?.flushBatchedUpdates(false);
+        }
         return allPersisted;
       },
       onStatusChange: (peers, selfOnline, selfError) => {
