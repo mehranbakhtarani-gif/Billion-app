@@ -268,6 +268,11 @@ export const SettingsView: React.FC<{
     } else {
       setCloudSnapshots([]);
     }
+    const handleCloudSnapshotCreated = () => {
+      if (dualCloud?.isSupabaseAuthenticated) void refreshCloudSnapshots();
+    };
+    window.addEventListener('holoo:cloud-snapshot-created', handleCloudSnapshotCreated);
+    return () => window.removeEventListener('holoo:cloud-snapshot-created', handleCloudSnapshotCreated);
   }, [dualCloud?.isSupabaseAuthenticated]);
 
   // Holoo Apex 9.6 Smart Settings Search
@@ -1195,7 +1200,7 @@ export const SettingsView: React.FC<{
                         </div>
                       </div>
                       <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-5">
-                        همگام‌سازی روزمره ۳ دستگاه به‌صورت رکوردی انجام می‌شود. برای جلوگیری از بازنویسی ناخواسته داده‌های همزمان، بازیابی مستقیم Snapshot از این بخش غیرفعال است و فایل دانلودشده پس از بررسی از بخش بازیابی کنترل‌شده JSON وارد می‌شود.
+                        همگام‌سازی روزمره ۳ دستگاه به‌صورت رکوردی انجام می‌شود. با فعال بودن پشتیبان‌گیری ابری، دستگاه مدیر در هر ۲۴ ساعت یک Snapshot مستقل می‌سازد و ۳ نسخه آخر نگهداری می‌شود. برای جلوگیری از بازنویسی ناخواسته داده‌های همزمان، بازیابی مستقیم Snapshot از این بخش غیرفعال است و فایل دانلودشده پس از بررسی از بخش بازیابی کنترل‌شده JSON وارد می‌شود.
                       </p>
                       {cloudSnapshots.length > 0 && (
                         <div className="space-y-1.5">
