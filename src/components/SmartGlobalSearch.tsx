@@ -234,6 +234,9 @@ export const SmartGlobalSearchModal: React.FC<{
                 }}
                 placeholder="جستجو در منوها (انبارگردانی، حقوق، تراز، تنظیمات...)، اسناد، فاکتورها و حساب‌ها..."
                 aria-label="عبارت جستجوی هوشمند"
+                role="combobox"
+                aria-haspopup="listbox"
+                aria-expanded={results.length > 0}
                 aria-controls="smart-search-results"
                 aria-activedescendant={results[safeActiveIndex] ? `smart-search-option-${results[safeActiveIndex].id}` : undefined}
                 className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
