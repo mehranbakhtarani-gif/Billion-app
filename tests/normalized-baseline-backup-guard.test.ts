@@ -88,6 +88,7 @@ test('safety restore validates schema, checksum, essential collections, and pend
   assert.ok(restoreSource.includes('!Array.isArray(parsed.accounts)'));
   assert.ok(restoreSource.includes('!Array.isArray(parsed.vouchers)'));
   assert.ok(restoreSource.includes('dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0'));
+  assert.ok(restoreSource.includes('loadOfflineOutbox().length > 0'));
   assert.ok(restoreSource.indexOf('dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0') < restoreSource.indexOf('importBackupJson(selected.snapshotJson)'));
 });
 
