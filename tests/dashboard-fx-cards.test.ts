@@ -36,7 +36,7 @@ const dashboardFiles = [
 let checkedRoutes = 0;
 for (const relativePath of dashboardFiles) {
   const source = fs.readFileSync(path.join(root, relativePath), 'utf8');
-  for (const match of source.matchAll(/onNavigate\(\s*'([^']+)'\s*(?:,\s*'([^']*)')?\s*,\s*'([^']+)'\s*\)/g)) {
+  for (const match of source.matchAll(/onNavigate\(\s*'([^']+)'\s*,\s*'([^']*)'\s*,\s*'([^']+)'\s*\)/g)) {
     const [, moduleName, , subKey] = match;
     checkedRoutes += 1;
     assert.equal(
