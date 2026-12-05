@@ -160,6 +160,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     () => loadBankReconciliationSession('10201')
   );
   const [reconCandidateSelection, setReconCandidateSelection] = useState<Record<string, string>>({});
+  const [postingReconRowId, setPostingReconRowId] = useState<string | null>(null);
 
   useEffect(() => {
     setReconDecisions(loadBankReconciliationSession(reconBankCode));
@@ -417,61 +418,56 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
   };
 
   const handlePostBankAdjustment = async (row: ReconciledBankRow) => {
-    const bankAcc = accounts.find((a) => a.code === reconBankCode);
-    const bankTitle = bankAcc?.title || 'حساب بانکی شرکت';
-    const { date, description: desc, depositIrr: deposit, withdrawalIrr: withdrawal } =
-      row.statementLine;
-    let createdVoucherId: string | undefined;
-    if (withdrawal > 0) {
-      const created = await createVoucher({
-        date,
-        description: `سند مغایرت‌گیری بانکی (کارمزد/برداشت): ${desc}`,
-        voucherType: 'treasury',
-        status: 'permanent',
-        lines: [
-          {
-            accountCode: '80901',
-            accountTitle: 'زیان تسعیر ارز و کارمزد خدمات بانکی',
-            description: desc,
-            debit: withdrawal,
-            credit: 0,
-          },
-          {
-            accountCode: reconBankCode,
-            accountTitle: bankTitle,
-            description: `برداشت بانکی — ${desc}`,
-            debit: 0,
-            credit: withdrawal,
-          },
-        ],
-      });
-      createdVoucherId = created?.id;
-    } else if (deposit > 0) {
-      const created = await createVoucher({
-        date,
-        description: `سند مغایرت‌گیری بانکی (سود/واریزی): ${desc}`,
-        voucherType: 'treasury',
-        status: 'permanent',
-        lines: [
-          {
-            accountCode: reconBankCode,
-            accountTitle: bankTitle,
-            description: desc,
-            debit: deposit,
-            credit: 0,
-          },
-          {
-            accountCode: '60301',
-            accountTitle: 'اضافی انبارگردانی و درآمدهای متفرقه',
-            description: `درآمد بانکی — ${desc}`,
-            debit: 0,
-            credit: deposit,
-          },
-        ],
-      });
-      createdVoucherId = created?.id;
+    if (postingReconRowId || row.reviewStatus !== 'pending_review') {
+      showToast('این ردیف قبلاً بررسی یا در حال ثبت است؛ از صدور سند تکراری جلوگیری شد.');
+      return;
     }
-    handleReconDecision(row, 'adjusted', createdVoucherId, undefined, 'ثبت سند مغایرت بانکی');
+    const bankAcc = accounts.find((account) => account.code === reconBankCode && account.level !== 'group' && account.level !== 'kol');
+    const { date, description: desc, depositIrr: deposit, withdrawalIrr: withdrawal } = row.statementLine;
+    if (!bankAcc || !bankAcc.code.startsWith('102')) {
+      showToast('حساب بانکی معتبر را برای مغایرت‌گیری انتخاب کنید.', 'error');
+      return;
+    }
+    if (!isValidJalaliDate(date)) {
+      showToast('تاریخ ردیف صورت‌حساب بانکی معتبر نیست.', 'error');
+      return;
+    }
+    if (!Number.isSafeInteger(deposit) || !Number.isSafeInteger(withdrawal) || deposit < 0 || withdrawal < 0 || (deposit > 0) === (withdrawal > 0)) {
+      showToast('مبلغ واریز/برداشت ردیف بانکی معتبر یا یکتا نیست.', 'error');
+      return;
+    }
+    const adjustmentAcc = withdrawal > 0
+      ? accounts.find((account) => account.code === '80901' && account.category === 'expense' && account.level !== 'group' && account.level !== 'kol')
+      : accounts.find((account) => account.code === '60301' && account.category === 'revenue' && account.level !== 'group' && account.level !== 'kol');
+    if (!adjustmentAcc) {
+      showToast(withdrawal > 0 ? 'حساب هزینه کارمزد بانکی 80901 در کدینگ تعریف نشده است.' : 'حساب درآمد متفرقه بانکی 60301 در کدینگ تعریف نشده است.', 'error');
+      return;
+    }
+    setPostingReconRowId(row.statementLine.id);
+    try {
+      const created = await createVoucher({
+        date,
+        description: withdrawal > 0
+          ? `سند مغایرت‌گیری بانکی (کارمزد/برداشت): ${desc}`
+          : `سند مغایرت‌گیری بانکی (سود/واریزی): ${desc}`,
+        voucherType: 'treasury',
+        status: 'permanent',
+        lines: withdrawal > 0
+          ? [
+              { accountCode: adjustmentAcc.code, accountTitle: adjustmentAcc.title, description: desc, debit: withdrawal, credit: 0 },
+              { accountCode: bankAcc.code, accountTitle: bankAcc.title, description: `برداشت بانکی — ${desc}`, debit: 0, credit: withdrawal },
+            ]
+          : [
+              { accountCode: bankAcc.code, accountTitle: bankAcc.title, description: desc, debit: deposit, credit: 0 },
+              { accountCode: adjustmentAcc.code, accountTitle: adjustmentAcc.title, description: `درآمد بانکی — ${desc}`, debit: 0, credit: deposit },
+            ],
+      });
+      handleReconDecision(row, 'adjusted', created.id, created.voucherNumber, 'ثبت سند مغایرت بانکی');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'صدور سند مغایرت بانکی ناموفق بود.');
+    } finally {
+      setPostingReconRowId(null);
+    }
   };
 
   const selectedPrintCheque = useMemo(() => {
