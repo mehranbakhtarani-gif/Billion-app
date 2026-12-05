@@ -1,9 +1,6 @@
 -- Bridge normalized accounting record writes into the immutable event-backed ledger.
 -- The pre-existing deferred trigger holoo_apex_capture_posted_voucher_to_ledger
 -- remains the sole writer of immutable journal headers and lines.
-
--- The pre-existing deferred trigger holoo_apex_capture_posted_voucher_to_ledger
--- remains the sole writer of immutable journal headers and lines.
 -- This migration is forward-only. It does not backfill or rewrite existing financial records.
 begin;
 
@@ -737,6 +734,17 @@ begin
   if jsonb_typeof(v_after) = 'object'
      and v_after->>'status' = 'permanent'
      and nullif(v_after->>'referenceId', '') is not null
+     and (
+       v_after->>'voucherType' in ('sales', 'purchase')
+       or exists (
+         select 1
+         from public.holoo_apex_records invoice_record
+         where invoice_record.workspace_id = new.workspace_id
+           and invoice_record.collection_name = 'invoices'
+           and invoice_record.record_id = v_after->>'referenceId'
+           and invoice_record.deleted_at is null
+       )
+     )
      and not exists (
        select 1
        from public.holoo_apex_events invoice_event
