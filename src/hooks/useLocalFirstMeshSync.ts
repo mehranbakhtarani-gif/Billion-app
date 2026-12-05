@@ -12,7 +12,7 @@ import {
   listDexieOutboxItems,
   listMeshSyncEventLogs,
   loadStoredDirectoryHandle,
-  markDexieOutboxPeerDelivered,
+  markDexieOutboxPeerDeliveredDurably,
   persistPendingMeshAckReceipt,
   listPendingMeshAckReceipts,
   deletePendingMeshAckReceipt,
@@ -689,10 +689,13 @@ export function useLocalFirstMeshSync() {
             )
           )
         );
+        let allPersisted = true;
         for (const opId of uniqueAckedIds) {
-          await markDexieOutboxPeerDelivered(opId, acknowledgedByPeerId);
+          const persisted = await markDexieOutboxPeerDeliveredDurably(opId, acknowledgedByPeerId);
+          if (!persisted) allPersisted = false;
         }
         await refreshOutboxAndLogs();
+        return allPersisted;
       },
       onStatusChange: (peers, selfOnline, selfError) => {
         setPeerStates(peers);
