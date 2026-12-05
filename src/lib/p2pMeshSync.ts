@@ -293,6 +293,10 @@ export type MeshWireMessageBody =
       receivedOperationIds: string[];
       payloadHash: string;
       syncedAt: string;
+      /** Original device that durably accepted the operation; preserved through ACK relays. */
+      acknowledgedByPeerId?: MeshDevicePeerId;
+      /** Ordered authenticated relay path; prevents ACK forwarding loops. */
+      relayPath?: MeshDevicePeerId[];
     };
 
 export type MeshWireMessage = MeshWireMessageBody & MeshEnvelopeSecurityFields;
@@ -902,6 +906,8 @@ export async function computeMeshMessageMac(
         : [],
       payloadHash: msg.payloadHash ?? null,
       syncedAt: msg.syncedAt ?? null,
+      acknowledgedByPeerId: msg.acknowledgedByPeerId ?? msg.fromPeerId,
+      relayPath: Array.isArray(msg.relayPath) ? msg.relayPath.map(String) : [msg.fromPeerId],
     };
   }
 
@@ -1094,6 +1100,30 @@ export async function verifyMeshMessageEnvelope(params: {
     };
   }
 
+  if (msg.type === 'mesh:ack') {
+    const ack = msg as Partial<Extract<MeshWireMessageBody, { type: 'mesh:ack' }>>;
+    const acknowledgedBy = ack.acknowledgedByPeerId || ack.fromPeerId;
+    const relayPath = Array.isArray(ack.relayPath) ? ack.relayPath : [ack.fromPeerId];
+    if (
+      !isValidMeshPeerId(acknowledgedBy) ||
+      relayPath.length < 1 ||
+      relayPath.length > MESH_DEVICES.length ||
+      relayPath.some((peerId) => !isValidMeshPeerId(peerId)) ||
+      new Set(relayPath).size !== relayPath.length ||
+      relayPath[0] !== acknowledgedBy ||
+      relayPath[relayPath.length - 1] !== ack.fromPeerId ||
+      !Array.isArray(ack.receivedOperationIds) ||
+      ack.receivedOperationIds.length > 500 ||
+      ack.receivedOperationIds.some((id) => typeof id !== 'string' || id.length < 1 || id.length > 256)
+    ) {
+      return {
+        ok: false,
+        reason: 'invalid_structure',
+        detail: 'Malformed ACK receipt identity, relay path, or operation list',
+      };
+    }
+  }
+
   // Enforce strict memory/DoS cap BEFORE hashing huge strings
   if (msg.type === 'mesh:state_payload') {
     const snapBytes = typeof msg.snapshotJson === 'string' ? msg.snapshotJson.length * 2 : 0;
@@ -1153,6 +1183,7 @@ export interface MeshSyncCallbacks {
     fromPeerId: MeshDevicePeerId;
     receivedOperationIds: string[];
     syncedAt: string;
+    acknowledgedByPeerId: MeshDevicePeerId;
   }) => Promise<void>;
   onStatusChange: (peers: MeshPeerRuntimeState[], selfOnline: boolean, selfError: string | null) => void;
   onSyncEvent?: (event: Omit<MeshSyncEventLog, 'id'>) => void;
@@ -1860,6 +1891,8 @@ export class HolooPeerMeshManager {
               receivedOperationIds: receivedOpIds,
               payloadHash: msg.payloadHash,
               syncedAt: nowIso,
+              acknowledgedByPeerId: this.myPeerId,
+              relayPath: [this.myPeerId],
             },
             Date.now(),
             this.workspaceId
@@ -1899,11 +1932,45 @@ export class HolooPeerMeshManager {
         direction: 'inbound',
         summary: `تایید تحویل (ACK) از «${resolvePeerShortLabel(remotePeerId)}» دریافت شد (${opIds.length} عملیات صف تسویه گردید).`,
       });
+      const acknowledgedByPeerId = msg.acknowledgedByPeerId || remotePeerId;
+      const relayPath = Array.isArray(msg.relayPath) ? msg.relayPath : [remotePeerId];
       await this.callbacks.onPeerAckReceived({
         fromPeerId: remotePeerId,
+        acknowledgedByPeerId,
         receivedOperationIds: opIds,
         syncedAt: msg.syncedAt || nowIso,
       });
+
+      // Forward authenticated delivery receipts through the mesh. The origin can
+      // now learn that the third device durably imported its operation even when
+      // the original sender and final recipient are not directly connected.
+      if (opIds.length > 0 && !relayPath.includes(this.myPeerId)) {
+        const nextPath = [...relayPath, this.myPeerId];
+        const authTag = await this.getAuthTag();
+        for (const [targetPeerId, targetConn] of this.connections.entries()) {
+          if (
+            targetPeerId === remotePeerId ||
+            !targetConn.open ||
+            nextPath.includes(targetPeerId)
+          ) continue;
+          const forwardedAck = await signMeshMessageEnvelope(
+            this.passphrase,
+            {
+              type: 'mesh:ack',
+              fromPeerId: this.myPeerId,
+              authTag,
+              receivedOperationIds: opIds,
+              payloadHash: msg.payloadHash || '',
+              syncedAt: msg.syncedAt || nowIso,
+              acknowledgedByPeerId,
+              relayPath: nextPath,
+            },
+            Date.now(),
+            this.workspaceId
+          );
+          if (targetConn.open) targetConn.send(forwardedAck);
+        }
+      }
     }
   }
 
