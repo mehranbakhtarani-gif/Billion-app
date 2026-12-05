@@ -123,7 +123,7 @@ jobs:
           import { execFileSync } from 'node:child_process';
 
           const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
-            .split('\\0')
+            .split('\0')
             .filter(Boolean);
 
           const excludedDirectories = new Set([
@@ -140,7 +140,7 @@ jobs:
               lower === '.env' ||
               segments.some((segment) => excludedDirectories.has(segment)) ||
               lower === 'bun.lock' ||
-              /\\.(bak|swp|tmp|log)$/i.test(basename) ||
+              /\.(bak|swp|tmp|log)$/i.test(basename) ||
               basename === '.DS_Store'
             );
           };
@@ -161,7 +161,7 @@ jobs:
           manifest.generatedAt = new Date().toISOString();
           manifest.files = files;
           manifest.fileCount = files.length;
-          fs.writeFileSync('MANIFEST.json', JSON.stringify(manifest, null, 2) + '\\n');
+          fs.writeFileSync('MANIFEST.json', JSON.stringify(manifest, null, 2) + '\n');
 
           const sumPaths = [...included, 'MANIFEST.json'].sort();
           const sums = sumPaths.map((p) => {
