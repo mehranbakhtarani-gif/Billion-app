@@ -1694,7 +1694,6 @@ export class HolooPeerMeshManager {
         return;
       }
 
-      let sentAny = false;
       for (const item of pending) {
         if (!conn.open || this.destroyed) return;
         const authTag = await this.getAuthTag();
@@ -1718,14 +1717,13 @@ export class HolooPeerMeshManager {
         try {
           if (conn.open) {
             conn.send(envelope);
-            sentAny = true;
           }
         } catch {
           // Keep the durable queue entry; reconnect or retry will send it again.
           break;
         }
       }
-      if (sentAny) this.scheduleAckRetry(targetPeerId);
+      if (pending.length > 0 && conn.open) this.scheduleAckRetry(targetPeerId);
     } finally {
       this.ackFlushInFlight.delete(targetPeerId);
     }
