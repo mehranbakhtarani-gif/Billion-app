@@ -1347,6 +1347,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!assertPermission('canEditInventory')) return;
       const existing = products.find((p) => p.id === productId);
       if (!existing) return;
+      if (Object.prototype.hasOwnProperty.call(patch, 'stock')) {
+        showToast('تغییر مستقیم موجودی از فرم مشخصات کالا مجاز نیست؛ از عملیات انبارگردانی و سند تعدیل استفاده کنید.', 'error');
+        return;
+      }
       setProducts((prev) => prev.map((p) => (p.id === productId ? { ...p, ...patch } : p)));
       showToast(`مشخصات نخ/کالا «${patch.name ?? existing.name}» ویرایش شد.`);
     },
@@ -1364,6 +1368,15 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const usedInSubcontract = subcontractJobs.some(
         (j) => j.rawProductId === productId || j.finishedProductId === productId
       );
+      const hasStock = Math.abs(Number(prod.stock) || 0) > 0.0001;
+      const hasInventoryValue = Math.abs(Number(prod.inventoryValueIrr) || 0) > 0;
+      const hasRemainingCostLayers = (prod.costLayers ?? []).some(
+        (layer) => Number(layer.remainingQty) > 0.0001 || Number(layer.totalCostIrr) > 0
+      );
+      if (hasStock || hasInventoryValue || hasRemainingCostLayers) {
+        showToast('این کالا دارای موجودی یا ارزش ریالی/لایه بهای تمام‌شده است؛ ابتدا موجودی را با سند رسمی تعیین تکلیف کنید.', 'error');
+        return false;
+      }
       if (usedInInvoice || usedInOrder || usedInImport || usedInSubcontract) {
         showToast('این کالا دارای سابقه گردش در فاکتورها، سفارش‌ها یا پرونده‌های تولید و واردات است و قابل حذف نیست.', 'error');
         return false;
