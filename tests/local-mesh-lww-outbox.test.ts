@@ -182,6 +182,46 @@ runTest('2. mergeWorkspacesDeterministicLWW converges deterministically across 3
   assert.equal(parsedBA.profile.companyName, 'پارس نخ مهران (آپدیت موبایل)');
 });
 
+runTest('2a. tombstones older than 30 days still prevent stale offline-device resurrection', () => {
+  const now = Date.now();
+  const deletedAt = new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString();
+  const staleUpdatedAt = new Date(now - 61 * 24 * 60 * 60 * 1000).toISOString();
+  const deletedSnapshot = JSON.stringify({
+    products: [],
+    _meshTombstones: {
+      products: {
+        'p_long_offline': {
+          deletedAt,
+          deviceId: 'holoo-mesh-mehran-phone1',
+        },
+      },
+    },
+  });
+  const staleOfflineSnapshot = JSON.stringify({
+    products: [{
+      id: 'p_long_offline',
+      uuid: 'p_long_offline',
+      deviceId: 'holoo-mesh-mehran-phone2',
+      updatedAt: staleUpdatedAt,
+      isDeleted: false,
+      name: 'must stay deleted',
+    }],
+  });
+
+  const merged = mergeWorkspacesDeterministicLWW(
+    deletedSnapshot,
+    staleOfflineSnapshot,
+    'holoo-mesh-mehran-laptop'
+  );
+  const parsed = JSON.parse(merged.mergedSnapshotJson);
+  assert.equal(parsed.products.length, 0, 'a stale device must not resurrect a record deleted over 30 days ago');
+  assert.equal(
+    parsed._meshTombstones.products.p_long_offline.deletedAt,
+    deletedAt,
+    'the original tombstone must remain available for future offline peers'
+  );
+});
+
 runTest('2b. three-device LWW merge converges for all six delivery orders', () => {
   const devices = [
     {
