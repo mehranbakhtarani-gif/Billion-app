@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 303,
+  "fileCount": 304,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -665,8 +665,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 121658,
-      "sha256": "4352fb47205271865d40287d04d04d8159c26f6e12d0ee07e857d0e7925539ce"
+      "bytes": 121299,
+      "sha256": "30ed9b25f86de93bf2c7c76e1cf10bd658eed529c7c4221a7d0578d6a290d9ce"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -835,8 +835,8 @@
     },
     {
       "path": "src/hooks/useDualCloudSync.ts",
-      "bytes": 127898,
-      "sha256": "08ddbfd817cf6d8789dea6636e08ae191ddb230f46732ef7592971fd5d60d00f"
+      "bytes": 127017,
+      "sha256": "fcd66aa9401e7ad8af9323d1243cf0b55f637ae7869aacd19d6e041343a183b7"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
@@ -1155,8 +1155,8 @@
     },
     {
       "path": "src/lib/supabaseSnapshots.ts",
-      "bytes": 6810,
-      "sha256": "34c132128400d72eca6c2306548de82144c0e599e17cb6404c9f88fb149e621d"
+      "bytes": 4519,
+      "sha256": "79d5ac093be31ab598b9ef9d38aac96306d62c7d55e7b24480cb03ef4d41e7d5"
     },
     {
       "path": "src/lib/syncConflictResolver.ts",
@@ -1485,8 +1485,8 @@
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
-      "bytes": 5220,
-      "sha256": "a04554eb2ece139dba0098794f7cd41e430221e6a52c442b1660c2615bf877fa"
+      "bytes": 5903,
+      "sha256": "52fa57a3490344ca7ebc7e8cdfd327f6edb58eff4c1cd7b9ec133c147ffe8694"
     },
     {
       "path": "tests/supabase-device-presence.test.ts",
@@ -1525,8 +1525,13 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 133062,
-      "sha256": "ec184e5501cffffd5552f8b1a58faa7bca188961faa0aaf729dff93c410cf5b7"
+      "bytes": 137338,
+      "sha256": "daeeb7ab9f7f8a3833c351dc873ad406d896acacb306b71f3b3dedb6c3d65d8e"
+    },
+    {
+      "path": "worker/wrangler.toml",
+      "bytes": 343,
+      "sha256": "c99fe432b8aa054e1bbb7039c27a7273f953220e3c23ca632a857084c3a142e9"
     }
   ]
 }
