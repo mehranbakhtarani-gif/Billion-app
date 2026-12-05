@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   mergeWorkspacesDeterministicLWW,
+  mergeOutboxPeerDeliveryState,
   MESH_DEVICES,
   safeParseJsonObject,
   tagSnapshotWithSyncMetadata,
@@ -60,6 +61,34 @@ async function runAsyncTest(name: string, fn: () => Promise<void>) {
   passed += 1;
   console.log(`✓ ${name}`);
 }
+
+runTest('0b. outbox merges peer delivery requirements without dropping undelivered peers', () => {
+  const merged = mergeOutboxPeerDeliveryState(
+    {
+      target: 'p2p_mesh',
+      status: 'pending',
+      deliveredToPeers: ['holoo-mesh-mehran-phone1'],
+      requiredPeers: ['holoo-mesh-mehran-phone1', 'holoo-mesh-mehran-phone2'],
+    },
+    {
+      target: 'p2p_mesh',
+      status: 'pending',
+      deliveredToPeers: ['holoo-mesh-mehran-phone1'],
+      requiredPeers: ['holoo-mesh-mehran-phone2'],
+    }
+  );
+  assert.deepEqual(merged.deliveredToPeers, ['holoo-mesh-mehran-phone1']);
+  assert.deepEqual(merged.requiredPeers, ['holoo-mesh-mehran-phone2']);
+  assert.equal(merged.status, 'pending');
+
+  const complete = mergeOutboxPeerDeliveryState(
+    { target: 'p2p_mesh', status: 'pending', deliveredToPeers: ['holoo-mesh-mehran-phone1'], requiredPeers: ['holoo-mesh-mehran-phone2'] },
+    { target: 'p2p_mesh', status: 'pending', deliveredToPeers: ['holoo-mesh-mehran-phone2'], requiredPeers: ['holoo-mesh-mehran-phone2'] }
+  );
+  assert.deepEqual(complete.deliveredToPeers, ['holoo-mesh-mehran-phone1', 'holoo-mesh-mehran-phone2']);
+  assert.deepEqual(complete.requiredPeers, []);
+  assert.equal(complete.status, 'synced');
+});
 
 runTest('1. tagSnapshotWithSyncMetadata stamps uuid, deviceId, updatedAt, isDeleted without mutating financials', () => {
   const raw = JSON.stringify({
