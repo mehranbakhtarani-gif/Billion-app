@@ -53,6 +53,7 @@ import {
   roundCurrency,
 } from '../lib/currency';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { parseUiIrrDraftOrZero, sumIrr } from '../lib/moneyMath';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
@@ -1110,6 +1111,10 @@ export const VouchersView: React.FC<{
     saveAndNew = false
   ) => {
     e.preventDefault();
+    if (!isValidJalaliDate(date)) {
+      showToast('تاریخ سند باید یک تاریخ شمسی معتبر باشد.');
+      return;
+    }
     if (!isBalanced) {
       showToast('اختلاف بدهکار و بستانکار باید دقیقاً صفر و جمع سند بزرگ‌تر از صفر باشد.');
       return;
