@@ -2171,7 +2171,116 @@ async function accountingRoutes(req, u, env, reply) {
   return reply({ error: 'مسیر حسابداری در Worker پشتیبانی نمی‌شود.' }, 501);
 }
 
+async function runDailyCloudSnapshots(env) {
+  const cfg = sbBase(env);
+  if (!cfg) throw new Error('SUPABASE_CONFIG_MISSING');
+
+  const devicesUrl = new URL(cfg.base + '/rest/v1/holoo_apex_trusted_devices');
+  devicesUrl.searchParams.set('select', 'workspace_id,device_id,device_label,role');
+  devicesUrl.searchParams.set('status', 'eq.active');
+  devicesUrl.searchParams.set('role', 'in.(admin,accountant)');
+
+  const devicesResp = await fetch(devicesUrl.toString(), {
+    headers: sbHeaders(cfg),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!devicesResp.ok) throw new Error('TRUSTED_DEVICE_LOOKUP_FAILED');
+  const devices = await devicesResp.json();
+
+  // Prefer the admin device; an active accountant is a safe fallback if the admin was revoked.
+  const backupDeviceByWorkspace = new Map();
+  for (const device of Array.isArray(devices) ? devices : []) {
+    if (
+      !validWid(device?.workspace_id) ||
+      typeof device?.device_id !== 'string' ||
+      !/^[A-Za-z0-9_-]{6,64}$/.test(device.device_id) ||
+      !['admin', 'accountant'].includes(device?.role) ||
+      !['مهران', 'احسان'].includes(device?.device_label)
+    ) continue;
+    const current = backupDeviceByWorkspace.get(device.workspace_id);
+    if (!current || (device.role === 'admin' && current.role !== 'admin')) {
+      backupDeviceByWorkspace.set(device.workspace_id, device);
+    }
+  }
+
+  const results = [];
+  const now = Date.now();
+  for (const device of backupDeviceByWorkspace.values()) {
+    const snapshotsUrl = new URL(cfg.base + '/rest/v1/holoo_apex_workspace_snapshots');
+    snapshotsUrl.searchParams.set('select', 'created_at');
+    snapshotsUrl.searchParams.set('workspace_id', 'eq.' + device.workspace_id);
+    snapshotsUrl.searchParams.set('order', 'created_at.desc');
+    snapshotsUrl.searchParams.set('limit', '1');
+
+    const latestResp = await fetch(snapshotsUrl.toString(), {
+      headers: sbHeaders(cfg),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!latestResp.ok) throw new Error('LATEST_SNAPSHOT_LOOKUP_FAILED');
+    const latestRows = await latestResp.json();
+    const latestAt = Array.isArray(latestRows) && latestRows[0]
+      ? Date.parse(latestRows[0].created_at)
+      : Number.NaN;
+
+    if (Number.isFinite(latestAt) && now - latestAt < 24 * 60 * 60 * 1000) {
+      results.push({ workspaceId: device.workspace_id, skipped: true, reason: 'RECENT_SNAPSHOT_EXISTS' });
+      continue;
+    }
+
+    const createResp = await fetch(cfg.base + '/rest/v1/rpc/holoo_create_workspace_snapshot_from_db', {
+      method: 'POST',
+      headers: sbHeaders(cfg),
+      body: JSON.stringify({
+        p_workspace_id: device.workspace_id,
+        p_device_id: device.device_id,
+        p_device_label: device.device_label,
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!createResp.ok) {
+      const error = await createResp.json().catch(() => ({}));
+      results.push({
+        workspaceId: device.workspace_id,
+        ok: false,
+        code: String(error?.code || 'SNAPSHOT_CREATE_FAILED'),
+      });
+      continue;
+    }
+
+    const created = await createResp.json();
+    results.push({
+      workspaceId: device.workspace_id,
+      ok: created?.ok === true && Boolean(created?.id) && created?.hashVerified === true,
+      id: created?.id,
+      recordCount: Number(created?.recordCount) || 0,
+      snapshotSizeBytes: Number(created?.snapshotSizeBytes) || 0,
+      createdAt: created?.createdAt,
+    });
+  }
+
+  return {
+    ok: results.every((item) => item.skipped || item.ok === true),
+    processedWorkspaces: results.length,
+    createdCount: results.filter((item) => item.ok === true).length,
+    skippedCount: results.filter((item) => item.skipped).length,
+    results,
+  };
+}
+
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(
+      runDailyCloudSnapshots(env)
+        .then((result) => console.info('Daily cloud snapshot job completed', JSON.stringify({
+          cron: controller?.cron || null,
+          processedWorkspaces: result.processedWorkspaces,
+          createdCount: result.createdCount,
+          skippedCount: result.skippedCount,
+          ok: result.ok,
+        })))
+        .catch((error) => console.error('Daily cloud snapshot job failed', String(error?.message || error)))
+    );
+  },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
