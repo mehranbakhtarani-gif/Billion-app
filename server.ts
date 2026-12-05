@@ -4324,28 +4324,39 @@ async function startServer() {
       return;
     }
     try {
-      const q = new URLSearchParams({
-        workspace_id: `eq.${ctx.actor.workspaceId}`,
-        id: `eq.${snapshotId}`,
-        select: 'id,device_label,snapshot_size_bytes,voucher_count,invoice_count,product_count,record_count,created_at,snapshot_hash,snapshot_payload',
-        limit: '1',
-      });
-      const resp = await fetch(`${ctx.cfg.baseUrl}/rest/v1/holoo_apex_workspace_snapshots?${q}`, {
+      const resp = await fetch(`${ctx.cfg.baseUrl}/rest/v1/rpc/holoo_get_verified_workspace_snapshot`, {
+        method: 'POST',
         headers: buildSupabaseHeaders(ctx.cfg),
+        body: JSON.stringify({
+          p_workspace_id: ctx.actor.workspaceId,
+          p_snapshot_id: snapshotId,
+        }),
         signal: AbortSignal.timeout(12000),
       });
       if (!resp.ok) {
-        res.status(502).json({ error: 'خواندن Snapshot ناموفق بود.' });
+        res.status(502).json({ error: 'اعتبارسنجی Snapshot در پایگاه داده ناموفق بود.', code: 'SNAPSHOT_VERIFY_FAILED' });
         return;
       }
-      const rows = (await resp.json().catch(() => [])) as Array<Record<string, unknown>>;
-      const row = Array.isArray(rows) ? rows[0] : null;
-      if (!row) {
+      const result = await resp.json().catch(() => ({})) as Record<string, unknown>;
+      if (result.code === 'SNAPSHOT_NOT_FOUND' || result.ok !== true) {
         res.status(404).json({ error: 'Snapshot موردنظر پیدا نشد.', code: 'SNAPSHOT_NOT_FOUND' });
         return;
       }
-      const { snapshot_payload, ...metadata } = row;
-      res.json({ ok: true, snapshot: snapshot_payload, metadata });
+      if (result.integrityVerified !== true) {
+        res.status(409).json({ error: 'مهر صحت، اندازه، تعداد رکورد یا شناسه فضای کاری Snapshot با داده ذخیره‌شده مطابقت ندارد.', code: 'SNAPSHOT_INTEGRITY_FAILED' });
+        return;
+      }
+      if (typeof result.snapshotCanonicalJson !== 'string' || !result.snapshot || !result.metadata) {
+        res.status(502).json({ error: 'ساختار پاسخ اعتبارسنجی Snapshot نامعتبر است.', code: 'SNAPSHOT_VERIFY_RESPONSE_INVALID' });
+        return;
+      }
+      res.json({
+        ok: true,
+        integrityVerified: true,
+        snapshot: result.snapshot,
+        snapshotCanonicalJson: result.snapshotCanonicalJson,
+        metadata: result.metadata,
+      });
     } catch {
       res.status(502).json({ error: 'ارتباط با Snapshot برقرار نشد.' });
     }

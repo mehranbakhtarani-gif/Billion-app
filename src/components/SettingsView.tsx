@@ -117,7 +117,7 @@ export const SettingsView: React.FC<{
     updateCompanyProfile,
     updateProfilePhoto,
     exportBackupJson,
-    importBackupJson,
+    restoreBackupJsonSafely,
     audioEnabled,
     setAudioEnabled,
     operationalDbStats,
@@ -552,7 +552,7 @@ export const SettingsView: React.FC<{
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        importBackupJson(reader.result);
+        void restoreBackupJsonSafely(reader.result, dualCloud?.supabaseWorkspaceId);
       }
     };
     reader.readAsText(file);
@@ -1195,7 +1195,7 @@ export const SettingsView: React.FC<{
                         </div>
                       </div>
                       <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-5">
-                        همگام‌سازی روزمره ۳ دستگاه به‌صورت رکوردی انجام می‌شود. پشتیبان ابری به‌صورت زمان‌بندی‌شده در سرور و مستقل از باز بودن برنامه ساخته می‌شود؛ هر ۲۴ ساعت یک Snapshot مستقل ثبت و ۳ نسخهٔ آخر نگهداری می‌شود. برای جلوگیری از بازنویسی ناخواسته داده‌های همزمان، بازیابی مستقیم Snapshot از این بخش غیرفعال است و فایل دانلودشده پس از بررسی از بخش بازیابی کنترل‌شده JSON وارد می‌شود.
+                        همگام‌سازی روزمره ۳ دستگاه به‌صورت رکوردی انجام می‌شود. پشتیبان ابری به‌صورت زمان‌بندی‌شده در سرور و مستقل از باز بودن برنامه ساخته می‌شود؛ هر ۲۴ ساعت یک Snapshot مستقل ثبت و ۳ نسخهٔ آخر نگهداری می‌شود. بازیابی امن فقط پس از تأیید SHA-256، شناسه فضای کاری، شمار رکوردها، خالی بودن صف همگام‌سازی و ذخیره و بازخوانی پشتیبان وضعیت فعلی انجام می‌شود. بازیابی روی همین دستگاه اعمال می‌شود؛ همگام‌سازی بعدی ممکن است داده‌های جدیدتر سرور را با سازوکار تعارض ادغام کند.
                       </p>
                       {cloudSnapshots.length > 0 && (
                         <div className="space-y-1.5">
@@ -1221,7 +1221,13 @@ export const SettingsView: React.FC<{
                                         showToast(res.error || 'دانلود Snapshot ناموفق بود.');
                                         return;
                                       }
-                                      const blob = new Blob([JSON.stringify(res.snapshot, null, 2)], {
+                                      const exportEnvelope = {
+                                        snapshot_payload: res.snapshot,
+                                        snapshotCanonicalJson: res.snapshotCanonicalJson,
+                                        integrityVerified: res.integrityVerified === true,
+                                        metadata: res.metadata,
+                                      };
+                                      const blob = new Blob([JSON.stringify(exportEnvelope, null, 2)], {
                                         type: 'application/json',
                                       });
                                       const url = URL.createObjectURL(blob);
@@ -1237,6 +1243,30 @@ export const SettingsView: React.FC<{
                                 >
                                   دانلود JSON
                                 </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (!window.confirm('بازیابی این Snapshot داده‌های فعلی را روی همین دستگاه جایگزین می‌کند. SHA-256 و فضای کاری بررسی می‌شود، صف همگام‌سازی باید خالی باشد و نسخه فعلی پیش از جایگزینی ذخیره و بازخوانی می‌شود. همگام‌سازی بعدی ممکن است تغییرات جدیدتر سرور را ادغام کند. ادامه می‌دهید؟')) return;
+                                    void downloadSupabaseCloudSnapshot(snap.id).then(async (res) => {
+                                      if (!res.ok || !res.snapshot || !res.metadata || res.integrityVerified !== true || !res.snapshotCanonicalJson) {
+                                        showToast(res.error || 'اعتبارسنجی Snapshot برای بازیابی ناموفق بود.', 'error');
+                                        return;
+                                      }
+                                      const envelope = JSON.stringify({
+                                        snapshot_payload: res.snapshot,
+                                        snapshotCanonicalJson: res.snapshotCanonicalJson,
+                                        integrityVerified: true,
+                                        metadata: res.metadata,
+                                      });
+                                      const restored = await restoreBackupJsonSafely(envelope, dualCloud?.supabaseWorkspaceId);
+                                      if (restored) await refreshCloudSnapshots();
+                                    });
+                                  }}
+                                  className="px-2 py-1 rounded text-[11px] font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                                >
+                                  بازیابی امن
+                                </button>
+
                                 <button
                                   type="button"
                                   onClick={() => {

@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T22:03:03.157Z",
+  "generatedAt": "2026-12-05T22:23:17.075Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 313,
+  "fileCount": 315,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -165,8 +165,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3290,
-      "sha256": "3f758f7c057f51636ee03368f1a6aaa03ace276353b6c60f5834d0e0cfc498d7"
+      "bytes": 3346,
+      "sha256": "528d2c0e3c18d250149065201cd8fb34e294655394b8a2eaa8f109d2f0bd75f2"
     },
     {
       "path": "public/_redirects",
@@ -255,8 +255,8 @@
     },
     {
       "path": "server.ts",
-      "bytes": 206051,
-      "sha256": "5078694777fbe3cfd4f3d2b44698d534289a481218f892bf9a50b245feef3d71"
+      "bytes": 206645,
+      "sha256": "e58c76809fa24253428e89dedd6d3491ebd5cda61907b8d4ac78e12baac49ed6"
     },
     {
       "path": "src/App.tsx",
@@ -635,8 +635,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 121299,
-      "sha256": "30ed9b25f86de93bf2c7c76e1cf10bd658eed529c7c4221a7d0578d6a290d9ce"
+      "bytes": 124097,
+      "sha256": "26a7372571b67ceea094cb26a2a846d0308a5fa45bf3c63f5f2a5552ba934b75"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -855,8 +855,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 190431,
-      "sha256": "cebd172740868728c2abe1bfa6b707abfed9884ea16186a13b3816f0c95ea3ce"
+      "bytes": 199470,
+      "sha256": "7cdb94d8aac8e2d062c152cd2d5ec4faa8912d739127d6861e512df6d3d3c8a2"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1075,8 +1075,8 @@
     },
     {
       "path": "src/lib/localBackup.ts",
-      "bytes": 14000,
-      "sha256": "09aeca666e436da228fd71d1bec69ab103c678b6ad1ccc2aa26266218b731074"
+      "bytes": 15241,
+      "sha256": "d6fc5a2841bebd5f257cacca0630402fa3ac19f2a938b71ca8ece4fd4cfda8b4"
     },
     {
       "path": "src/lib/localFolderDexieDb.ts",
@@ -1200,8 +1200,8 @@
     },
     {
       "path": "src/lib/supabaseSnapshots.ts",
-      "bytes": 4519,
-      "sha256": "79d5ac093be31ab598b9ef9d38aac96306d62c7d55e7b24480cb03ef4d41e7d5"
+      "bytes": 4855,
+      "sha256": "7567ab5ffc62de498c28796619562feaca652c76eeefe1872dc44bb2f1ebe9cd"
     },
     {
       "path": "src/lib/syncConflictResolver.ts",
@@ -1359,6 +1359,11 @@
       "sha256": "cbe79198513543f691960dd63997dd4ce7466ff6f13d4e959ea4c33b9cdbd9c7"
     },
     {
+      "path": "supabase/migrations/20261205221804_verify_cloud_snapshot_integrity.sql",
+      "bytes": 3041,
+      "sha256": "f505ae6b4b3331d4f9bdf0e82cbd77756c87aece909e55863baf445ec510fa5c"
+    },
+    {
       "path": "supabase/schema.sql",
       "bytes": 2385,
       "sha256": "2094c16f217fcf3e107a5bcd3492b694156301c12a374c183056d91363dde0b8"
@@ -1410,8 +1415,8 @@
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
-      "bytes": 30284,
-      "sha256": "35e57c7e8e8a3796651f5361777698dbdcc0a65a828db3eb56f57fb113ac52fe"
+      "bytes": 31745,
+      "sha256": "8c6a18107964fd918f36cf4beca12bd5f475eaa2fd1f7ccdeff686a36fd381e8"
     },
     {
       "path": "tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts",
@@ -1467,6 +1472,11 @@
       "path": "tests/lifecycle-audit-and-offline-ai.test.ts",
       "bytes": 18934,
       "sha256": "cd8f4985c30a897b9e85e622a1d8ec7edf03e8949e66e22016855d9896db5b74"
+    },
+    {
+      "path": "tests/local-backup-persistence-integrity.test.ts",
+      "bytes": 6024,
+      "sha256": "bb77e072c31016a2d189c563b93ac423349b7d6e369bc0f8cd7bccc5df30a7b2"
     },
     {
       "path": "tests/local-mesh-lww-outbox.test.ts",
@@ -1530,8 +1540,8 @@
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
-      "bytes": 5903,
-      "sha256": "52fa57a3490344ca7ebc7e8cdfd327f6edb58eff4c1cd7b9ec133c147ffe8694"
+      "bytes": 7261,
+      "sha256": "cd13b79cbb040dd33864a1fbcccd88c01695c5951902ae9510479f1931cb2c02"
     },
     {
       "path": "tests/supabase-device-presence.test.ts",
@@ -1570,8 +1580,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 137338,
-      "sha256": "daeeb7ab9f7f8a3833c351dc873ad406d896acacb306b71f3b3dedb6c3d65d8e"
+      "bytes": 137973,
+      "sha256": "e5f64eea7ec56e79856518004cf224f195da7b752e524d9ee0463f6be40f10b5"
     },
     {
       "path": "worker/wrangler.toml",

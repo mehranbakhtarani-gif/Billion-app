@@ -1426,19 +1426,33 @@ async function snapshotRoutes(req, u, env, reply) {
     }
     const id = detailMatch[1].toLowerCase();
     try {
-      const q = new URLSearchParams({
-        workspace_id: 'eq.' + actor.workspaceId,
-        id: 'eq.' + id,
-        select: 'id,device_label,snapshot_size_bytes,voucher_count,invoice_count,product_count,record_count,created_at,snapshot_hash,snapshot_payload',
-        limit: '1',
+      const r = await fetch(rest + 'rpc/holoo_get_verified_workspace_snapshot', {
+        method: 'POST',
+        headers: sbHeaders(cfg),
+        body: JSON.stringify({
+          p_workspace_id: actor.workspaceId,
+          p_snapshot_id: id,
+        }),
+        signal: AbortSignal.timeout(12000),
       });
-      const r = await fetch(table + '?' + q, { headers: sbHeaders(cfg), signal: AbortSignal.timeout(12000) });
-      if (!r.ok) return reply({ error: 'خواندن Snapshot ناموفق بود.' }, 502);
-      const rows = await r.json();
-      const row = Array.isArray(rows) ? rows[0] : null;
-      if (!row) return reply({ error: 'Snapshot موردنظر در این فضای کاری پیدا نشد.', code: 'SNAPSHOT_NOT_FOUND' }, 404);
-      const { snapshot_payload, ...metadata } = row;
-      return reply({ ok: true, snapshot: snapshot_payload, metadata }, 200);
+      if (!r.ok) return reply({ error: 'اعتبارسنجی Snapshot در پایگاه داده ناموفق بود.', code: 'SNAPSHOT_VERIFY_FAILED' }, 502);
+      const result = await r.json();
+      if (result?.code === 'SNAPSHOT_NOT_FOUND' || result?.ok !== true) {
+        return reply({ error: 'Snapshot موردنظر در این فضای کاری پیدا نشد.', code: 'SNAPSHOT_NOT_FOUND' }, 404);
+      }
+      if (result.integrityVerified !== true) {
+        return reply({ error: 'مهر صحت، اندازه، تعداد رکورد یا شناسه فضای کاری Snapshot با داده ذخیره‌شده مطابقت ندارد.', code: 'SNAPSHOT_INTEGRITY_FAILED' }, 409);
+      }
+      if (typeof result.snapshotCanonicalJson !== 'string' || !result.snapshot || !result.metadata) {
+        return reply({ error: 'ساختار پاسخ اعتبارسنجی Snapshot نامعتبر است.', code: 'SNAPSHOT_VERIFY_RESPONSE_INVALID' }, 502);
+      }
+      return reply({
+        ok: true,
+        integrityVerified: true,
+        snapshot: result.snapshot,
+        snapshotCanonicalJson: result.snapshotCanonicalJson,
+        metadata: result.metadata,
+      }, 200);
     } catch {
       return reply({ error: 'ارتباط با Snapshot انتخاب‌شده برقرار نشد.' }, 502);
     }
