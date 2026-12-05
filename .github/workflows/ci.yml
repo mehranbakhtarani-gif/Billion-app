@@ -116,78 +116,24 @@ jobs:
         run: npm run build
       - name: Refresh delivery manifest and SHA-256 checksums for pull requests
         if: github.event_name == 'pull_request'
+        shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
             git fetch origin "$GITHUB_HEAD_REF"
             git reset --hard FETCH_HEAD
-            node --input-type=module <<'NODE'
-            import crypto from 'node:crypto';
-            import fs from 'node:fs';
-            import { execFileSync } from 'node:child_process';
-
-            const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
-              .split(String.fromCharCode(0))
-              .filter(Boolean);
-            const excludedDirectories = new Set([
-              'tmp', 'dev-dist', 'dist', 'build', 'coverage',
-              'node_modules', '.git', '.aistudio',
-            ]);
-            const shouldExclude = (filePath) => {
-              const segments = filePath.split('/');
-              const basename = segments.at(-1) ?? '';
-              const lower = basename.toLowerCase();
-              return (
-                lower.endsWith('.zip') ||
-                (lower.startsWith('.env.') && lower !== '.env.example') ||
-                lower === '.env' ||
-                segments.some((segment) => excludedDirectories.has(segment)) ||
-                lower === 'bun.lock' ||
-                /[.](bak|swp|tmp|log)$/i.test(basename) ||
-                basename === '.DS_Store'
-              );
-            };
-
-            const included = tracked
-              .filter((p) => p !== 'MANIFEST.json' && p !== 'SHA256SUMS.txt' && !shouldExclude(p))
-              .sort();
-            const files = included.map((p) => {
-              const bytes = fs.readFileSync(p);
-              return {
-                path: p,
-                bytes: bytes.length,
-                sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
-              };
-            });
-
-            const manifest = JSON.parse(fs.readFileSync('MANIFEST.json', 'utf8'));
-            const filesChanged =
-              manifest.fileCount !== files.length ||
-              JSON.stringify(manifest.files) !== JSON.stringify(files);
-            if (filesChanged) manifest.generatedAt = new Date().toISOString();
-            manifest.files = files;
-            manifest.fileCount = files.length;
-            const newline = String.fromCharCode(10);
-            fs.writeFileSync('MANIFEST.json', JSON.stringify(manifest, null, 2) + newline);
-
-            const sumPaths = [...included, 'MANIFEST.json'].sort();
-            const sums = sumPaths.map((p) => {
-              const bytes = fs.readFileSync(p);
-              return crypto.createHash('sha256').update(bytes).digest('hex') + '  ' + p;
-            });
-            fs.writeFileSync('SHA256SUMS.txt', sums.join(newline) + newline);
-            NODE
+            node scripts/refresh-delivery-manifest.mjs
             git add MANIFEST.json SHA256SUMS.txt
             if git diff --cached --quiet; then
               echo "Delivery manifest and checksums already match the current branch."
               exit 0
             fi
             git commit -m "chore: refresh delivery manifest and checksums"
-            if git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"; then
+            if git push origin "HEAD:refs/heads/$GITHUB_HEAD_REF"; then
               exit 0
             fi
-            echo "Branch advanced during checksum update; retrying against latest head (attempt $attempt)."
+            echo "Branch advanced during checksum update; retrying (attempt $attempt)."
           done
           echo "Could not update delivery manifest after five attempts."
           exit 1
