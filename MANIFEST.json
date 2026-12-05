@@ -1425,8 +1425,8 @@
     },
     {
       "path": "tests/normalized-baseline-backup-guard.test.ts",
-      "bytes": 8213,
-      "sha256": "0cc4349d7a439431e9ee8a52d2bbfb98165776dd4989f3b9d6038d607ad9e077"
+      "bytes": 8439,
+      "sha256": "b4668f833249cf8d321bd2a01a25fe73308112a6c18d9eec7c3be3a2a8c1e138"
     },
     {
       "path": "tests/offline-first-atomicity-audit.test.ts",
@@ -1515,8 +1515,8 @@
     },
     {
       "path": "public/safety-backup-content-audit.html",
-      "bytes": 25393,
-      "sha256": "0d63505355bfc3f95338ec3b29109525644288be3903d933e743e05e5a7f4284"
+      "bytes": 26573,
+      "sha256": "b4149e3f9cb6d31a65c5787c48c3f2ab9707a7bb64f00bb27e60c92ccb47aac4"
     }
   ]
 }
