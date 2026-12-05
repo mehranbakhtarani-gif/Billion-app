@@ -562,20 +562,25 @@ export function mergeOutboxPeerDeliveryState(
   const deliveredToPeers = Array.from(
     new Set([...(existing.deliveredToPeers || []), ...(incoming.deliveredToPeers || [])])
   );
-  const requiredPeers = Array.from(
+  const allRequiredPeers = Array.from(
     new Set([...(existing.requiredPeers || []), ...(incoming.requiredPeers || [])])
-  ).filter((peerId) => !deliveredToPeers.includes(peerId));
+  );
+  const requiredPeers = allRequiredPeers.filter(
+    (peerId) => !deliveredToPeers.includes(peerId)
+  );
 
   if (incoming.target !== 'p2p_mesh') {
     return { status: incoming.status, deliveredToPeers, requiredPeers };
   }
 
-  const status =
-    requiredPeers.length === 0
-      ? 'synced'
-      : existing.status === 'conflict' || incoming.status === 'conflict'
-        ? 'conflict'
-        : 'pending';
+  // An empty recipient list is not proof of delivery. Keep malformed/legacy
+  // mesh entries pending rather than deleting them as falsely synchronized.
+  const allRequiredDelivered = allRequiredPeers.length > 0 && requiredPeers.length === 0;
+  const status = allRequiredDelivered
+    ? 'synced'
+    : existing.status === 'conflict' || incoming.status === 'conflict'
+      ? 'conflict'
+      : 'pending';
   return { status, deliveredToPeers, requiredPeers };
 }
 
@@ -663,7 +668,7 @@ export async function markDexieOutboxPeerDelivered(
     if (!existing || existing.id == null) return false;
     const delivered = Array.from(new Set([...(existing.deliveredToPeers || []), peerId]));
     const allDelivered =
-      existing.requiredPeers.length === 0 ||
+      existing.requiredPeers.length > 0 &&
       existing.requiredPeers.every((reqPeer) => delivered.includes(reqPeer));
     await db.syncOutbox.update(existing.id, {
       deliveredToPeers: delivered,
