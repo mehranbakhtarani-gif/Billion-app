@@ -402,7 +402,7 @@ export async function loginWithHolooDevice(
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceInstanceId)) throw new Error('شناسه یکتای این دستگاه معتبر نیست.');
   const apiBase = await resolveSupabaseApiBaseUrl();
   if (apiBase === null) throw new Error('ورود دستگاهی در نسخه بدون سرور فعال نیست.');
-  const apiUrl = `${apiBase.replace(/\/$/, '')}/api/supabase/auth/device/login`;
+  const apiUrl = apiBase ? `${apiBase.replace(/\/$/, '')}/api/supabase/auth/device/login` : '/api/supabase/auth/device/login';
 
   // Try credentials already sealed in this browser before creating anything new.
   const stored = await findExistingProtectedTrustedDeviceCredentials(workspaceId);
