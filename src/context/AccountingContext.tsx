@@ -883,7 +883,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     async (acc: Omit<Account, 'id' | 'ownerId'>) => {
       if (!assertPermission('canCreateVoucher')) return;
       const cleanCode = String(acc.code || '').replace(/\D/g, '');
-      if (!/^\d{2,12}$/.test(cleanCode) || accounts.some((account) => account.code === cleanCode)) {
+      if (!/^\d{1,12}$/.test(cleanCode) || accounts.some((account) => account.code === cleanCode)) {
         showToast('کد حساب باید ۲ تا ۱۲ رقم و در کدینگ یکتا باشد.', 'error');
         return;
       }
