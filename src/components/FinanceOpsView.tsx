@@ -188,6 +188,10 @@ export const FinanceOpsView: React.FC<{
       showToast('هزینه تسویه‌نشده‌ای در تنخواه وجود ندارد.');
       return;
     }
+    if (!Number.isSafeInteger(pendingPettyTotal) || pendingPettyTotal <= 0) {
+      showToast('جمع هزینه‌های معوق از محدوده امن محاسبات مالی خارج است؛ مبالغ را بررسی کنید.');
+      return;
+    }
     const bankAcc = bankCashAccounts.find((a) => a.code === pcBankAccount);
     if (!bankAcc) {
       showToast('برای تسویه تنخواه، ابتدا یک حساب بانکی یا صندوق معتبر در کدینگ تعریف و انتخاب کنید.');
@@ -402,6 +406,10 @@ export const FinanceOpsView: React.FC<{
       installmentCount: months,
       startDate: loanStartDate || getTodayShamsi(),
     });
+    if (schedule.some((installment) => !Number.isSafeInteger(installment.principalIrr) || !Number.isSafeInteger(installment.interestIrr) || !Number.isSafeInteger(installment.totalIrr))) {
+      showToast('مبالغ اقساط از محدوده امن محاسبات مالی خارج شده‌اند؛ مبلغ وام یا نرخ سود را کاهش دهید.');
+      return;
+    }
     setCreatingLoan(true);
     try {
       const openingVoucher = await createVoucher({
