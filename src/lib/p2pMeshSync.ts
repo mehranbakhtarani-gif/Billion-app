@@ -1336,7 +1336,7 @@ export class HolooPeerMeshManager {
     if (this.destroyed || this.reconnectTimer !== null) return;
     this.reconnectTimer = window.setTimeout(() => {
       this.reconnectTimer = null;
-      if (this.destroyed || !navigator.onLine) return;
+      if (this.destroyed) return;
       if (this.peer && !this.peer.destroyed && this.peer.disconnected) {
         try {
           this.peer.reconnect();
