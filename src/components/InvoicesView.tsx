@@ -69,6 +69,7 @@ import {
   toPersianDigits,
 } from '../lib/format';
 import { fuzzyFilterAndRank, normalizeFuzzyText } from '../lib/fuzzySearch';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { mulQtyByIrr, parseUiIrrDraftOrZero, percentOfIrr } from '../lib/moneyMath';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
@@ -1361,6 +1362,10 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
 
   const handleSaveInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidJalaliDate(date)) {
+      showToast('تاریخ سند باید یک تاریخ شمسی معتبر باشد.');
+      return;
+    }
     if (computedItems.length === 0) {
       showToast('حداقل یک قلم نخ به فاکتور اضافه کنید.');
       return;
