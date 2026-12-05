@@ -1340,7 +1340,7 @@ begin
 
   return v_result;
 end;
-$function$
+$function$;
 
 revoke all on function public.holoo_apply_accounting_batch(text, text, uuid, text, jsonb)
   from public, anon, authenticated;
