@@ -22,6 +22,7 @@
 <section class="panel"><h2>وضعیت کلی دستگاه</h2><div id="summary" class="grid"></div></section>
 <section class="panel"><h2>نتایج هر پشتیبان ایمنی</h2><div id="backups"><p class="muted">در حال خواندن…</p></div></section>
 <section class="panel"><h2>مقایسه شمار مجموعه‌ها در برابر وضعیت فعلی</h2><p class="muted">تطابق تعدادها به معنی یکسان بودن محتوای رکوردها یا مناسب بودن پشتیبان برای بازیابی نیست.</p><div id="comparison" class="tablewrap"></div></section>
+<section class="panel"><h2>تطبیق محلی با آخرین baseline شناخته‌شده</h2><p class="muted">این بخش فقط وضعیت محلی را با اثرانگشت‌های ذخیره‌شده در syncState مقایسه می‌کند؛ هیچ درخواست شبکه یا تغییری انجام نمی‌دهد.</p><div id="syncAssessment" class="grid"></div></section>
 <section class="panel"><h2>ممیزی محتوایی رکوردبه‌رکورد</h2><p class="muted">مقایسه SHA-256 از JSON با مرتب‌سازی کلیدها؛ بدون نمایش شناسه، اثرانگشت یا payload.</p><div id="contentSummary" class="grid"></div><div id="contentAudit" class="tablewrap"></div></section>
 <section class="panel"><h2>گزارش JSON</h2><pre id="json">—</pre></section>
 </main>
@@ -87,11 +88,15 @@ function isObject(v){return Boolean(v)&&typeof v==='object'&&!Array.isArray(v);}
 function countProfile(snapshot){
  const counts={};for(const name of COLLECTIONS)counts[name]=Array.isArray(snapshot?.[name])?snapshot[name].length:null;return counts;
 }
-function canonicalJson(value){
- if(Array.isArray(value))return '['+value.map(canonicalJson).join(',')+']';
- if(isObject(value))return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonicalJson(value[k])).join(',')+'}';
- return JSON.stringify(value);
+function canonicalValue(value){
+ if(value===null)return null;
+ if(value instanceof Date)return value.toJSON();
+ if(Array.isArray(value))return value.map(v=>v===undefined||typeof v==='function'||typeof v==='symbol'?null:canonicalValue(v));
+ if(isObject(value)){const out={};for(const key of Object.keys(value).sort()){const v=value[key];if(v===undefined||typeof v==='function'||typeof v==='symbol')continue;out[key]=canonicalValue(v);}return out;}
+ if(typeof value==='number'&&!Number.isFinite(value))return null;
+ return value;
 }
+function canonicalJson(value){return JSON.stringify(canonicalValue(value));}
 async function sha256Hex(text){
  if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')throw new Error('sha256_unavailable');
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
@@ -121,6 +126,24 @@ async function compareSnapshotContent(currentSnapshot,backupSnapshot){
  const compared=collections.filter(x=>x.status==='compared');
  const allRecordContentEqual=compared.length===COLLECTIONS.length&&totalChanged===0&&totalAdded===0&&totalMissing===0&&totalDuplicates===0&&totalUnidentified===0;
  return {status:compared.length===COLLECTIONS.length?'compared':'partial',algorithm:'SHA-256 canonical JSON',comparedCollectionCount:compared.length,totalUnchanged,totalChanged,totalAddedCurrent:totalAdded,totalMissingCurrent:totalMissing,totalDuplicateIds:totalDuplicates,totalUnidentifiedRecords:totalUnidentified,allRecordContentEqual,collections:collections.filter(x=>x.status!=='compared'||x.changed||x.addedCurrent||x.missingCurrent||x.duplicateIdCount||x.unidentifiedRecordCount)};
+}
+function assessLocalSyncState(snapshot,syncState){
+ const known=syncState?.known&&isObject(syncState.known)?syncState.known:{};
+ const ignored=syncState?.ignoredIds&&isObject(syncState.ignoredIds)?syncState.ignoredIds:{};
+ const present=new Set();let knownMatched=0,knownChanged=0,localOnlyIgnored=0,localOnlyUnignored=0,missingKnown=0,duplicateLocalIds=0,unidentifiedLocalRecords=0;
+ for(const collection of COLLECTIONS){
+  const rows=Array.isArray(snapshot?.[collection])?snapshot[collection]:[];
+  for(const row of rows){
+   if(!isObject(row)){unidentifiedLocalRecords++;continue;}
+   const id=String(row.id??'').trim();if(!id){unidentifiedLocalRecords++;continue;}
+   const key=collection+':'+id;if(present.has(key))duplicateLocalIds++;present.add(key);
+   const meta=known[key];
+   if(meta){try{const raw=JSON.stringify(row),normalized=normalizeSnapshotForHashing(raw),localHash='d256_'+normalized.length+'_'+deterministicHash256(normalized);if(meta.hash===localHash)knownMatched++;else knownChanged++;}catch{knownChanged++;}}
+   else if(ignored[key])localOnlyIgnored++;else localOnlyUnignored++;
+  }
+ }
+ for(const key of Object.keys(known))if(!present.has(key)&&!key.startsWith('auditLogs:'))missingKnown++;
+ return {knownKeyCount:Object.keys(known).length,knownMatched,knownChanged,localOnlyIgnored,localOnlyUnignored,missingKnown,duplicateLocalIds,unidentifiedLocalRecords,baselineCaptured:Boolean(syncState?.baselineCaptured),serverBaselineCaptured:Boolean(syncState?.serverBaselineCapturedAt)};
 }
 function statusLabel(s){return s==='pass'?'معتبر':s==='fail'?'نامعتبر':s==='unavailable'?'قابل بررسی نیست':'ناقص';}
 function statusClass(s){return s==='pass'?'ok':s==='fail'?'bad':'warn';}
@@ -175,6 +198,7 @@ async function collect(){
   generatedAt:new Date().toISOString(),mode:'read_only',workspaceId:'atlasris_main',
   syncState:{status:sync.status,serverBaselineCapturedAt:sync.state?.serverBaselineCapturedAt||null,lastEventId:sync.state?String(sync.state.lastEventId??'0'):null,knownKeyCount:sync.state?Object.keys(sync.state.known||{}).length:null,ignoredKeyCount:sync.state?Object.keys(sync.state.ignoredIds||{}).length:null,pending:Boolean(sync.state?.pending),conflictCount:Object.keys(sync.state?.conflicts||{}).length},
   local:{collectionCount:COLLECTIONS.length,recordCount:COLLECTIONS.reduce((n,k)=>n+current[k],0),counts:current},
+  localSyncAssessment:assessLocalSyncState(rows,sync.state),
   safetyBackups:{count:reports.length,checksumPass,structurePass,expectedSchemaVersion:3,contentAudit:{comparedBackups:reports.filter(x=>x.contentComparison?.status==='compared').length,exactContentMatches:reports.filter(x=>x.contentComparison?.allRecordContentEqual).length,backupsWithContentDifferences:reports.filter(x=>x.contentComparison?.status==='compared'&&!x.contentComparison?.allRecordContentEqual).length},items:reports},
   interpretation:{countProfileMatchIsNotContentEquality:true,restoreRecommended:false,automaticRestoreOrSyncPerformed:false},
   safety:{networkRequestsMade:0,recordsWritten:0,recordsDeleted:0,recordsImported:0,localStorageWrites:0,databaseTransactionMode:'readonly',rawRecordIdsIncluded:false,rawAccountingPayloadsIncluded:false,recordIdsIncluded:false,recordFingerprintsIncluded:false,personalNamesIncluded:false,amountsIncluded:false}
@@ -191,6 +215,8 @@ function render(r){
   tile('آخرین Event ID',r.syncState.lastEventId??'—'),
   tile('تطبیق محتوایی کامل',r.safetyBackups.contentAudit.exactContentMatches+' از '+r.safetyBackups.contentAudit.comparedBackups,r.safetyBackups.contentAudit.exactContentMatches===r.safetyBackups.contentAudit.comparedBackups?'ok':'warn')
  ].join('');
+ const s=r.localSyncAssessment;
+ $('syncAssessment').innerHTML=[tile('رکوردهای شناخته‌شده همسان',s.knownMatched),tile('رکوردهای شناخته‌شده تغییرکرده',s.knownChanged,s.knownChanged?'warn':'ok'),tile('رکورد محلی محافظت‌شده و فاقد نسخه سرور',s.localOnlyIgnored,s.localOnlyIgnored?'warn':'ok'),tile('رکورد محلی بدون علامت محافظت',s.localOnlyUnignored,s.localOnlyUnignored?'warn':'ok'),tile('رکورد شناخته‌شده مفقود',s.missingKnown,s.missingKnown?'warn':'ok'),tile('شناسه تکراری / نامشخص',s.duplicateLocalIds+' / '+s.unidentifiedLocalRecords,(s.duplicateLocalIds+s.unidentifiedLocalRecords)?'warn':'ok')].join('');
  $('contentSummary').innerHTML=[tile('پشتیبان‌های مقایسه‌شده',r.safetyBackups.contentAudit.comparedBackups),tile('تطابق کامل محتوا',r.safetyBackups.contentAudit.exactContentMatches),tile('دارای اختلاف محتوا',r.safetyBackups.contentAudit.backupsWithContentDifferences)].join('');
  $('contentAudit').innerHTML=r.safetyBackups.items.map((b,i)=>{const c=b.contentComparison||{};const diffs=(c.collections||[]).map(x=>'<tr><td>'+esc(LABELS[x.collection]||x.collection)+'</td><td>'+esc(x.changed??0)+'</td><td>'+esc(x.addedCurrent??0)+'</td><td>'+esc(x.missingCurrent??0)+'</td><td>'+esc(x.duplicateIdCount??0)+'</td></tr>').join('');return '<div class="backup"><h3>پشتیبان '+esc(i+1)+' · '+esc(b.createdAt)+'</h3><div class="meta"><div><dt>وضعیت</dt><dd>'+esc(c.allRecordContentEqual?'محتوا یکسان':'اختلاف یا بررسی ناقص')+'</dd></div><div><dt>رکورد همسان</dt><dd>'+esc(c.totalUnchanged??'—')+'</dd></div><div><dt>تغییر محتوا</dt><dd>'+esc(c.totalChanged??'—')+'</dd></div><div><dt>فقط در دستگاه</dt><dd>'+esc(c.totalAddedCurrent??'—')+'</dd></div><div><dt>فقط در پشتیبان</dt><dd>'+esc(c.totalMissingCurrent??'—')+'</dd></div></div>'+(diffs?'<table><thead><tr><th>مجموعه</th><th>تغییر</th><th>اضافه فعلی</th><th>مفقود فعلی</th><th>تکراری</th></tr></thead><tbody>'+diffs+'</tbody></table>':'<p class="muted">هیچ اختلافی گزارش نشده است.</p>')+'</div>';}).join('');
  $('backups').innerHTML=r.safetyBackups.items.length?r.safetyBackups.items.map((b,i)=>

@@ -20,6 +20,20 @@ const backupGuardianSource = fs.readFileSync(
   'utf8'
 );
 
+const contentAuditSource = fs.readFileSync(path.join(root, 'public/safety-backup-content-audit.html'), 'utf8');
+
+test('read-only content audit canonicalizes object keys and JSON-compatible undefined values', () => {
+  assert.ok(contentAuditSource.includes('Object.keys(value).sort()'));
+  assert.ok(contentAuditSource.includes("v===undefined||typeof v==='function'||typeof v==='symbol'?null:canonicalValue(v)"));
+  assert.ok(contentAuditSource.includes('function canonicalJson(value){return JSON.stringify(canonicalValue(value));}'));
+});
+
+test('read-only content audit compares local sync hashes and reports only aggregate counts', () => {
+  assert.ok(contentAuditSource.includes('function assessLocalSyncState(snapshot,syncState)'));
+  assert.ok(contentAuditSource.includes('knownMatched,knownChanged,localOnlyIgnored,localOnlyUnignored,missingKnown'));
+  assert.ok(contentAuditSource.includes('recordIdsIncluded:false'));
+  assert.ok(contentAuditSource.includes('rawAccountingPayloadsIncluded:false'));
+});
 function test(name: string, fn: () => void) {
   try {
     fn();
