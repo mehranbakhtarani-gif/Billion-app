@@ -119,7 +119,7 @@ Do not fabricate historical migration bodies or mark a candidate as exact based 
 
 A second, isolated PostgreSQL 17 database now exercises the current production `holoo_apex_capture_posted_voucher_to_ledger()` function body retrieved read-only from the live catalog. The new fixture applies the branch migration and installs that production trigger body; it does not pretend to replay the missing historical migrations.
 
-The new smoke test passed and verified six posted journals and sixteen balanced ledger lines across:
+The new smoke test passed and verified seven posted journals and twenty balanced ledger lines: six event-envelope cases plus one end-to-end normalized-record bridge sale.
 - Standalone opening voucher.
 - Sale invoice consuming two FIFO layers in oldest-first order, with COGS derived from source-layer costs.
 - Purchase receipt with a verified receipt layer and computed unit cost.
@@ -128,7 +128,7 @@ The new smoke test passed and verified six posted journals and sixteen balanced 
 - Waste posting valued from FIFO allocations.
 - Atomic rollback when a sale batch omits the required product event; neither the event batch nor a ledger journal survives.
 
-The PostgreSQL 17 workflow completed successfully on commit `5be39055f5f6035d50ecb78cb184b284c2246f22`. The standard CI workflow also completed successfully: dependency audit, TypeScript, ESLint, test suite, production build, and delivery manifest/checksum verification all passed.
+The PostgreSQL 17 workflow completed successfully on commit `1f80b217dd0050c021c3d320d3f9a1aca561c375` (run 47545600728). The standard CI workflow also completed successfully on the same commit (run 47545600729): dependency audit, TypeScript, ESLint, test suite, production build, and delivery manifest/checksum verification all passed.
 
 Scope limitation: these are targeted disposable behavior fixtures built around the production ledger trigger and the bridge migration, not a byte-for-byte replay of all 44 historical migration versions, and not a live API/device-auth integration test. The complete historical schema provenance gap remains open.
 
