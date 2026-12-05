@@ -5,6 +5,7 @@ import path from 'node:path';
 const root = process.cwd();
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/202611300009_workspace_snapshots.sql'), 'utf8');
 const atomicMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261205203000_atomic_cloud_snapshots.sql'), 'utf8');
+const integrityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261205221804_verify_cloud_snapshot_integrity.sql'), 'utf8');
 const workerConfig = fs.readFileSync(path.join(root, 'worker/wrangler.toml'), 'utf8');
 const worker = fs.readFileSync(path.join(root, 'worker/index.js'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server.ts'), 'utf8');
@@ -32,6 +33,13 @@ assert.ok(snapshotRoute.includes('rpc/holoo_create_workspace_snapshot_from_db'),
 assert.ok(snapshotRoute.includes('MVCC-consistent read'), 'Worker must document the atomic database snapshot boundary');
 assert.ok(!snapshotRoute.includes('holoo_apex_records?'), 'Worker must not page through live records during snapshot creation');
 assert.ok(snapshotRoute.includes('snapshotSizeBytes'), 'Worker must return snapshot size metadata');
+assert.ok(integrityMigration.includes('holoo_get_verified_workspace_snapshot'), 'Cloud snapshot download must have a server-side verification RPC');
+assert.ok(integrityMigration.includes('extensions.digest') && integrityMigration.includes('snapshotCanonicalJson'), 'Snapshot verification must return the exact canonical JSON bytes and verify SHA-256');
+assert.ok(integrityMigration.includes("set search_path = ''"), 'Snapshot verification SECURITY DEFINER function must pin an empty search_path');
+assert.ok(integrityMigration.includes('revoke all on function public.holoo_get_verified_workspace_snapshot') && integrityMigration.includes('to service_role'), 'Only the trusted server role may call the snapshot verification function');
+assert.ok(snapshotRoute.includes('rpc/holoo_get_verified_workspace_snapshot'), 'Snapshot download must verify stored integrity inside PostgreSQL');
+assert.ok(snapshotRoute.includes('result.integrityVerified !== true'), 'Snapshot download must reject an invalid stored snapshot');
+
 assert.ok(server.includes("app.post('/api/supabase/snapshots'") && server.includes('rpc/holoo_create_workspace_snapshot_from_db'), 'Express must expose atomic snapshot creation');
 assert.ok(server.includes("app.get('/api/supabase/snapshots/:snapshotId'"), 'Express must expose snapshot download');
 assert.ok(client.includes('/api/supabase/snapshots'), 'Client must use the dedicated snapshot API');
