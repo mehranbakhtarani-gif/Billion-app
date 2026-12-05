@@ -1281,6 +1281,9 @@ export class HolooPeerMeshManager {
   private destroyed = false;
   private reconnectTimer: number | null = null;
   private peerReconnectTimers = new Map<MeshDevicePeerId, number>();
+  private ackRetryTimers = new Map<MeshDevicePeerId, number>();
+  private ackFlushInFlight = new Set<MeshDevicePeerId>();
+  private readonly ackRetryIntervalMs = 8_000;
 
   constructor(
     myPeerId: MeshDevicePeerId,
@@ -1663,36 +1666,68 @@ export class HolooPeerMeshManager {
     });
   }
 
+  private scheduleAckRetry(targetPeerId: MeshDevicePeerId): void {
+    if (this.destroyed || this.ackRetryTimers.has(targetPeerId)) return;
+    const timer = window.setTimeout(() => {
+      this.ackRetryTimers.delete(targetPeerId);
+      void this.flushPendingAckReceipts(targetPeerId);
+    }, this.ackRetryIntervalMs);
+    this.ackRetryTimers.set(targetPeerId, timer);
+  }
+
+  private clearAckRetryTimer(targetPeerId: MeshDevicePeerId): void {
+    const timer = this.ackRetryTimers.get(targetPeerId);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      this.ackRetryTimers.delete(targetPeerId);
+    }
+  }
+
   private async flushPendingAckReceipts(targetPeerId: MeshDevicePeerId): Promise<void> {
     const conn = this.connections.get(targetPeerId);
-    if (!conn?.open) return;
-    const pending = await this.callbacks.listPendingAckReceipts(targetPeerId);
-    for (const item of pending) {
-      if (!conn.open) return;
-      const authTag = await this.getAuthTag();
-      const envelope = await signMeshMessageEnvelope(
-        this.passphrase,
-        {
-          type: 'mesh:ack',
-          fromPeerId: this.myPeerId,
-          authTag,
-          receivedOperationIds: item.receivedOperationIds,
-          payloadHash: item.payloadHash,
-          syncedAt: item.syncedAt,
-          acknowledgedByPeerId: item.acknowledgedByPeerId,
-          relayPath: item.relayPath,
-          receiptId: item.receiptId,
-          operationOrigins: item.operationOrigins,
-        },
-        Date.now(),
-        this.workspaceId
-      );
-      try {
-        if (conn.open) conn.send(envelope);
-      } catch {
-        // Keep the durable queue entry; reconnect will retry it.
+    if (!conn?.open || this.destroyed || this.ackFlushInFlight.has(targetPeerId)) return;
+    this.ackFlushInFlight.add(targetPeerId);
+    try {
+      const pending = await this.callbacks.listPendingAckReceipts(targetPeerId);
+      if (pending.length === 0) {
+        this.clearAckRetryTimer(targetPeerId);
         return;
       }
+
+      let sentAny = false;
+      for (const item of pending) {
+        if (!conn.open || this.destroyed) return;
+        const authTag = await this.getAuthTag();
+        const envelope = await signMeshMessageEnvelope(
+          this.passphrase,
+          {
+            type: 'mesh:ack',
+            fromPeerId: this.myPeerId,
+            authTag,
+            receivedOperationIds: item.receivedOperationIds,
+            payloadHash: item.payloadHash,
+            syncedAt: item.syncedAt,
+            acknowledgedByPeerId: item.acknowledgedByPeerId,
+            relayPath: item.relayPath,
+            receiptId: item.receiptId,
+            operationOrigins: item.operationOrigins,
+          },
+          Date.now(),
+          this.workspaceId
+        );
+        try {
+          if (conn.open) {
+            conn.send(envelope);
+            sentAny = true;
+          }
+        } catch {
+          // Keep the durable queue entry; reconnect or retry will send it again.
+          break;
+        }
+      }
+      if (sentAny) this.scheduleAckRetry(targetPeerId);
+    } finally {
+      this.ackFlushInFlight.delete(targetPeerId);
     }
   }
 
@@ -2028,6 +2063,10 @@ export class HolooPeerMeshManager {
 
     if (msg.type === 'mesh:ack_confirm') {
       await this.callbacks.deletePendingAckReceipt(msg.receiptId, remotePeerId);
+      // A receipt may share the same peer queue with other pending confirmations.
+      // Re-read the durable queue immediately rather than waiting for the retry tick.
+      this.clearAckRetryTimer(remotePeerId);
+      void this.flushPendingAckReceipts(remotePeerId);
       return;
     }
 
@@ -2161,6 +2200,9 @@ export class HolooPeerMeshManager {
     }
     for (const timer of this.peerReconnectTimers.values()) window.clearTimeout(timer);
     this.peerReconnectTimers.clear();
+    for (const timer of this.ackRetryTimers.values()) window.clearTimeout(timer);
+    this.ackRetryTimers.clear();
+    this.ackFlushInFlight.clear();
     for (const [, conn] of this.connections.entries()) {
       try {
         conn.close();
