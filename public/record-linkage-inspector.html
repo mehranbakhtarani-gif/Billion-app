@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>بررسی ارتباط اسناد محلی | Billion</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#162235;--line:#94a3b833;--text:#e5edf8;--muted:#9aabc2;--ok:#6ee7b7;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#0b1220,#101827 70%,#111d30);color:var(--text);font:14px Tahoma,Arial,sans-serif;line-height:1.9}main{max-width:920px;margin:auto}.panel{background:#162235e8;border:1px solid var(--line);border-radius:16px;padding:17px;margin:0 0 14px}h1{font-size:21px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}.muted{color:var(--muted);font-size:12px}.notice{padding:12px;border:1px solid #f59e0b55;border-radius:12px;background:#78350f22;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}.tile{background:#0d192a;border:1px solid var(--line);border-radius:11px;padding:11px}.k{font-size:11px;color:var(--muted)}.v{font-weight:bold;overflow-wrap:anywhere}.ok{color:var(--ok)}.warn{color:var(--warn)}button{padding:10px 15px;border:1px solid var(--line);border-radius:10px;background:#334a70;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto;background:#07101d;padding:12px;border-radius:10px;font-size:11px}.record{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;background:#0d192a}.record h3{font-size:14px;margin:0 0 8px}.record dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;margin:0}.record dt{font-size:11px;color:var(--muted)}.record dd{margin:0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<section class="panel">
+<h1>ممیزی ارتباط اسناد و رویدادهای محلی</h1>
+<p class="muted">این ابزار فقط رکوردهای ناشناخته فاکتور، سند حسابداری و گزارش ممیزی را در IndexedDB محلی بررسی می‌کند و مقدار فعلی تنظیم پیش‌فرض حل تداخلات را از localStorage می‌خواند.</p>
+<div class="notice">کاملاً فقط‌خواندنی: بدون شبکه، بدون ایجاد یا ارتقای دیتابیس، بدون نوشتن یا حذف رکورد و بدون تغییر localStorage. هیچ عملیات Sync، Import یا Restore اجرا نمی‌شود. صفحه را روی همان دستگاه و مرورگری باز کن که داده‌های محلی Billion در آن قرار دارد.</div>
+<button id="refresh">خواندن دوباره</button> <button id="copy">کپی JSON</button>
+<p id="status" class="muted" aria-live="polite">در حال بررسی…</p>
+</section>
+<section class="panel"><h2>خلاصه بررسی</h2><div id="summary" class="grid"></div>
+<p class="muted">گزارش فقط شماره و تاریخ سند، نوع و وضعیت، تعداد ردیف/اقلام، نتیجه تطبیق دوطرفه شناسه ارتباطی به‌صورت بله/خیر، اثرانگشت شناسه و فراداده محدود دو رویداد را نشان می‌دهد. شناسه خام، مبلغ، نام اشخاص، اقلام، شرح آزاد، payload و اطلاعات هویتی اپراتور صادر نمی‌شوند.</p></section>
+<section class="panel"><h2>ارتباط فاکتور و سند حسابداری</h2><div id="linkage"></div></section>
+<section class="panel"><h2>تنظیم پیش‌فرض حل تداخلات</h2><div id="setting"></div></section>
+<section class="panel"><h2>مقایسه دو رویداد ممیزی</h2><div id="audit"></div></section>
+<section class="panel"><h2>گزارش JSON برای ارسال</h2><pre id="json">—</pre></section>
+</main>
+<script>
+(()=>{'use strict';
+const DB='holoo_apex_operational_db_v1';
+const SYNC_PREFIX='holoo_apex_normalized_sync_v1:';
+const WORKSPACE='atlasris_main';
+const MODE_KEY='holoo_apex_sync_conflict_default_v1';
+const TARGETS=['vouchers','invoices','auditLogs'];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=(v,max=80)=>typeof v==='string'?v.trim().slice(0,max):null;
+const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+async function digest(s){
+ if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')throw new Error('secure_hash_unavailable');
+ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function readLocalStorage(key){
+ try{return{ok:true,value:localStorage.getItem(key)};}catch(e){return{ok:false,error:e?.name||'read_error'};}
+}
+function readSyncState(){
+ const r=readLocalStorage(SYNC_PREFIX+WORKSPACE);
+ if(!r.ok)return{status:r.error,state:null};
+ if(!r.value)return{status:'missing',state:null};
+ try{const state=JSON.parse(r.value);if(!state||state.schemaVersion!==1||!state.known)return{status:'invalid',state:null};return{status:'valid',state};}
+ catch{return{status:'invalid_json',state:null};}
+}
+function openExistingDb(){
+ return new Promise((resolve,reject)=>{
+  let request;try{request=indexedDB.open(DB);}catch(e){reject(e);return;}
+  request.onupgradeneeded=()=>{try{request.transaction?.abort();}catch{}reject(new Error('database_upgrade_blocked_for_safety'));};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('database_open_failed'));
+  request.onblocked=()=>reject(new Error('database_open_blocked'));
+ });
+}
+async function readRows(){
+ if(typeof indexedDB==='undefined'||typeof indexedDB.databases!=='function')throw new Error('indexeddb_presence_api_unavailable');
+ const dbs=await indexedDB.databases();
+ if(!dbs.some(x=>x.name===DB))throw new Error('operational_database_not_found');
+ const db=await openExistingDb();
+ try{
+  if(TARGETS.some(n=>!db.objectStoreNames.contains(n)))throw new Error('required_store_missing');
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(TARGETS,'readonly'),out={};
+   for(const name of TARGETS){const req=tx.objectStore(name).getAll();req.onsuccess=()=>out[name]=Array.isArray(req.result)?req.result:[];req.onerror=()=>reject(req.error||new Error('readonly_read_failed'));}
+   tx.oncomplete=()=>resolve(out);tx.onerror=()=>reject(tx.error||new Error('readonly_transaction_failed'));tx.onabort=()=>reject(tx.error||new Error('readonly_transaction_aborted'));
+  });
+ }finally{db.close();}
+}
+function isUnknown(collection,row,state){
+ const id=typeof row?.id==='string'?row.id.trim():'';
+ if(!id)return false;
+ const key=collection+':'+id,known=state.known||{},ignored=state.ignoredIds||{};
+ return !Object.prototype.hasOwnProperty.call(known,key)&&!Object.prototype.hasOwnProperty.call(ignored,key);
+}
+function pickUnknown(rows,collection,state,predicate){
+ return (rows[collection]||[]).filter(r=>isUnknown(collection,r,state)&&predicate(r));
+}
+function safeVoucher(row){return{documentNumber:num(row.voucherNumber),date:clean(row.date,24),fiscalYear:clean(row.fiscalYear,12),documentType:clean(row.voucherType,32),status:clean(row.status,24),lineCount:Array.isArray(row.lines)?row.lines.length:null};}
+function safeInvoice(row){return{documentNumber:clean(row.invoiceNumber,48),date:clean(row.date,24),documentType:clean(row.invoiceType,32),status:clean(row.status,24),itemCount:Array.isArray(row.items)?row.items.length:null};}
+function relation(a,b){return typeof a==='string'&&a.length>0&&typeof b==='string'&&b.length>0&&a===b;}
+async function collect(){
+ const sync=readSyncState();if(!sync.state)throw new Error('sync_state_'+sync.status);
+ const rows=await readRows(),state=sync.state;
+ const vouchers=pickUnknown(rows,'vouchers',state,r=>Number(r.voucherNumber)===6&&r.date==='1405/09/12');
+ const invoices=pickUnknown(rows,'invoices',state,r=>r.invoiceNumber==='F-1405-103'&&r.date==='1405/09/12');
+ const logs=pickUnknown(rows,'auditLogs',state,r=>r.module==='همگام‌سازی ابری'&&r.action==='تغییر پیش‌فرض حل تداخلات');
+ const voucher=vouchers.length===1?vouchers[0]:null,invoice=invoices.length===1?invoices[0]:null;
+ const invoicePointsToVoucher=!!(invoice&&voucher&&relation(invoice.voucherId,voucher.id));
+ const voucherPointsToInvoice=!!(invoice&&voucher&&relation(voucher.referenceId,invoice.id));
+ const logIds=await Promise.all(logs.map(r=>digest('auditLogs:'+String(r.id||''))));
+ const sortedLogs=logs.slice().sort((a,b)=>String(a.isoTimestamp||'').localeCompare(String(b.isoTimestamp||'')));
+ const auditComparison={
+  matchingEventCount:logs.length,
+  fingerprints:logIds,
+  distinctRecordIds:logIds.length===new Set(logIds).size,
+  timestampsDistinct:sortedLogs.length===2&&!!sortedLogs[0].isoTimestamp&&!!sortedLogs[1].isoTimestamp&&sortedLogs[0].isoTimestamp!==sortedLogs[1].isoTimestamp,
+  sameModuleAndAction:logs.length===2&&logs.every(r=>r.module===logs[0].module&&r.action===logs[0].action),
+  events:sortedLogs.map(r=>({recordFingerprint:logIds[logs.indexOf(r)],timestamp:clean(r.timestamp,48),isoTimestamp:clean(r.isoTimestamp,48),module:clean(r.module,48),action:clean(r.action,48)}))
+ };
+ const mode=readLocalStorage(MODE_KEY);
+ const allowedModes=['ask','keep_local','restore_remote'];
+ const modeValue=mode.ok&&allowedModes.includes(mode.value)?mode.value:null;
+ const labels={ask:'پرسش از کاربر هنگام بروز تداخل',keep_local:'حفظ آخرین تغییر محلی',restore_remote:'بازگردانی نسخه ابری'};
+ return{
+  generatedAt:new Date().toISOString(),mode:'read_only',workspaceId:WORKSPACE,
+  syncState:{status:'valid',baselineCaptured:state.baselineCaptured===true,serverBaselineCapturedAt:state.serverBaselineCapturedAt||null,lastEventId:String(state.lastEventId??'0'),pending:Boolean(state.pending),conflictCount:Object.keys(state.conflicts||{}).length},
+  scope:{collections:TARGETS,metadataPolicy:'allowlist_only_no_raw_ids_no_payloads'},
+  targetCounts:{unknownVoucherCandidates:vouchers.length,unknownInvoiceCandidates:invoices.length,matchingUnknownAuditEvents:logs.length},
+  documentLinkage:{
+   voucher:voucher?{recordFingerprint:await digest('vouchers:'+voucher.id),metadata:safeVoucher(voucher)}:null,
+   invoice:invoice?{recordFingerprint:await digest('invoices:'+invoice.id),metadata:safeInvoice(invoice)}:null,
+   invoiceVoucherIdMatchesVoucherId:invoicePointsToVoucher,
+   voucherReferenceIdMatchesInvoiceId:voucherPointsToInvoice,
+   reciprocalLinkConfirmed:invoicePointsToVoucher&&voucherPointsToInvoice
+  },
+  conflictDefaultSetting:{readSucceeded:mode.ok,keyPresent:mode.ok&&mode.value!==null,value:modeValue,label:modeValue?labels[modeValue]:null,classification:!mode.ok?'read_error':mode.value===null?'missing_or_default_ask':modeValue?'recognized':'unrecognized_value'},
+  auditEventComparison:auditComparison,
+  safety:{networkRequestsMade:0,recordsWritten:0,recordsDeleted:0,recordsImported:0,localStorageWrites:0,databaseTransactionMode:'readonly',rawRecordIdsIncluded:false,rawAccountingPayloadsIncluded:false,amountsIncluded:false,partyDataIncluded:false,freeTextFieldsIncluded:false,operatorIdentityIncluded:false}
+ };
+}
+function tile(k,v,cls=''){return '<div class="tile"><div class="k">'+esc(k)+'</div><div class="v '+cls+'">'+esc(v)+'</div></div>';}
+function yes(v){return v?'بله':'خیر';}
+function render(r){
+ $('summary').innerHTML=[tile('وضعیت baseline سرور',r.syncState.serverBaselineCapturedAt?'ثبت‌شده':'ثبت‌نشده',r.syncState.serverBaselineCapturedAt?'ok':'warn'),tile('رکورد سند ناشناخته',r.targetCounts.unknownVoucherCandidates),tile('رکورد فاکتور ناشناخته',r.targetCounts.unknownInvoiceCandidates),tile('رویداد ممیزی منطبق',r.targetCounts.matchingUnknownAuditEvents)].join('');
+ const l=r.documentLinkage;
+ $('linkage').innerHTML='<div class="grid">'+tile('فاکتور به سند اشاره می‌کند',yes(l.invoiceVoucherIdMatchesVoucher),l.invoiceVoucherIdMatchesVoucher?'ok':'warn')+tile('سند به فاکتور اشاره می‌کند',yes(l.voucherReferenceIdMatchesInvoiceId),l.voucherReferenceIdMatchesInvoiceId?'ok':'warn')+tile('ارتباط دوطرفه تأیید شد',yes(l.reciprocalLinkConfirmed),l.reciprocalLinkConfirmed?'ok':'warn')+'</div>'+
+ (l.invoice?'<article class="record"><h3>فاکتور</h3><dl>'+Object.entries(l.invoice.metadata).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'<div><dt>اثر انگشت</dt><dd dir="ltr">'+esc(l.invoice.recordFingerprint)+'</dd></div></dl></article>':'<p class="muted">فاکتور هدف دقیقاً یک رکورد ناشناخته پیدا نشد.</p>')+
+ (l.voucher?'<article class="record"><h3>سند حسابداری</h3><dl>'+Object.entries(l.voucher.metadata).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'<div><dt>اثر انگشت</dt><dd dir="ltr">'+esc(l.voucher.recordFingerprint)+'</dd></div></dl></article>':'<p class="muted">سند هدف دقیقاً یک رکورد ناشناخته پیدا نشد.</p>');
+ const st=r.conflictDefaultSetting;
+ $('setting').innerHTML='<div class="grid">'+tile('خواندن localStorage',yes(st.readSucceeded),st.readSucceeded?'ok':'warn')+tile('کلید تنظیم وجود دارد',yes(st.keyPresent),st.keyPresent?'ok':'warn')+tile('مقدار فعلی',st.label||'قابل تعیین نیست',st.value?'ok':'warn')+'</div><p class="muted">مقدار فقط از allowlist سه‌گزینه‌ای گزارش شده است؛ هیچ مقداری تغییر نکرده.</p>';
+ const a=r.auditEventComparison;
+ $('audit').innerHTML='<div class="grid">'+tile('تعداد رویدادهای منطبق',a.matchingEventCount)+tile('شناسه‌های مستقل',yes(a.distinctRecordIds),a.distinctRecordIds?'ok':'warn')+tile('زمان‌های متفاوت',yes(a.timestampsDistinct),a.timestampsDistinct?'ok':'warn')+tile('ماژول و عملیات یکسان',yes(a.sameModuleAndAction))+'</div>'+
+ a.events.map((e,i)=>'<article class="record"><h3>رویداد '+(i+1)+'</h3><dl>'+Object.entries(e).filter(([k])=>k!=='recordFingerprint').map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'<div><dt>اثر انگشت</dt><dd dir="ltr">'+esc(e.recordFingerprint)+'</dd></div></dl></article>').join('');
+ $('json').textContent=JSON.stringify(r,null,2);
+}
+let latest=null;
+async function refresh(){
+ $('refresh').disabled=true;$('status').textContent='در حال خواندن فقط‌خواندنی…';
+ try{latest=await collect();render(latest);$('status').textContent='گزارش آماده است؛ هیچ داده‌ای تغییر نکرد.';}
+ catch(e){latest=null;$('status').textContent='خطا در خواندن: '+(e?.message||e?.name||'unknown');}
+ finally{$('refresh').disabled=false;}
+}
+$('refresh').addEventListener('click',refresh);
+$('copy').addEventListener('click',async()=>{if(!latest)return;try{await navigator.clipboard.writeText(JSON.stringify(latest,null,2));$('status').textContent='JSON کپی شد.';}catch{$('status').textContent='کپی خودکار در دسترس نیست؛ JSON را دستی انتخاب کن.';}});
+void refresh();
+})();
+</script>
+</body>
+</html>
