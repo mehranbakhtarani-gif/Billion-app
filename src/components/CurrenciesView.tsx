@@ -1297,7 +1297,8 @@ export const CurrenciesView: React.FC<{
                     className="w-28 px-2.5 py-1.5 text-xs font-code rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
 
-              {!isValidJalaliDate(revalDate) && <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">تاریخ تسعیر معتبر نیست؛ گزارش تا اصلاح تاریخ محاسبه نمی‌شود.</p>}                </div>
+              {!isValidJalaliDate(revalDate) && <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">تاریخ تسعیر معتبر نیست؛ گزارش تا اصلاح تاریخ محاسبه نمی‌شود.</p>}
+                </div>
                 <button
                   type="button"
                   onClick={() => {
