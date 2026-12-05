@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T22:27:10.387Z",
+  "generatedAt": "2026-12-05T22:30:08.650Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -640,8 +640,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 124097,
-      "sha256": "26a7372571b67ceea094cb26a2a846d0308a5fa45bf3c63f5f2a5552ba934b75"
+      "bytes": 123953,
+      "sha256": "aa961e55466866222af9f3ba3ce9a1ddc28e2ec365d741b4e6e639f60549282f"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -860,8 +860,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 199470,
-      "sha256": "7cdb94d8aac8e2d062c152cd2d5ec4faa8912d739127d6861e512df6d3d3c8a2"
+      "bytes": 200243,
+      "sha256": "2a6cd4d009cdd5a5c1fb57f489c4f870a4d1351274de90f2318ef6ad1faca1c4"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1480,8 +1480,8 @@
     },
     {
       "path": "tests/local-backup-persistence-integrity.test.ts",
-      "bytes": 6024,
-      "sha256": "bb77e072c31016a2d189c563b93ac423349b7d6e369bc0f8cd7bccc5df30a7b2"
+      "bytes": 6383,
+      "sha256": "dc9f4d789879cd40584d337a445528448051335b8198f22918785c2b57e088a7"
     },
     {
       "path": "tests/local-mesh-lww-outbox.test.ts",
