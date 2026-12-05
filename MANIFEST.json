@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
-  "baseCommit": "91071c17fc68f4bc1fd3e2dc563e813ac818e708",
-  "generatedAt": "2026-12-03T17:10:00.000Z",
+  "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
+  "generatedAt": "2026-12-04T10:00:34.561Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 292,
+  "fileCount": 293,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -157,6 +157,11 @@
       "path": "public/assets/aistudio/1795622467872_af046a11.jpg",
       "bytes": 182893,
       "sha256": "c76bd51eb1c941372744812089cdb4e051229c08c7ea32d889b1ac90bdee23e4"
+    },
+    {
+      "path": "public/baseline-diagnostics.html",
+      "bytes": 14394,
+      "sha256": "49a6f19db179583d2a024ea53b09ef2ab00fd5e6ed5bcd3b93b26a5c62caaeaf"
     },
     {
       "path": "public/favicon.ico",

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>گزارش خواندنی وضعیت همگام‌سازی | Billion</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:rgba(22,34,53,.82);--line:rgba(148,163,184,.2);--text:#e5edf8;--muted:#9aabc2;--ok:#6ee7b7;--warn:#fbbf24;--bad:#fda4af}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1d3150 0,transparent 42%),linear-gradient(145deg,#0b1220,#101827 65%,#111d30);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh;padding:24px}
+    main{max-width:980px;margin:0 auto}.glass{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px #0005;backdrop-filter:blur(18px);padding:22px;margin-bottom:16px}
+    h1{font-size:clamp(20px,4vw,28px);margin:0 0 8px}h2{font-size:16px;margin:0 0 14px}.muted{color:var(--muted);line-height:1.9;font-size:13px}
+    .notice{border:1px solid #3b82f655;background:#1e3a5f55;border-radius:14px;padding:12px 14px;margin:16px 0;color:#dbeafe;font-size:13px;line-height:1.9}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button{border:1px solid var(--line);border-radius:12px;padding:11px 16px;min-height:44px;background:#334a70;color:white;font:inherit;font-size:13px;cursor:pointer}button.secondary{background:#172438}button:disabled{opacity:.55;cursor:wait}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.tile{background:#0d192a99;border:1px solid var(--line);border-radius:14px;padding:13px}.k{font-size:11px;color:var(--muted);margin-bottom:8px}.v{font-size:14px;font-weight:700;overflow-wrap:anywhere}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}table{width:100%;border-collapse:collapse;min-width:360px;font-size:13px}th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;background:#0d192a99}tr:last-child td{border-bottom:0}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#07101d;border:1px solid var(--line);border-radius:14px;padding:14px;max-height:380px;overflow:auto;direction:ltr;text-align:left;font-size:11px;color:#cbd5e1}
+    .foot{font-size:11px;color:var(--muted);line-height:1.9}@media(max-width:600px){body{padding:12px}.glass{padding:16px;border-radius:18px}}
+  </style>
+</head>
+<body>
+<main>
+  <section class="glass">
+    <h1>گزارشگر خواندنی وضعیت همگام‌سازی Billion</h1>
+    <p class="muted">این صفحه فقط وضعیت ذخیره‌شده روی همین مرورگر را می‌خواند تا baseline محلی، شمار رکوردها و صف همگام‌سازی مشخص شود.</p>
+    <div class="notice"><strong>حالت فقط‌خواندنی:</strong> هیچ درخواست شبکه‌ای ارسال نمی‌شود؛ هیچ رکوردی ایجاد، ویرایش، حذف، همگام‌سازی یا جایگزین نمی‌شود. اطلاعات خام حسابداری و شناسه رکوردها در گزارش نمایش داده نمی‌شوند.</div>
+    <div class="actions"><button id="refresh">به‌روزرسانی گزارش</button><button id="copy" class="secondary">کپی گزارش JSON</button></div>
+    <p id="status" class="muted" aria-live="polite">در حال خواندن وضعیت محلی…</p>
+  </section>
+  <section class="glass"><h2>وضعیت baseline</h2><div id="baseline" class="grid"></div></section>
+  <section class="glass"><h2>شمار رکوردهای پایگاه محلی</h2><div id="records" class="table-wrap"></div><p id="dbmeta" class="muted"></p></section>
+  <section class="glass"><h2>صف همگام‌سازی</h2><div id="outbox" class="grid"></div></section>
+  <section class="glass"><h2>گزارش قابل ارسال</h2><pre id="json">پس از تکمیل بررسی، گزارش اینجا نمایش داده می‌شود.</pre><p class="foot">گزارش فقط شامل وضعیت‌ها، زمان‌ها و شمار رکوردهاست؛ محتویات اسناد، نام اشخاص، مبالغ، توکن نشست و شناسه رکوردها در آن قرار نمی‌گیرد.</p></section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const COLLECTIONS = [
+    ['accounts','کدینگ حساب‌ها'],['parties','طرف‌حساب‌ها'],['products','کالاها'],['vouchers','اسناد حسابداری'],
+    ['invoices','فاکتورها'],['cheques','چک‌ها'],['employees','پرسنل'],['assets','دارایی ثابت'],
+    ['costCenters','مراکز هزینه'],['currencies','ارزها'],['exchangeRates','نرخ ارز'],['importDossiers','پرونده‌های واردات'],
+    ['salesOrders','سفارش‌ها'],['subcontractJobs','پیمانکاری'],['rbacOperators','اپراتورها'],['auditLogs','گزارش ممیزی']
+  ];
+  let latestReport = null;
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const tile = (label,value,tone='') => '<div class="tile"><div class="k">'+esc(label)+'</div><div class="v '+tone+'">'+esc(value)+'</div></div>';
+  const countKeys = value => value && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
+
+  function readNormalizedState() {
+    const prefix = 'holoo_apex_normalized_sync_v1:';
+    try {
+      const keys = Object.keys(localStorage).filter(k=>k.startsWith(prefix));
+      const key = keys.find(k=>k===prefix+'atlasris_main') || keys[0] || null;
+      if (!key) return {status:'missing',workspaceId:'atlasris_main',state:null,matchingKeys:0};
+      const raw = localStorage.getItem(key);
+      if (!raw) return {status:'empty',workspaceId:key.slice(prefix.length),state:null,matchingKeys:keys.length};
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.schemaVersion!==1 || !parsed.known || typeof parsed.known!=='object')
+        return {status:'invalid',workspaceId:key.slice(prefix.length),state:null,matchingKeys:keys.length};
+      return {status:'valid',workspaceId:key.slice(prefix.length),state:parsed,matchingKeys:keys.length};
+    } catch(error) {
+      return {status:'unavailable',workspaceId:'atlasris_main',state:null,matchingKeys:0,error:error?.name||'storage_error'};
+    }
+  }
+
+  async function readOperationalDb() {
+    if (!('indexedDB' in window)) return {supported:false,found:false,reason:'indexeddb_unsupported'};
+    if (typeof indexedDB.databases!=='function') return {supported:true,found:null,reason:'database_presence_api_unavailable'};
+    let known;
+    try { known=await indexedDB.databases(); }
+    catch(error) { return {supported:true,found:null,reason:error?.name||'database_list_failed'}; }
+    const meta=known.find(db=>db.name==='holoo_apex_operational_db_v1');
+    if (!meta) return {supported:true,found:false,reason:'database_not_found'};
+    let db;
+    try {
+      db=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('holoo_apex_operational_db_v1');
+        req.onupgradeneeded=()=>{try{req.transaction?.abort();}catch{};reject(new Error('database_disappeared_before_read'));};
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=()=>reject(req.error||new Error('open_failed'));
+        req.onblocked=()=>reject(new Error('open_blocked'));
+      });
+      const names=COLLECTIONS.map(x=>x[0]).filter(name=>db.objectStoreNames.contains(name));
+      const hasMeta=db.objectStoreNames.contains('meta'),hasOutbox=db.objectStoreNames.contains('syncOutbox');
+      const stores=[...names,...(hasMeta?['meta']:[]),...(hasOutbox?['syncOutbox']:[])];
+      if (!stores.length) { const version=db.version;db.close();return {supported:true,found:true,version,reason:'no_expected_stores'}; }
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction(stores,'readonly'),counts={};
+        let localRevision=null,lastCommitAt=null;
+        const outbox={total:0,pending:0,conflict:0,synced:0,archived:0,other:0};
+        for(const name of names) {
+          const req=tx.objectStore(name).count();
+          req.onsuccess=()=>{counts[name]=req.result;};
+          req.onerror=()=>reject(req.error||new Error('count_failed'));
+        }
+        if(hasMeta) {
+          const req=tx.objectStore('meta').get('workspace_meta');
+          req.onsuccess=()=>{if(req.result){localRevision=Number.isFinite(Number(req.result.localRevision))?Number(req.result.localRevision):null;lastCommitAt=typeof req.result.updatedAt==='string'?req.result.updatedAt:null;}};
+          req.onerror=()=>reject(req.error||new Error('meta_read_failed'));
+        }
+        if(hasOutbox) {
+          const req=tx.objectStore('syncOutbox').openCursor();
+          req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;outbox.total++;const status=cursor.value?.status;
+            if(status==='pending')outbox.pending++;else if(status==='conflict')outbox.conflict++;else if(status==='synced')outbox.synced++;else if(status==='archived_before_remote_restore')outbox.archived++;else outbox.other++;cursor.continue();};
+          req.onerror=()=>reject(req.error||new Error('outbox_read_failed'));
+        }
+        tx.oncomplete=()=>{const version=db.version;db.close();resolve({supported:true,found:true,version,stores:names,counts,localRevision,lastCommitAt,outbox});};
+        tx.onerror=()=>{db.close();reject(tx.error||new Error('readonly_transaction_failed'));};
+        tx.onabort=()=>{db.close();reject(tx.error||new Error('readonly_transaction_aborted'));};
+      });
+    } catch(error) { try{db?.close();}catch{} return {supported:true,found:true,reason:error?.name||'database_read_failed'}; }
+  }
+
+  async function collect() {
+    const local=readNormalizedState(),s=local.state,db=await readOperationalDb();
+    const report={
+      generatedAt:new Date().toISOString(),mode:'read_only',workspaceId:local.workspaceId,
+      localStorage:{status:local.status,matchingNormalizedStateKeys:local.matchingKeys},
+      normalizedSync:s?{
+        schemaVersion:s.schemaVersion,baselineCaptured:s.baselineCaptured===true,
+        baselineCapturedAt:typeof s.baselineCapturedAt==='string'?s.baselineCapturedAt:null,
+        serverBaselineCapturedAt:typeof s.serverBaselineCapturedAt==='string'?s.serverBaselineCapturedAt:null,
+        lastEventId:String(s.lastEventId??'0'),knownRecordCount:countKeys(s.known),
+        ignoredLocalRecordCount:countKeys(s.ignoredIds),conflictCount:countKeys(s.conflicts),
+        hasPendingNormalizedOperation:Boolean(s.pending),
+        pendingMutationCount:Array.isArray(s.pending?.mutations)?s.pending.mutations.length:0
+      }:null,
+      operationalDatabase:db,
+      safety:{networkRequestsMade:0,recordsWritten:0,recordsDeleted:0,recordsImported:0,rawAccountingPayloadsIncluded:false}
+    };
+    return report;
+  }
+
+  function render(report) {
+    const s=report.normalizedSync;
+    $('baseline').innerHTML=[
+      tile('حالت ذخیره محلی',report.localStorage.status,report.localStorage.status==='valid'?'ok':'warn'),
+      tile('Baseline محلی',s?(s.baselineCaptured?'ثبت شده':'ثبت نشده'):'نامشخص',s?.baselineCaptured?'ok':'warn'),
+      tile('Baseline سرور',s?.serverBaselineCapturedAt?'ثبت شده':'ثبت نشده',s?.serverBaselineCapturedAt?'ok':'warn'),
+      tile('آخرین شناسه رویداد',s?.lastEventId??'—'),tile('رکوردهای شناخته‌شده',s?.knownRecordCount??'—'),
+      tile('رکوردهای محلی مستثنا',s?.ignoredLocalRecordCount??'—'),tile('تعارض‌های ثبت‌شده',s?.conflictCount??'—',s?.conflictCount?'warn':'ok'),
+      tile('عملیات نرمال‌شده معلق',s?.hasPendingNormalizedOperation?'بله':'خیر',s?.hasPendingNormalizedOperation?'warn':'ok'),
+      tile('تغییرات داخل عملیات معلق',s?.pendingMutationCount??'—'),tile('زمان ثبت baseline سرور',s?.serverBaselineCapturedAt||'ثبت نشده')
+    ].join('');
+    const db=report.operationalDatabase,counts=db?.counts||{};
+    $('records').innerHTML='<table><thead><tr><th>مجموعه</th><th>تعداد محلی</th></tr></thead><tbody>'+
+      COLLECTIONS.map(([key,label])=>'<tr><td>'+esc(label)+'</td><td>'+esc(counts[key]??'—')+'</td></tr>').join('')+'</tbody></table>';
+    $('dbmeta').textContent=!db?.found?(db?.reason==='database_not_found'?'پایگاه عملیاتی IndexedDB در این مرورگر پیدا نشد.':'وضعیت IndexedDB: '+(db?.reason||'نامشخص')):
+      'نسخه DB: '+(db.version??'—')+' · نسخه محلی: '+(db.localRevision??'—')+' · آخرین ثبت محلی: '+(db.lastCommitAt||'نامشخص');
+    const o=db?.outbox;
+    $('outbox').innerHTML=[tile('کل عملیات صف',o?.total??'—'),tile('در انتظار ارسال',o?.pending??'—',o?.pending?'warn':'ok'),
+      tile('دارای تعارض',o?.conflict??'—',o?.conflict?'warn':'ok'),tile('همگام‌شده',o?.synced??'—'),tile('بایگانی‌شده',o?.archived??'—')].join('');
+    $('json').textContent=JSON.stringify(report,null,2);
+  }
+
+  async function refresh() {
+    $('refresh').disabled=true;$('status').textContent='در حال خواندن فقط‌خواندنی LocalStorage و IndexedDB…';
+    try { latestReport=await collect();render(latestReport);$('status').textContent='گزارش آماده است. هیچ داده‌ای تغییر نکرده است.'; }
+    catch(error) { $('status').textContent='خواندن گزارش کامل نشد: '+(error?.name||'خطای نامشخص'); }
+    finally { $('refresh').disabled=false; }
+  }
+  $('refresh').addEventListener('click',refresh);
+  $('copy').addEventListener('click',async()=>{
+    if(!latestReport)return;
+    try{await navigator.clipboard.writeText(JSON.stringify(latestReport,null,2));$('status').textContent='گزارش JSON کپی شد.';}
+    catch{$('status').textContent='کپی خودکار مجاز نیست؛ متن JSON را از کادر گزارش انتخاب و کپی کن.';}
+  });
+  void refresh();
+})();
+</script>
+</body>
+</html>
