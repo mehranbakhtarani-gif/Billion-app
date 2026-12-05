@@ -46,6 +46,9 @@ assert.ok(client.includes('deviceInstanceId'), 'Client must send a stable physic
 assert.ok(client.includes('deviceSecret'), 'Client must send the local cryptographic device secret');
 assert.ok(client.includes('Never replace a previously persisted wrapping key'), 'Recovery must never overwrite an existing device wrapping key');
 assert.ok(client.includes('if (existingEnv !== undefined)'), 'Existing encrypted device secrets must be handled as immutable recovery state');
+assert.ok(client.includes('findExistingProtectedTrustedDeviceCredentials'), 'Login must discover previously sealed credentials if localStorage device ID changed');
+assert.ok(client.includes('getAllKeys()'), 'Recovery must enumerate existing IndexedDB device-key records read-only');
+assert.ok(client.includes('DEVICE_RECOVERY_NOT_MATCHED'), 'Recovery must fail closed instead of silently enrolling a replacement device');
 assert.ok(client.includes('از ساخت کلید جایگزین خودداری شد'), 'Undecryptable existing device secrets must fail closed instead of silently rotating');
 assert.ok(app.includes('loginWithDeviceAuth(label)'), 'UI must expose the three device choices');
 assert.ok(hook.includes('loginWithHolooDevice(label, supabaseWorkspaceId, deviceId'), 'Supabase hook must pass stable deviceInstanceId');
