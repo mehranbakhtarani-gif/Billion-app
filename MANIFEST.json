@@ -70,8 +70,8 @@
     },
     {
       "path": "docs/audits/permanent-voucher-ledger-integration-plan.md",
-      "bytes": 15219,
-      "sha256": "0773b0e1caed5a62245dfc08f91efead01d58d0328b3ff5563aca7511788096e"
+      "bytes": 17099,
+      "sha256": "1726f8f4cc9b169a5e23b05f4c793d3123e9467585e64686e94e06ab4a7aba1d"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
