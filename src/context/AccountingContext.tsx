@@ -898,7 +898,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setAccounts((prev) => [...prev, full]);
       showToast(`حساب «${acc.title}» با کد ${acc.code} در کدینگ ثبت شد.`);
     },
-    [ownerId, showToast, assertPermission]
+    [accounts, ownerId, showToast, assertPermission]
   );
 
   const updateAccount = useCallback(
