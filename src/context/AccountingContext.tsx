@@ -62,6 +62,7 @@ import {
   normalizeProductCostState,
 } from '../lib/inventoryCostingEngine';
 import { generateSafeId, getTodayShamsi } from '../lib/format';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import {
   annotateVoucherLinesWithCurrency,
   BASE_CURRENCY_CODE,
@@ -2012,40 +2013,51 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         showToast('مانده نسیه این فاکتور قبلاً صفر و تسویه شده است.');
         return false;
       }
+      if (!isValidJalaliDate(payload.date)) {
+        showToast('تاریخ تسویه معتبر نیست.', 'error');
+        return false;
+      }
       const fy = extractFiscalYearFromDate(payload.date);
       if (fy && profile.closedFiscalYears?.includes(fy)) {
         showToast(`سال مالی ${fy} بسته شده است و ثبت سند تسویه در آن مجاز نیست.`, 'error');
         return false;
       }
-      const safeAmount = Math.min(inv.creditAmount, Math.max(0, Math.round(Number(payload.amount) || 0)));
-      if (safeAmount <= 0) {
-        showToast('مبلغ تسویه باید بزرگ‌تر از صفر باشد.', 'warning');
+      if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0 || !Number.isSafeInteger(inv.creditAmount)) {
+        showToast('مبلغ تسویه و مانده فاکتور باید عدد صحیح و در محدوده امن مالی باشند.', 'error');
         return false;
       }
-
+      if (payload.amount > inv.creditAmount) {
+        showToast('مبلغ تسویه نمی‌تواند از مانده نسیه فاکتور بیشتر باشد.', 'warning');
+        return false;
+      }
+      const safeAmount = payload.amount;
       const isReceipt = inv.invoiceType === 'sale' || inv.invoiceType === 'purchase_return';
-      const cashCode =
-        payload.method === 'cheque'
-          ? isReceipt
-            ? '10401'
-            : '30201'
-          : accounts.find((a) => a.code === payload.accountCode)?.code ||
-            (payload.method === 'cash' ? '10101' : '10201');
-      const cashTitle =
-        accounts.find((a) => a.code === cashCode)?.title ||
-        (payload.method === 'cash'
-          ? 'صندوق مرکزی شرکت'
-          : payload.method === 'cheque'
-            ? isReceipt
-              ? 'اسناد دریافتنی (چک‌های نزد صندوق)'
-              : 'اسناد پرداختنی (چک‌های صادره)'
-            : 'بانک ملت — حساب جاری شرکتی');
-
+      const cashCode = payload.method === 'cheque'
+        ? isReceipt ? '10301' : '30201'
+        : payload.accountCode;
+      const cashAcc = accounts.find((account) => account.code === cashCode);
+      const expectedCashPrefix = payload.method === 'cash' ? '101' : payload.method === 'bank' ? '102' : null;
+      if (!cashAcc || !['moein', 'tafsili'].includes(cashAcc.level) || (expectedCashPrefix && !cashAcc.code.startsWith(expectedCashPrefix))) {
+        showToast(payload.method === 'cheque'
+          ? 'حساب اسناد دریافتنی/پرداختنی چک در کدینگ تعریف نشده است.'
+          : payload.method === 'cash'
+            ? 'برای تسویه نقدی، حساب صندوق معتبر انتخاب کنید.'
+            : 'برای تسویه بانکی، حساب بانکی معتبر انتخاب کنید.', 'error');
+        return false;
+      }
       const party = parties.find((p) => p.id === inv.partyId);
-      const partyCode = party?.accountCode || (isReceipt ? '10301' : '30101');
-      const partyTitle =
-        accounts.find((a) => a.code === partyCode)?.title ||
-        (partyCode.startsWith('301') ? 'بستانکاران و تأمین‌کنندگان' : 'بدهکاران تجاری و مشتریان');
+      if (!party) {
+        showToast('طرف‌حساب فاکتور در فهرست اشخاص پیدا نشد؛ تسویه انجام نشد.', 'error');
+        return false;
+      }
+      const partyCode = party.accountCode;
+      const partyAcc = accounts.find((account) => account.code === partyCode);
+      if (!partyAcc || !['moein', 'tafsili'].includes(partyAcc.level)) {
+        showToast('حساب معین طرف‌حساب در کدینگ پیدا نشد؛ ابتدا اطلاعات طرف‌حساب را اصلاح کنید.', 'error');
+        return false;
+      }
+      const cashTitle = cashAcc.title;
+      const partyTitle = partyAcc.title;
 
       const methodLabel =
         payload.method === 'cash' ? 'نقدی صندوق' : payload.method === 'cheque' ? 'چک صیادی' : 'واریز بانکی / POS';
