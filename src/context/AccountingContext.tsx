@@ -954,6 +954,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const addParty = useCallback(
     async (party: Omit<Party, 'id' | 'ownerId'>) => {
       if (!assertAnyPermission(['canCreateVoucher', 'canIssueInvoice', 'canManageTreasury'])) return;
+      if (!party.name.trim() || !party.code.trim() || parties.some((existing) => existing.code === party.code)) {
+        showToast('نام و کد یکتای طرف‌حساب الزامی است.', 'error');
+        return;
+      }
       if (party.accountCode && !accounts.some((account) => account.code === party.accountCode)) {
         showToast('حساب معین طرف‌حساب در کدینگ وجود ندارد؛ ابتدا حساب معتبر تعریف کنید.', 'error');
         return;
@@ -963,7 +967,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setParties((prev) => [full, ...prev]);
       showToast(`طرف‌حساب «${party.name}» با موفقیت تعریف شد.`);
     },
-    [accounts, ownerId, showToast, assertAnyPermission]
+    [accounts, parties, ownerId, showToast, assertAnyPermission]
   );
 
   const updateParty = useCallback(
