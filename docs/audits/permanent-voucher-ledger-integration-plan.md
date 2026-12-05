@@ -115,3 +115,22 @@ The tracked migrations are not currently a complete, independently replayable re
 
 Do not fabricate historical migration bodies or mark a candidate as exact based only on object names. The safe next step is to construct a separately labelled disposable baseline from a complete catalog export (tables, types, sequences, constraints, indexes, functions, triggers, RLS policies, grants, and extension prerequisites), then run the production ledger writer and FIFO scenarios against that baseline. This would validate the current schema behavior; it would not retroactively recreate the original migration history. Until that baseline and the full sales, purchase, sale-return, purchase-return, FIFO, replay/idempotency, and atomic-rollback tests pass, PR #28 remains Draft and no live migration/backfill is authorized.
 
+### Disposable production ledger-writer verification
+
+A second, isolated PostgreSQL 17 database now exercises the current production `holoo_apex_capture_posted_voucher_to_ledger()` function body retrieved read-only from the live catalog. The new fixture applies the branch migration and installs that production trigger body; it does not pretend to replay the missing historical migrations.
+
+The new smoke test passed and verified six posted journals and sixteen balanced ledger lines across:
+- Standalone opening voucher.
+- Sale invoice consuming two FIFO layers in oldest-first order, with COGS derived from source-layer costs.
+- Purchase receipt with a verified receipt layer and computed unit cost.
+- Sale return with inventory receipt valued from the unit-cost snapshot.
+- Purchase return constrained to its lot and FIFO carrying value.
+- Waste posting valued from FIFO allocations.
+- Atomic rollback when a sale batch omits the required product event; neither the event batch nor a ledger journal survives.
+
+The PostgreSQL 17 workflow completed successfully on commit `5be39055f5f6035d50ecb78cb184b284c2246f22`. The standard CI workflow also completed successfully: dependency audit, TypeScript, ESLint, test suite, production build, and delivery manifest/checksum verification all passed.
+
+Scope limitation: these are targeted disposable behavior fixtures built around the production ledger trigger and the bridge migration, not a byte-for-byte replay of all 44 historical migration versions, and not a live API/device-auth integration test. The complete historical schema provenance gap remains open.
+
+A final read-only production count after these tests still shows 132 normalized records, 6 undeleted permanent vouchers, 195 change-feed events, 0 ledger events, 0 ledger journals, and 0 ledger lines. The disposable tests do not connect to or mutate the live database.
+
