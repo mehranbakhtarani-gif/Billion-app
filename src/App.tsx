@@ -632,6 +632,13 @@ export default function App() {
         return;
       }
 
+      const keyTarget = e.target;
+      const isEditingText =
+        keyTarget instanceof HTMLElement &&
+        (keyTarget.isContentEditable ||
+          Boolean(keyTarget.closest('input, textarea, select, [contenteditable="true"]')));
+      if (isEditingText && !e.altKey && !(e.ctrlKey || e.metaKey)) return;
+
       if (
         (e.altKey && e.key.toLowerCase() === 'p') ||
         ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k')
@@ -863,6 +870,8 @@ export default function App() {
           <div key={group.id} className="space-y-0.5">
             <button
               type="button"
+              aria-expanded={isOpen}
+              aria-controls={`menu-group-${group.id}`}
               onMouseEnter={prefetchThisGroup}
               onFocus={prefetchThisGroup}
               onClick={() => {
@@ -902,7 +911,10 @@ export default function App() {
             </button>
 
             {isOpen && group.items && (
-              <div className="pr-5 pl-1 pt-1 pb-1.5 space-y-0.5 border-r border-slate-200/80 dark:border-white/[0.07] mr-5">
+              <div
+                id={`menu-group-${group.id}`}
+                className="pr-5 pl-1 pt-1 pb-1.5 space-y-0.5 border-r border-slate-200/80 dark:border-white/[0.07] mr-5"
+              >
                 {group.items.map((sub) => {
                   const isSubActive = activeSubKey
                     ? activeSubKey === sub.key
