@@ -2606,7 +2606,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                           showToast(error instanceof Error ? `خواندن فایل ناموفق بود: ${error.message}` : 'خواندن فایل ناموفق بود.', 'error');
                         }
                       };
-                      if (/\\.(xlsx|xls)$/i.test(file.name)) reader.readAsArrayBuffer(file);
+                      if (/\.(xlsx|xls)$/i.test(file.name)) reader.readAsArrayBuffer(file);
                       else reader.readAsText(file);
                       e.target.value = '';
                     }}
