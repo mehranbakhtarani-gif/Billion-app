@@ -220,6 +220,32 @@ runTest('2. mergeWorkspacesDeterministicLWW converges deterministically across 3
   assert.equal(parsedBA.profile.companyName, 'پارس نخ مهران (آپدیت موبایل)');
 });
 
+runTest('1z. same-time same-device record conflicts converge independent of merge order', () => {
+  const timestamp = '2026-12-05T12:00:00.000Z';
+  const left = JSON.stringify({
+    products: [{
+      id: 'p_tie', uuid: 'p_tie', deviceId: 'holoo-mesh-mehran-phone1',
+      updatedAt: timestamp, isDeleted: false, name: 'Alpha', price: 100,
+    }],
+  });
+  const right = JSON.stringify({
+    products: [{
+      id: 'p_tie', uuid: 'p_tie', deviceId: 'holoo-mesh-mehran-phone1',
+      updatedAt: timestamp, isDeleted: false, name: 'Beta', price: 200,
+    }],
+  });
+  const forward = mergeWorkspacesDeterministicLWW(
+    left, right, 'holoo-mesh-mehran-laptop'
+  );
+  const reverse = mergeWorkspacesDeterministicLWW(
+    right, left, 'holoo-mesh-mehran-laptop'
+  );
+  const forwardRecord = JSON.parse(forward.mergedSnapshotJson).products[0];
+  const reverseRecord = JSON.parse(reverse.mergedSnapshotJson).products[0];
+  assert.deepEqual(forwardRecord, reverseRecord);
+  assert.equal(forwardRecord.name, 'Beta');
+});
+
 runTest('2. tombstone-only merge is marked changed so the deletion metadata is durably imported', () => {
   const localSnapshot = JSON.stringify({ products: [] });
   const remoteSnapshot = JSON.stringify({
