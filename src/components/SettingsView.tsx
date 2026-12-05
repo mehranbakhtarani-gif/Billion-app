@@ -738,7 +738,7 @@ export const SettingsView: React.FC<{
                 مدیریت ذخیره‌سازی ابری و همگام‌سازی خودکار (Supabase PostgreSQL)
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">
-                داده‌های مالی و افزونه‌های فضای کاری شما به‌صورت یکپارچه روی سرور PostgreSQL در Supabase همگام‌سازی می‌شوند و حداکثر ۳ نسخه آخر پشتیبان ابری به‌صورت خودکار نگهداری و نسخه‌های قدیمی‌تر پاکسازی می‌شوند.
+                رکوردهای مالی در Supabase همگام‌سازی می‌شوند. Worker هر ۶ ساعت زمان آخرین Snapshot را بررسی می‌کند و اگر از نسخهٔ قبلی ۲۴ ساعت گذشته باشد، یک نسخهٔ اتمیک می‌سازد؛ ۳ نسخهٔ آخر نگهداری می‌شوند.
               </p>
             </div>
           </div>
@@ -757,7 +757,7 @@ export const SettingsView: React.FC<{
                 <div className="flex items-center gap-2">
                   <Server className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span className="font-bold text-slate-900 dark:text-white text-sm">
-                    نمایش و تست زنده سرور + پشتیبان‌گیری خودکار مستقل Supabase
+                    نمایش و تست زنده سرور + Snapshot روزانهٔ مستقل Supabase
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -853,7 +853,7 @@ export const SettingsView: React.FC<{
                 </div>
 
                 <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">پشتیبان‌گیری خودکار مستقل</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">همگام‌سازی خودکار ابری</div>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <span
                       className={`font-bold ${
@@ -879,7 +879,7 @@ export const SettingsView: React.FC<{
                     </button>
                   </div>
                   <div className="mt-1 text-[10.5px] text-slate-500 truncate">
-                    ذخیره خودکار در تغییرات + هر ۵ دقیقه
+                    همگام‌سازی خودکار رکوردها در تغییرات + هر ۵ دقیقه
                   </div>
                 </div>
               </div>
