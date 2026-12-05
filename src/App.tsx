@@ -2060,7 +2060,7 @@ export default function App() {
                                 type="button"
                                 onClick={() => {
                                   setShowCloudPopover(false);
-                                  setActiveModule('settings');
+                                  navigate('settings', 'cloud', 'tool-cloud');
                                 }}
                                 className="font-bold underline hover:text-rose-900 dark:hover:text-rose-100 cursor-pointer"
                               >
@@ -2117,7 +2117,7 @@ export default function App() {
                               type="button"
                               onClick={() => {
                                 setShowCloudPopover(false);
-                                setActiveModule('settings');
+                                navigate('settings', 'cloud', 'tool-cloud');
                               }}
                               className="text-teal-700 dark:text-teal-400 font-semibold hover:underline"
                             >
