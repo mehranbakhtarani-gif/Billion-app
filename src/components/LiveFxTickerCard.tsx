@@ -47,7 +47,7 @@ interface CachedLiveFxPayload extends LiveFxResponse {
 
 function loadCachedFx(source: FxSourceId): CachedLiveFxPayload | null {
   try {
-    const raw = localStorage.getItem(`${CACHED_FX_STORAGE_KEY}_${source}`) || (source === 'tgju' ? localStorage.getItem('holoo_apex_cached_live_fx_v1') : null);
+    const raw = localStorage.getItem(`${CACHED_FX_STORAGE_KEY}_${source}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedLiveFxPayload;
     return Array.isArray(parsed?.items) && parsed.items.length > 0 ? parsed : null;
