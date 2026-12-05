@@ -290,38 +290,57 @@ export async function saveLocalSnapshot(params: {
 }): Promise<LocalBackupSnapshotMeta | null> {
   const snap = buildSnapshotObject(params);
   // Always update the synchronous latest-snapshot slot too
+  let fallbackSaved = false;
   try {
     localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(snap));
+    const persisted = readSyncCloseSnapshot();
+    fallbackSaved = Boolean(
+      persisted &&
+      persisted.id === snap.id &&
+      persisted.payloadJson === snap.payloadJson &&
+      persisted.checksum256 === snap.checksum256
+    );
   } catch {
-    // ignore quota error on localStorage and rely on IndexedDB
+    // IndexedDB remains the primary durable path when localStorage is unavailable.
   }
 
+  let db: IDBDatabase | null = null;
+  let indexedDbSaved = false;
   try {
-    const db = await openBackupDb();
+    db = await openBackupDb();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.put(snap);
+      const tx = db!.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(snap);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error || new Error('Local backup transaction failed'));
+      tx.onabort = () => reject(tx.error || new Error('Local backup transaction aborted'));
     });
+    indexedDbSaved = true;
 
-    // Prune oldest snapshots beyond MAX_SNAPSHOTS
-    const all = await listLocalSnapshotsRaw(db);
-    if (all.length > MAX_SNAPSHOTS) {
-      const toDelete = all.slice(MAX_SNAPSHOTS);
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        const store = tx.objectStore(STORE_NAME);
-        toDelete.forEach((s) => store.delete(s.id));
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
+    // Retention cleanup is best-effort; it must not invalidate a snapshot already committed.
+    try {
+      const all = await listLocalSnapshotsRaw(db);
+      if (all.length > MAX_SNAPSHOTS) {
+        const toDelete = all.slice(MAX_SNAPSHOTS);
+        await new Promise<void>((resolve, reject) => {
+          const tx = db!.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          toDelete.forEach((s) => store.delete(s.id));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('Local backup retention failed'));
+          tx.onabort = () => reject(tx.error || new Error('Local backup retention aborted'));
+        });
+      }
+    } catch {
+      // Keep the successfully committed backup even if pruning older versions fails.
     }
-    db.close();
   } catch {
-    // Fallback already saved in localStorage
+    // A verified localStorage copy may still provide the fallback.
+  } finally {
+    db?.close();
   }
+
+  if (!indexedDbSaved && !fallbackSaved) return null;
 
   const { payloadJson: _ignored, ...meta } = snap;
   return meta;
@@ -368,24 +387,30 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
   }
 }
 
-export async function loadLocalSnapshotPayload(snapshotId: string): Promise<string | null> {
+export async function loadLocalSnapshotRecord(snapshotId: string): Promise<LocalBackupSnapshot | null> {
   const syncSnap = readSyncCloseSnapshot();
-  if (syncSnap && syncSnap.id === snapshotId) {
-    return syncSnap.payloadJson;
-  }
+  if (syncSnap && syncSnap.id === snapshotId) return syncSnap;
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openBackupDb();
-    const found = await new Promise<LocalBackupSnapshot | undefined>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
+    db = await openBackupDb();
+    return await new Promise<LocalBackupSnapshot | null>((resolve, reject) => {
+      const tx = db!.transaction(STORE_NAME, 'readonly');
       const req = tx.objectStore(STORE_NAME).get(snapshotId);
-      req.onsuccess = () => resolve(req.result as LocalBackupSnapshot | undefined);
-      req.onerror = () => reject(req.error);
+      req.onsuccess = () => resolve((req.result as LocalBackupSnapshot | undefined) ?? null);
+      req.onerror = () => reject(req.error || new Error('Local backup read failed'));
     });
-    db.close();
-    return found?.payloadJson ?? null;
   } catch {
     return null;
+  } finally {
+    db?.close();
   }
+}
+
+export async function loadLocalSnapshotPayload(snapshotId: string): Promise<string | null> {
+  const snapshot = await loadLocalSnapshotRecord(snapshotId);
+  if (!snapshot) return null;
+  const integrity = verifyLocalBackupIntegrity(snapshot);
+  return integrity.valid ? snapshot.payloadJson : null;
 }
 
 export async function deleteLocalSnapshot(snapshotId: string): Promise<void> {
