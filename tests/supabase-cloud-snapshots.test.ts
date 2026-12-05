@@ -34,7 +34,9 @@ assert.ok(snapshotRoute.includes('snapshotSizeBytes'), 'Worker must return snaps
 assert.ok(server.includes("app.post('/api/supabase/snapshots'") && server.includes('rpc/holoo_create_workspace_snapshot_from_db'), 'Express must expose atomic snapshot creation');
 assert.ok(server.includes("app.get('/api/supabase/snapshots/:snapshotId'"), 'Express must expose snapshot download');
 assert.ok(client.includes('/api/supabase/snapshots'), 'Client must use the dedicated snapshot API');
-assert.ok(client.includes('maybeCreateDailySupabaseCloudSnapshot') && dualSync.includes('maybeCreateDailySupabaseCloudSnapshot'), 'Signed manager device must create rolling daily cloud snapshots when auto-backup is enabled');
+assert.ok(worker.includes('async scheduled(controller, env, ctx)') && worker.includes('runDailyCloudSnapshots'), 'Cloudflare must create daily snapshots on a server schedule independent of open app sessions');
+assert.ok(worker.includes('holoo_apex_trusted_devices') && worker.includes('holoo_create_workspace_snapshot_from_db'), 'Scheduled backups must use an active admin/accountant device and the atomic database snapshot RPC');
+assert.ok(!client.includes('maybeCreateDailySupabaseCloudSnapshot') && !dualSync.includes('maybeCreateDailySupabaseCloudSnapshot'), 'Daily cloud snapshots must not depend on a browser timer');
 assert.ok(settings.includes('آرشیو Snapshot ابری') && settings.includes('بازیابی مستقیم Snapshot'), 'Settings must disclose current archive and restore capabilities');
 
 assert.ok(server.includes("app.get('/api/supabase/accounting/records/:collection'"), 'Express must expose paginated current normalized records');
