@@ -594,14 +594,6 @@ export function useLocalFirstMeshSync() {
                     })
                   );
                 }
-                for (const opId of ackedOpIds) {
-                  await recordInboxOperation({
-                    operationId: opId,
-                    sourceDeviceId: fromPeerId,
-                    payloadHash: mergedFp,
-                    receivedAt: new Date().toISOString(),
-                  });
-                }
                 const savedCount = await persistTaggedSnapshotToDexie(
                   currentMergedJson,
                   selectedPeerId
@@ -632,6 +624,17 @@ export function useLocalFirstMeshSync() {
                 isRemoteUpdateRef.current = false;
               }, 1600);
             }
+          }
+
+          // Persist inbox deduplication for every acknowledged operation, including
+          // idempotent no-op merges where the workspace already contained the state.
+          for (const opId of ackedOpIds) {
+            await recordInboxOperation({
+              operationId: opId,
+              sourceDeviceId: fromPeerId,
+              payloadHash: computePayloadFingerprint(currentMergedJson),
+              receivedAt: new Date().toISOString(),
+            });
           }
 
           // Advance and persist the remote vector clock only after a successful import
