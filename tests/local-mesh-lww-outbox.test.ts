@@ -11,6 +11,8 @@ import {
   buildRelayEnvelopesFromOutbox,
   compactRelayEnvelopesForPeer,
   computeMeshAuthTag,
+  decryptMeshRelayEnvelopes,
+  encryptMeshRelayEnvelopes,
   evaluateVectorExchangeDecision,
   getOtherMeshPeerIds,
   HolooPeerMeshManager,
@@ -266,6 +268,41 @@ await runAsyncTest('4. 3-device Peer ID allowlist & WebCrypto HMAC authTag valid
   assert.match(tagA, /^htag3_[0-9a-f]{64}$/);
   assert.equal(tagA, tagB);
   assert.notEqual(tagA, tagC);
+});
+
+await runAsyncTest('4b. relay snapshots are encrypted before transport and restored after receipt', async () => {
+  const source: MeshRelayEnvelope[] = [
+    {
+      operationId: 'relay_sensitive',
+      originDeviceId: 'holoo-mesh-mehran-phone1',
+      payloadHash: 'relay-hash',
+      snapshotJson: JSON.stringify({ vouchers: [{ id: 'secret-voucher', amount: 987654321 }] }),
+      deliveredToPeers: [],
+      requiredPeers: ['holoo-mesh-mehran-laptop'],
+      createdAt: '2026-11-24T10:00:00.000Z',
+      summary: 'sensitive accounting relay',
+    },
+    {
+      operationId: 'relay_compacted',
+      originDeviceId: 'holoo-mesh-mehran-phone2',
+      payloadHash: 'relay-hash-2',
+      snapshotJson: '',
+      deliveredToPeers: ['holoo-mesh-mehran-laptop'],
+      requiredPeers: ['holoo-mesh-mehran-laptop'],
+      createdAt: '2026-11-24T10:01:00.000Z',
+      summary: 'metadata-only relay',
+    },
+  ];
+  const encrypted = await encryptMeshRelayEnvelopes('Secret-Mesh-Pass#2026', source);
+  assert.notEqual(encrypted[0].snapshotJson, source[0].snapshotJson);
+  assert.match(encrypted[0].snapshotJson, /^billion-e2ee-v1:/);
+  assert.equal(encrypted[1].snapshotJson, '');
+  const decrypted = await decryptMeshRelayEnvelopes('Secret-Mesh-Pass#2026', encrypted);
+  assert.deepEqual(decrypted, source);
+  await assert.rejects(
+    decryptMeshRelayEnvelopes('Different-Pass#2026', encrypted),
+    /decrypt|operation|AES|GCM/i
+  );
 });
 
 runTest('5. buildRelayEnvelopesFromOutbox selects only pending p2p_mesh operations for relay', () => {
