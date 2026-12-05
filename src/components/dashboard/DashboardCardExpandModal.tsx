@@ -28,8 +28,6 @@ import {
   Cell,
   ComposedChart,
   Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
