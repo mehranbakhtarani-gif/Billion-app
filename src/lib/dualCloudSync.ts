@@ -1041,7 +1041,9 @@ export async function resetSupabaseCloudStorage(
 }> {
   const apiBase = await resolveSupabaseApiBaseUrl();
   if (apiBase === null) {
-    return { ok: true, deletedWorkspace: false, deletedBackups: 0, deletedAuditLogs: false };
+    return options.factoryReset
+      ? { ok: false, error: 'بازنشانی کامل بدون اتصال به API سرور امکان‌پذیر نیست.', code: 'API_UNAVAILABLE' }
+      : { ok: true, deletedWorkspace: false, deletedBackups: 0, deletedAuditLogs: false };
   }
   try {
     const resetPath = options.factoryReset ? '/api/supabase/factory-reset' : '/api/supabase/reset';
@@ -1071,7 +1073,7 @@ export async function resetSupabaseCloudStorage(
       error?: string;
       code?: string;
     };
-    if (!resp.ok) {
+    if (!resp.ok || json.ok !== true) {
       return {
         ok: false,
         error: json.error || 'خطا در پاکسازی فضای ابری Supabase',
