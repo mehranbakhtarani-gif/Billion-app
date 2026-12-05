@@ -104,7 +104,7 @@ async function collect(){
   distinctRecordIds:logIds.length===new Set(logIds).size,
   timestampsDistinct:sortedLogs.length===2&&!!sortedLogs[0].isoTimestamp&&!!sortedLogs[1].isoTimestamp&&sortedLogs[0].isoTimestamp!==sortedLogs[1].isoTimestamp,
   sameModuleAndAction:logs.length===2&&logs.every(r=>r.module===logs[0].module&&r.action===logs[0].action),
-  events:sortedLogs.map(r=>({recordFingerprint:logIds[logs.indexOf(r)],timestamp:clean(r.timestamp,48),isoTimestamp:clean(r.isoTimestamp,48),module:clean(r.module,48),action:clean(r.action,48),operatorRole:clean(r.operatorRole,32)}))
+  events:sortedLogs.map(r=>({recordFingerprint:logIds[logs.indexOf(r)],timestamp:clean(r.timestamp,48),isoTimestamp:clean(r.isoTimestamp,48),module:clean(r.module,48),action:clean(r.action,48)}))
  };
  const mode=readLocalStorage(MODE_KEY);
  const allowedModes=['ask','keep_local','restore_remote'];
