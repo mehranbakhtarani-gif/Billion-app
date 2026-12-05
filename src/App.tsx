@@ -559,7 +559,7 @@ export default function App() {
   const navigate = useCallback((mod: ActiveModule, intent?: string, subKey?: string) => {
     prefetchModule(mod);
     setMobileMenuOpen(false);
-    const gid = findGroupIdForModule(mod, intent);
+    const gid = findGroupIdForModule(mod, intent, subKey);
     if (gid !== 'dashboard') {
       setOpenGroups((prev) => (prev[gid] ? prev : { ...prev, [gid]: true }));
     }
@@ -583,6 +583,10 @@ export default function App() {
     const [, target, ...rest] = navHistory;
     setNavHistory([target, ...rest]);
     prefetchModule(target.module);
+    const targetGroupId = findGroupIdForModule(target.module, target.intent, target.subKey ?? undefined);
+    if (targetGroupId !== 'dashboard') {
+      setOpenGroups((prev) => (prev[targetGroupId] ? prev : { ...prev, [targetGroupId]: true }));
+    }
     startModuleTransition(() => {
       setActiveModule(target.module);
       setModuleIntent(target.intent);
