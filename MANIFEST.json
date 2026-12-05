@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T23:58:29.693Z",
+  "generatedAt": "2026-12-05T23:59:50.340Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -860,8 +860,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 205207,
-      "sha256": "fcf5f3ed16483d4be2e151ee128d532b7f6d05c6bea099ca03659084568bb669"
+      "bytes": 205136,
+      "sha256": "a65dbbc6be707e0a62204f5de14310de38b5a6be780eab86eff8cffd7adf46fd"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -925,8 +925,8 @@
     },
     {
       "path": "src/lib/accountingEngine.ts",
-      "bytes": 196391,
-      "sha256": "74f5fa0009ae9923bec61d95a6393eb145aa19ce0d3d522239768c3d12a36634"
+      "bytes": 196275,
+      "sha256": "362fd6b5e445af959b99c8293fe88dde4e8c63970d919dfd664d2e8c98b24ced"
     },
     {
       "path": "src/lib/accountingIntegrityEngine.ts",
@@ -1255,8 +1255,8 @@
     },
     {
       "path": "src/types/accounting.ts",
-      "bytes": 16811,
-      "sha256": "ad7202e11e822216689564cf7d13a346ef6959e99f42d32ad3cff81ffb2560d9"
+      "bytes": 16702,
+      "sha256": "1f64cdd66da3d8ab4200965c1c0e7c5d1c1364ae76140139ab33d99c537c2d35"
     },
     {
       "path": "supabase/migrations/202611300001_accounting_records_and_voucher_counters.sql",
@@ -1460,8 +1460,8 @@
     },
     {
       "path": "tests/finance-tab-interactions.test.ts",
-      "bytes": 10412,
-      "sha256": "89934ec3ec5575b72dd0306f86dd9f1f19ae62312d648ab18ea7167cf25a7e51"
+      "bytes": 10287,
+      "sha256": "240ef6054c47e97ea1d075ed5a196fcfec4b14a277c92bfab3a3bd47b7e72269"
     },
     {
       "path": "tests/full-remediation-verification.test.ts",
