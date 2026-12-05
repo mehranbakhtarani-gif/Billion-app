@@ -30,6 +30,10 @@ assert.ok(worker.includes("token.startsWith('sbd2.')"), 'Worker must verify sign
 assert.ok(!worker.includes("token.startsWith('sbd0.')"), 'Worker must NOT accept forgeable unsigned sbd0 tokens');
 assert.ok(worker.includes('createHmac') && worker.includes('timingSafeEqual'), 'Worker must sign & verify tokens with HMAC-SHA256 + timingSafeEqual');
 assert.ok(worker.includes('holoo_apex_trusted_devices') && worker.includes('DEVICE_SPOOFING_BLOCKED'), 'Worker must block device spoofing');
+assert.ok(worker.includes('device_recovered_by_secret'), 'Worker must recover the existing trusted device when its local ID is lost but its original secret survives');
+assert.ok(worker.includes("device_label: 'eq.' + label") && worker.includes("status: 'eq.active'"), 'Secret-based recovery must be limited to the single active device with the selected label');
+assert.ok(worker.includes('effectiveDeviceInstanceId'), 'Recovered sessions must retain the original server-side device ID');
+assert.ok(worker.includes('no enrollment performed'), 'Secret-based recovery must not enroll or rotate device credentials');
 assert.ok(worker.includes('holoo_check_and_increment_rate_limit'), 'Worker must use persistent global rate limiting');
 assert.ok(worker.includes("authSource: 'supabase_device'"), 'Worker must identify device sessions');
 
