@@ -90,6 +90,17 @@ export interface MeshMetaRecord {
   updatedAt: string;
 }
 
+export interface MeshAckReceiptQueueItem {
+  receiptId: string;
+  targetPeerId: MeshDevicePeerId;
+  acknowledgedByPeerId: MeshDevicePeerId;
+  receivedOperationIds: string[];
+  payloadHash: string;
+  syncedAt: string;
+  relayPath: MeshDevicePeerId[];
+  createdAt: string;
+}
+
 export interface StoragePersistenceInfo {
   supported: boolean;
   persisted: boolean;
@@ -178,6 +189,59 @@ export function getMeshDexieDb(): HolooApexMeshDB | null {
     dbInstance = new HolooApexMeshDB();
   }
   return dbInstance;
+}
+
+const MESH_ACK_QUEUE_PREFIX = 'pending_mesh_ack_receipt:';
+
+export async function persistPendingMeshAckReceipt(
+  item: MeshAckReceiptQueueItem
+): Promise<boolean> {
+  const db = getMeshDexieDb();
+  if (!db) return false;
+  const key = `${MESH_ACK_QUEUE_PREFIX}${item.receiptId}:${item.targetPeerId}`;
+  try {
+    await db.meshMeta.put({ key, value: item, updatedAt: new Date().toISOString() });
+    const saved = await db.meshMeta.get(key);
+    return Boolean(saved && saved.value && (saved.value as MeshAckReceiptQueueItem).receiptId === item.receiptId);
+  } catch {
+    return false;
+  }
+}
+
+export async function listPendingMeshAckReceipts(
+  targetPeerId?: MeshDevicePeerId
+): Promise<MeshAckReceiptQueueItem[]> {
+  const db = getMeshDexieDb();
+  if (!db) return [];
+  try {
+    const rows = await db.meshMeta.toArray();
+    return rows
+      .filter((row) => row.key.startsWith(MESH_ACK_QUEUE_PREFIX) && row.value && typeof row.value === 'object')
+      .map((row) => row.value as MeshAckReceiptQueueItem)
+      .filter((item) =>
+        typeof item.receiptId === 'string' &&
+        isValidMeshPeerId(item.targetPeerId) &&
+        isValidMeshPeerId(item.acknowledgedByPeerId) &&
+        Array.isArray(item.receivedOperationIds) &&
+        Array.isArray(item.relayPath) &&
+        (!targetPeerId || item.targetPeerId === targetPeerId)
+      );
+  } catch {
+    return [];
+  }
+}
+
+export async function deletePendingMeshAckReceipt(
+  receiptId: string,
+  targetPeerId: MeshDevicePeerId
+): Promise<void> {
+  const db = getMeshDexieDb();
+  if (!db) return;
+  try {
+    await db.meshMeta.delete(`${MESH_ACK_QUEUE_PREFIX}${receiptId}:${targetPeerId}`);
+  } catch {
+    // Keep the durable receipt; a later connection can retry cleanup.
+  }
 }
 
 // ==================== PERSISTENT DEVICE STORAGE ====================
