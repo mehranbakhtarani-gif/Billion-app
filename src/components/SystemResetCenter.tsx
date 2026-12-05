@@ -72,7 +72,7 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
   } | null>(null);
 
   const pendingSyncQueueCount = dualCloud?.pendingQueueCount ?? 0;
-  const requiresMandatorySafeguards = !restoreDemoMode;
+  const requiresMandatorySafeguards = !restoreDemoMode && selectedPreset !== 'full_factory';
   const isQueueClearForReset = !requiresMandatorySafeguards || pendingSyncQueueCount === 0;
   const isMandatoryBackupComplete = !requiresMandatorySafeguards || Boolean(mandatoryBackupDoneAt);
 
@@ -200,7 +200,7 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
       if (dualCloud && wipeSupabaseCloud) {
         const cloudRes = await dualCloud.wipeCloudStorage({
           supabase: wipeSupabaseCloud,
-          disconnectSupabaseSession: disconnectSupabaseAfterWipe,
+          disconnectSupabaseSession: isFactoryReset ? false : disconnectSupabaseAfterWipe,
           factoryReset: isFactoryReset,
         });
         succeeded.push(...cloudRes.details);
