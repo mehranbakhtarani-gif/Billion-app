@@ -1,7 +1,10 @@
 -- ============================================================================
 -- Holoo Corporate Apex 9.6 — Supabase PostgreSQL Cloud Sync & Backup Schema
--- Run this script once in your Supabase Dashboard -> SQL Editor.
--- Provides primary cloud sync, rolling backups, and immutable audit trails.
+-- LEGACY V1 COMPATIBILITY SCHEMA ONLY.
+-- The current Billion normalized sync, trusted-device, snapshot, and restore architecture
+-- is defined by the ordered files in supabase/migrations/.
+-- Do NOT use this legacy script as a substitute for current migrations.
+-- Before applying migrations to an existing project, reconcile local and remote migration history.
 -- ============================================================================
 
 create table if not exists public.holoo_apex_workspaces (
