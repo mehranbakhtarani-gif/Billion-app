@@ -350,6 +350,7 @@ interface AccountingContextValue {
   // Backup, Restore & Comprehensive Data Reset
   exportBackupJson: () => string;
   importBackupJson: (jsonText: string, options?: { isInternalSync?: boolean }) => boolean;
+  restoreBackupJsonSafely: (jsonText: string, expectedWorkspaceId?: string) => Promise<boolean>;
   resetWorkspaceTables: (options: {
     mode: 'blank' | 'demo';
     keepChartOfAccounts?: boolean;
@@ -4316,6 +4317,170 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [showToast, assertPermission]
   );
 
+  const restoreBackupJsonSafely = useCallback(
+    async (jsonText: string, expectedWorkspaceId?: string): Promise<boolean> => {
+      if (!assertPermission('canManageSettings')) return false;
+      if (typeof jsonText !== 'string' || jsonText.length === 0 || jsonText.length > 8_000_000) {
+        showToast('حجم فایل پشتیبان مجاز نیست؛ بازیابی متوقف شد.', 'error');
+        return false;
+      }
+
+      let parsed: Record<string, unknown>;
+      try {
+        parsed = JSON.parse(jsonText, (key, value) => {
+          if (key === '__proto__' || key === 'constructor' || key === 'prototype') return undefined;
+          return value;
+        }) as Record<string, unknown>;
+      } catch {
+        showToast('ساختار JSON فایل پشتیبان خراب است؛ هیچ داده‌ای تغییر نکرد.', 'error');
+        return false;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        showToast('ساختار فایل پشتیبان معتبر نیست.', 'error');
+        return false;
+      }
+
+      const cloudSnapshot = parsed.snapshot_payload && typeof parsed.snapshot_payload === 'object'
+        ? parsed.snapshot_payload as Record<string, unknown>
+        : null;
+      if (cloudSnapshot) {
+        const metadata = parsed.metadata && typeof parsed.metadata === 'object'
+          ? parsed.metadata as Record<string, unknown>
+          : null;
+        const canonicalJson = typeof parsed.snapshotCanonicalJson === 'string'
+          ? parsed.snapshotCanonicalJson
+          : '';
+        const snapshotHash = typeof metadata?.snapshot_hash === 'string'
+          ? metadata.snapshot_hash.toLowerCase()
+          : '';
+        if (
+          parsed.integrityVerified !== true ||
+          !metadata ||
+          !/^[0-9a-f]{64}$/.test(snapshotHash) ||
+          !canonicalJson ||
+          !Array.isArray(cloudSnapshot.records) ||
+          cloudSnapshot.records.length > 20000 ||
+          metadata.record_count !== cloudSnapshot.records.length ||
+          typeof cloudSnapshot.workspaceId !== 'string' ||
+          cloudSnapshot.schemaVersion !== 1 ||
+          (typeof metadata.workspace_id === 'string' && metadata.workspace_id !== cloudSnapshot.workspaceId) ||
+          (expectedWorkspaceId && cloudSnapshot.workspaceId !== expectedWorkspaceId)
+        ) {
+          showToast('Snapshot ابری فاقد تأیید صحت، شناسه فضای کاری یا شمار رکورد معتبر است.', 'error');
+          return false;
+        }
+        try {
+          const subtle = globalThis.crypto?.subtle;
+          if (!subtle || typeof TextEncoder === 'undefined') {
+            showToast('Web Crypto برای بررسی مهر صحت Snapshot در این محیط در دسترس نیست.', 'error');
+            return false;
+          }
+          const digest = await subtle.digest('SHA-256', new TextEncoder().encode(canonicalJson));
+          const actualHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+          const canonicalSnapshot = JSON.parse(canonicalJson) as Record<string, unknown>;
+          const stableJson = (value: unknown): string => {
+            const normalize = (input: unknown): unknown => {
+              if (Array.isArray(input)) return input.map(normalize);
+              if (!input || typeof input !== 'object') return input;
+              return Object.fromEntries(
+                Object.keys(input as Record<string, unknown>)
+                  .sort()
+                  .map((key) => [key, normalize((input as Record<string, unknown>)[key])])
+              );
+            };
+            return JSON.stringify(normalize(value));
+          };
+          if (
+            actualHash !== snapshotHash ||
+            stableJson(canonicalSnapshot) !== stableJson(cloudSnapshot)
+          ) {
+            showToast('مهر SHA-256 یا محتوای Snapshot ابری مطابقت ندارد؛ هیچ داده‌ای بازیابی نشد.', 'error');
+            return false;
+          }
+          const allowedCollections = new Set([
+            'accounts', 'parties', 'products', 'vouchers', 'invoices', 'cheques',
+            'employees', 'assets', 'costCenters', 'currencies', 'exchangeRates',
+            'importDossiers', 'salesOrders', 'subcontractJobs', 'rbacOperators', 'auditLogs',
+          ]);
+          const validRecords = (cloudSnapshot.records as unknown[]).every((item) => {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+            const row = item as Record<string, unknown>;
+            return (
+              typeof row.collection_name === 'string' &&
+              allowedCollections.has(row.collection_name) &&
+              typeof row.record_id === 'string' &&
+              row.record_id.length > 0 &&
+              row.record_id.length <= 256 &&
+              Boolean(row.payload) &&
+              typeof row.payload === 'object' &&
+              !Array.isArray(row.payload) &&
+              (row.deleted_at === null || typeof row.deleted_at === 'string' || row.deleted_at === undefined)
+            );
+          });
+          if (!validRecords) {
+            showToast('ساختار یکی از رکوردهای Snapshot ابری معتبر نیست؛ بازیابی متوقف شد.', 'error');
+            return false;
+          }
+        } catch {
+          showToast('اعتبارسنجی رمزنگاری‌شده Snapshot ابری ناموفق بود.', 'error');
+          return false;
+        }
+      } else {
+        const integrity = verifyLocalBackupIntegrity({
+          payloadJson: jsonText,
+          checksum256: typeof parsed.checksum256 === 'string' ? parsed.checksum256 : undefined,
+          voucherCount: Array.isArray(parsed.vouchers) ? parsed.vouchers.length : 0,
+        });
+        if (!integrity.valid) {
+          showToast(
+            integrity.errors.join(' ') || 'اعتبارسنجی فایل پشتیبان ناموفق بود؛ بازیابی متوقف شد.',
+            'error'
+          );
+          return false;
+        }
+      }
+
+      const dbStats = await getOperationalDbStats();
+      if (!dbStats.supported) {
+        showToast('پایگاه داده محلی در این مرورگر در دسترس نیست؛ بازیابی متوقف شد.', 'error');
+        return false;
+      }
+      if (dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0) {
+        showToast('صف همگام‌سازی دارای عملیات در انتظار است؛ ابتدا صف را همگام یا تعیین‌تکلیف کنید.', 'error');
+        return false;
+      }
+
+      const current = latestBackupRef.current;
+      const currentPayload = current.exportFn();
+      const guardMeta = await saveLocalSnapshot({
+        payloadJson: currentPayload,
+        reason: 'pre_migration',
+        companyName: current.companyName,
+        ...current.counts,
+      });
+      if (!guardMeta) {
+        showToast('تهیه نسخه پشتیبان از وضعیت فعلی ناموفق بود؛ بازیابی انجام نشد.', 'error');
+        return false;
+      }
+      const guardSnapshot = await loadLocalSnapshotRecord(guardMeta.id);
+      if (
+        !guardSnapshot ||
+        guardSnapshot.payloadJson !== currentPayload ||
+        !verifyLocalBackupIntegrity(guardSnapshot).valid
+      ) {
+        showToast('تأیید مجدد پشتیبان وضعیت فعلی ناموفق بود؛ بازیابی متوقف شد.', 'error');
+        return false;
+      }
+
+      const restored = importBackupJson(jsonText);
+      if (restored) {
+        showToast('نسخه پشتیبان معتبر بازیابی شد؛ نسخه وضعیت قبلی نیز برای بازگشت حفظ شده است.');
+      }
+      return restored;
+    },
+    [assertPermission, importBackupJson, showToast]
+  );
+
   const resetWorkspaceTables = useCallback(
     async (options: {
       mode: 'blank' | 'demo';
@@ -4685,55 +4850,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         showToast('فایل پشتیبان انتخاب‌شده در حافظه دستگاه یافت نشد.');
         return false;
       }
-      const integrity = verifyLocalBackupIntegrity(selected);
-      if (!integrity.valid) {
-        showToast(
-          integrity.errors.join(' ') || 'اعتبارسنجی نسخه پشتیبان ناموفق بود؛ هیچ داده‌ای بازیابی نشد.',
-          'error'
-        );
-        return false;
-      }
-
-      const dbStats = await getOperationalDbStats();
-      if (!dbStats.supported) {
-        showToast('پایگاه داده محلی در این مرورگر در دسترس نیست؛ بازیابی متوقف شد.', 'error');
-        return false;
-      }
-      if (dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0) {
-        showToast('صف همگام‌سازی دارای عملیات در انتظار است؛ ابتدا صف را همگام یا تعیین‌تکلیف کنید.', 'error');
-        return false;
-      }
-
-      // Preserve the currently loaded workspace before replacing it with a historical snapshot.
-      const current = latestBackupRef.current;
-      const currentPayload = current.exportFn();
-      const guardMeta = await saveLocalSnapshot({
-        payloadJson: currentPayload,
-        reason: 'pre_migration',
-        companyName: current.companyName,
-        ...current.counts,
-      });
-      if (!guardMeta) {
-        showToast('تهیه نسخه پشتیبان از وضعیت فعلی ناموفق بود؛ بازیابی انجام نشد.', 'error');
-        return false;
-      }
-      const guardSnapshot = await loadLocalSnapshotRecord(guardMeta.id);
-      if (
-        !guardSnapshot ||
-        guardSnapshot.payloadJson !== currentPayload ||
-        !verifyLocalBackupIntegrity(guardSnapshot).valid
-      ) {
-        showToast('تأیید مجدد پشتیبان وضعیت فعلی ناموفق بود؛ بازیابی متوقف شد.', 'error');
-        return false;
-      }
-
-      const restored = importBackupJson(selected.payloadJson);
-      if (restored) {
-        showToast('نسخه پشتیبان معتبر بازیابی شد؛ نسخه وضعیت قبلی نیز برای بازگشت حفظ شده است.');
-      }
-      return restored;
+      return restoreBackupJsonSafely(selected.payloadJson);
     },
-    [importBackupJson, showToast]
+    [restoreBackupJsonSafely, showToast]
   );
 
   const restorePreUpdateSafetyBackup = useCallback(
@@ -4984,6 +5103,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         logActivity,
         exportBackupJson,
         importBackupJson,
+        restoreBackupJsonSafely,
         resetWorkspaceTables,
       }}
     >
