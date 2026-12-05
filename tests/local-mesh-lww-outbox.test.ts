@@ -44,8 +44,8 @@ runTest('0c. ACK receipt identity and relay path are authenticated and bounded',
     path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
     'utf8'
   );
-  assert.ok(source.includes('acknowledgedByPeerId: msg.acknowledgedByPeerId ?? msg.fromPeerId'));
-  assert.ok(source.includes('relayPath: Array.isArray(msg.relayPath) ? msg.relayPath.map(String) : [msg.fromPeerId]'));
+  assert.ok(source.includes('acknowledgedByPeerId = msg.acknowledgedByPeerId || remotePeerId'));
+  assert.ok(source.includes('relayPath = Array.isArray(msg.relayPath) ? msg.relayPath : [remotePeerId]'));
   assert.ok(source.includes('relayPath.length > MESH_DEVICES.length'));
   assert.ok(source.includes('relayPath[0] !== acknowledgedBy'));
   assert.ok(source.includes('relayPath[relayPath.length - 1] !== ack.fromPeerId'));
@@ -56,6 +56,24 @@ runTest('0c. ACK receipt identity and relay path are authenticated and bounded',
     'utf8'
   );
   assert.ok(hookSource.includes('markDexieOutboxPeerDelivered(opId, acknowledgedByPeerId)'));
+});
+
+runTest('0f. ACK receipt queue is persisted and removed only after hop confirmation', () => {
+  const dbSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/localFolderDexieDb.ts'),
+    'utf8'
+  );
+  const meshSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(dbSource.includes("const MESH_ACK_QUEUE_PREFIX = 'pending_mesh_ack_receipt:'"));
+  assert.ok(dbSource.includes('db.meshMeta.put({ key, value: item'));
+  assert.ok(dbSource.includes('db.meshMeta.delete'));
+  assert.ok(meshSource.includes('flushPendingAckReceipts(remotePeerId)'));
+  assert.ok(meshSource.includes("type: 'mesh:ack_confirm'"));
+  assert.ok(meshSource.includes('deletePendingAckReceipt(msg.receiptId, remotePeerId)'));
+  assert.ok(meshSource.includes('persistPendingAckReceipt(item)'));
 });
 
 runTest('0e. ACKs are routed only to their declared origin devices', () => {
