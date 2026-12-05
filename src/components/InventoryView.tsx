@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -706,7 +707,6 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
       originCountry: originCountry.trim() || undefined,
       buyPrice,
       sellPrice,
-      stock: Math.round(Math.max(0, stock) * 100) / 100,
       reorderPoint: Math.max(0, reorderPoint),
       vatExempt,
     };
@@ -737,6 +737,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
     await addProduct({
       sku: upperSku,
       ...payload,
+      stock: Math.round(Math.max(0, stock) * 100) / 100,
     });
     upsertProductMetaSynced(upperSku, extraMeta);
     setShowForm(false);
@@ -747,7 +748,16 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
     setImportingBulk(true);
     try {
       let imported = 0;
-      for (const row of parsedImportRows) {
+      const existingSkus = new Set(products.map((product) => product.sku.trim().toUpperCase()));
+      const seenSkus = new Set<string>();
+      const uniqueRows = parsedImportRows.filter((row) => {
+        const normalizedSku = row.sku.trim().toUpperCase();
+        if (!normalizedSku || existingSkus.has(normalizedSku) || seenSkus.has(normalizedSku)) return false;
+        seenSkus.add(normalizedSku);
+        return true;
+      });
+      const skipped = parsedImportRows.length - uniqueRows.length;
+      for (const row of uniqueRows) {
         await addProduct({
           sku: row.sku,
           name: row.name,
@@ -770,7 +780,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
         }
         imported++;
       }
-      showToast(`${toPersianDigits(imported)} قلم کالا با موفقیت از فایل اکسل/CSV وارد انبار شد.`);
+      showToast(`${toPersianDigits(imported)} قلم کالا وارد شد؛ ${toPersianDigits(skipped)} ردیف تکراری یا فاقد کد یکتا رد شد.`, skipped > 0 ? 'error' : 'success');
       setCsvInput('');
       setShowImportModal(false);
     } finally {
@@ -829,7 +839,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
       totalKg += p.stock;
       totalValue += mulQtyByIrr(p.stock, p.buyPrice);
       totalCartons += computeCartons(p.stock, p.kgPerCarton);
-      if (p.stock < p.reorderPoint) belowMin += 1;
+      if (p.stock <= p.reorderPoint) belowMin += 1;
     }
     return { totalKg, totalValue, totalCartons, belowMin };
   }, [filtered]);
@@ -885,7 +895,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-            <span>ورود گروهی اکسل</span>
+            <span>ورود گروهی Excel / CSV</span>
           </button>
           <button
             onClick={() => (bulkMode ? setBulkMode(false) : enterBulkMode())}
@@ -1413,9 +1423,10 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                     allowDecimal
                     value={stock}
                     onValueChange={(n) => setStock(n)}
-                    placeholder="ورود مقدار موجودی فعلی"
+                    disabled={!!editingProduct}
+                    placeholder={editingProduct ? 'برای تغییر موجودی از انبارگردانی استفاده کنید' : 'ورود موجودی اولیه'}
                     unitLabel={itemUnit || 'کیلوگرم'}
-                    hint="موجودی اولیه یا فعلی انبار به واحد مبنا"
+                    hint={editingProduct ? 'موجودی فقط از مسیر انبارگردانی و سند تعدیل قابل تغییر است.' : 'موجودی اولیه کالا هنگام افتتاح کارت کالا'}
                     className="py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
                 </div>
@@ -2568,19 +2579,35 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                 </button>
                 <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>انتخاب فایل CSV</span>
+                  <span>انتخاب فایل Excel / CSV</span>
                   <input
                     type="file"
-                    accept=".csv,.txt"
+                    accept=".csv,.txt,.xlsx,.xls"
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
                       const reader = new FileReader();
                       reader.onload = () => {
-                        if (typeof reader.result === 'string') setCsvInput(reader.result);
+                        try {
+                          if (typeof reader.result === 'string') {
+                            setCsvInput(reader.result);
+                            return;
+                          }
+                          const workbook = XLSX.read(reader.result, { type: 'array' });
+                          const firstSheetName = workbook.SheetNames[0];
+                          const firstSheet = firstSheetName ? workbook.Sheets[firstSheetName] : undefined;
+                          if (!firstSheet) {
+                            showToast('فایل اکسل فاقد برگه قابل خواندن است.', 'error');
+                            return;
+                          }
+                          setCsvInput(XLSX.utils.sheet_to_csv(firstSheet));
+                        } catch (error) {
+                          showToast(error instanceof Error ? `خواندن فایل ناموفق بود: ${error.message}` : 'خواندن فایل ناموفق بود.', 'error');
+                        }
                       };
-                      reader.readAsText(file);
+                      if (/\\.(xlsx|xls)$/i.test(file.name)) reader.readAsArrayBuffer(file);
+                      else reader.readAsText(file);
                       e.target.value = '';
                     }}
                   />
