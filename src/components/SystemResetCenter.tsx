@@ -142,7 +142,7 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
       setWipeLocalStorage(true);
       setWipeSupabaseCloud(Boolean(dualCloud?.isSupabaseAuthenticated));
       // Preserve the signed admin session and encrypted device keystore after reset.
-      setDisconnectSupabaseAfterWipe(false);
+      setDisconnectSupabaseAfterWipe(true);
     } else if (preset === 'restore_demo') {
       setRestoreDemoMode(true);
       setWipeTablesBlank(false);
@@ -200,7 +200,7 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
       if (dualCloud && wipeSupabaseCloud) {
         const cloudRes = await dualCloud.wipeCloudStorage({
           supabase: wipeSupabaseCloud,
-          disconnectSupabaseSession: isFactoryReset ? false : disconnectSupabaseAfterWipe,
+          disconnectSupabaseSession: isFactoryReset ? true : disconnectSupabaseAfterWipe,
           factoryReset: isFactoryReset,
         });
         succeeded.push(...cloudRes.details);
