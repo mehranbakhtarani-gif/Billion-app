@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T22:48:03.273Z",
+  "generatedAt": "2026-12-05T22:49:00.638Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/lib/holooMenuTree.ts",
-      "bytes": 23086,
-      "sha256": "bf8b83f46112db8bdc7cf7401665c939b9624723e3ef4d354a9affb212ea5864"
+      "bytes": 23254,
+      "sha256": "09cac63a24ad11a36a21a265c10659c246fa5fb421c2a62563fe5cc6bb9a063e"
     },
     {
       "path": "src/lib/inventoryCostingEngine.ts",
@@ -1460,8 +1460,8 @@
     },
     {
       "path": "tests/fuzzy-search-and-audit.test.ts",
-      "bytes": 31623,
-      "sha256": "b698ea6426d718d79de958d9fcc1e78c09dd606780f7c1c10718a314ed4ad666"
+      "bytes": 33131,
+      "sha256": "a3ef264d907355117fd9eb75f5618193a63ad72ce738c812effb831a5b645876"
     },
     {
       "path": "tests/independent-supabase-pwa.test.ts",
