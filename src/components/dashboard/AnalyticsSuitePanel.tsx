@@ -18,7 +18,6 @@ import { AlertTriangle, Maximize2, ShieldCheck, Sparkles } from 'lucide-react';
 import type { ActiveModule, CurrencyUnit, Voucher } from '../../types/accounting';
 import { computeCashFlowLiquidityRadar } from '../../lib/smartIntelligence';
 import { formatCompactMoney, formatMoney, toPersianDigits } from '../../lib/format';
-import { LiveFxTickerCard } from '../LiveFxTickerCard';
 import { DashboardWidget } from '../DashboardWidget';
 import type { AnalyticsExpandCardId } from './DashboardCardExpandModal';
 
@@ -112,9 +111,6 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Live Free-Market FX Ticker Card */}
-      <LiveFxTickerCard onNavigate={onNavigate} />
-
       {/* Smart 30-Day Cash-Flow & Cheque Liquidity Radar */}
       <section
         aria-label="رادار هوشمند نقدینگی ۳۰ روزه"
