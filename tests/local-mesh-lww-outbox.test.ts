@@ -55,7 +55,7 @@ runTest('0c. ACK receipt identity and relay path are authenticated and bounded',
     path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
     'utf8'
   );
-  assert.ok(hookSource.includes('markDexieOutboxPeerDelivered(opId, acknowledgedByPeerId)'));
+  assert.ok(hookSource.includes('markDexieOutboxPeerDeliveredDurably(opId, acknowledgedByPeerId)'));
 });
 
 runTest('0f. ACK receipt queue is persisted and removed only after hop confirmation', () => {
