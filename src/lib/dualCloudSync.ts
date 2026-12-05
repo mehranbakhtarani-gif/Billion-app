@@ -1021,12 +1021,21 @@ export async function deleteSupabaseBackup(
 
 export async function resetSupabaseCloudStorage(
   idToken: string | null | undefined,
-  options: { clearWorkspace?: boolean; clearBackups?: boolean; clearAuditLogs?: boolean } = {}
+  options: { clearWorkspace?: boolean; clearBackups?: boolean; clearAuditLogs?: boolean; factoryReset?: boolean } = {}
 ): Promise<{
   ok: boolean;
   deletedWorkspace?: boolean;
   deletedBackups?: number;
   deletedAuditLogs?: boolean;
+  factoryReset?: boolean;
+  deletedRecordRows?: number;
+  deletedApplicationAuditRows?: number;
+  deletedServerAuditRows?: number;
+  deletedChangeEvents?: number;
+  deletedOperationReceipts?: number;
+  deletedWorkspaceRows?: number;
+  preservedAdminDevice?: boolean;
+  preservedWorkspaceAuth?: boolean;
   error?: string;
   code?: string;
 }> {
@@ -1035,7 +1044,8 @@ export async function resetSupabaseCloudStorage(
     return { ok: true, deletedWorkspace: false, deletedBackups: 0, deletedAuditLogs: false };
   }
   try {
-    const resp = await fetch(buildSupabaseApiUrl(apiBase, '/api/supabase/reset'), {
+    const resetPath = options.factoryReset ? '/api/supabase/factory-reset' : '/api/supabase/reset';
+    const resp = await fetch(buildSupabaseApiUrl(apiBase, resetPath), {
       method: 'POST',
       credentials: 'include',
       headers: buildApiHeaders(idToken, { 'Content-Type': 'application/json' }),
@@ -1050,6 +1060,14 @@ export async function resetSupabaseCloudStorage(
       deletedWorkspace?: boolean;
       deletedBackups?: number;
       deletedAuditLogs?: boolean;
+      deletedRecordRows?: number;
+      deletedApplicationAuditRows?: number;
+      deletedServerAuditRows?: number;
+      deletedChangeEvents?: number;
+      deletedOperationReceipts?: number;
+      deletedWorkspaceRows?: number;
+      preservedAdminDevice?: boolean;
+      preservedWorkspaceAuth?: boolean;
       error?: string;
       code?: string;
     };
@@ -1065,6 +1083,15 @@ export async function resetSupabaseCloudStorage(
       deletedWorkspace: Boolean(json.deletedWorkspace),
       deletedBackups: Number(json.deletedBackups) || 0,
       deletedAuditLogs: Boolean(json.deletedAuditLogs),
+      factoryReset: Boolean(options.factoryReset),
+      deletedRecordRows: Number(json.deletedRecordRows) || 0,
+      deletedApplicationAuditRows: Number(json.deletedApplicationAuditRows) || 0,
+      deletedServerAuditRows: Number(json.deletedServerAuditRows) || 0,
+      deletedChangeEvents: Number(json.deletedChangeEvents) || 0,
+      deletedOperationReceipts: Number(json.deletedOperationReceipts) || 0,
+      deletedWorkspaceRows: Number(json.deletedWorkspaceRows) || 0,
+      preservedAdminDevice: Boolean(json.preservedAdminDevice),
+      preservedWorkspaceAuth: Boolean(json.preservedWorkspaceAuth),
     };
   } catch {
     return {
