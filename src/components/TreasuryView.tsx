@@ -443,6 +443,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       showToast(withdrawal > 0 ? 'حساب هزینه کارمزد بانکی 80901 در کدینگ تعریف نشده است.' : 'حساب درآمد متفرقه بانکی 60301 در کدینگ تعریف نشده است.', 'error');
       return;
     }
+    if (!window.confirm('سند دائمی مغایرت بانکی برای ردیف «' + desc + '» صادر شود؟ این سند در دفتر روزنامه ثبت خواهد شد.')) return;
     setPostingReconRowId(row.statementLine.id);
     try {
       const created = await createVoucher({
