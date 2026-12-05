@@ -35,3 +35,8 @@ Status: source implementation prepared on an isolated branch; not merged and not
 ## Safety boundary
 
 This branch is source preparation only. No live Supabase DDL, DML, backfill, or ledger posting has been executed. Do not apply the migration until its exact SQL, prerequisites, test evidence, expected effects, and rollback/disable procedure have been reviewed and the user explicitly approves the live database change.
+
+
+### Physical deletion protection
+
+The bridge migration also installs a BEFORE DELETE guard on normalized records. It rejects physical deletion of any voucher whose stored status is permanent, including privileged SQL paths that bypass the application's soft-delete RPC. The PostgreSQL smoke fixture verifies the row remains present after a rejected physical DELETE. This complements the UPDATE/soft-delete immutability guard; corrections must use a separate reversal/correction voucher.
