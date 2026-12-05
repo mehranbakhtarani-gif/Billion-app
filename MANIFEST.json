@@ -831,7 +831,7 @@
     {
       "path": "src/hooks/useDualCloudSync.ts",
       "bytes": 127075,
-      "sha256": "400792afad4ded36fa83e78607f4148cfd97847bc277352e16cad971fe744d8a"
+      "sha256": "b53d80b46430b6a1e70dcfb01aa9934d77f128be195f4a74f28ad19f98e648a2"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
@@ -1366,7 +1366,7 @@
     {
       "path": "tests/device-auth-contract.test.ts",
       "bytes": 8245,
-      "sha256": "a19f0e15fc62fd3642419414c71d72f2e418a28e730e22cd1a8f8d9057cc20bb"
+      "sha256": "789ab549d08ba7877d8de992f32e4f47d1c2671101a29ac1ff152c4de08a63f8"
     },
     {
       "path": "tests/enterprise-mesh-atomicity-audit.test.ts",
