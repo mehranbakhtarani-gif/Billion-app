@@ -2224,7 +2224,6 @@ export function useDualCloudSync() {
         if (cancelled || !meta) return;
 
         const remoteRev = meta.currentRevision || 0;
-        const localRev = lastSupabaseRevisionRef.current;
 
         if (supabaseAuthSource === 'supabase_device') {
           bootstrapSyncInFlightRef.current = true;
