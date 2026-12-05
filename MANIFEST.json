@@ -1301,7 +1301,7 @@
     {
       "path": "supabase/migrations/202612050001_device_rbac_enrollment_reconciliation.sql",
       "bytes": 53146,
-      "sha256": "8d95e057d23acbf7d6443917f2f81db4948f37e714effa5e7eb473e7bd2d3084"
+      "sha256": "158f08c0b4af25e2b36d286a02b246374f905f74598ee7aa1ae61023dddda95c"
     },
     {
       "path": "supabase/schema.sql",
