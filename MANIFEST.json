@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T22:29:11.159Z",
+  "generatedAt": "2026-12-05T22:48:03.273Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -265,8 +265,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 180836,
-      "sha256": "a11e7f38115e5752070f29aa62c955d5425c959552d70a7420152597069893b3"
+      "bytes": 181613,
+      "sha256": "c9c80a3ff587d8c4cfa5b2ec8c0fcf97fdf7f36bca567096f3eff1b88970b85a"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -375,8 +375,8 @@
     },
     {
       "path": "src/components/DashboardActionSearch.tsx",
-      "bytes": 46406,
-      "sha256": "0359ab1bf6fdd5e903fae36277e0b54a1b4e22565e209b5f6bcb3c8bf6a87517"
+      "bytes": 46398,
+      "sha256": "775859ec90c2debf8c2d1106c3bff00365e5aac63ff78d54b0d610e63d1cda6e"
     },
     {
       "path": "src/components/DashboardChequeAlerts.tsx",
@@ -640,8 +640,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 124097,
-      "sha256": "26a7372571b67ceea094cb26a2a846d0308a5fa45bf3c63f5f2a5552ba934b75"
+      "bytes": 124441,
+      "sha256": "5fbf3f8dfe08beef2638cfc26c6dc486d07b70f91b59e143dcecbbfa0f7caad3"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -655,8 +655,8 @@
     },
     {
       "path": "src/components/SmartBreadcrumbBar.tsx",
-      "bytes": 11399,
-      "sha256": "a166a4d2891417ba5e2278388e060b31291533a927a4189cc798a27e9886f69e"
+      "bytes": 11440,
+      "sha256": "5471a5d20389ce0e24eff2e5b33a078ab1730f3c0ef9c29ee050bcddc1251d44"
     },
     {
       "path": "src/components/SmartCopilotDrawer.tsx",
@@ -665,8 +665,8 @@
     },
     {
       "path": "src/components/SmartGlobalSearch.tsx",
-      "bytes": 28276,
-      "sha256": "b7a3c1bdf30b8fb336192c655765711ae3f806708cf036c7b3dded0d0ef9acd8"
+      "bytes": 28877,
+      "sha256": "6ca7c2a6ab5115eba2a0d271ffc7cc33e5810393f1459ba2c038202425a5e86d"
     },
     {
       "path": "src/components/SmartReorderDashboard.tsx",
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/lib/holooMenuTree.ts",
-      "bytes": 22565,
-      "sha256": "f0c5bbb8a9a8fa20a1c49e3ef91dce8d54c4ebd48af89cb5eb46c0e696a6c857"
+      "bytes": 23086,
+      "sha256": "bf8b83f46112db8bdc7cf7401665c939b9624723e3ef4d354a9affb212ea5864"
     },
     {
       "path": "src/lib/inventoryCostingEngine.ts",
@@ -1460,8 +1460,8 @@
     },
     {
       "path": "tests/fuzzy-search-and-audit.test.ts",
-      "bytes": 25664,
-      "sha256": "f962eb1317890a154220b87de8e010703a0ea2157e00d01c1b2d12ce7310833f"
+      "bytes": 31623,
+      "sha256": "b698ea6426d718d79de958d9fcc1e78c09dd606780f7c1c10718a314ed4ad666"
     },
     {
       "path": "tests/independent-supabase-pwa.test.ts",
