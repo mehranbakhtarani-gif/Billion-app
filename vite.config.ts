@@ -62,7 +62,8 @@ export default defineConfig(() => {
         workbox: {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff,woff2,json}'],
+          // index.html uses icon.svg; keep the legacy ICO deployed but out of the offline precache.
+          globPatterns: ['**/*.{js,css,html,png,jpg,jpeg,webp,svg,woff,woff2,json}'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
