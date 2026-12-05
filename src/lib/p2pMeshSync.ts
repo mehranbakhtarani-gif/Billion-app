@@ -1155,9 +1155,6 @@ export async function verifyMeshMessageEnvelope(params: {
       !Array.isArray(ack.receivedOperationIds) ||
       ack.receivedOperationIds.length > 500 ||
       ack.receivedOperationIds.some((id) => typeof id !== 'string' || id.length < 1 || id.length > 256) ||
-      typeof ack.receiptId !== 'string' ||
-      ack.receiptId.length < 8 ||
-      ack.receiptId.length > 128 ||
       ((ack.receiptId !== undefined || ack.operationOrigins !== undefined) &&
         (typeof ack.receiptId !== 'string' ||
           ack.receiptId.length < 8 ||
