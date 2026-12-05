@@ -4850,6 +4850,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         showToast('فایل پشتیبان انتخاب‌شده در حافظه دستگاه یافت نشد.');
         return false;
       }
+      const integrity = verifyLocalBackupIntegrity(selected);
+      if (!integrity.valid) {
+        showToast(
+          integrity.errors.join(' ') || 'اعتبارسنجی نسخه پشتیبان ناموفق بود؛ هیچ داده‌ای بازیابی نشد.',
+          'error'
+        );
+        return false;
+      }
       return restoreBackupJsonSafely(selected.payloadJson);
     },
     [restoreBackupJsonSafely, showToast]
