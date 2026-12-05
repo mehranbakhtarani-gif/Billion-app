@@ -27,6 +27,7 @@ import {
   formatMoney,
   generateSafeId,
   getTodayShamsi,
+  normalizeDigitsToAscii,
   toPersianDigits,
 } from '../lib/format';
 import { VoucherLine } from '../types/accounting';
@@ -254,7 +255,7 @@ export const FinanceOpsView: React.FC<{
   const handleAddRecurringTemplate = (e: React.FormEvent) => {
     e.preventDefault();
     const amtIrr = Math.round((Number(recAmountDisplay) || 0) * displayFactor);
-    const day = Number(recDay);
+    const day = Number(normalizeDigitsToAscii(recDay));
     if (!recTitle.trim() || !Number.isSafeInteger(amtIrr) || amtIrr <= 0) {
       showToast('عنوان و مبلغ معتبر برای سند تکرارشونده وارد کنید.');
       return;
@@ -371,8 +372,8 @@ export const FinanceOpsView: React.FC<{
   const handleCreateLoan = async (e: React.FormEvent) => {
     e.preventDefault();
     const principalIrr = Math.round((Number(loanPrincipalDisplay) || 0) * displayFactor);
-    const months = Number(loanMonths);
-    const rate = loanInterestPct.trim() === '' ? 0 : Number(loanInterestPct);
+    const months = Number(normalizeDigitsToAscii(loanMonths));
+    const rate = loanInterestPct.trim() === '' ? 0 : Number(normalizeDigitsToAscii(loanInterestPct));
     if (!loanTitle.trim() || !Number.isSafeInteger(principalIrr) || principalIrr <= 0) {
       showToast('عنوان تسهیلات و اصل مبلغ معتبر و مثبت وام را وارد کنید.');
       return;
