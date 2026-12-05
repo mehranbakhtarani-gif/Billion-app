@@ -24,6 +24,7 @@ for (const match of menuSource.matchAll(/key:\s*'([^']+)'[\s\S]{0,300}?module:\s
 const dashboardFiles = [
   'src/components/DashboardView.tsx',
   'src/components/DashboardWidget.tsx',
+  'src/components/DashboardChequeAlerts.tsx',
   'src/components/LiveFxTickerCard.tsx',
   'src/components/dashboard/AnalyticsSuitePanel.tsx',
   'src/components/dashboard/HolooOperationsPanel.tsx',
@@ -54,6 +55,11 @@ const workerSource = fs.readFileSync(path.join(root, 'worker/index.js'), 'utf8')
 assert.ok(tickerSource.includes("onNavigate('currencies', 'rates', 'tr-fx-reval')"), 'FX manage button must use the registered currency submenu');
 assert.ok(!analyticsSource.includes('LiveFxTickerCard'), 'The live FX card must not be duplicated in analytics');
 assert.ok(dashboardSource.includes('وضعیت مالی و حساب‌ها') && dashboardSource.includes('پیگیری‌ها و عملیات روزانه') && dashboardSource.includes('تحلیل هوشمند و پایش'), 'Executive dashboard cards must be grouped by business purpose');
+assert.ok(dashboardSource.indexOf('وضعیت مالی و حساب‌ها') < dashboardSource.indexOf('پیگیری‌ها و عملیات روزانه'), 'Financial cards must precede daily operations');
+assert.ok(dashboardSource.indexOf('پیگیری‌ها و عملیات روزانه') < dashboardSource.indexOf('تحلیل هوشمند و پایش'), 'Daily operations must precede intelligence and monitoring');
+const chequeAlertsSource = fs.readFileSync(path.join(root, 'src/components/DashboardChequeAlerts.tsx'), 'utf8');
+const treasurySource = fs.readFileSync(path.join(root, 'src/components/TreasuryView.tsx'), 'utf8');
+assert.ok(chequeAlertsSource.includes("onNavigate('treasury', 'transfer')") && treasurySource.includes("initialIntent === 'transfer'"), 'Bank shortfall transfer shortcut must open the transfer tab');
 assert.ok(tickerSource.includes('aria-label="انتخاب منبع نرخ ارز"') && tickerSource.includes('value="netarz"'), 'FX ticker must expose a selectable second source');
 assert.ok(workerSource.includes('NETARZ_FX_API_KEY') && workerSource.includes('/_cache/live-fx/\' + source'), 'Worker must isolate provider credentials and cache entries by source');
 
