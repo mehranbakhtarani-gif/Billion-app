@@ -665,8 +665,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 121584,
-      "sha256": "7680d29630e4367b2d6b10ca61b812432dfa8a975116fac65ef3e6d29e5717a3"
+      "bytes": 121658,
+      "sha256": "4352fb47205271865d40287d04d04d8159c26f6e12d0ee07e857d0e7925539ce"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
