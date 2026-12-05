@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T16:28:13.934Z",
+  "generatedAt": "2026-12-05T16:30:48.494Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -115,8 +115,8 @@
     },
     {
       "path": "docs/audits/permanent-voucher-ledger-integration-plan.md",
-      "bytes": 4619,
-      "sha256": "08cd937f003a325f341c74e282b777523b0aa1f23112541c6ba6a934d95c2ec7"
+      "bytes": 5355,
+      "sha256": "023c412a3937de6137f9d85caf0331d04a4382430d2f6b50c04850c172f94050"
     },
     {
       "path": "eslint.config.mjs",
