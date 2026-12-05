@@ -214,6 +214,9 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       id: '33333333-3333-4333-8333-333333333333',
       createdAt: new Date().toISOString(),
       prunedCount: 0,
+      recordCount: 0,
+      snapshotSizeBytes: 64,
+      hashVerified: true,
     }), { status: 200, headers: { 'content-type': 'application/json' } });
   }
   if (url.includes('holoo_apex_workspace_snapshots')) {
@@ -462,13 +465,18 @@ try {
   // 9. Cloud snapshot archive routes
   const snapshotCreate = await worker.fetch(request('/api/supabase/snapshots', 'POST', {}, cookie), env, context);
   assert.equal(snapshotCreate.status, 200);
-  const snapshotCreateBody = await snapshotCreate.json() as { ok?: boolean; id?: string; recordCount?: number };
+  const snapshotCreateBody = await snapshotCreate.json() as {
+    ok?: boolean; id?: string; recordCount?: number; snapshotSizeBytes?: number; hashVerified?: boolean;
+  };
   assert.equal(snapshotCreateBody.ok, true);
   assert.equal(snapshotCreateBody.id, '33333333-3333-4333-8333-333333333333');
-  const snapshotRpc = calls.find((call) => call.url.includes('/rpc/holoo_create_workspace_snapshot'));
+  assert.equal(snapshotCreateBody.recordCount, 0);
+  assert.equal(snapshotCreateBody.snapshotSizeBytes, 64);
+  assert.equal(snapshotCreateBody.hashVerified, true);
+  const snapshotRpc = calls.find((call) => call.url.includes('/rpc/holoo_create_workspace_snapshot_from_db'));
   assert.equal(snapshotRpc?.body?.p_workspace_id, 'atlasris_main');
-  assert.match(String(snapshotRpc?.body?.p_snapshot_hash || ''), /^[a-f0-9]{64}$/);
-  assert.equal(snapshotRpc?.body?.p_record_count, 0);
+  assert.equal(snapshotRpc?.body?.p_device_id, 'dev_test_0001');
+  assert.equal(snapshotRpc?.body?.p_device_label, 'مهران');
 
   const snapshotList = await worker.fetch(request('/api/supabase/snapshots', 'GET', undefined, cookie), env, context);
   assert.equal(snapshotList.status, 200);
