@@ -74,6 +74,60 @@ export async function createSupabaseCloudSnapshot(): Promise<SupabaseCloudSnapsh
   }
 }
 
+const DAILY_CLOUD_SNAPSHOT_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const DAILY_CLOUD_SNAPSHOT_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+let dailyCloudSnapshotInFlight: Promise<{ ok: boolean; created: boolean; error?: string }> | null = null;
+
+/**
+ * Creates one rolling cloud restore point per 24 hours for the active workspace.
+ * The latest server snapshot is authoritative; local throttling only prevents
+ * repeated list requests from the same browser session.
+ */
+export function maybeCreateDailySupabaseCloudSnapshot(
+  workspaceId: string
+): Promise<{ ok: boolean; created: boolean; error?: string }> {
+  if (dailyCloudSnapshotInFlight) return dailyCloudSnapshotInFlight;
+
+  dailyCloudSnapshotInFlight = (async () => {
+    const cleanWorkspaceId = String(workspaceId || '').trim();
+    if (!cleanWorkspaceId) {
+      return { ok: false, created: false, error: 'شناسه فضای کاری برای پشتیبان ابری معتبر نیست.' };
+    }
+
+    const checkKey = `holoo_apex_cloud_snapshot_check_v1:${cleanWorkspaceId}`;
+    const now = Date.now();
+    try {
+      const lastCheck = Number(localStorage.getItem(checkKey) || 0);
+      if (Number.isFinite(lastCheck) && lastCheck > 0 && now - lastCheck < DAILY_CLOUD_SNAPSHOT_CHECK_INTERVAL_MS) {
+        return { ok: true, created: false };
+      }
+      localStorage.setItem(checkKey, String(now));
+    } catch {
+      // Continue with the authoritative server-side snapshot list.
+    }
+
+    const listed = await fetchSupabaseCloudSnapshots();
+    if (!listed.ok) {
+      return { ok: false, created: false, error: listed.error || 'بررسی زمان آخرین پشتیبان ابری ناموفق بود.' };
+    }
+
+    const latest = listed.snapshots?.[0];
+    const latestAt = latest ? Date.parse(latest.created_at) : Number.NaN;
+    if (Number.isFinite(latestAt) && now - latestAt < DAILY_CLOUD_SNAPSHOT_INTERVAL_MS) {
+      return { ok: true, created: false };
+    }
+
+    const created = await createSupabaseCloudSnapshot();
+    return created.ok
+      ? { ok: true, created: true }
+      : { ok: false, created: false, error: created.error || 'ساخت پشتیبان روزانه ابری ناموفق بود.' };
+  })().finally(() => {
+    dailyCloudSnapshotInFlight = null;
+  });
+
+  return dailyCloudSnapshotInFlight;
+}
+
 export async function downloadSupabaseCloudSnapshot(snapshotId: string): Promise<SupabaseCloudSnapshotResult> {
   const base = await resolveSupabaseApiBaseUrl();
   if (base === null) return { ok: false, error: 'نسخه مستقل بدون سرور به آرشیو ابری دسترسی ندارد.' };
