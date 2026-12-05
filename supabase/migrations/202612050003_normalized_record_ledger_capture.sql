@@ -628,7 +628,17 @@ begin
   v_actor_id := nullif(current_setting('holoo.actor_id', true), '');
   v_transaction_id := nullif(current_setting('holoo.transaction_id', true), '')::uuid;
   if v_actor_id is null or v_transaction_id is null then
-    raise exception 'normalized_accounting_actor_context_missing' using errcode = '42501';
+    -- Read-only and unrelated administrative record maintenance must not break.
+    -- A permanent voucher is different: never allow it to bypass the ledger bridge
+    -- or mutate an already-posted document without a trusted transaction context.
+    if new.collection_name = 'vouchers'
+       and (
+         new.payload->>'status' = 'permanent'
+         or (tg_op = 'UPDATE' and old.payload->>'status' = 'permanent')
+       ) then
+      raise exception 'normalized_accounting_actor_context_missing' using errcode = '42501';
+    end if;
+    return new;
   end if;
 
   v_device_id := 'normalized:' || coalesce(nullif(new.updated_by_device, ''), 'unknown');
