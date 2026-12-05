@@ -1909,7 +1909,7 @@ export function useDualCloudSync() {
       lastSbSyncedHashRef.current = baselineHash;
       notifyRemoteImportApplied('dual_cloud', baselineHash);
       if (!silent) showToast('وضعیت سرور و تغییرات محلی بدون حذف داده ادغام شد؛ تغییرات امن برای ارسال آماده شدند.');
-      return serverSnapshot;
+      return mergedSnapshot;
     },
     [supabaseWorkspaceId, importBackupJson, showToast]
   );
