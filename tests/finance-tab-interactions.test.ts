@@ -9,6 +9,7 @@ const root = process.cwd();
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
 const finance = read('src/components/FinanceOpsView.tsx');
 const treasury = read('src/components/TreasuryView.tsx');
+const batchCheques = read('src/components/BatchChequeWizardModal.tsx');
 const accounts = read('src/components/AccountsView.tsx');
 const parties = read('src/components/PartiesView.tsx');
 const currencies = read('src/components/CurrenciesView.tsx');
@@ -86,6 +87,10 @@ assert.ok(treasury.includes('bankAccounts.some((account) => account.code === tra
 assert.ok(treasury.includes('ثبت انتقال وجه ناموفق بود'));
 assert.ok(treasury.includes('row.isDuplicateInStatement') && treasury.includes("row.reviewStatus === 'pending_review'"));
 assert.ok(treasury.includes('disabled={postingReconRowId === row.statementLine.id}'));
+assert.ok(treasury.includes('if (!updated) return;'));
+assert.ok(batchCheques.includes('if (!updated) throw new Error'));
+assert.ok(batchCheques.includes('disabled={submitting || eligibleCheques.length === 0 || !bankAccounts.some'));
+assert.ok(!batchCheques.includes("bankAccounts[0]?.code || '10201'"));
 assert.ok(treasury.includes('حساب هزینه کارمزد بانکی 80901'));
 assert.ok(treasury.includes('حساب درآمد متفرقه بانکی 60301'));
 assert.ok(treasury.includes('disabled={savingCheque}') && treasury.includes('disabled={savingQuickTx}') && treasury.includes('disabled={savingTransfer}') && treasury.includes('disabled={savingTransition}'));
