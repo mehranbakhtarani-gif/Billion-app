@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T15:06:16.837Z",
+  "generatedAt": "2026-12-05T15:07:04.193Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 3614,
-      "sha256": "b9f432848a72187e1c05d44e5609aceeef4cf53baa52a0908ca13111832038d9"
+      "bytes": 3648,
+      "sha256": "f1e22406378245e2fb700af595599bf055e900215a19e8474213158b2aa80365"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -140,8 +140,8 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 355187,
-      "sha256": "910dfc79d78b135d9b0c024d18e28f59e5188e7c34cbf827887ca57b4c10de54"
+      "bytes": 353997,
+      "sha256": "a3cc897d7d714a324c40c4d30d641e27effaa9c7fa22bc541feb168fc7c23804"
     },
     {
       "path": "package.json",
