@@ -1620,6 +1620,14 @@ export class HolooPeerMeshManager {
     );
 
     const wireSnapshotJson = await encryptMeshPayloadAesGcm(this.passphrase, local.snapshotJson, this.workspaceId);
+    // Relay snapshots can contain the same sensitive accounting data as the primary
+    // snapshot. Encrypt each non-empty relay payload independently before it enters
+    // the signed wire envelope; an HMAC provides integrity, not confidentiality.
+    const wireRelayEnvelopes = await encryptMeshRelayEnvelopes(
+      this.passphrase,
+      relayEnvelopes,
+      this.workspaceId
+    );
     const authTag = await this.getAuthTag();
     const msg = await signMeshMessageEnvelope(
       this.passphrase,
@@ -1631,7 +1639,7 @@ export class HolooPeerMeshManager {
         payloadHash: local.payloadHash,
         vectorClock: local.vectorClock,
         snapshotJson: wireSnapshotJson,
-        relayEnvelopes,
+        relayEnvelopes: wireRelayEnvelopes,
         batchedOperationIds: batchedOpIds.length > 0 ? batchedOpIds : undefined,
       },
       Date.now(),
@@ -1788,12 +1796,17 @@ export class HolooPeerMeshManager {
         const plainSnapshotJson = await decryptMeshPayloadAesGcm(this.passphrase, msg.snapshotJson, {
           workspaceId: this.workspaceId,
         });
+        const plainRelayEnvelopes = await decryptMeshRelayEnvelopes(
+          this.passphrase,
+          Array.isArray(msg.relayEnvelopes) ? msg.relayEnvelopes : [],
+          this.workspaceId
+        );
         const receivedOpIds = await this.callbacks.onRemoteStateReceived({
           fromPeerId: remotePeerId,
           snapshotJson: plainSnapshotJson,
           payloadHash: msg.payloadHash,
           vectorClock: msg.vectorClock || {},
-          relayEnvelopes: Array.isArray(msg.relayEnvelopes) ? msg.relayEnvelopes : [],
+          relayEnvelopes: plainRelayEnvelopes,
           batchedOperationIds: Array.isArray(msg.batchedOperationIds)
             ? msg.batchedOperationIds
             : undefined,
@@ -1931,6 +1944,37 @@ export class HolooPeerMeshManager {
 
 /** Named alias fulfilling the explicit PeerMeshConnector module specification */
 export class PeerMeshConnector extends HolooPeerMeshManager {}
+
+/**
+ * Encrypts every non-empty relay snapshot before it is included in a P2P wire packet.
+ * Empty snapshots are intentional compacted metadata-only envelopes and remain empty.
+ */
+export async function encryptMeshRelayEnvelopes(
+  passphrase: string,
+  envelopes: MeshRelayEnvelope[],
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
+): Promise<MeshRelayEnvelope[]> {
+  return Promise.all(envelopes.map(async (envelope) => ({
+    ...envelope,
+    snapshotJson: envelope.snapshotJson
+      ? await encryptMeshPayloadAesGcm(passphrase, envelope.snapshotJson, workspaceId)
+      : '',
+  })));
+}
+
+/** Decrypts relay snapshot payloads after the enclosing wire message MAC is verified. */
+export async function decryptMeshRelayEnvelopes(
+  passphrase: string,
+  envelopes: MeshRelayEnvelope[],
+  workspaceId = DEFAULT_MESH_WORKSPACE_ID
+): Promise<MeshRelayEnvelope[]> {
+  return Promise.all(envelopes.map(async (envelope) => ({
+    ...envelope,
+    snapshotJson: envelope.snapshotJson
+      ? await decryptMeshPayloadAesGcm(passphrase, envelope.snapshotJson, { workspaceId })
+      : '',
+  })));
+}
 
 export function buildRelayEnvelopesFromOutbox(
   items: MeshSyncOutboxItem[],
