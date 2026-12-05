@@ -2109,7 +2109,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         description: voucherDesc,
         voucherType: 'treasury',
         status: 'permanent',
-        referenceId: inv.id,
+        referenceId: `settle_${inv.id}_${generateSafeId('payment')}`,
+        allowDuplicate: true,
         lines,
       });
 
