@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T22:23:17.075Z",
+  "generatedAt": "2026-12-05T22:27:10.387Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 315,
+  "fileCount": 316,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -142,6 +142,11 @@
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
       "bytes": 4822,
       "sha256": "12f2da9e250171eeeddcee697a307e33d73fd5c9a3238b3aba219756f736c3c2"
+    },
+    {
+      "path": "docs/THREE_DEVICE_RELEASE_READINESS.md",
+      "bytes": 8972,
+      "sha256": "2442e31259259c4d403f821505c392232edd76e95adb5956135fdf22bdb1c34c"
     },
     {
       "path": "eslint.config.mjs",
@@ -875,8 +880,8 @@
     },
     {
       "path": "src/hooks/useDualCloudSync.ts",
-      "bytes": 127017,
-      "sha256": "fcd66aa9401e7ad8af9323d1243cf0b55f637ae7869aacd19d6e041343a183b7"
+      "bytes": 127217,
+      "sha256": "7cee002585e501b352b75041149350d9a410de454db34ea12959d8c453705795"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
@@ -1365,8 +1370,8 @@
     },
     {
       "path": "supabase/schema.sql",
-      "bytes": 2385,
-      "sha256": "2094c16f217fcf3e107a5bcd3492b694156301c12a374c183056d91363dde0b8"
+      "bytes": 2606,
+      "sha256": "211194f02faf0e981f75d0781923318982fa6c38ddabf481354a87b600d58bfc"
     },
     {
       "path": "tests/accounting-migration-preflight.test.ts",
@@ -1540,8 +1545,8 @@
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
-      "bytes": 7261,
-      "sha256": "cd13b79cbb040dd33864a1fbcccd88c01695c5951902ae9510479f1931cb2c02"
+      "bytes": 7788,
+      "sha256": "e7c4eb492b13c93760df904ccd4b9bb728c5f66d197f4e9f83c27adb10f1d761"
     },
     {
       "path": "tests/supabase-device-presence.test.ts",
