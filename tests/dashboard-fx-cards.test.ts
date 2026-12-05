@@ -169,7 +169,7 @@ try {
   );
   const netarz = await netarzResponse.json() as { source: string; sourceUrl: string; items: Array<{ code: string; priceIrr: number }> };
   assert.equal(netarzResponse.status, 200);
-  assert.equal(netarz.source, 'نِت‌اَرز (API نرخ ارز)');
+  assert.equal(netarz.source, 'نِت‌اَرز (API نرخ ارز) · تأخیر 15 دقیقه');
   assert.equal(netarz.sourceUrl, 'https://netarz.ir/');
   assert.equal(netarzRequestCount, 1, 'The full currency board should consume one API request');
   assert.match(netarz.source, /۱۵ دقیقه|15 دقیقه/, 'The provider delay must be disclosed in the source label');
