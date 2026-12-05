@@ -619,7 +619,7 @@ function fxIsStale(timestamp, now = Date.now(), maxAgeMinutes = 20) {
   return !Number.isFinite(timestamp) || timestamp <= 0 || now - timestamp > maxAgeMinutes * 60 * 1000 || timestamp > now + 5 * 60 * 1000;
 }
 
-async function rates(source = 'tgju', env = {}) {
+async function rates(source = 'tgju', _env = {}) {
   const specs = [
     ['USD', 'دلار آمریکا', '$'],
     ['EUR', 'یورو اروپا', '€'],
