@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T15:43:17.023Z",
+  "generatedAt": "2026-12-05T14:00:00.000Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 302,
+  "fileCount": 304,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -112,6 +112,11 @@
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
       "bytes": 4822,
       "sha256": "12f2da9e250171eeeddcee697a307e33d73fd5c9a3238b3aba219756f736c3c2"
+    },
+    {
+      "path": "docs/audits/permanent-voucher-ledger-integration-plan.md",
+      "bytes": 4619,
+      "sha256": "08cd937f003a325f341c74e282b777523b0aa1f23112541c6ba6a934d95c2ec7"
     },
     {
       "path": "eslint.config.mjs",
@@ -220,8 +225,8 @@
     },
     {
       "path": "server.ts",
-      "bytes": 208034,
-      "sha256": "7ea8e2e2a823303c7ad77a4f5dc59de01fe6593b5d81706f7242f696edf2f297"
+      "bytes": 208145,
+      "sha256": "39f9652321d577d6b3dda3768c86b4095741bdf4bacba2dc7e7a62c3cedce78b"
     },
     {
       "path": "src/App.tsx",
@@ -1309,6 +1314,11 @@
       "sha256": "f607c52c42a98bacf18ad83917ce97cc8229604856866d255fc05e7380e97618"
     },
     {
+      "path": "supabase/migrations/202612050003_normalized_record_ledger_capture.sql",
+      "bytes": 32485,
+      "sha256": "00a853acdf1bff2fc62e81aec99936f431f38ea16b8056db46e9c68b44f37c5f"
+    },
+    {
       "path": "supabase/schema.sql",
       "bytes": 2385,
       "sha256": "2094c16f217fcf3e107a5bcd3492b694156301c12a374c183056d91363dde0b8"
@@ -1330,8 +1340,8 @@
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
-      "bytes": 7493,
-      "sha256": "72a3f113303d688b908de6a379d49cd140e0b717d8065e22466b98d98a07e1c9"
+      "bytes": 8536,
+      "sha256": "fffc8c0e4cc9b11819c1e6e2cb7cc6a68a73953e1979b3547402d58688908488"
     },
     {
       "path": "tests/accounting-supabase-schema.test.ts",
@@ -1520,8 +1530,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 133319,
-      "sha256": "d0085f553ab88abb5425d5fedd92e34fd2addbe67cdb1634028c0b7bdc2296fb"
+      "bytes": 133422,
+      "sha256": "ddcbfe9249be6ec2fe25a3cc55d22a9f2e5b5bc83c35961860024b91f31f4ca2"
     }
   ]
 }
