@@ -332,16 +332,16 @@ async function runTests() {
     );
   }
 
-  // Verify operatingMode-aware `isOnline` guards in useLocalFirstMeshSync.ts
+  // Cloud operating mode must not disable LAN/domestic P2P mesh transport.
   assert.match(
     meshSyncSrc,
-    /if\s*\(\s*!selectedPeerId\s*\|\|\s*!isOnline\s*\)/,
-    'useLocalFirstMeshSync.ts must skip PeerMeshConnector instantiation when offline or in local mode'
+    /if\s*\(\s*!selectedPeerId\s*\|\|\s*!isMeshTransportEnabled\s*\)/,
+    'useLocalFirstMeshSync.ts must require a paired device role while keeping P2P enabled in local mode'
   );
   assert.match(
     meshSyncSrc,
-    /const handleOnline = \(\) => \{\s*if \(!isOnline \|\| !connectorRef\.current\) return;/,
-    'useLocalFirstMeshSync.ts handleOnline must respect isOnline (operatingMode !== local)'
+    /const handleOnline = \(\) => \{\s*if \(!isMeshTransportEnabled \|\| !connectorRef\.current\) return;/,
+    'useLocalFirstMeshSync.ts reconnect handler must depend on P2P availability, not cloud operating mode'
   );
   assert.match(
     meshSyncSrc,
