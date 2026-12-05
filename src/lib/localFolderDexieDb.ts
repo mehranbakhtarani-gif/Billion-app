@@ -1133,7 +1133,14 @@ export function mergeWorkspacesDeterministicLWW(
     if (ts <= 0) return; // Ignore malformed tombstones; never expire valid ones by wall-clock age.
     if (!mergedTombstones[col]) mergedTombstones[col] = {};
     const existing = mergedTombstones[col][key];
-    if (!existing || parseTimestampMs(entry.deletedAt) >= parseTimestampMs(existing.deletedAt)) {
+    const existingTs = existing ? parseTimestampMs(existing.deletedAt) : -1;
+    const incomingDevice = String(entry.deviceId || '');
+    const existingDevice = String(existing?.deviceId || '');
+    if (
+      !existing ||
+      ts > existingTs ||
+      (ts === existingTs && incomingDevice.localeCompare(existingDevice) > 0)
+    ) {
       mergedTombstones[col][key] = entry;
     }
   };
