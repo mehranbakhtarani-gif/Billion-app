@@ -74,6 +74,15 @@ runTest('0f. ACK receipt queue is persisted and removed only after hop confirmat
   assert.ok(meshSource.includes("type: 'mesh:ack_confirm'"));
   assert.ok(meshSource.includes('deletePendingAckReceipt(msg.receiptId, remotePeerId)'));
   assert.ok(meshSource.includes('persistPendingAckReceipt(item)'));
+  assert.ok(meshSource.includes('if (!localAckPersisted)'));
+  assert.ok(meshSource.includes('if (!forwardingReceiptsPersisted) return'));
+  const hookSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(hookSource.includes('markDexieOutboxPeerDeliveredDurably(opId, acknowledgedByPeerId)'));
+  assert.ok(dbSource.includes('await db.open()'));
+  assert.ok(dbSource.includes('const verified = await db.syncOutbox.get(existing.id)'));
 });
 
 runTest('0e. ACKs are routed only to their declared origin devices', () => {
