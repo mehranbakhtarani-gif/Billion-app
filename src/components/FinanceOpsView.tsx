@@ -428,7 +428,7 @@ export const FinanceOpsView: React.FC<{
       const loan: BankLoan = {
         id: generateSafeId('loan'),
         title: loanTitle.trim(),
-        bankName: loanBankName.trim() || 'بانک',
+        bankName: loanBankName.trim() || bankAcc.title.split('—')[0].trim(),
         bankAccountCode: bankAcc.code,
         liabilityAccountCode: liabilityAcc.code,
         openingVoucherId: openingVoucher.id,
