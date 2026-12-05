@@ -2761,6 +2761,57 @@ export default {
       }
     }
 
+    if (u.pathname === '/api/supabase/factory-reset' && req.method === 'POST') {
+      if (req.headers.get('x-requested-with') !== 'HolooApex') {
+        return reply({ error: 'درخواست بازنشانی کارخانه‌ای نامعتبر است.', code: 'CSRF_DENIED' }, 403);
+      }
+      const actor = await actorFor(req, env);
+      if (
+        !actor ||
+        actor.authSource !== 'supabase_device' ||
+        actor.role !== 'admin' ||
+        !validWid(actor.workspaceId) ||
+        !actor.deviceId ||
+        !actor.sessionId
+      ) {
+        return reply({ error: 'بازنشانی کامل فقط با نشست فعال دستگاه مدیر اصلی مجاز است.', code: 'ADMIN_DEVICE_SESSION_REQUIRED' }, 403);
+      }
+      const cfg = sbBase(env);
+      if (!cfg) return reply({ error: 'Supabase در تنظیمات Worker پیکربندی نشده است.', code: 'NOT_CONFIGURED' }, 503);
+      if (isReadOnlyKey(cfg.key)) {
+        return reply({ error: 'کلید Worker مجوز بازنشانی ندارد.', code: 'INVALID_ANON_KEY' }, 403);
+      }
+      try {
+        const rpcResp = await fetch(cfg.base + '/rest/v1/rpc/holoo_apex_factory_reset', {
+          method: 'POST',
+          headers: sbHeaders(cfg),
+          body: JSON.stringify({
+            p_workspace_id: actor.workspaceId,
+            p_device_id: actor.deviceId,
+            p_session_id: actor.sessionId,
+          }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!rpcResp.ok) {
+          const raw = await rpcResp.json().catch(() => ({}));
+          const code = /^[A-Z0-9_]{2,20}$/.test(String(raw?.code || '')) ? String(raw.code) : 'SUPABASE_FACTORY_RESET_FAILED';
+          return reply({
+            error: 'اجرای بازنشانی کارخانه‌ای در دیتابیس Supabase ناموفق بود.',
+            code: code === '42501' ? 'ADMIN_DEVICE_SESSION_REQUIRED' : code,
+          }, code === '42501' ? 403 : 502);
+        }
+        const summary = await rpcResp.json().catch(() => ({}));
+        return reply({
+          ...summary,
+          ok: summary?.ok === true,
+          workspaceId: actor.workspaceId,
+          resetAt: new Date().toISOString(),
+        }, 200);
+      } catch {
+        return reply({ error: 'ارتباط با Supabase برای بازنشانی کارخانه‌ای برقرار نشد.', code: 'SUPABASE_FACTORY_RESET_FAILED' }, 502);
+      }
+    }
+
     if (u.pathname === '/api/supabase/reset' && req.method === 'POST') {
       if (req.headers.get('x-requested-with') !== 'HolooApex') {
         return reply({ error: 'درخواست پاکسازی نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' }, 403);
