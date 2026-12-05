@@ -759,7 +759,7 @@ export const FinanceOpsView: React.FC<{
             </div>
           </div>
 
-          {/* Add Expense Form + AI Receipt OCR */}
+          {/* Add Expense Form */}
           <form
             onSubmit={handleAddPettyCashItem}
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 text-xs"
