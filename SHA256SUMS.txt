@@ -1,5 +1,5 @@
-365254cad8d71e8ab3117c5d0fb0ba588605f12fd6e8c0bb46006e5bad1f3a8d  .agents/skills/ai-development-toolkit/SKILL.md
 8fb70c8519e0d804aa99b5a4e639e44c7ebdb7b58e40d3d25fe8f984e038d3d4  .env.example
+365254cad8d71e8ab3117c5d0fb0ba588605f12fd6e8c0bb46006e5bad1f3a8d  .agents/skills/ai-development-toolkit/SKILL.md
 7e7ac9690cbf8e069aee3cf4ccdd2de5f4eadb653d9a12308d97706bd010eafc  .github/workflows/ci.yml
 acbe7a8ade9ac3a7508fa0af183207fa1868026416d89cb9bf77c15915206899  .github/workflows/migration-ci.yml
 eef6a4bf9b2248388c0872c431e69996a04f3c6a4159d5e5166b073a64fd3ac4  .github/workflows/pages.yml
