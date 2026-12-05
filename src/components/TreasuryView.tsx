@@ -2360,13 +2360,14 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
                                 رد
                               </button>
                             )}
-                            {row.confidence === 'unmatched' && row.reviewStatus !== 'adjusted' && (
+                            {row.confidence === 'unmatched' && row.reviewStatus === 'pending_review' && (
                               <button
                                 type="button"
-                                onClick={() => handlePostBankAdjustment(row)}
-                                className="px-2.5 py-1 rounded bg-teal-700 hover:bg-teal-800 text-white font-semibold"
+                                disabled={postingReconRowId === row.statementLine.id}
+                                onClick={() => void handlePostBankAdjustment(row)}
+                                className="px-2.5 py-1 rounded bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-semibold"
                               >
-                                ثبت سند مغایرت
+                                {postingReconRowId === row.statementLine.id ? 'در حال ثبت...' : 'ثبت سند مغایرت'}
                               </button>
                             )}
                           </div>
