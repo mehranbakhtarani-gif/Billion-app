@@ -4320,7 +4320,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const restoreBackupJsonSafely = useCallback(
     async (jsonText: string, expectedWorkspaceId?: string): Promise<boolean> => {
       if (!assertPermission('canManageSettings')) return false;
-      if (typeof jsonText !== 'string' || jsonText.length === 0 || jsonText.length > 8_000_000) {
+      if (typeof jsonText !== 'string' || jsonText.length === 0 || jsonText.length > 18_000_000) {
         showToast('حجم فایل پشتیبان مجاز نیست؛ بازیابی متوقف شد.', 'error');
         return false;
       }
