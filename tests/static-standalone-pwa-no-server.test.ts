@@ -72,19 +72,20 @@ async function main() {
     assert.equal(isJsonHttpResponse(jsonResp), true);
   });
 
-  await runCase('4. buildLocalFxResponseFromRates computes USD/CNY/AED/EUR rates 100% locally without /api/live-fx', () => {
+  await runCase('4. buildLocalFxResponseFromRates shows only explicitly recorded local currencies without /api/live-fx', () => {
     const fx = buildLocalFxResponseFromRates([
       { id: 'r1', ownerId: 'u1', currencyCode: 'USD', date: '1404/03/01', rateToIrr: 800_000, rateType: 'market' },
       { id: 'r2', ownerId: 'u1', currencyCode: 'USD', date: '1404/03/05', rateToIrr: 840_000, rateType: 'market' },
       { id: 'r3', ownerId: 'u1', currencyCode: 'EUR', date: '1404/03/05', rateToIrr: 910_000, rateType: 'market' },
     ]);
     assert.equal(fx.localOnly, true);
-    assert.equal(fx.items.length, 4);
+    assert.equal(fx.items.length, 2, 'Only currencies with recorded local rates should be shown');
     const usd = fx.items.find((i) => i.code === 'USD')!;
     assert.equal(usd.priceIrr, 840_000);
     assert.equal(usd.changeIrr, 40_000);
     assert.equal(usd.direction, 'up');
     assert.equal(usd.changePercent, 5);
+    assert.deepEqual(buildLocalFxResponseFromRates([]).items, [], 'Missing local rates must not be replaced with hard-coded market prices');
   });
 
   await runCase('5. buildStandaloneLocalDiagnostics & localCopilotRespond operate 100% internally without server.ts', () => {

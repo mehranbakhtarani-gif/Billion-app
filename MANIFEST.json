@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T22:49:51.226Z",
+  "generatedAt": "2026-12-05T23:06:10.111Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 317,
+  "fileCount": 318,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3391,
-      "sha256": "7dfc5780ad65ab645e5b6e55e15b09117214e6236022357bef7b975461ff5ee8"
+      "bytes": 3431,
+      "sha256": "558b63908a5929ddeebd752e0a53eb025c033491bf0576423b093b387d8076c9"
     },
     {
       "path": "public/_redirects",
@@ -385,8 +385,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 98221,
-      "sha256": "82fe290143d7a53afaa7bde46a413daa586c671d8332da114d519a05e19f6193"
+      "bytes": 99314,
+      "sha256": "fc5b6b591669f0a22ec809de3649a98d31b402ec7ee0d66953cb96b69993a45b"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -485,8 +485,8 @@
     },
     {
       "path": "src/components/LiveFxTickerCard.tsx",
-      "bytes": 12896,
-      "sha256": "46ad5a5119068615159dd373dc0bf8eb1fdb5561a61c362b6562e01f9c094ac4"
+      "bytes": 15930,
+      "sha256": "9a1198f289b681cf9083b97a03d69407f08daff202b6158eb86c43a22b79bbf6"
     },
     {
       "path": "src/components/LiveTableTotalsBar.tsx",
@@ -790,8 +790,8 @@
     },
     {
       "path": "src/components/dashboard/AnalyticsSuitePanel.tsx",
-      "bytes": 29132,
-      "sha256": "d124c753ca9f0ad180e7fdc64865735298b7b257f024b3f21c29272d2fedda92"
+      "bytes": 28978,
+      "sha256": "a94eacb0e19c7c4051941119b7a16f4b38e484691a9327b9ec5aa24fbeb2f2ee"
     },
     {
       "path": "src/components/dashboard/BentoSummaryCards.tsx",
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/lib/holooMenuTree.ts",
-      "bytes": 23254,
-      "sha256": "09cac63a24ad11a36a21a265c10659c246fa5fb421c2a62563fe5cc6bb9a063e"
+      "bytes": 23616,
+      "sha256": "b5c1dfcf8ed432473b9058fdf9539ceae8dbe456191d173a06b758c19d2e839f"
     },
     {
       "path": "src/lib/inventoryCostingEngine.ts",
@@ -1195,8 +1195,8 @@
     },
     {
       "path": "src/lib/staticRuntimeGuard.ts",
-      "bytes": 8827,
-      "sha256": "4821e8f9f62a5b5e0c205657ac4c4f675c43be1b3b1b73a58a05e926cc44db76"
+      "bytes": 8675,
+      "sha256": "0824368072eeab2b8a281b3a103a2288bb45e7ba2f2917ac443ea22fbe6e8b0b"
     },
     {
       "path": "src/lib/supabasePresence.ts",
@@ -1429,6 +1429,11 @@
       "sha256": "34f45131a44d251ca5a3fe2999e441671ce0eb0a027faa7e397cca967980d09d"
     },
     {
+      "path": "tests/dashboard-fx-cards.test.ts",
+      "bytes": 9737,
+      "sha256": "12ba72e35e9135ff8723120d9331901cff6e127a37c7772edc7d56b12b529534"
+    },
+    {
       "path": "tests/deep-audit-3device-bigint.test.ts",
       "bytes": 45155,
       "sha256": "0bb38163ef72d56c6cf156fcd18bfb107e9f62199f193344c1294f6ec41ac36a"
@@ -1540,8 +1545,8 @@
     },
     {
       "path": "tests/static-standalone-pwa-no-server.test.ts",
-      "bytes": 6173,
-      "sha256": "5d00e29ff3f0f336cb681bf80109ffb718b10a5774f2753d1592271c436ec962"
+      "bytes": 6379,
+      "sha256": "d676e3c06a1918af5747b14b18fe76e2856bd50665cdd51bea3d27c0076194be"
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
@@ -1590,8 +1595,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 137973,
-      "sha256": "e5f64eea7ec56e79856518004cf224f195da7b752e524d9ee0463f6be40f10b5"
+      "bytes": 140087,
+      "sha256": "c19931f16c101decff6dc7df4ebedfda136d7ecc4771895606d058e3f5960e7a"
     },
     {
       "path": "worker/wrangler.toml",

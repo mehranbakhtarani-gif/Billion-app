@@ -152,6 +152,13 @@ export const HOLOO_MENU_TREE: MenuGroup[] = [
         keywords: 'دریافت وجه پرداخت وجه واریز برداشت نقدی کارتخوان پوز انتقال بین بانکی خزانه treasury',
       },
       {
+        key: 'tr-transfer',
+        label: 'انتقال وجه بین حساب‌ها',
+        module: 'treasury',
+        intent: 'transfer',
+        keywords: 'انتقال وجه انتقال بین حساب‌ها جابه‌جایی بانک به بانک انتقال داخلی انتقال بانکی bank transfer internal transfer',
+      },
+      {
         key: 'tr-reconciliation',
         label: 'مغایرت‌گیری بانکی و چاپ چک',
         module: 'treasury',

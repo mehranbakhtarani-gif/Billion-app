@@ -29,15 +29,25 @@ interface LiveFxResponse {
 
 const DISPLAY_ORDER: ('USD' | 'CNY' | 'AED' | 'EUR')[] = ['USD', 'CNY', 'AED', 'EUR'];
 const LIVE_FX_API_BASE_URL = 'https://holoo-apex-api.mehranbakhtarani.workers.dev';
-const CACHED_FX_STORAGE_KEY = 'holoo_apex_cached_live_fx_v1';
+const CACHED_FX_STORAGE_KEY = 'holoo_apex_cached_live_fx_v2';
+const FX_SOURCE_STORAGE_KEY = 'holoo_apex_live_fx_source_v1';
+type FxSourceId = 'tgju' | 'netarz';
+
+function loadFxSource(): FxSourceId {
+  try {
+    return localStorage.getItem(FX_SOURCE_STORAGE_KEY) === 'netarz' ? 'netarz' : 'tgju';
+  } catch {
+    return 'tgju';
+  }
+}
 
 interface CachedLiveFxPayload extends LiveFxResponse {
   savedShamsiDate?: string;
 }
 
-function loadCachedFx(): CachedLiveFxPayload | null {
+function loadCachedFx(source: FxSourceId): CachedLiveFxPayload | null {
   try {
-    const raw = localStorage.getItem(CACHED_FX_STORAGE_KEY);
+    const raw = localStorage.getItem(`${CACHED_FX_STORAGE_KEY}_${source}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedLiveFxPayload;
     return Array.isArray(parsed?.items) && parsed.items.length > 0 ? parsed : null;
@@ -46,13 +56,13 @@ function loadCachedFx(): CachedLiveFxPayload | null {
   }
 }
 
-function saveCachedFx(payload: LiveFxResponse): CachedLiveFxPayload {
+function saveCachedFx(payload: LiveFxResponse, source: FxSourceId): CachedLiveFxPayload {
   const enriched: CachedLiveFxPayload = {
     ...payload,
     savedShamsiDate: getTodayShamsi(),
   };
   try {
-    localStorage.setItem(CACHED_FX_STORAGE_KEY, JSON.stringify(enriched));
+    localStorage.setItem(`${CACHED_FX_STORAGE_KEY}_${source}`, JSON.stringify(enriched));
   } catch {
     // ignore storage quota issue
   }
@@ -63,19 +73,23 @@ export const LiveFxTickerCard: React.FC<{
   onNavigate: (mod: ActiveModule, intent?: string, subKey?: string) => void;
 }> = ({ onNavigate }) => {
   const { profile, exchangeRates, upsertExchangeRate, showToast, logActivity } = useAccounting();
-  const [data, setData] = useState<CachedLiveFxPayload | null>(
-    () => loadCachedFx() || buildLocalFxResponseFromRates(exchangeRates)
-  );
+  const [source, setSource] = useState<FxSourceId>(() => loadFxSource());
+  const [data, setData] = useState<CachedLiveFxPayload | null>(() => {
+    const cached = loadCachedFx(source);
+    if (cached) return cached;
+    const local = buildLocalFxResponseFromRates(exchangeRates);
+    return local.items.length > 0 ? local : null;
+  });
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [syncingToErp, setSyncingToErp] = useState(false);
-  const [isOfflineFallback, setIsOfflineFallback] = useState(false);
+  const [isOfflineFallback, setIsOfflineFallback] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const workerBackoffRef = React.useRef(false);
 
-  const fetchRates = useCallback(async (force = false) => {
-    const cached = loadCachedFx();
+  const fetchRates = useCallback(async (force = false, requestedSource: FxSourceId = source) => {
+    const cached = loadCachedFx(requestedSource);
     const localFallback = cached || buildLocalFxResponseFromRates(exchangeRates);
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setData(localFallback);
@@ -90,47 +104,66 @@ export const LiveFxTickerCard: React.FC<{
     }
 
     try {
+      setLoading(true);
       if (force) setRefreshing(true);
       setError(null);
       const endpoint = new URL('/api/live-fx', LIVE_FX_API_BASE_URL);
+      endpoint.searchParams.set('source', requestedSource);
       if (force) endpoint.searchParams.set('refresh', '1');
       const res = await fetch(endpoint.toString(), { method: 'GET', cache: force ? 'no-store' : 'default' });
-      if (!res.ok || !isJsonHttpResponse(res)) throw new Error('دریافت نرخ زنده ناموفق بود.');
-      const json = (await res.json()) as LiveFxResponse;
+      if (!isJsonHttpResponse(res)) throw new Error('پاسخ منبع نرخ ارز معتبر نیست.');
+      const json = (await res.json()) as LiveFxResponse & { error?: string; code?: string };
+      if (!res.ok) throw new Error(json.error || 'دریافت نرخ از منبع انتخاب‌شده ناموفق بود.');
       if (Array.isArray(json.items) && json.items.length > 0) {
         workerBackoffRef.current = false;
-        setData(saveCachedFx(json));
+        setData(saveCachedFx(json, requestedSource));
         setIsOfflineFallback(false);
       } else {
         setData(localFallback);
         setIsOfflineFallback(true);
       }
-    } catch {
+    } catch (caught) {
       workerBackoffRef.current = true;
       setData(localFallback);
       setIsOfflineFallback(true);
-      setError(null);
+      setError(caught instanceof Error ? caught.message : 'دریافت نرخ از منبع انتخاب‌شده ناموفق بود.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [exchangeRates]);
+  }, [exchangeRates, source]);
+
+  const handleSourceChange = (nextSource: FxSourceId) => {
+    setSource(nextSource);
+    workerBackoffRef.current = false;
+    setError(null);
+    const cached = loadCachedFx(nextSource);
+    const local = buildLocalFxResponseFromRates(exchangeRates);
+    setData(cached || (local.items.length > 0 ? local : null));
+    setIsOfflineFallback(true);
+    try {
+      localStorage.setItem(FX_SOURCE_STORAGE_KEY, nextSource);
+    } catch {
+      // Keep the selection for this session even if storage is unavailable.
+    }
+    void fetchRates(true, nextSource);
+  };
 
   useEffect(() => {
-    fetchRates(false);
+    fetchRates(false, source);
     const onOnline = () => {
       workerBackoffRef.current = false;
-      void fetchRates(false);
+      void fetchRates(false, source);
     };
     window.addEventListener('online', onOnline);
     const timer = window.setInterval(() => {
-      fetchRates(false);
+      fetchRates(false, source);
     }, 180_000);
     return () => {
       window.removeEventListener('online', onOnline);
       window.clearInterval(timer);
     };
-  }, [fetchRates]);
+  }, [fetchRates, source]);
 
   const orderedItems = DISPLAY_ORDER.map((code) => data?.items.find((i) => i.code === code)).filter(
     (x): x is LiveFxItem => Boolean(x)
@@ -147,7 +180,7 @@ export const LiveFxTickerCard: React.FC<{
           date: today,
           rateToIrr: item.priceIrr,
           rateType: 'market',
-          notes: 'همگام‌سازی خودکار از تابلوی زنده chand.app',
+          notes: `همگام‌سازی خودکار از ${data?.source || (source === 'netarz' ? 'نِت‌اَرز' : 'TGJU')}`,
         });
       }
       logActivity(
@@ -162,6 +195,7 @@ export const LiveFxTickerCard: React.FC<{
   };
 
   const unit = profile.currencyUnit;
+  const canApplyToSystem = Boolean(data?.items.length) && !isOfflineFallback && !data?.stale;
   const fetchedTimeLabel = data?.fetchedAt
     ? new Date(data.fetchedAt).toLocaleTimeString('fa-IR', {
         hour: '2-digit',
@@ -181,21 +215,29 @@ export const LiveFxTickerCard: React.FC<{
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               قیمت لحظه‌ای ارزهای تجاری (دلار، یوان، درهم و یورو)
             </h2>
-            <span className="text-xs text-slate-400" aria-hidden="true">
-              ·
-            </span>
-            <a
-              href="https://chand.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
-            >
-              <span>منبع: chand.app</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
+            {data?.sourceUrl && (
+              <>
+                <span className="text-xs text-slate-400" aria-hidden="true">·</span>
+                <a
+                  href={data.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
+                >
+                  <span>منبع: {data.source}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </>
+            )}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
-            <span>{data?.source || 'بازار آزاد تهران (همگام با chand.app)'}</span>
+            {!data?.sourceUrl && <span>{data?.source || 'نرخ‌های ثبت‌شده در سیستم'}</span>}
+            {error && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-amber-700 dark:text-amber-400">{error}</span>
+              </>
+            )}
             {isOfflineFallback && (
               <>
                 <span aria-hidden="true">·</span>
@@ -214,10 +256,22 @@ export const LiveFxTickerCard: React.FC<{
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span>منبع نرخ</span>
+            <select
+              aria-label="انتخاب منبع نرخ ارز"
+              value={source}
+              onChange={(event) => handleSourceChange(event.target.value as FxSourceId)}
+              className="min-h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs text-slate-800 dark:text-slate-100"
+            >
+              <option value="tgju">TGJU</option>
+              <option value="netarz">نِت‌اَرز</option>
+            </select>
+          </label>
           <button
             type="button"
             onClick={handleApplyToSystem}
-            disabled={syncingToErp || orderedItems.length === 0}
+            disabled={syncingToErp || !canApplyToSystem}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -234,7 +288,7 @@ export const LiveFxTickerCard: React.FC<{
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('currencies', 'rates', 'currencies-def')}
+            onClick={() => onNavigate('currencies', 'rates', 'tr-fx-reval')}
             className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline px-1.5 whitespace-nowrap"
           >
             مدیریت ارزها
@@ -261,6 +315,10 @@ export const LiveFxTickerCard: React.FC<{
           >
             تلاش مجدد
           </button>
+        </div>
+      ) : orderedItems.length === 0 ? (
+        <div className="pt-5 text-center text-xs text-slate-500 dark:text-slate-400">
+          برای نمایش نرخ معتبر، اتصال منبع را برقرار کنید یا ابتدا نرخ ارز را در دفتر محلی ثبت کنید.
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-slate-100 dark:divide-slate-800 pt-3">
