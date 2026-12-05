@@ -18,8 +18,13 @@ if (-not $env:PEERJS_KEY) {
     $env:PEERJS_KEY = (Get-Content -Raw $PeerKeyFile).Trim()
   } else {
     $Bytes = New-Object byte[] 32
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($Bytes)
-    $env:PEERJS_KEY = [Convert]::ToHexString($Bytes).ToLowerInvariant()
+    $Rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+      $Rng.GetBytes($Bytes)
+    } finally {
+      $Rng.Dispose()
+    }
+    $env:PEERJS_KEY = ([System.BitConverter]::ToString($Bytes) -replace '-', '').ToLowerInvariant()
     [System.IO.File]::WriteAllText($PeerKeyFile, $env:PEERJS_KEY, [System.Text.UTF8Encoding]::new($false))
     Write-Host "Generated PeerServer key and saved it to $PeerKeyFile" -ForegroundColor Yellow
     Write-Host "Enter this key in Billion's signaling settings on all three devices: $env:PEERJS_KEY" -ForegroundColor Yellow
@@ -35,7 +40,19 @@ if (-not (Get-Command peerjs -ErrorAction SilentlyContinue)) {
   if ($LASTEXITCODE -ne 0) { throw 'PeerServer installation failed.' }
 }
 
+$PeerJsCommand = Get-Command peerjs -ErrorAction SilentlyContinue
+if (-not $PeerJsCommand) {
+  $NpmGlobalPrefix = (npm config get prefix).Trim()
+  if ($NpmGlobalPrefix -and (Test-Path $NpmGlobalPrefix)) {
+    $env:PATH = $NpmGlobalPrefix + [System.IO.Path]::PathSeparator + $env:PATH
+    $PeerJsCommand = Get-Command peerjs -ErrorAction SilentlyContinue
+  }
+}
+if (-not $PeerJsCommand) {
+  throw 'PeerJS CLI was installed but peerjs.cmd is not available on PATH. Reopen PowerShell or add npm global prefix to PATH.'
+}
+
 Write-Host 'Starting Billion local signaling server on port 9000...'
 Write-Host 'Keep this PowerShell window open while the phones are syncing.'
-peerjs --port 9000 --key $env:PEERJS_KEY --path /peerjs --sslkey $KeyFile --sslcert $CertFile
+& $PeerJsCommand.Source --port 9000 --key $env:PEERJS_KEY --path /peerjs --sslkey $KeyFile --sslcert $CertFile
 if ($LASTEXITCODE -ne 0) { throw 'PeerServer exited with an error.' }
