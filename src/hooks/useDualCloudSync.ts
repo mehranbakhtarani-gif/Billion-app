@@ -1725,7 +1725,7 @@ export function useDualCloudSync() {
           ? (serverSnapshot[collectionName] as Array<Record<string, unknown>>)
           : [];
         const mergedRows = [...remoteRows];
-        const remoteById = new Map(remoteRows.map((row) => [String(row.id || ''), row]));
+        const remoteById = new Map<string, Record<string, unknown>>(remoteRows.map((row) => [String(row.id || ''), row] as const));
         const replaceOrAppendLocal = (row: Record<string, unknown>) => {
           const id = String(row.id || '');
           const index = mergedRows.findIndex((item) => String(item.id || '') === id);
@@ -2792,6 +2792,92 @@ export function useDualCloudSync() {
         ? (localSnapshot[entry.collectionName] as Array<Record<string, unknown>>)
         : [];
       const localRec = localArr.find((r) => String(r?.id || '') === entry.recordId) || null;
+      if (entry.collectionName === 'auditLogs' && localRec) {
+        // Audit rows are append-only in PostgreSQL. Preserve the selected local revision as a
+        // new immutable event and retain the remote/original event instead of attempting UPDATE.
+        const now = new Date();
+        const localRevision = {
+          ...localRec,
+          id: generateOperationUuid(),
+          timestamp: now.toLocaleString('fa-IR'),
+          isoTimestamp: now.toISOString(),
+          action: 'ثبت نسخه تکمیلی پس از حل تعارض همگام‌سازی',
+          operationType: 'reconciliation' as const,
+          reason: 'حفظ نسخه محلی در کنار رکورد ممیزی غیرقابل‌ویرایش سرور',
+          details: `${String(localRec.details || '')} | نسخه محلی رکورد ممیزی با شناسه قبلی ${entry.recordId} به‌صورت رویداد تکمیلی حفظ شد.`,
+          supersedesId: entry.recordId,
+        };
+        const nextAuditRows = [...localArr];
+        const localIndex = nextAuditRows.findIndex((row) => String(row?.id || '') === entry.recordId);
+        if (entry.remotePayload) {
+          if (localIndex >= 0) nextAuditRows[localIndex] = entry.remotePayload;
+          else nextAuditRows.push(entry.remotePayload);
+          state.known[conflictKey] = {
+            version: entry.remoteVersion,
+            hash: fingerprintWorkspacePayload(JSON.stringify(entry.remotePayload)),
+          };
+        } else {
+          if (localIndex >= 0) nextAuditRows.splice(localIndex, 1);
+          delete state.known[conflictKey];
+        }
+        nextAuditRows.push(localRevision);
+        localSnapshot.auditLogs = nextAuditRows;
+
+        const rawLocalSha256 = fingerprintWorkspacePayload(rawLocalJson);
+        const guardId = generateOperationUuid();
+        const guardSaved = await savePreUpdateSafetyBackup({
+          id: guardId,
+          reason: 'manual_guard',
+          schemaVersion: OP_DB_VERSION,
+          sha256: rawLocalSha256,
+          snapshotJson: rawLocalJson,
+          createdAt: new Date().toISOString(),
+          metadata: {
+            source: 'normalized_audit_log_conflict_resolution',
+            workspaceId: wid,
+          },
+        });
+        if (!guardSaved) {
+          showToast('ثبت پشتیبان پیش از حل تعارض ممیزی ناموفق بود؛ نسخه محلی دست‌نخورده ماند.');
+          return false;
+        }
+        const persistedGuard = (await listPreUpdateSafetyBackups()).find((backup) => backup.id === guardId);
+        if (
+          !persistedGuard ||
+          persistedGuard.schemaVersion !== OP_DB_VERSION ||
+          persistedGuard.sha256 !== rawLocalSha256 ||
+          persistedGuard.snapshotJson !== rawLocalJson
+        ) {
+          showToast('بازخوانی پشتیبان پیش از حل تعارض ممیزی ناموفق بود؛ هیچ تغییری اعمال نشد.');
+          return false;
+        }
+
+        const mergedAuditJson = JSON.stringify(localSnapshot);
+        suppressNextAutoSyncRef.current = true;
+        if (!importBackupJson(mergedAuditJson, { isInternalSync: true })) {
+          suppressNextAutoSyncRef.current = false;
+          showToast('اعمال نسخه تکمیلی ممیزی روی دستگاه ناموفق بود؛ نسخه محلی قبلی حفظ شد.');
+          return false;
+        }
+        if (state.conflicts) delete state.conflicts[conflictKey];
+        delete state.ignoredIds[conflictKey];
+        saveAccountingSyncState(wid, state);
+        setNormalizedConflicts((prev) => prev.filter((item) => item.key !== conflictKey));
+        normalizedSnapshotForNextPushRef.current = localSnapshot;
+        const pushed = await pushNormalizedAccountingChangesRef.current(false);
+        showToast(
+          pushed
+            ? 'تعارض ممیزی حل شد؛ نسخه محلی به‌صورت رویداد جدید و غیرقابل‌ویرایش ثبت شد.'
+            : 'تعارض ممیزی حل شد؛ نسخه محلی به‌صورت رویداد جدید روی دستگاه حفظ و برای ارسال امن آماده شد.'
+        );
+        return true;
+      }
+
+      if (entry.collectionName === 'auditLogs' && !localRec) {
+        showToast('گزارش‌های ممیزی حذف‌پذیر نیستند؛ برای حفظ زنجیره حسابرسی، نسخه سرور را انتخاب کنید.');
+        return false;
+      }
+
       const mutation: SupabaseAccountingMutationInput = localRec
         ? {
             collectionName: entry.collectionName,
