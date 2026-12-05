@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { buildBankLoanSchedule } from '../src/lib/apexExtensions';
+import { isValidJalaliDate } from '../src/lib/jalaliCalendar';
+import { normalizeDigitsToAscii } from '../src/lib/format';
+
+const root = process.cwd();
+const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+const finance = read('src/components/FinanceOpsView.tsx');
+const treasury = read('src/components/TreasuryView.tsx');
+const accounts = read('src/components/AccountsView.tsx');
+const parties = read('src/components/PartiesView.tsx');
+const currencies = read('src/components/CurrenciesView.tsx');
+const invoices = read('src/components/InvoicesView.tsx');
+const vouchers = read('src/components/VouchersView.tsx');
+const menu = read('src/lib/holooMenuTree.ts');
+
+// Finance navigation must route the operational financial group to real modules.
+for (const key of ['inv-sale', 'voucher-new', 'tr-cheques', 'fin-petty', 'fin-recurring', 'fin-loans', 'fin-rollover', 'tr-fx-reval', 'accounts-all', 'parties']) {
+  assert.ok(menu.includes(`key: '${key}'`), `Missing financial navigation item: ${key}`);
+}
+
+// Remove controls that claimed to perform image OCR but only parsed the filename.
+assert.ok(!finance.includes('localScanDocument') && !finance.includes('AI Receipt OCR') && !finance.includes('ocrFileRef'));
+assert.ok(!treasury.includes('localScanDocument') && !treasury.includes('اسکن چک صیادی با دوربین (AI OCR)') && !treasury.includes('اسکن فیش بانکی (AI OCR)'));
+
+// Prevent duplicate monthly recurring postings and invalid/fallback account selections.
+assert.ok(finance.includes('tpl.lastIssuedPeriod === currentPeriod'));
+assert.ok(finance.includes('issuedThisMonth || !tpl.active'));
+assert.ok(finance.includes('day < 1 || day > 30'));
+assert.ok(finance.includes('bankCashAccounts.find((a) => a.code === recCreditCode)'));
+assert.ok(!finance.includes('accountCode: bankAcc?.code ||'));
+
+// Loan disbursement and repayment must both have explicit ledger accounts and journal entries.
+assert.ok(finance.includes('liabilityAccountCode: liabilityAcc.code'));
+assert.ok(finance.includes('openingVoucherId: openingVoucher.id'));
+assert.ok(finance.includes('دریافت اصل تسهیلات'));
+assert.ok(finance.includes('loan.liabilityAccountCode'));
+assert.ok(finance.includes('loanLiabilityAccounts'));
+assert.ok(!finance.includes('accounts[0]'));
+
+// Fiscal rollover must be sequential, guarded against duplicate archives, and confirmed.
+assert.ok(finance.includes('Number(cleanNext) !== currentYear + 1'));
+assert.ok(finance.includes('fiscalArchives.some((archive) => archive.fiscalYear === profile.fiscalYear)'));
+assert.ok(finance.includes('window.confirm'));
+
+// Treasury must reject invalid Sayad IDs, duplicates, bad dates, and unresolved accounts.
+assert.ok(treasury.includes('/^\\d{16}$/.test(cleanSayadiId)'));
+assert.ok(treasury.includes('cheques.some((item) => normalizeDigitsToAscii(item.sayadiId'));
+assert.ok(treasury.includes('isValidJalaliDate(issueDate)'));
+assert.ok(treasury.includes('treasuryAccounts.some((a) => a.code === fromAccountCode)'));
+assert.ok(treasury.includes('bankAccounts.some((account) => account.code === transitionBankCode)'));
+assert.ok(treasury.includes('ثبت انتقال وجه ناموفق بود'));
+
+// Financial surfaces retain horizontal/vertical overflow containers for narrow screens and long tables.
+for (const [name, source] of [
+  ['accounts', accounts],
+  ['parties', parties],
+  ['currencies', currencies],
+  ['invoices', invoices],
+  ['vouchers', vouchers],
+  ['treasury', treasury],
+] as const) {
+  assert.ok(source.includes('overflow-x-auto'), `${name} must provide horizontal table scrolling`);
+}
+
+// Calendar and amount handling regression cases.
+assert.equal(normalizeDigitsToAscii('۱۲۳۴۵۶۷۸۹۰'), '1234567890');
+assert.equal(isValidJalaliDate('۱۴۰۳/۱۲/۳۰'), true);
+assert.equal(isValidJalaliDate('۱۴۰۴/۱۲/۳۰'), false);
+assert.equal(isValidJalaliDate('۱۴۰۵/۱۳/۰۱'), false);
+
+const schedule = buildBankLoanSchedule({
+  principalIrr: 120_000_000,
+  annualInterestPct: 18,
+  installmentCount: 12,
+  startDate: '1405/01/31',
+});
+assert.equal(schedule.length, 12);
+assert.equal(schedule.reduce((sum, row) => sum + row.principalIrr, 0), 120_000_000);
+assert.ok(schedule.every((row) => row.totalIrr === row.principalIrr + row.interestIrr));
+assert.ok(schedule.every((row) => row.dueDate.length === 10));
+assert.ok(schedule.every((row) => row.paid === false));
+
+console.log('✓ Financial navigation, misleading controls, duplicate postings, ledger guards, treasury validation, scrolling, Jalali dates and loan schedules passed');
