@@ -22,6 +22,7 @@ assert.ok(migration.includes('grant all on table public.holoo_apex_workspace_sna
 assert.ok(atomicMigration.includes('holoo_create_workspace_snapshot_from_db'), 'Database must expose atomic server-side snapshot creation');
 assert.ok(atomicMigration.includes('jsonb_agg') && atomicMigration.includes('pg_advisory_xact_lock'), 'Atomic snapshot must aggregate one consistent record set and serialize retention');
 assert.ok(atomicMigration.includes('extensions.digest') && atomicMigration.includes('grant execute on function'), 'Atomic snapshot must hash content and restrict execution to the trusted server role');
+assert.ok(atomicMigration.includes('snapshot_hash = v_hash') && atomicMigration.includes('jsonb_array_length'), 'Atomic snapshot must verify the persisted hash and exact record count before reporting success');
 const snapshotRouteStart = worker.indexOf('async function snapshotRoutes');
 const snapshotRouteEnd = worker.indexOf('\nasync function ', snapshotRouteStart + 1);
 const snapshotRoute = worker.slice(snapshotRouteStart, snapshotRouteEnd > snapshotRouteStart ? snapshotRouteEnd : undefined);
