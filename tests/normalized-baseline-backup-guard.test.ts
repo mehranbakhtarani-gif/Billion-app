@@ -63,6 +63,7 @@ test('baseline reconciliation merges local-only rows and stages only CAS-safe lo
   assert.ok(reconcileSource.includes('const baselineJson = JSON.stringify(mergedSnapshot)'));
   assert.ok(!reconcileSource.includes('if (dirtyCount > 0)'));
   assert.ok(reconcileSource.includes('serverDeletedByKey'));
+  assert.ok(reconcileSource.includes('state.lastEventId = eventCursor'));
 });
 
 test('immutable audit-log local revisions are appended as new events, never updated', () => {
