@@ -42,17 +42,17 @@ export const BatchChequeWizardModal: React.FC<BatchChequeWizardModalProps> = ({
 
   const [targetStatus, setTargetStatus] = useState<'deposited' | 'cleared'>('deposited');
   const [bankAccountCode, setBankAccountCode] = useState<string>(
-    () => bankAccounts[0]?.code || '10201'
+    () => bankAccounts[0]?.code || ''
   );
   const [submitting, setSubmitting] = useState(false);
 
   const effectiveBankCode = useMemo(() => {
     if (bankAccounts.some((b) => b.code === bankAccountCode)) return bankAccountCode;
-    return bankAccounts[0]?.code || '10201';
+    return bankAccounts[0]?.code || '';
   }, [bankAccounts, bankAccountCode]);
 
   const selectedBankTitle = useMemo(
-    () => bankAccounts.find((b) => b.code === effectiveBankCode)?.title || 'حساب بانکی منتخب',
+    () => bankAccounts.find((b) => b.code === effectiveBankCode)?.title || 'حساب بانکی انتخاب نشده',
     [bankAccounts, effectiveBankCode]
   );
 
@@ -78,20 +78,23 @@ export const BatchChequeWizardModal: React.FC<BatchChequeWizardModalProps> = ({
       showToast('هیچ چک واجد شرایطی برای عملیات انتخاب‌شده وجود ندارد.');
       return;
     }
+    if (!bankAccounts.some((account) => account.code === effectiveBankCode)) {
+      showToast('برای عملیات گروهی، حساب بانکی معتبر انتخاب کنید.');
+      return;
+    }
+    if (!window.confirm(toPersianDigits(eligibleCheques.length) + ' فقره چک به‌صورت گروهی ' + (targetStatus === 'deposited' ? 'واگذار' : 'وصول') + ' شوند؟ برای هر چک سند حسابداری جداگانه صادر می‌شود.')) return;
     setSubmitting(true);
+    let completed = 0;
     try {
       for (const ch of eligibleCheques) {
-        await updateChequeStatus(ch.id, targetStatus as ChequeStatus, {
-          bankAccountCode: effectiveBankCode,
-        });
+        await updateChequeStatus(ch.id, targetStatus as ChequeStatus, { bankAccountCode: effectiveBankCode });
+        completed += 1;
       }
-      showToast(
-        targetStatus === 'deposited'
-          ? `${toPersianDigits(eligibleCheques.length)} فقره چک با موفقیت به «${selectedBankTitle}» واگذار شد.`
-          : `${toPersianDigits(eligibleCheques.length)} فقره چک با موفقیت در «${selectedBankTitle}» وصول / پاس شد.`
-      );
+      showToast(toPersianDigits(completed) + ' فقره چک با موفقیت در «' + selectedBankTitle + '» پردازش شد.');
       onSuccess?.();
       onClose();
+    } catch (err) {
+      showToast('عملیات گروهی پس از پردازش ' + toPersianDigits(completed) + ' از ' + toPersianDigits(eligibleCheques.length) + ' چک متوقف شد: ' + (err instanceof Error ? err.message : 'خطای ثبت سند'), 'error');
     } finally {
       setSubmitting(false);
     }
