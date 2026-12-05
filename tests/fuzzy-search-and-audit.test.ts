@@ -550,6 +550,10 @@ test('all literal App navigation subkeys exist in the shared menu tree and key s
   assert.ok(appSource.includes("navigate('inventory', undefined, 'inv-products')"), 'F6 must navigate to the actual product-list submenu');
   assert.ok(!appSource.includes("'inventory-base'"), 'No stale inventory-base navigation key may remain');
   assert.ok(appSource.includes("navigate('settings', 'cloud', 'tool-cloud')"), 'Cloud shortcuts must target the registered cloud settings entry');
+  assert.ok(appSource.includes('keyTarget.isContentEditable'), 'Global function shortcuts must not hijack editable content');
+  assert.ok(appSource.includes('aria-expanded={isOpen}') && appSource.includes('aria-controls={`menu-group-${group.id}`}'), 'Expandable sidebar groups must expose their expanded state');
+  const smartSearchSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SmartGlobalSearch.tsx'), 'utf8');
+  assert.ok(smartSearchSource.includes('role="listbox"') && smartSearchSource.includes('role="option"') && smartSearchSource.includes('aria-activedescendant'), 'Keyboard search results must expose listbox/option semantics');
   assert.ok(!appSource.includes("'tool-backup'"), 'No stale cloud backup navigation key may remain');
   const settingsSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SettingsView.tsx'), 'utf8');
   assert.ok(settingsSource.includes("initialIntent === 'cloud'"), 'Cloud settings navigation must scroll to the cloud panel');
