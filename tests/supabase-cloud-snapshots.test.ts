@@ -19,8 +19,9 @@ assert.ok(migration.includes('revoke all on table public.holoo_apex_workspace_sn
 assert.ok(migration.includes('grant all on table public.holoo_apex_workspace_snapshots to service_role'), 'Trusted server role must access snapshots');
 
 assert.ok(worker.includes('async function snapshotRoutes'), 'Worker must implement snapshot routes');
-assert.ok(worker.includes('holoo_apex_records?'), 'Snapshots must be built from normalized Supabase records, not local cache');
-assert.ok(worker.includes('rpc/holoo_create_workspace_snapshot'), 'Snapshot creation must use the retention RPC');
+assert.ok(worker.includes('rpc/holoo_create_workspace_snapshot_from_db'), 'Snapshots must be built atomically inside PostgreSQL from normalized records');
+assert.ok(worker.includes('MVCC-consistent read'), 'Worker must document the atomic database snapshot boundary');
+assert.ok(!worker.includes('holoo_apex_records?'), 'Worker must not page through live records during snapshot creation');
 assert.ok(worker.includes('snapshotSizeBytes'), 'Worker must return snapshot size metadata');
 assert.ok(server.includes("app.post('/api/supabase/snapshots'"), 'Express must expose snapshot creation');
 assert.ok(server.includes("app.get('/api/supabase/snapshots/:snapshotId'"), 'Express must expose snapshot download');
