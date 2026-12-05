@@ -37,7 +37,7 @@ begin
       where workspace_id='fixture-workspace' and collection_name='vouchers' and record_id='opening-1') is not null then
     raise exception 'rejected permanent voucher update changed stored data';
   end if;
-end $;
+end $$;
 
 -- Even privileged physical DELETE cannot erase a permanent voucher.
 do $delete_guard$
