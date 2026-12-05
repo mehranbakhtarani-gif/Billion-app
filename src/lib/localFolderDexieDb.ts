@@ -1063,6 +1063,17 @@ export interface LwwMergeStats {
 
 const ATOMIC_FINANCIAL_COLLECTIONS = new Set<string>(['vouchers', 'invoices', 'products', 'cheques']);
 
+function stableLwwValueString(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableLwwValueString(item)).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stableLwwValueString(record[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
 function compareLwwWinner(
   a: { updatedAt?: unknown; deviceId?: unknown },
   b: { updatedAt?: unknown; deviceId?: unknown }
@@ -1074,7 +1085,12 @@ function compareLwwWinner(
   if (safeA !== safeB) return safeA > safeB ? 1 : -1;
   const dA = String(a.deviceId || '');
   const dB = String(b.deviceId || '');
-  return dA.localeCompare(dB);
+  const deviceOrder = dA.localeCompare(dB);
+  if (deviceOrder !== 0) return deviceOrder;
+
+  // Timestamp + device ID can still collide (same-millisecond writes or cloned IDs).
+  // Compare canonical full records so every replica selects the same winner.
+  return stableLwwValueString(a).localeCompare(stableLwwValueString(b));
 }
 
 /**
@@ -1121,8 +1137,8 @@ export function mergeWorkspacesDeterministicLWW(
   if (
     Object.keys(remoteProfile).length > 0 &&
     compareLwwWinner(
-      { updatedAt: remoteProfile.updatedAt || remoteMeta.updatedAt, deviceId: remoteMeta.originDeviceId },
-      { updatedAt: localProfile.updatedAt || localMeta.updatedAt, deviceId: localMeta.originDeviceId || localDeviceId }
+      { ...remoteProfile, updatedAt: remoteProfile.updatedAt || remoteMeta.updatedAt, deviceId: remoteMeta.originDeviceId },
+      { ...localProfile, updatedAt: localProfile.updatedAt || localMeta.updatedAt, deviceId: localMeta.originDeviceId || localDeviceId }
     ) > 0
   ) {
     merged.profile = { ...localProfile, ...remoteProfile };
