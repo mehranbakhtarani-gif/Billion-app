@@ -3277,7 +3277,6 @@ async function startServer() {
     }
   });
 
-  // Owner-scoped Supabase Cloud Storage Reset (deletes current snapshot, rolling backups, and/or audit logs for the authenticated workspace ONLY)
   // Full factory reset — requires the currently authenticated primary admin device session.
   app.post('/api/supabase/factory-reset', async (req: Request, res: Response) => {
     if (!hasValidCsrfGuard(req)) {
@@ -3345,6 +3344,7 @@ async function startServer() {
     }
   });
 
+  // Owner-scoped cloud cleanup; unlike factory reset, this does not erase normalized accounting records.
   app.post('/api/supabase/reset', async (req: Request, res: Response) => {
     if (!hasValidCsrfGuard(req)) {
       res.status(403).json({ error: 'درخواست پاکسازی نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' });
