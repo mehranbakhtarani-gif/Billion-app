@@ -762,7 +762,9 @@ export function useDualCloudSync() {
         setSupabaseDeviceLabel(session.deviceLabel);
         setDeviceLabel(session.deviceLabel);
         setSupabaseWorkspaceInitialized(true);
-        sbBootstrappedActorRef.current = `sbw_${session.workspaceId}`;
+        // Allow the authenticated actor transition to trigger the normalized pull + push bootstrap.
+        sbBootstrappedActorRef.current = null;
+        cloudBootstrapReadyActorRef.current = null;
         const syncState = getOrCreateAccountingSyncState(session.workspaceId);
         if (!syncState.baselineCaptured) {
           try {
@@ -778,7 +780,8 @@ export function useDualCloudSync() {
           'ورود امن دستگاه مدیریتی',
           `دستگاه «${session.deviceLabel}» (${session.deviceId}) با نشست امضاشده به فضای کاری «${session.workspaceId}» متصل شد.`
         );
-        await pullNormalizedAccountingChangesRef.current(true);
+        // The auto-bootstrap effect runs after React commits the signed device session state.
+        // It performs normalized baseline reconciliation and then pushes safe local-only rows.
         showToast(`ورود امن دستگاه «${session.deviceLabel}» با موفقیت انجام شد.`);
         return true;
       } catch (err) {
