@@ -168,7 +168,7 @@ jobs:
             const bytes = fs.readFileSync(p);
             return crypto.createHash('sha256').update(bytes).digest('hex') + '  ' + p;
           });
-          fs.writeFileSync('SHA256SUMS.txt', sums.join('\\n') + '\\n');
+          fs.writeFileSync('SHA256SUMS.txt', sums.join('\n') + '\n');
           NODE
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
