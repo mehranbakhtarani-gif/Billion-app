@@ -87,7 +87,8 @@ export const BatchChequeWizardModal: React.FC<BatchChequeWizardModalProps> = ({
     let completed = 0;
     try {
       for (const ch of eligibleCheques) {
-        await updateChequeStatus(ch.id, targetStatus as ChequeStatus, { bankAccountCode: effectiveBankCode });
+        const updated = await updateChequeStatus(ch.id, targetStatus as ChequeStatus, { bankAccountCode: effectiveBankCode });
+        if (!updated) throw new Error('تغییر وضعیت یکی از چک‌ها تأیید نشد؛ ادامه عملیات متوقف شد.');
         completed += 1;
       }
       showToast(toPersianDigits(completed) + ' فقره چک با موفقیت در «' + selectedBankTitle + '» پردازش شد.');
