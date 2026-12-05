@@ -181,7 +181,7 @@ export const CurrenciesView: React.FC<{
   const handleSaveDailyRate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rateCurrencyCode) return;
-    if (rateValueIrr <= 0) {
+    if (!Number.isSafeInteger(rateValueIrr) || rateValueIrr <= 0) {
       showToast('نرخ برابری ارز باید عددی بزرگ‌تر از صفر (به ریال) باشد.');
       return;
     }
