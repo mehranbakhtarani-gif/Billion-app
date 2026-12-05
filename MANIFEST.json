@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T17:42:24.125Z",
+  "generatedAt": "2026-12-05T17:43:53.170Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -220,8 +220,8 @@
     },
     {
       "path": "server.ts",
-      "bytes": 210630,
-      "sha256": "9b89c1f3f8792392a99eedc4f168f9ae343750b3e392309504739d9f77c5ca4d"
+      "bytes": 210589,
+      "sha256": "e75590e56c353270910d6525e0dadef72716a0b0a3cc1ff9ccb766217c74888b"
     },
     {
       "path": "src/App.tsx",
@@ -665,8 +665,8 @@
     },
     {
       "path": "src/components/SystemResetCenter.tsx",
-      "bytes": 35313,
-      "sha256": "802a9ce4cb2e9cdd2aebc32e1705e163c330388561104b50593354829707b45d"
+      "bytes": 35319,
+      "sha256": "b7da96468d5a55463e71f38ef5869149d8cde4aa63c6248e321abb229362b2fe"
     },
     {
       "path": "src/components/TableColumnCustomizer.tsx",
@@ -1310,8 +1310,8 @@
     },
     {
       "path": "supabase/migrations/202612050004_admin_factory_reset.sql",
-      "bytes": 7382,
-      "sha256": "5fb91c7415462c0cd3515df7f8a0d7bf6bd03bdd6900329d8484ad18629e6c5b"
+      "bytes": 7407,
+      "sha256": "fdf6504f52adecc4d6e0c57f592bb9e4587da0d53d9295db19bd55bc5dc9d8aa"
     },
     {
       "path": "supabase/schema.sql",
