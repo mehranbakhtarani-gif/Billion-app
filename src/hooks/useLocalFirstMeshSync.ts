@@ -116,10 +116,11 @@ export function useLocalFirstMeshSync() {
     window.addEventListener('holoo:operating-mode-changed', onModeChanged);
     return () => window.removeEventListener('holoo:operating-mode-changed', onModeChanged);
   }, []);
-  // Peer-to-peer transport must not depend on navigator.onLine: domestic routing or a
-  // Wi-Fi hotspot can keep devices reachable even when the browser reports no internet.
-  // Only an explicit Local-Only operating mode disables the mesh transport.
-  const isOnline = operatingMode !== 'local';
+  // Operating mode controls cloud access only. Local mode disables Supabase push/pull,
+  // but must NOT disable device-to-device synchronization over a LAN or domestic network.
+  // P2P remains available in local, hybrid, and online modes; reachability is determined
+  // by the configured signaling/ICE path, never by navigator.onLine.
+  const isMeshTransportEnabled = true;
 
   // ---- Persistent Device Storage (navigator.storage.persist) ----
   const [storagePersistence, setStoragePersistence] = useState<StoragePersistenceInfo>({
@@ -344,7 +345,7 @@ export function useLocalFirstMeshSync() {
   // ---- PeerJS 3-Device Mesh Lifecycle ("On-Open" + Visibility + Online Reconnect) ----
   useEffect(() => {
     if (isWorkspaceLoading) return;
-    if (!selectedPeerId || !isOnline) {
+    if (!selectedPeerId || !isMeshTransportEnabled) {
       if (connectorRef.current) {
         connectorRef.current.stop();
         connectorRef.current = null;
@@ -711,7 +712,7 @@ export function useLocalFirstMeshSync() {
     connector.start();
 
     const handleVisibility = () => {
-      if (!isOnline || !connectorRef.current) return;
+      if (!isMeshTransportEnabled || !connectorRef.current) return;
       if (document.visibilityState === 'visible') {
         connectorRef.current.connectToAllPeers();
       } else if (document.visibilityState === 'hidden') {
@@ -720,15 +721,15 @@ export function useLocalFirstMeshSync() {
       }
     };
     const handlePageHide = () => {
-      if (isOnline && connectorRef.current) {
+      if (isMeshTransportEnabled && connectorRef.current) {
         void connectorRef.current.flushBatchedUpdates(false);
       }
     };
     const handleOnline = () => {
-      if (!isOnline || !connectorRef.current) return;
+      if (!isMeshTransportEnabled || !connectorRef.current) return;
       connectorRef.current.start();
       window.setTimeout(() => {
-        if (isOnline) {
+        if (isMeshTransportEnabled) {
           connectorRef.current?.connectToAllPeers();
         }
       }, 1200);
@@ -750,7 +751,7 @@ export function useLocalFirstMeshSync() {
   }, [
     selectedPeerId,
     meshPassphrase,
-    isOnline,
+    isMeshTransportEnabled,
     isWorkspaceLoading,
     buildTaggedSnapshot,
     writeSnapshotToLocalFolder,
@@ -866,7 +867,7 @@ export function useLocalFirstMeshSync() {
           });
           await refreshOutboxAndLogs();
 
-          if (isOnline && connectorRef.current) {
+          if (isMeshTransportEnabled && connectorRef.current) {
             // Coalesce consecutive small transaction updates into fewer lightweight version-vector exchanges
             connectorRef.current.queueLocalUpdate(opId);
           }
@@ -886,7 +887,7 @@ export function useLocalFirstMeshSync() {
     cheques,
     activeDeviceIdentity,
     selectedPeerId,
-    isOnline,
+    isMeshTransportEnabled,
     buildTaggedSnapshot,
     writeSnapshotToLocalFolder,
     refreshOutboxAndLogs,
@@ -1216,7 +1217,7 @@ export function useLocalFirstMeshSync() {
       showToast('ابتدا نقش این دستگاه (لپ‌تاپ، موبایل من یا موبایل همکار) را انتخاب کنید.');
       return;
     }
-    if (!isOnline) {
+    if (!isMeshTransportEnabled) {
       playWarningTone();
       showToast('دستگاه آفلاین است؛ تمام تغییرات در صف sync_outbox ذخیره شده‌اند و پس از اتصال خودکار ارسال می‌شوند.');
       return;
@@ -1235,7 +1236,7 @@ export function useLocalFirstMeshSync() {
     } finally {
       window.setTimeout(() => setIsP2PSyncing(false), 700);
     }
-  }, [selectedPeerId, isOnline, isWorkspaceLoading, showToast]);
+  }, [selectedPeerId, isMeshTransportEnabled, isWorkspaceLoading, showToast]);
 
   const dismissInitialSetup = useCallback(() => {
     try {
@@ -1267,7 +1268,7 @@ export function useLocalFirstMeshSync() {
           });
         }
       } else if (target.target === 'p2p_mesh') {
-        if (!isOnline || !connectorRef.current) {
+        if (!isMeshTransportEnabled || !connectorRef.current) {
           await updateDexieOutboxItem(operationId, {
             status: 'pending',
             errorMessage: 'دستگاه آفلاین است یا نقش P2P انتخاب نشده است.',
@@ -1293,7 +1294,7 @@ export function useLocalFirstMeshSync() {
       }
       await refreshOutboxAndLogs();
     },
-    [isOnline, regrantFolderPermission, refreshOutboxAndLogs, showToast]
+    [isMeshTransportEnabled, regrantFolderPermission, refreshOutboxAndLogs, showToast]
   );
 
   const retryAllPendingOutbox = useCallback(async () => {
@@ -1304,12 +1305,12 @@ export function useLocalFirstMeshSync() {
     if (pendingFolder) {
       await regrantFolderPermission();
     }
-    if (pendingP2P && isOnline && connectorRef.current) {
+    if (pendingP2P && isMeshTransportEnabled && connectorRef.current) {
       connectorRef.current.connectToAllPeers();
       await connectorRef.current.broadcastStateToConnectedPeers();
     }
     await refreshOutboxAndLogs();
-  }, [isOnline, regrantFolderPermission, refreshOutboxAndLogs]);
+  }, [isMeshTransportEnabled, regrantFolderPermission, refreshOutboxAndLogs]);
 
   const clearSyncedOutbox = useCallback(async () => {
     await clearSyncedDexieOutboxItems();
@@ -1454,7 +1455,7 @@ export function useLocalFirstMeshSync() {
               productCount: latestCountsRef.current.products,
             });
             await refreshOutboxAndLogs();
-            if (isOnline && connectorRef.current) {
+            if (isMeshTransportEnabled && connectorRef.current) {
               connectorRef.current.queueLocalUpdate(opId);
               await connectorRef.current.flushBatchedUpdates(true);
             }
@@ -1497,7 +1498,7 @@ export function useLocalFirstMeshSync() {
             productCount: latestCountsRef.current.products,
           });
           await refreshOutboxAndLogs();
-          if (isOnline && connectorRef.current) {
+          if (isMeshTransportEnabled && connectorRef.current) {
             connectorRef.current.queueLocalUpdate(opId);
             await connectorRef.current.flushBatchedUpdates(true);
           }
@@ -1523,7 +1524,7 @@ export function useLocalFirstMeshSync() {
       writeSnapshotToLocalFolder,
       buildTaggedSnapshot,
       selectedPeerId,
-      isOnline,
+      isMeshTransportEnabled,
       refreshOutboxAndLogs,
       logActivity,
       showToast,
