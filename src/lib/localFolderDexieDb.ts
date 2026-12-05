@@ -220,8 +220,8 @@ export async function listPendingMeshAckReceipts(
       .map((row) => row.value as MeshAckReceiptQueueItem)
       .filter((item) =>
         typeof item.receiptId === 'string' &&
-        isValidMeshPeerId(item.targetPeerId) &&
-        isValidMeshPeerId(item.acknowledgedByPeerId) &&
+        MESH_DEVICES.some((device) => device.peerId === item.targetPeerId) &&
+        MESH_DEVICES.some((device) => device.peerId === item.acknowledgedByPeerId) &&
         Array.isArray(item.receivedOperationIds) &&
         Array.isArray(item.relayPath) &&
         (!targetPeerId || item.targetPeerId === targetPeerId)
