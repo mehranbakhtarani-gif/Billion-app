@@ -26,7 +26,7 @@ declare
   v_voucher_counters bigint := 0;
   v_sessions_deleted bigint := 0;
   v_devices_deleted bigint := 0;
-  v_admin_session_preserved boolean := false;
+  v_admin_device_preserved boolean := false;
 begin
   if p_workspace_id is null or p_workspace_id !~ '^[A-Za-z0-9_-]{3,48}$'
      or p_device_id is null or p_device_id !~ '^[A-Za-z0-9_-]{6,64}$'
@@ -71,8 +71,7 @@ begin
   select count(*) into v_rate_limit_rows from public.holoo_apex_auth_rate_limits;
   select count(*) into v_workspace_extensions from public.holoo_apex_workspace_extensions;
   select count(*) into v_voucher_counters from public.holoo_apex_voucher_counters;
-  select count(*) into v_sessions_deleted from public.holoo_apex_device_sessions
-    where not (workspace_id = p_workspace_id and device_id = p_device_id and session_id = p_session_id);
+  select count(*) into v_sessions_deleted from public.holoo_apex_device_sessions;
   select count(*) into v_devices_deleted from public.holoo_apex_trusted_devices
     where not (workspace_id = p_workspace_id and device_id = p_device_id);
 
@@ -118,8 +117,9 @@ begin
     public.billion_companies
   restart identity;
 
-  delete from public.holoo_apex_device_sessions
-   where not (workspace_id = p_workspace_id and device_id = p_device_id and session_id = p_session_id);
+  -- Revoke every prior session, including the calling session, to prevent another open tab
+  -- from replaying stale in-memory records after the reset. The trusted admin device remains.
+  delete from public.holoo_apex_device_sessions;
   delete from public.holoo_apex_trusted_devices
    where not (workspace_id = p_workspace_id and device_id = p_device_id);
 
@@ -130,11 +130,10 @@ begin
   values (p_workspace_id, 0, pg_catalog.now());
 
   select exists (
-    select 1 from public.holoo_apex_device_sessions
+    select 1 from public.holoo_apex_trusted_devices
     where workspace_id = p_workspace_id and device_id = p_device_id
-      and session_id = p_session_id and revoked_at is null
-      and expires_at > pg_catalog.clock_timestamp()
-  ) into v_admin_session_preserved;
+      and role = 'admin' and status = 'active'
+  ) into v_admin_device_preserved;
 
   return pg_catalog.jsonb_build_object(
     'ok', true,
@@ -152,7 +151,9 @@ begin
     'deletedVoucherCounters', v_voucher_counters,
     'deletedOtherSessions', v_sessions_deleted,
     'deletedOtherTrustedDevices', v_devices_deleted,
-    'preservedAdminDevice', v_admin_session_preserved,
+    'preservedAdminDevice', v_admin_device_preserved,
+    'preservedAdminSession', false,
+    'requiresAdminRelogin', true,
     'preservedWorkspaceAuth', v_auth_preserved,
     'changeCounterReset', true
   );
