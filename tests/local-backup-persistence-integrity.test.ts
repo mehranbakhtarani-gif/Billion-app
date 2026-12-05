@@ -55,17 +55,21 @@ test('manual backup UI does not claim local persistence when both storage paths 
   assert.ok(source.includes('فقط فایل JSON دانلود شد'));
 });
 
-test('local restore verifies source, blocks pending outbox, and preserves a verified pre-restore copy', () => {
+test('local restore delegates to the same guarded import path used by manual and cloud restores', () => {
   const start = contextSource.indexOf('const restoreFromLocalSnapshot');
   const end = contextSource.indexOf('const restorePreUpdateSafetyBackup', start);
   const source = contextSource.slice(start, end);
+  const safeStart = contextSource.indexOf('const restoreBackupJsonSafely');
+  const safeEnd = contextSource.indexOf('const resetWorkspaceTables', safeStart);
+  const safeSource = contextSource.slice(safeStart, safeEnd);
   assert.ok(start >= 0 && end > start);
-  assert.ok(source.includes('verifyLocalBackupIntegrity(selected)'));
-  assert.ok(source.includes('dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0'));
-  assert.ok(source.includes("reason: 'pre_migration'"));
-  assert.ok(source.includes('verifyLocalBackupIntegrity(guardSnapshot).valid'));
-  assert.ok(source.indexOf('verifyLocalBackupIntegrity(selected)') < source.indexOf('importBackupJson(selected.payloadJson)'));
-  assert.ok(source.indexOf('verifyLocalBackupIntegrity(guardSnapshot).valid') < source.indexOf('importBackupJson(selected.payloadJson)'));
+  assert.ok(source.includes('loadLocalSnapshotRecord(snapshotId)'));
+  assert.ok(source.includes('restoreBackupJsonSafely(selected.payloadJson)'));
+  assert.ok(safeSource.includes('verifyLocalBackupIntegrity({'));
+  assert.ok(safeSource.includes('dbStats.pendingOutboxCount > 0 || loadOfflineOutbox().length > 0'));
+  assert.ok(safeSource.includes("reason: 'pre_migration'"));
+  assert.ok(safeSource.includes('verifyLocalBackupIntegrity(guardSnapshot).valid'));
+  assert.ok(safeSource.indexOf('verifyLocalBackupIntegrity(guardSnapshot).valid') < safeSource.indexOf('importBackupJson(jsonText)'));
 });
 
 test('cloud snapshot download and restore verify the exact server-canonical JSON bytes', () => {
