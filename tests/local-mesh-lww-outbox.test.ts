@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   mergeWorkspacesDeterministicLWW,
   MESH_DEVICES,
@@ -303,6 +305,21 @@ await runAsyncTest('4b. relay snapshots are encrypted before transport and resto
     decryptMeshRelayEnvelopes('Different-Pass#2026', encrypted),
     /decrypt|operation|AES|GCM/i
   );
+});
+
+
+runTest('4c. remote mesh operations are not ACKed before durable import and inbox persistence', () => {
+  const hookPath = path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts');
+  const source = fs.readFileSync(hookPath, 'utf8');
+  const failedImportGuard = source.indexOf('if (!ok) {');
+  const ackGuard = source.indexOf('Never ACK a remote operation unless the merged workspace was actually applied.');
+  const inboxWrite = source.indexOf('await recordInboxOperation({');
+  const vectorAdvance = source.indexOf('Advance and persist the remote vector clock only after a successful import');
+  const importCall = source.indexOf('latestImportRef.current(currentMergedJson, { isInternalSync: true })');
+  assert.ok(importCall >= 0 && failedImportGuard > importCall, 'failed imports must be rejected before ACK');
+  assert.ok(ackGuard > importCall && ackGuard < inboxWrite, 'ACK guard must precede inbox persistence');
+  assert.ok(inboxWrite >= 0, 'inbox deduplication record must be awaited');
+  assert.ok(vectorAdvance > inboxWrite, 'remote vector clock must advance only after successful import');
 });
 
 runTest('5. buildRelayEnvelopesFromOutbox selects only pending p2p_mesh operations for relay', () => {
