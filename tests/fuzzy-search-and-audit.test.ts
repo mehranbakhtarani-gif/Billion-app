@@ -560,6 +560,37 @@ test('all literal App navigation subkeys exist in the shared menu tree and key s
   for (const match of dashboardActionsSource.matchAll(/subKey:\s*'([^']+)'/g)) {
     assert.ok(menuKeys.has(match[1]), `Dashboard action search uses an unknown menu key: ${match[1]}`);
   }
+  const actionViewByModule: Record<string, string> = {
+    invoices: 'InvoicesView.tsx',
+    vouchers: 'VouchersView.tsx',
+    treasury: 'TreasuryView.tsx',
+    'finance-ops': 'FinanceOpsView.tsx',
+    currencies: 'CurrenciesView.tsx',
+    accounts: 'AccountsView.tsx',
+    parties: 'PartiesView.tsx',
+    inventory: 'InventoryView.tsx',
+    'warehouse-crm': 'WarehouseCrmOpsView.tsx',
+    commercial: 'ImportAndSubcontractView.tsx',
+    corporate: 'CorporateView.tsx',
+    reports: 'ReportsView.tsx',
+    settings: 'SettingsView.tsx',
+    audit: 'AuditView.tsx',
+    studio: 'BrandStudioView.tsx',
+  };
+  const actionIds = [...dashboardActionsSource.matchAll(/id:\\s*'([^']+)'/g)];
+  for (let index = 0; index < actionIds.length; index += 1) {
+    const block = dashboardActionsSource.slice(actionIds[index].index, actionIds[index + 1]?.index ?? dashboardActionsSource.length);
+    const module = block.match(/module:\\s*'([^']+)'/)?.[1];
+    const intent = block.match(/intent:\\s*'([^']+)'/)?.[1];
+    if (!module || !intent) continue;
+    const viewFile = actionViewByModule[module];
+    assert.ok(viewFile, `Dashboard action ${actionIds[index][1]} has no module view mapping`);
+    const viewSource = fs.readFileSync(path.join(process.cwd(), 'src/components', viewFile), 'utf8');
+    assert.ok(
+      viewSource.includes(`initialIntent === '${intent}'`) || viewSource.includes(`initialIntent === "${intent}"`),
+      `Dashboard action ${actionIds[index][1]} has no handler for intent ${intent}`
+    );
+  }
   const settingsSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SettingsView.tsx'), 'utf8');
   assert.ok(settingsSource.includes("initialIntent === 'cloud'"), 'Cloud settings navigation must scroll to the cloud panel');
   const breadcrumbSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SmartBreadcrumbBar.tsx'), 'utf8');
