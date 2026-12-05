@@ -19,7 +19,7 @@ import {
   SubcontractJob,
 } from '../types/accounting';
 import { calculateLandedCostAllocation } from '../lib/enterpriseAccounting';
-import { getEffectiveExchangeRate, isForeignCurrency } from '../lib/currency';
+import { getEffectiveExchangeRate } from '../lib/currency';
 import { formatMoney, formatWeight, getTodayShamsi, toPersianDigits } from '../lib/format';
 import { MoneyInput } from './ui/MoneyInput';
 
@@ -110,9 +110,9 @@ export const ImportAndSubcontractView: React.FC<{
   const [impProforma, setImpProforma] = useState('');
   const [impCotage, setImpCotage] = useState('');
   const [impSupplierId, setImpSupplierId] = useState(() => parties.find((p) => p.partyType !== 'customer')?.id || parties[0]?.id || '');
-  const [impOrigin, setImpOrigin] = useState('');
-  const [impWarehouse, setImpWarehouse] = useState('');
-  const [impDate, setImpDate] = useState(() => getTodayShamsi());
+  const impOrigin = '';
+  const impWarehouse = '';
+  const impDate = getTodayShamsi();
   const [impCurrency, setImpCurrency] = useState('USD');
   const [impRate, setImpRate] = useState<number>(0);
   const [impMethod, setImpMethod] = useState<ImportCostAllocationMethod>('weight');
