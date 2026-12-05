@@ -31,11 +31,12 @@ const DISPLAY_ORDER: ('USD' | 'CNY' | 'AED' | 'EUR')[] = ['USD', 'CNY', 'AED', '
 const LIVE_FX_API_BASE_URL = 'https://holoo-apex-api.mehranbakhtarani.workers.dev';
 const CACHED_FX_STORAGE_KEY = 'holoo_apex_cached_live_fx_v2';
 const FX_SOURCE_STORAGE_KEY = 'holoo_apex_live_fx_source_v1';
-type FxSourceId = 'tgju' | 'netarz';
+type FxSourceId = 'tgju' | 'nerkhara' | 'bonbast';
 
 function loadFxSource(): FxSourceId {
   try {
-    return localStorage.getItem(FX_SOURCE_STORAGE_KEY) === 'netarz' ? 'netarz' : 'tgju';
+    const saved = localStorage.getItem(FX_SOURCE_STORAGE_KEY);
+    return saved === 'nerkhara' || saved === 'bonbast' ? saved : 'tgju';
   } catch {
     return 'tgju';
   }
@@ -180,7 +181,7 @@ export const LiveFxTickerCard: React.FC<{
           date: today,
           rateToIrr: item.priceIrr,
           rateType: 'market',
-          notes: `همگام‌سازی خودکار از ${data?.source || (source === 'netarz' ? 'نِت‌اَرز' : 'TGJU')}`,
+          notes: `همگام‌سازی خودکار از ${data?.source || (source === 'nerkhara' ? 'نرخ‌آرا' : source === 'bonbast' ? 'بن‌بست' : 'TGJU')}`,
         });
       }
       logActivity(
@@ -232,6 +233,12 @@ export const LiveFxTickerCard: React.FC<{
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
             {!data?.sourceUrl && <span>{data?.source || 'نرخ‌های ثبت‌شده در سیستم'}</span>}
+            {data?.stale && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-amber-700 dark:text-amber-400">دادهٔ منبع کهنه است؛ ثبت در نرخ امروز غیرفعال است</span>
+              </>
+            )}
             {error && (
               <>
                 <span aria-hidden="true">·</span>
@@ -265,7 +272,8 @@ export const LiveFxTickerCard: React.FC<{
               className="min-h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs text-slate-800 dark:text-slate-100"
             >
               <option value="tgju">TGJU</option>
-              <option value="netarz">نِت‌اَرز</option>
+              <option value="bonbast">بن‌بست (از خوراک نرخ‌آرا)</option>
+              <option value="nerkhara">نرخ‌آرا (میانگین دو منبع)</option>
             </select>
           </label>
           <button
