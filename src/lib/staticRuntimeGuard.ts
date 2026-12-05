@@ -166,36 +166,37 @@ export function resetBackendProbeCache(): void {
 
 const LOCAL_FX_META: Record<
   'USD' | 'CNY' | 'AED' | 'EUR',
-  { name: string; symbol: string; fallbackIrr: number }
+  { name: string; symbol: string }
 > = {
-  USD: { name: 'دلار آمریکا', symbol: '$', fallbackIrr: 820_000 },
-  CNY: { name: 'یوان چین', symbol: '¥', fallbackIrr: 113_000 },
-  AED: { name: 'درهم امارات', symbol: 'د.إ', fallbackIrr: 223_000 },
-  EUR: { name: 'یورو اروپا', symbol: '€', fallbackIrr: 890_000 },
+  USD: { name: 'دلار آمریکا', symbol: '$' },
+  CNY: { name: 'یوان چین', symbol: '¥' },
+  AED: { name: 'درهم امارات', symbol: 'د.إ' },
+  EUR: { name: 'یورو اروپا', symbol: '€' },
 };
 
 /**
- * Builds a complete FX ticker payload purely from the local IndexedDB `exchangeRates` ledger
- * so the dashboard currency board operates 100% internally without `/api/live-fx`.
+ * Builds an FX ticker payload only from rates explicitly recorded in the local ledger.
+ * Missing currencies are omitted instead of displaying hard-coded placeholder prices as live data.
  */
 export function buildLocalFxResponseFromRates(
   exchangeRates: ExchangeRateEntry[]
 ): StandaloneFxResponse {
   const codes: ('USD' | 'CNY' | 'AED' | 'EUR')[] = ['USD', 'CNY', 'AED', 'EUR'];
-  const items: StandaloneFxItem[] = codes.map((code) => {
+  const items = codes.flatMap((code) => {
     const matching = exchangeRates
       .filter((r) => r.currencyCode === code && Number(r.rateToIrr) > 0)
       .sort((a, b) => b.date.localeCompare(a.date));
     const latest = matching[0];
+    if (!latest) return [];
     const prev = matching[1];
-    const priceIrr = latest ? Math.round(latest.rateToIrr) : LOCAL_FX_META[code].fallbackIrr;
+    const priceIrr = Math.round(latest.rateToIrr);
     const prevIrr = prev ? Math.round(prev.rateToIrr) : priceIrr;
     const changeIrr = priceIrr - prevIrr;
     const changePercent = prevIrr > 0 ? Number(((changeIrr / prevIrr) * 100).toFixed(2)) : 0;
     const direction: 'up' | 'down' | 'flat' =
       changeIrr > 0 ? 'up' : changeIrr < 0 ? 'down' : 'flat';
 
-    return {
+    return [{
       code,
       name: LOCAL_FX_META[code].name,
       symbol: LOCAL_FX_META[code].symbol,
@@ -203,8 +204,8 @@ export function buildLocalFxResponseFromRates(
       changeIrr,
       changePercent,
       direction,
-      updatedTime: latest?.date || 'دفتر محلی',
-    };
+      updatedTime: latest.date,
+    }];
   });
 
   return {
