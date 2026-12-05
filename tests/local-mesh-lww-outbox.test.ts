@@ -6,6 +6,7 @@ import {
   tagSnapshotWithSyncMetadata,
   type MeshSyncOutboxItem,
 } from '../src/lib/localFolderDexieDb';
+import { validateMeshTransportConfig } from '../src/lib/meshTransportConfig';
 import {
   buildRelayEnvelopesFromOutbox,
   compactRelayEnvelopesForPeer,
@@ -21,6 +22,28 @@ import {
 } from '../src/lib/p2pMeshSync';
 
 let passed = 0;
+
+runTest('0. domestic mesh transport accepts HTTPS endpoints and rejects insecure remote HTTP', () => {
+  const valid = validateMeshTransportConfig({
+    signalingUrl: 'https://mesh.example.ir/peerjs',
+    serverKey: 'billion-private-key',
+    iceServers: [{ urls: 'stun:stun.example.ir:3478' }],
+  });
+  assert.equal(valid.signalingUrl, 'https://mesh.example.ir/peerjs');
+  assert.equal(valid.serverKey, 'billion-private-key');
+  assert.equal(valid.iceServers.length, 1);
+  assert.throws(() => validateMeshTransportConfig({
+    signalingUrl: 'http://mesh.example.ir',
+    serverKey: 'peerjs',
+    iceServers: [],
+  }));
+  assert.throws(() => validateMeshTransportConfig({
+    signalingUrl: 'https://mesh.example.ir',
+    serverKey: 'peerjs',
+    iceServers: [{ urls: 'https://not-an-ice-server.example.ir' }],
+  }));
+});
+
 
 function runTest(name: string, fn: () => void) {
   fn();
