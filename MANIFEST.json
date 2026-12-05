@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T16:41:59.986Z",
+  "generatedAt": "2026-12-05T16:45:03.145Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -70,8 +70,8 @@
     },
     {
       "path": "docs/audits/permanent-voucher-ledger-integration-plan.md",
-      "bytes": 5355,
-      "sha256": "023c412a3937de6137f9d85caf0331d04a4382430d2f6b50c04850c172f94050"
+      "bytes": 5844,
+      "sha256": "19de78968ca9a3303e6f77b25e2c88868ba9bc2c5ed3cfc585e1a5bcbb4300a0"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -1315,8 +1315,8 @@
     },
     {
       "path": "supabase/migrations/202612050003_normalized_record_ledger_capture.sql",
-      "bytes": 33639,
-      "sha256": "bb4a371b85287851c9ab5daa2c43e5ffc1ac70ac27f678a1480610eb84b332d6"
+      "bytes": 34601,
+      "sha256": "cfb86d7a278c214d7a8413820e50d411256883aee8193bb51387a6baf2c29afa"
     },
     {
       "path": "supabase/schema.sql",
@@ -1410,8 +1410,8 @@
     },
     {
       "path": "tests/fixtures/normalized-ledger-migration-smoke.sql",
-      "bytes": 4133,
-      "sha256": "63923f62ef182ee5d403aa7bb458f3a4f76c043375adc61b0d4bfd4883cc5a76"
+      "bytes": 4822,
+      "sha256": "fc32b827ad7f73c175341c3d4c6b72b5ff0181af930c7d28b3bf588760dcd9fa"
     },
     {
       "path": "tests/fixtures/normalized-ledger-prerequisites.sql",
