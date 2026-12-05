@@ -72,7 +72,7 @@ async function main() {
     assert.equal(isJsonHttpResponse(jsonResp), true);
   });
 
-  await runCase('4. buildLocalFxResponseFromRates computes USD/CNY/AED/EUR rates 100% locally without /api/live-fx', () => {
+  await runCase('4. buildLocalFxResponseFromRates shows only explicitly recorded local currencies without /api/live-fx', () => {
     const fx = buildLocalFxResponseFromRates([
       { id: 'r1', ownerId: 'u1', currencyCode: 'USD', date: '1404/03/01', rateToIrr: 800_000, rateType: 'market' },
       { id: 'r2', ownerId: 'u1', currencyCode: 'USD', date: '1404/03/05', rateToIrr: 840_000, rateType: 'market' },
