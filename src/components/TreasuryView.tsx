@@ -721,6 +721,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       showToast('حساب خزانه معتبر، مبلغ مثبت و شرح دریافت/پرداخت را وارد کنید.');
       return;
     }
+    if (!parties.some((party) => party.id === txPartyId)) {
+      showToast('برای ثبت دریافت/پرداخت، طرف‌حساب معتبر انتخاب کنید.');
+      return;
+    }
     if (!isValidJalaliDate(txDate)) {
       showToast('تاریخ تراکنش معتبر نیست.');
       return;
