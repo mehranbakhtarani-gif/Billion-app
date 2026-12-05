@@ -4135,7 +4135,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     (jsonText: string, options?: { isInternalSync?: boolean }): boolean => {
       if (!assertPermission('canManageSettings', Boolean(options?.isInternalSync))) return false;
       try {
-        if (typeof jsonText !== 'string' || jsonText.length === 0 || jsonText.length > 8_000_000) {
+        if (typeof jsonText !== 'string' || jsonText.length === 0 || jsonText.length > 18_000_000) {
           showToast('حجم یا قالب فایل پشتیبان مجاز نیست.');
           return false;
         }
@@ -4361,6 +4361,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           !Array.isArray(cloudSnapshot.records) ||
           cloudSnapshot.records.length > 20000 ||
           metadata.record_count !== cloudSnapshot.records.length ||
+          !Number.isSafeInteger(metadata.snapshot_size_bytes) ||
+          Number(metadata.snapshot_size_bytes) < 1 ||
+          Number(metadata.snapshot_size_bytes) > 8_388_608 ||
           typeof cloudSnapshot.workspaceId !== 'string' ||
           cloudSnapshot.schemaVersion !== 1 ||
           (typeof metadata.workspace_id === 'string' && metadata.workspace_id !== cloudSnapshot.workspaceId) ||
