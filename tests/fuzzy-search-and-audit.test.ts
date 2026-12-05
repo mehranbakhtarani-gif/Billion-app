@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   fuzzyFilterAndRank,
   fuzzyScoreFields,
@@ -34,7 +36,12 @@ import {
   parseFinancialVoiceQuery,
   type FinancialVoiceSearchDataset,
 } from '../src/lib/financialVoiceSearch';
-import { getIndexedHolooMenus, HOLOO_MENU_TREE } from '../src/lib/holooMenuTree';
+import {
+  findGroupIdForModule,
+  getBreadcrumbLabel,
+  getIndexedHolooMenus,
+  HOLOO_MENU_TREE,
+} from '../src/lib/holooMenuTree';
 import {
   executeSmartGlobalSearch,
   type SmartGlobalSearchDataset,
@@ -491,6 +498,61 @@ test('getIndexedHolooMenus indexes 100% of groups and sub-items in HOLOO_MENU_TR
   assert.ok(indexed.some((m) => m.key === 'dashboard' && m.module === 'dashboard'));
   assert.ok(indexed.some((m) => m.key === 'wh-bom' && m.module === 'warehouse-crm' && m.intent === 'bom'));
   assert.ok(indexed.some((m) => m.key === 'tool-settings' && m.module === 'settings'));
+});
+
+test('every sidebar submenu has a valid target view, recognized intent, and matching breadcrumb', () => {
+  const componentByModule: Record<string, string> = {
+    invoices: 'InvoicesView.tsx',
+    vouchers: 'VouchersView.tsx',
+    audit: 'AuditView.tsx',
+    accounts: 'AccountsView.tsx',
+    parties: 'PartiesView.tsx',
+    inventory: 'InventoryView.tsx',
+    treasury: 'TreasuryView.tsx',
+    currencies: 'CurrenciesView.tsx',
+    commercial: 'ImportAndSubcontractView.tsx',
+    corporate: 'CorporateView.tsx',
+    'finance-ops': 'FinanceOpsView.tsx',
+    'warehouse-crm': 'WarehouseCrmOpsView.tsx',
+    reports: 'ReportsView.tsx',
+    settings: 'SettingsView.tsx',
+    studio: 'BrandStudioView.tsx',
+  };
+  const indexed = getIndexedHolooMenus();
+  const keys = indexed.map((item) => item.key);
+  assert.equal(new Set(keys).size, keys.length, 'Menu keys must be unique');
+
+  for (const group of HOLOO_MENU_TREE) {
+    for (const item of group.items ?? []) {
+      const componentFile = componentByModule[item.module];
+      assert.ok(componentFile, `Missing component mapping for ${item.key} -> ${item.module}`);
+      const source = fs.readFileSync(path.join(process.cwd(), 'src/components', componentFile), 'utf8');
+      if (item.intent) {
+        assert.ok(
+          source.includes(`initialIntent === '${item.intent}'`) ||
+            source.includes(`initialIntent === "${item.intent}"`),
+          `Submenu ${item.key} has no initialIntent handler for ${item.intent}`
+        );
+      }
+      assert.equal(findGroupIdForModule(item.module, item.intent), group.id, `Wrong parent group for ${item.key}`);
+      assert.equal(getBreadcrumbLabel(item.module, item.key), item.label, `Wrong breadcrumb for ${item.key}`);
+    }
+  }
+});
+
+test('all literal App navigation subkeys exist in the shared menu tree and key shortcuts target real entries', () => {
+  const appSource = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
+  const menuKeys = new Set(getIndexedHolooMenus().map((item) => item.key));
+  const literalRoutes = [...appSource.matchAll(/navigate\\(\\s*'([^']+)'\\s*,\\s*(?:'[^']*'|undefined)\\s*,\\s*'([^']+)'\\s*\\)/g)];
+  for (const route of literalRoutes) {
+    assert.ok(menuKeys.has(route[2]), `Unknown navigation subKey: ${route[2]}`);
+  }
+  assert.ok(appSource.includes("navigate('inventory', undefined, 'inv-products')"), 'F6 must navigate to the actual product-list submenu');
+  assert.ok(!appSource.includes("'inventory-base'"), 'No stale inventory-base navigation key may remain');
+  assert.ok(appSource.includes("navigate('settings', 'cloud', 'tool-cloud')"), 'Cloud shortcuts must target the registered cloud settings entry');
+  assert.ok(!appSource.includes("'tool-backup'"), 'No stale cloud backup navigation key may remain');
+  const settingsSource = fs.readFileSync(path.join(process.cwd(), 'src/components/SettingsView.tsx'), 'utf8');
+  assert.ok(settingsSource.includes("initialIntent === 'cloud'"), 'Cloud settings navigation must scroll to the cloud panel');
 });
 
 test('executeSmartGlobalSearch locates HOLOO_MENU_TREE items by Persian labels, synonyms, Arabic chars, and English terms', () => {
