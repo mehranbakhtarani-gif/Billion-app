@@ -295,7 +295,7 @@ await runAsyncTest('4b. relay snapshots are encrypted before transport and resto
   ];
   const encrypted = await encryptMeshRelayEnvelopes('Secret-Mesh-Pass#2026', source);
   assert.notEqual(encrypted[0].snapshotJson, source[0].snapshotJson);
-  assert.match(encrypted[0].snapshotJson, /^billion-e2ee-v1:/);
+  assert.match(encrypted[0].snapshotJson, /^mesh_e2ee_v1:/);
   assert.equal(encrypted[1].snapshotJson, '');
   const decrypted = await decryptMeshRelayEnvelopes('Secret-Mesh-Pass#2026', encrypted);
   assert.deepEqual(decrypted, source);
