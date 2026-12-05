@@ -219,6 +219,26 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       hashVerified: true,
     }), { status: 200, headers: { 'content-type': 'application/json' } });
   }
+  if (url.includes('/rpc/holoo_get_verified_workspace_snapshot')) {
+    return new Response(JSON.stringify({
+      ok: true,
+      integrityVerified: true,
+      snapshot: { schemaVersion: 1, workspaceId: 'atlasris_main', records: [] },
+      snapshotCanonicalJson: '{"records": [], "schemaVersion": 1, "workspaceId": "atlasris_main"}',
+      metadata: {
+        id: '33333333-3333-4333-8333-333333333333',
+        workspace_id: 'atlasris_main',
+        snapshot_hash: 'a'.repeat(64),
+        snapshot_size_bytes: 64,
+        record_count: 0,
+        voucher_count: 0,
+        invoice_count: 0,
+        product_count: 0,
+        device_label: 'مهران',
+        created_at: new Date().toISOString(),
+      },
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }
   if (url.includes('holoo_apex_workspace_snapshots')) {
     if (method === 'DELETE') {
       return new Response(JSON.stringify([{ id: '33333333-3333-4333-8333-333333333333' }]), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -483,6 +503,14 @@ try {
   const snapshotId = '33333333-3333-4333-8333-333333333333';
   const snapshotDownload = await worker.fetch(request(`/api/supabase/snapshots/${snapshotId}`, 'GET', undefined, cookie), env, context);
   assert.equal(snapshotDownload.status, 200);
+  const snapshotDownloadBody = await snapshotDownload.json() as { ok?: boolean; integrityVerified?: boolean; snapshotCanonicalJson?: string; metadata?: { workspace_id?: string } };
+  assert.equal(snapshotDownloadBody.ok, true);
+  assert.equal(snapshotDownloadBody.integrityVerified, true);
+  assert.equal(snapshotDownloadBody.metadata?.workspace_id, 'atlasris_main');
+  assert.ok(snapshotDownloadBody.snapshotCanonicalJson);
+  const verifyRpcCall = calls.find((call) => call.url.includes('/rpc/holoo_get_verified_workspace_snapshot'));
+  assert.equal(verifyRpcCall?.body?.p_workspace_id, 'atlasris_main');
+  assert.equal(verifyRpcCall?.body?.p_snapshot_id, snapshotId);
   const snapshotDelete = await worker.fetch(request(`/api/supabase/snapshots/${snapshotId}`, 'DELETE', undefined, cookie), env, context);
   assert.equal(snapshotDelete.status, 200);
 
