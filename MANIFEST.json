@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T21:34:53.543Z",
+  "generatedAt": "2026-12-05T21:37:05.980Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -880,8 +880,8 @@
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
-      "bytes": 63216,
-      "sha256": "dec3afd8f3aaa49b0d7764c5056b6afd982ac6cb5e4411e5a3ff71507510c4a4"
+      "bytes": 63358,
+      "sha256": "bdbfad8a3f913f2cc8f1d8828303a7118e87379044540ce9b06bbfdbc528a596"
     },
     {
       "path": "src/hooks/useMemoryLeakGuard.ts",
@@ -1080,8 +1080,8 @@
     },
     {
       "path": "src/lib/localFolderDexieDb.ts",
-      "bytes": 47770,
-      "sha256": "33dc60bd10d683473ce088999b9d3023a3cb207c1ae2264a60beacceb4ca1939"
+      "bytes": 48845,
+      "sha256": "5e56a389006c97ddaa81769d3ee0c4f1e723aa5749962cae048c080be22a0940"
     },
     {
       "path": "src/lib/localSmallLlm.ts",
@@ -1150,8 +1150,8 @@
     },
     {
       "path": "src/lib/p2pMeshSync.ts",
-      "bytes": 80492,
-      "sha256": "bb89006835f4a7c7103fee430f0e3b41cf8722679877001ea317317dcc79de81"
+      "bytes": 80854,
+      "sha256": "2a44064ac9364226f246e495f3e13a183979c95e0026d41c885ec2362c33c988"
     },
     {
       "path": "src/lib/pendingApprovalsSummary.ts",
@@ -1470,8 +1470,8 @@
     },
     {
       "path": "tests/local-mesh-lww-outbox.test.ts",
-      "bytes": 29726,
-      "sha256": "0e92723c149415fec3bf0dfa615c78c30f93eafce2629b328bedebca269f61cc"
+      "bytes": 30235,
+      "sha256": "3ffeb539d920b12915d39256c8cfa34cdca2ce01cf87d22bb060a7c4af28fd89"
     },
     {
       "path": "tests/memory-leak-guard.test.ts",
