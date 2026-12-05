@@ -141,7 +141,7 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
       setWipeLocalIndexedDb(true);
       setWipeLocalStorage(true);
       setWipeSupabaseCloud(Boolean(dualCloud?.isSupabaseAuthenticated));
-      // Preserve the signed admin session and encrypted device keystore after reset.
+      // Preserve the trusted-device keystore; a fresh admin login is required after reset.
       setDisconnectSupabaseAfterWipe(true);
     } else if (preset === 'restore_demo') {
       setRestoreDemoMode(true);
