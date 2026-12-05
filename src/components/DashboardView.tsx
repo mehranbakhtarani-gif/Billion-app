@@ -1576,12 +1576,12 @@ export const DashboardView: React.FC<{
             )}
           </AnimatePresence>
 
-                    <div className="flex items-center gap-3 pt-1" aria-label="گروه شاخص‌های مالی و حساب‌ها">
+          <div className="flex items-center gap-3 pt-1" aria-label="گروه شاخص‌های مالی و حساب‌ها">
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">وضعیت مالی و حساب‌ها</h2>
             <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
           </div>
 
-{/* Zone 1: Drag-and-Drop Reorderable Top 3 Executive KPI Cards (Staggered 120fps Fade & Lift + Period Comparison) */}
+          {/* Zone 1: Drag-and-Drop Reorderable Top 3 Executive KPI Cards (Staggered 120fps Fade & Lift + Period Comparison) */}
           <BentoSummaryCards
             cards={bentoSummaryCards}
             isLoading={isDashboardLoading}
@@ -1706,12 +1706,12 @@ export const DashboardView: React.FC<{
             );
           })()}
 
-                    <div className="flex items-center gap-3 pt-2" aria-label="گروه پیگیری‌ها و عملیات روزانه">
+          <div className="flex items-center gap-3 pt-2" aria-label="گروه پیگیری‌ها و عملیات روزانه">
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">پیگیری‌ها و عملیات روزانه</h2>
             <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
           </div>
 
-{/* Zone 1.25: Executive Smart Briefing Strip (Top 3 Actionable Priorities + Quick Jumps) */}
+          {/* Zone 1.25: Executive Smart Briefing Strip (Top 3 Actionable Priorities + Quick Jumps) */}
           <motion.div variants={bentoMotionVariants.item} className="apex-bento-motion-item">
             {isDashboardLoading ? (
               <DashboardCompactStripSkeleton rows={1} />
@@ -2071,7 +2071,7 @@ export const DashboardView: React.FC<{
             <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
           </div>
 
-{/* Options 5 & 8: Glassmorphic Offline 30-Day Cashflow Forecast + Offline Persian Q&A Bento Row */}
+          {/* Options 5 & 8: Glassmorphic Offline 30-Day Cashflow Forecast + Offline Persian Q&A Bento Row */}
           {isDashboardLoading ? (
             <OfflineIntelligenceBentoSkeleton />
           ) : (
