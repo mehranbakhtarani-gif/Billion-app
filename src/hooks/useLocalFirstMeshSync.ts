@@ -1200,6 +1200,16 @@ export function useLocalFirstMeshSync() {
     [showToast]
   );
 
+  const restartMeshConnection = useCallback(() => {
+    if (connectorRef.current) {
+      connectorRef.current.restart();
+      return;
+    }
+    // No active connector yet (e.g. configuration before first pairing): reload
+    // so the lifecycle effect constructs it with the newly saved transport settings.
+    if (typeof window !== 'undefined') window.location.reload();
+  }, []);
+
   const triggerP2PSyncNow = useCallback(async () => {
     if (isWorkspaceLoading) return;
     if (!selectedPeerId) {
@@ -1568,6 +1578,7 @@ export function useLocalFirstMeshSync() {
     vectorClock,
     selectDevicePeerRole,
     updateMeshPassphrase,
+    restartMeshConnection,
     triggerP2PSyncNow,
     // First-launch setup modal
     needsInitialSetup,
