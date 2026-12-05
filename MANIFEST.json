@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T16:30:48.494Z",
+  "generatedAt": "2026-12-05T16:34:31.209Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1315,8 +1315,8 @@
     },
     {
       "path": "supabase/migrations/202612050003_normalized_record_ledger_capture.sql",
-      "bytes": 33249,
-      "sha256": "3dbbfedda071fa74a38af3224162582c83ba2eaca1e62a8cb98d8878cedc1aba"
+      "bytes": 33639,
+      "sha256": "bb4a371b85287851c9ab5daa2c43e5ffc1ac70ac27f678a1480610eb84b332d6"
     },
     {
       "path": "supabase/schema.sql",
@@ -1340,8 +1340,8 @@
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
-      "bytes": 8839,
-      "sha256": "ee9760d83e1df7a5c16ac043ee9d5628c66023eaf691322f64763dc1727cabf5"
+      "bytes": 8875,
+      "sha256": "4a5d7183e1fca1f712b373a22d18e671d0abe8180437513f4db8a7fef5976bb1"
     },
     {
       "path": "tests/accounting-supabase-schema.test.ts",
