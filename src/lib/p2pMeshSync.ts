@@ -1183,7 +1183,7 @@ export class HolooPeerMeshManager {
   private selfError: string | null = null;
   private destroyed = false;
   private reconnectTimer: number | null = null;
-  private peerReconnectTimer: number | null = null;
+  private peerReconnectTimers = new Map<MeshDevicePeerId, number>();
 
   constructor(
     myPeerId: MeshDevicePeerId,
@@ -1289,7 +1289,8 @@ export class HolooPeerMeshManager {
           // Normal when one of the other 2 devices is currently asleep/offline
           const targetMatch = errMsg.match(/holoo-mesh-[a-z0-9-]+/i);
           const targetPeer = targetMatch ? targetMatch[0] : 'peer';
-          this.schedulePeerReconnect();
+          if (isValidMeshPeerId(targetPeer)) this.schedulePeerReconnect(targetPeer);
+          else this.schedulePeerReconnect();
           this.emitSyncEvent({
             peerId: targetPeer,
             eventType: 'peer_error',
@@ -1338,13 +1339,26 @@ export class HolooPeerMeshManager {
    * Re-establishes direct data channels when signaling is still healthy but a peer
    * connection itself was lost. This is separate from signaling-server reconnect.
    */
-  private schedulePeerReconnect(): void {
-    if (this.destroyed || this.peerReconnectTimer !== null) return;
-    this.peerReconnectTimer = window.setTimeout(() => {
-      this.peerReconnectTimer = null;
-      if (this.destroyed || !this.selfOnline) return;
-      this.connectToAllPeers();
-    }, 8000);
+  private schedulePeerReconnect(targetPeerId?: MeshDevicePeerId): void {
+    if (this.destroyed) return;
+    const targets = targetPeerId ? [targetPeerId] : getOtherMeshPeerIds(this.myPeerId);
+    for (const peerId of targets) {
+      if (this.peerReconnectTimers.has(peerId)) continue;
+      const timer = window.setTimeout(() => {
+        this.peerReconnectTimers.delete(peerId);
+        if (this.destroyed || !this.selfOnline) return;
+        const existing = this.connections.get(peerId);
+        if (existing?.open || !this.peer || this.peer.destroyed) return;
+        try {
+          const conn = this.peer.connect(peerId, { reliable: true, serialization: 'json' });
+          this.attachConnection(peerId, conn);
+        } catch {
+          this.updatePeerState(peerId, { status: 'offline' });
+          this.schedulePeerReconnect(peerId);
+        }
+      }, 8000);
+      this.peerReconnectTimers.set(peerId, timer);
+    }
   }
 
   private scheduleReconnect(): void {
@@ -1491,9 +1505,10 @@ export class HolooPeerMeshManager {
 
     conn.on('open', () => {
       if (this.destroyed) return;
-      if (this.peerReconnectTimer !== null) {
-        window.clearTimeout(this.peerReconnectTimer);
-        this.peerReconnectTimer = null;
+      const peerReconnectTimer = this.peerReconnectTimers.get(remotePeerId);
+      if (peerReconnectTimer !== undefined) {
+        window.clearTimeout(peerReconnectTimer);
+        this.peerReconnectTimers.delete(remotePeerId);
       }
       this.updatePeerState(remotePeerId, {
         status: 'connected',
@@ -1519,7 +1534,7 @@ export class HolooPeerMeshManager {
       if (this.connections.get(remotePeerId) === conn) {
         this.connections.delete(remotePeerId);
         this.updatePeerState(remotePeerId, { status: 'offline' });
-        this.schedulePeerReconnect();
+        this.schedulePeerReconnect(remotePeerId);
         this.emitSyncEvent({
           peerId: remotePeerId,
           eventType: 'connection_close',
@@ -1943,10 +1958,8 @@ export class HolooPeerMeshManager {
       window.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
-    if (this.peerReconnectTimer !== null) {
-      window.clearTimeout(this.peerReconnectTimer);
-      this.peerReconnectTimer = null;
-    }
+    for (const timer of this.peerReconnectTimers.values()) window.clearTimeout(timer);
+    this.peerReconnectTimers.clear();
     for (const [, conn] of this.connections.entries()) {
       try {
         conn.close();
