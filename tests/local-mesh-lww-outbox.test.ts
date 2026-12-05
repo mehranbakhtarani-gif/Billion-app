@@ -98,6 +98,15 @@ runTest('0f. ACK receipt queue is persisted and removed only after hop confirmat
   assert.ok(dbSource.includes('const verified = await db.syncOutbox.get(existing.id)'));
 });
 
+runTest('0i. durable ACK progress immediately drains the next pending relay batch', () => {
+  const hookSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useLocalFirstMeshSync.ts'),
+    'utf8'
+  );
+  assert.ok(hookSource.includes('if (allPersisted && uniqueAckedIds.length > 0)'));
+  assert.ok(hookSource.includes('void connectorRef.current?.flushBatchedUpdates(false)'));
+});
+
 runTest('0g. ACK origin route metadata rejects duplicate operation mappings', () => {
   const source = fs.readFileSync(
     path.join(process.cwd(), 'src/lib/p2pMeshSync.ts'),
