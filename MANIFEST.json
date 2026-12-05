@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T10:35:00.000Z",
+  "generatedAt": "2026-12-05T10:38:00.000Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -646,7 +646,7 @@
     {
       "path": "src/components/SafetyBackupManagerPanel.tsx",
       "bytes": 5177,
-      "sha256": "1a969643743528daef6593a1d38b27963d196533784196ce3f62345e2f45458d"
+      "sha256": "909c8ea37e741536b08c3d60e67d9864d710e9c991bf480fe9788e162bb5afae"
     },
     {
       "path": "src/components/SavedSmartViewsBar.tsx",
@@ -661,7 +661,7 @@
     {
       "path": "src/components/SettingsView.tsx",
       "bytes": 114222,
-      "sha256": "a2481c5dce04e2d14a41ef1ba4cc0595e6d5430dbafe9a834914518ea557707b"
+      "sha256": "2c33852cdde6e09ed44024f3ef3d45e71799f4e61a85b14c755e3ab263b5f836"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
