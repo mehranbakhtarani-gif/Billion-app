@@ -555,6 +555,30 @@ export async function saveSnapshotFallbackToDownloads(
 
 // ==================== DEXIE OUTBOX (MESH RELAY + FOLDER + CLOUD) ====================
 
+export function mergeOutboxPeerDeliveryState(
+  existing: Pick<MeshSyncOutboxItem, 'target' | 'status' | 'deliveredToPeers' | 'requiredPeers'>,
+  incoming: Pick<MeshSyncOutboxItem, 'target' | 'status' | 'deliveredToPeers' | 'requiredPeers'>
+): Pick<MeshSyncOutboxItem, 'status' | 'deliveredToPeers' | 'requiredPeers'> {
+  const deliveredToPeers = Array.from(
+    new Set([...(existing.deliveredToPeers || []), ...(incoming.deliveredToPeers || [])])
+  );
+  const requiredPeers = Array.from(
+    new Set([...(existing.requiredPeers || []), ...(incoming.requiredPeers || [])])
+  ).filter((peerId) => !deliveredToPeers.includes(peerId));
+
+  if (incoming.target !== 'p2p_mesh') {
+    return { status: incoming.status, deliveredToPeers, requiredPeers };
+  }
+
+  const status =
+    requiredPeers.length === 0
+      ? 'synced'
+      : existing.status === 'conflict' || incoming.status === 'conflict'
+        ? 'conflict'
+        : 'pending';
+  return { status, deliveredToPeers, requiredPeers };
+}
+
 export async function enqueueDexieOutboxItem(
   item: Omit<MeshSyncOutboxItem, 'id' | 'createdAt' | 'updatedAt'>
 ): Promise<MeshSyncOutboxItem> {
@@ -570,13 +594,11 @@ export async function enqueueDexieOutboxItem(
   try {
     const existing = await db.syncOutbox.where('operationId').equals(item.operationId).first();
     if (existing?.id != null) {
-      const mergedPeers = Array.from(
-        new Set([...(existing.deliveredToPeers || []), ...(item.deliveredToPeers || [])])
-      );
+      const peerDelivery = mergeOutboxPeerDeliveryState(existing, item);
       const updated: MeshSyncOutboxItem = {
         ...existing,
         ...item,
-        deliveredToPeers: mergedPeers,
+        ...peerDelivery,
         id: existing.id,
         updatedAt: nowIso,
       };
