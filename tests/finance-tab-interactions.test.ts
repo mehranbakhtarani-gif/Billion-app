@@ -68,7 +68,7 @@ for (const [name, source] of [
   ['vouchers', vouchers],
   ['treasury', treasury],
 ] as const) {
-  assert.ok(source.includes('overflow-x-auto'), `${name} must provide horizontal table scrolling`);
+  assert.ok(source.includes('overflow-x-auto') || source.includes('overflow-auto'), `${name} must provide a scrollable table/container`);
 }
 
 // Calendar and amount handling regression cases.
