@@ -13,6 +13,9 @@ import {
   listMeshSyncEventLogs,
   loadStoredDirectoryHandle,
   markDexieOutboxPeerDelivered,
+  persistPendingMeshAckReceipt,
+  listPendingMeshAckReceipts,
+  deletePendingMeshAckReceipt,
   mergeWorkspacesDeterministicLWW,
   MESH_DEVICES,
   persistTaggedSnapshotToDexie,
@@ -673,6 +676,9 @@ export function useLocalFirstMeshSync() {
           setIsP2PSyncing(false);
         }
       },
+      persistPendingAckReceipt: persistPendingMeshAckReceipt,
+      listPendingAckReceipts: listPendingMeshAckReceipts,
+      deletePendingAckReceipt: deletePendingMeshAckReceipt,
       onPeerAckReceived: async ({ acknowledgedByPeerId, receivedOperationIds }) => {
         // Strictly acknowledge ONLY the exact operationIds confirmed by the peer.
         // Never blindly mark newer pending outbox items that were queued after the packet was sent.
