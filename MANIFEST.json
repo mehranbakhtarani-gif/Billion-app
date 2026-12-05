@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 302,
+  "fileCount": 303,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
