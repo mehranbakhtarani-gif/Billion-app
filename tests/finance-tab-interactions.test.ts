@@ -77,6 +77,7 @@ assert.ok(currencies.includes('نرخ ثبت‌شده ${row.currencyCode} در �
 assert.ok(finance.includes('Number(cleanNext) !== currentYear + 1'));
 assert.ok(finance.includes('fiscalArchives.some((archive) => archive.fiscalYear === profile.fiscalYear)'));
 assert.ok(finance.includes('window.confirm'));
+assert.ok(finance.includes('هزینه‌های معوق تنخواه') && finance.includes('ثبت وام و صدور سند دریافت اصل تسهیلات') && finance.includes('پرداخت قسط '));
 
 // Treasury must reject invalid Sayad IDs, duplicates, bad dates, and unresolved accounts.
 assert.ok(treasury.includes('/^\\d{16}$/.test(cleanSayadiId)'));
