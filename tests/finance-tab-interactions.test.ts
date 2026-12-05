@@ -19,11 +19,11 @@ const localSlm = read('src/lib/localSmallLlm.ts');
 
 function buttonsWithoutExplicitTypeInsideForms(source: string): number[] {
   const lines: number[] = [];
-  const buttonPattern = /<button\\b(?![^>]*\\btype\\s*=)[^>]*>/g;
+  const buttonPattern = /<button\b(?![^>]*\btype\s*=)[^>]*>/g;
   let match: RegExpExecArray | null;
   while ((match = buttonPattern.exec(source)) !== null) {
     const before = source.slice(0, match.index);
-    if (before.lastIndexOf('<form') > before.lastIndexOf('</form')) lines.push(before.split('\\n').length);
+    if (before.lastIndexOf('<form') > before.lastIndexOf('</form')) lines.push(before.split('\n').length);
   }
   return lines;
 }
