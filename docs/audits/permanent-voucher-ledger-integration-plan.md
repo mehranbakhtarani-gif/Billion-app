@@ -40,3 +40,78 @@ This branch is source preparation only. No live Supabase DDL, DML, backfill, or 
 ### Physical deletion protection
 
 The bridge migration also installs a BEFORE DELETE guard on normalized records. It rejects physical deletion of any voucher whose stored status is permanent, including privileged SQL paths that bypass the application's soft-delete RPC. The PostgreSQL smoke fixture verifies the row remains present after a rejected physical DELETE. This complements the UPDATE/soft-delete immutability guard; corrections must use a separate reversal/correction voucher.
+
+## Migration-history reconciliation — read-only inventory
+
+Inventory source: the connected live Supabase migration ledger, PostgreSQL catalogs, and the tracked migration directory on this branch. No catalog writes or migration operations were performed.
+
+### Applied migration ledger versus tracked SQL
+
+The live ledger reports 44 applied versions. The tracked directory contains 20 SQL files. A matching timestamp/name pattern is not proof that the SQL bodies are identical; therefore this mapping distinguishes likely lineage from verified historical equivalence.
+
+| Applied live version / migration | Tracked counterpart | Assessment |
+|---|---|---|
+| 20261123001513 `billion_core_schema_secure_enrollment` | none | Original SQL absent; foundational schema and enrollment provenance need recovery |
+| 20261123001517 `billion_inventory_lots_fifo_records` | none | Original FIFO-lot schema migration absent |
+| 20261123001518 `billion_device_aware_operation_log` | none | Original operation-log migration absent |
+| 20261123001546 `billion_harden_enrollment_rpc` | none | Original enrollment RPC hardening migration absent |
+| 20261123001607 `billion_invoker_rls_accounting_writes` | none | Original invoker/RLS migration absent |
+| 20261123021751 `add_holoo_apex_device_pairing` | none | Original pairing migration absent |
+| 20261123194915 `holoo_apex_event_engine_foundation` | none | Original event-engine foundation absent |
+| 20261123200919 `holoo_apex_pull_complete_transactions` | none | Original transaction-pull migration absent |
+| 20261123202540 `holoo_apex_sequence_conflict_resolution` | none | Original conflict-resolution migration absent |
+| 20261123202731 `holoo_apex_sequence_resolution_retry_safety` | none | Original retry-safety migration absent |
+| 20261123202959 `holoo_apex_keep_local_conflict_audit` | none | Original conflict-audit migration absent |
+| 20261123203020 `holoo_apex_keep_local_conflict_audit` | none | Second applied version has no tracked SQL counterpart |
+| 20261123203737 `holoo_apex_document_number_leases` | none | Original document-lease migration absent |
+| 20261123205318 `holoo_apex_fifo_layer_validation` | none | Original FIFO validation migration absent |
+| 20261123205907 `holoo_apex_normalized_ledger` | none | Original normalized-ledger migration absent |
+| 20261123205927 `holoo_apex_normalized_ledger` | none | Second applied normalized-ledger version absent |
+| 20261123205958 `holoo_apex_ledger_read_api` | none | Original ledger read API migration absent |
+| 20261123210620 `holoo_apex_server_invoice_posting_validation` | none | Original server-side posting validation absent |
+| 20261123210712 `holoo_apex_fifo_source_cost_verification` | none | Original FIFO source-cost verification absent |
+| 20261123210927 `holoo_apex_fifo_receipt_layer_verification` | none | Original receipt-layer verification absent |
+| 20261123211613 `holoo_apex_purchase_return_fifo_carrying_value_guard` | none | Original purchase-return carrying-value guard absent |
+| 20261123212308 `holoo_apex_fifo_full_replay_validation` | none | Original full FIFO replay validation absent |
+| 20261123223813 `holoo_apex_device_pairing_registry` | none | Original pairing-registry migration absent |
+| 20261123225756 `holoo_apex_event_idempotency_identity` | none | Original event-idempotency migration absent |
+| 20261129214027 `device_bound_authentication` | candidate: `202611300011_secure_device_auth_sessions_and_ratelimit.sql` | Later tracked security migration may contain overlapping final state; historical equivalence unproven |
+| 20261129222523 `holoo_apex_accounting_records_and_voucher_counters` | `202611300001_accounting_records_and_voucher_counters.sql` | Strong lineage/name match; not byte-verified against original |
+| 20261129222525 `holoo_apex_accounting_operation_idempotency` | `202611300002_accounting_operation_idempotency.sql` | Strong lineage/name match; not byte-verified |
+| 20261129222527 `holoo_apex_idempotent_accounting_record_mutations` | `202611300003_idempotent_accounting_record_mutations.sql` | Strong lineage/name match; not byte-verified |
+| 20261129222529 `holoo_apex_atomic_accounting_business_batches` | `202611300004_atomic_accounting_business_batches.sql` | Strong lineage/name match; not byte-verified |
+| 20261129222645 `holoo_apex_durable_accounting_change_feed` | `202611300005_durable_accounting_change_feed.sql` | Strong lineage/name match; not byte-verified |
+| 20261129232726 `holoo_apex_workspace_extensions` | `202611300006_workspace_extensions.sql` | Strong lineage/name match; not byte-verified |
+| 20261129233139 `workspace_extensions_optimistic_concurrency` | `202611300007_workspace_extensions_optimistic_concurrency.sql` | Strong lineage/name match; not byte-verified |
+| 20261130083258 `workspace_device_presence` | `202611300008_workspace_device_presence.sql` | Strong lineage/name match; not byte-verified |
+| 20261130084514 `workspace_snapshots` | `202611300009_workspace_snapshots.sql` | Strong lineage/name match; not byte-verified |
+| 20261201060302 `202611300010_enterprise_tenant_rls_and_balance_guards` | `202611300010_enterprise_tenant_rls_and_balance_guards.sql` | Strong lineage/name match; not byte-verified |
+| 20261201060307 `202611300011_secure_device_auth_sessions_and_ratelimit` | `202611300011_secure_device_auth_sessions_and_ratelimit.sql` | Strong lineage/name match; not byte-verified |
+| 20261201060312 `202611300012_hardening_rls_fk_indexes_and_integer_balance` | `202611300012_hardening_rls_fk_indexes_and_integer_balance.sql` | Strong lineage/name match; not byte-verified |
+| 20261201060651 `202612010013_advisor_fk_indexes_and_deny_policy` | candidate: tracked `202611300012` / later hardening files | No exact timestamped file; inspect final indexes/policies before declaring equivalent |
+| 20261201061513 `202612010014_server_side_invoice_return_integrity` | candidate: `202611300014_device_rbac_and_inventory_guards.sql` | Potentially superseded/combined; exact body absent |
+| 20261201063029 `202612010015_server_side_nonnegative_inventory` | candidate: `202611300014_device_rbac_and_inventory_guards.sql` | Potentially superseded/combined; exact body absent |
+| 20261201143144 `trusted_device_enrollment_codes` | candidate: `202611300015_secure_enrollment_grants_and_admin_guard.sql` | Related final-state objects exist; original SQL is not present |
+| 20261203131214 `immutable_audit_logs` | `202611300016_immutable_audit_logs.sql` | Strong lineage match; not byte-verified |
+| 20261205153739 `device_rbac_enrollment_reconciliation` | `202612050001_device_rbac_enrollment_reconciliation.sql` | Exact semantic lineage; applied migration body still not stored in ledger |
+| 20261205160055 `fix_trusted_device_trigger_search_path` | `202612050002_fix_trusted_device_trigger_search_path.sql` | Exact semantic lineage; applied migration body still not stored in ledger |
+
+The new `202612050003_normalized_record_ledger_capture.sql` is branch-only and is not in the live migration ledger. The migration ledger stores version/name metadata, not the original SQL text. It cannot establish that a tracked file is byte-identical to an applied migration.
+
+### Live catalog inventory
+
+Read-only PostgreSQL catalog inspection confirmed:
+
+- 32 tables with the `holoo_apex_` prefix; all 32 have RLS enabled.
+- 31 RLS policies across those tables.
+- 9 non-internal triggers on the inventoried tables, including the deferred `holoo_apex_capture_posted_voucher_to_ledger` trigger on `holoo_apex_events`, immutable-ledger triggers on journal and line tables, and accounting-record validation/change-feed triggers.
+- 7 public event/ledger-related functions were identified, including `holoo_apex_apply_event_batch`, `holoo_apex_capture_posted_voucher_to_ledger`, `holoo_apex_pull_events`, and `holoo_apex_read_ledger`.
+- Installed extensions include `pgcrypto`, `uuid-ossp`, `plpgsql`, `pg_stat_statements`, and `supabase_vault`.
+- The live catalog confirms that the event engine, normalized ledger tables, FIFO-related validation functions, and immutable-ledger triggers exist in production. Their presence does not restore the missing historical SQL source files.
+
+### Reproducibility conclusion and next test gate
+
+The tracked migrations are not currently a complete, independently replayable representation of the live database's historical migration path. The strongest filename/lineage matches are the accounting-record, idempotency, batch, change-feed, workspace, and later security migrations; the early event-engine, device-sync/conflict, document-lease, normalized-ledger, and FIFO validation SQL bodies remain absent.
+
+Do not fabricate historical migration bodies or mark a candidate as exact based only on object names. The safe next step is to construct a separately labelled disposable baseline from a complete catalog export (tables, types, sequences, constraints, indexes, functions, triggers, RLS policies, grants, and extension prerequisites), then run the production ledger writer and FIFO scenarios against that baseline. This would validate the current schema behavior; it would not retroactively recreate the original migration history. Until that baseline and the full sales, purchase, sale-return, purchase-return, FIFO, replay/idempotency, and atomic-rollback tests pass, PR #28 remains Draft and no live migration/backfill is authorized.
+
