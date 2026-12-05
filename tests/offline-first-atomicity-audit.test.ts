@@ -345,8 +345,8 @@ async function runTests() {
   );
   assert.match(
     meshSyncSrc,
-    /const handleVisibility = \(\) => \{\s*if \(!isOnline \|\| !connectorRef\.current\) return;/,
-    'useLocalFirstMeshSync.ts handleVisibility must respect isOnline'
+    /const handleVisibility = \(\) => \{\s*if \(!isMeshTransportEnabled \|\| !connectorRef\.current\) return;/,
+    'useLocalFirstMeshSync.ts handleVisibility must respect P2P availability independent of cloud mode'
   );
 
   // Verify strict `isOnline` guards on all network actions in useDualCloudSync.ts
