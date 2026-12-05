@@ -46,7 +46,6 @@ import {
 } from '../lib/dualCloudSync';
 import { HolooDeviceLabel, loginWithHolooDevice } from '../lib/deviceAuth';
 import { WORKSPACE_EXT_UPDATED_EVENT } from '../context/WorkspaceExtensionsContext';
-import { maybeCreateDailySupabaseCloudSnapshot } from '../lib/supabaseSnapshots';
 import {
   archivePendingSyncOutboxOperationsBeforeRestore,
   clearPendingSyncOutboxOperations,
@@ -2293,19 +2292,7 @@ export function useDualCloudSync() {
     // Periodic auto-backup heartbeat (every 5 minutes) to Supabase
     const autoBackupInterval = window.setInterval(() => {
       if (!supabaseAutoBackupEnabled || sbInFlightRef.current) return;
-      void (async () => {
-        await syncSupabaseNowRef.current(true);
-        // Signed manager device also creates a daily, independently restorable cloud snapshot.
-        // Ordinary record-level sync alone is not a versioned backup.
-        if (supabaseAuthSource === 'supabase_device' && supabaseDeviceLabel === 'مهران') {
-          const snapshot = await maybeCreateDailySupabaseCloudSnapshot(supabaseWorkspaceId || 'atlasris_main');
-          if (snapshot.created && typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('holoo:cloud-snapshot-created'));
-          } else if (!snapshot.ok && snapshot.error) {
-            setLastSupabaseError((current) => current || snapshot.error || null);
-          }
-        }
-      })();
+      void syncSupabaseNowRef.current(true);
     }, 5 * 60_000);
 
     const onFocus = () => {
@@ -2324,9 +2311,6 @@ export function useDualCloudSync() {
     supabaseStatus.configured,
     supabaseStatus.tableReady,
     supabaseAutoBackupEnabled,
-    supabaseAuthSource,
-    supabaseDeviceLabel,
-    supabaseWorkspaceId,
     isWorkspaceLoading,
     isSupabaseInitialLoading,
     deviceId,
