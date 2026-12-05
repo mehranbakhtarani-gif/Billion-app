@@ -1,0 +1,34 @@
+services:
+  peerjs:
+    image: peerjs/peerjs-server:latest
+    restart: unless-stopped
+    command: ["--port", "9000", "--host", "0.0.0.0", "--path", "/", "--key", "${PEERJS_KEY:?Set PEERJS_KEY}", "--proxied"]
+    expose:
+      - "9000"
+    networks:
+      - mesh
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - peerjs
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MESH_DOMAIN: ${MESH_DOMAIN:?Set MESH_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - mesh
+
+networks:
+  mesh:
+
+volumes:
+  caddy_data:
+  caddy_config:
