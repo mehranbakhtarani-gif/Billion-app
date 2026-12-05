@@ -80,7 +80,7 @@ export const LiveFxTickerCard: React.FC<{
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [syncingToErp, setSyncingToErp] = useState(false);
-  const [isOfflineFallback, setIsOfflineFallback] = useState(false);
+  const [isOfflineFallback, setIsOfflineFallback] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const workerBackoffRef = React.useRef(false);
@@ -101,6 +101,7 @@ export const LiveFxTickerCard: React.FC<{
     }
 
     try {
+      setLoading(true);
       if (force) setRefreshing(true);
       setError(null);
       const endpoint = new URL('/api/live-fx', LIVE_FX_API_BASE_URL);
