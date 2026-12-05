@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T11:10:00.000Z",
+  "generatedAt": "2026-12-05T10:58:50.461Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 300,
+  "fileCount": 301,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -830,8 +830,8 @@
     },
     {
       "path": "src/hooks/useDualCloudSync.ts",
-      "bytes": 116900,
-      "sha256": "c6482285dbb0cbc36f56927b0f09bd4e46ae3a7927059d466cfbf819920df78f"
+      "bytes": 118155,
+      "sha256": "78b3281c111e88e7b4cb3fa434ae662590ff7121bf3493393db3dd690598b34e"
     },
     {
       "path": "src/hooks/useLocalFirstMeshSync.ts",
@@ -1425,8 +1425,8 @@
     },
     {
       "path": "tests/normalized-baseline-backup-guard.test.ts",
-      "bytes": 6210,
-      "sha256": "df0b336b38876a74bd3ad33cc8eef6442d6a216537975a019d4dcc6dd440a9e7"
+      "bytes": 7203,
+      "sha256": "e3a170f4ae08f67e42e0774116f5419fc78ac7c10bddaa7030f4a2df81e15ab7"
     },
     {
       "path": "tests/offline-first-atomicity-audit.test.ts",
@@ -1512,6 +1512,11 @@
       "path": "public/safety-backup-audit.html",
       "bytes": 16133,
       "sha256": "3b2bb3f6a42ab9dd2b116c5b1007ead6edc9927258cd8fb4c729c111f05d6221"
+    },
+    {
+      "path": "public/safety-backup-content-audit.html",
+      "bytes": 22337,
+      "sha256": "81cc937b466b9a16b7c24766151e31be5c3bd17b274a315c5d52179fd9f10df0"
     }
   ]
 }
