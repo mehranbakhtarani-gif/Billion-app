@@ -36,11 +36,23 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let latest=null;
 function normalizeSnapshotForHashing(raw){return raw.replace(/"exportedAt"\s*:\s*"[^"]*"/g,'"exportedAt":""').replace(/"mirroredAt"\s*:\s*"[^"]*"/g,'"mirroredAt":""');}
-async function sha256(raw){
- if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')return null;
- const bytes=new TextEncoder().encode(normalizeSnapshotForHashing(raw));
+function deterministicHash256(input){
+ const seeds=[0x811c9dc5n,0x9e3779b9n,0x85ebca6bn,0xc2b2ae35n,0x27d4eb2fn,0x165667b1n,0xd3a2646cn,0xfd7046c5n];
+ const mask32=0xffffffffn,prime=0x01000193n;
+ for(let i=0;i<input.length;i++){const ch=BigInt(input.charCodeAt(i));for(let s=0;s<seeds.length;s++){const mixed=(seeds[s]^(ch+BigInt(i*31+s*17)))&mask32;seeds[s]=((mixed*prime)^(mixed>>13n))&mask32;}}
+ for(let s=0;s<seeds.length;s++){let x=seeds[s];x^=x>>16n;x=(x*0x7feb352dn)&mask32;x^=x>>15n;x=(x*0x846ca68bn)&mask32;x^=x>>16n;seeds[s]=x;}
+ return seeds.map(v=>v.toString(16).padStart(8,'0')).join('');
+}
+async function verifyDigest(raw,stored){
+ const normalized=normalizeSnapshotForHashing(raw);
+ const deterministic=/^d256_(\\d+)_([0-9a-f]{64})$/i.exec(stored);
+ if(deterministic)return Number(deterministic[1])===normalized.length&&deterministic[2].toLowerCase()===deterministicHash256(normalized)?'pass':'fail';
+ if(!/^[0-9a-f]{64}$/i.test(stored))return 'unavailable';
+ if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')return 'unavailable';
+ const bytes=new TextEncoder().encode(normalized);
  const digest=await crypto.subtle.digest('SHA-256',bytes);
- return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const actual=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+ return actual===stored.toLowerCase()?'pass':'fail';
 }
 function readSyncState(){
  try{const raw=localStorage.getItem(SYNC_KEY);if(!raw)return{status:'missing',state:null};const state=JSON.parse(raw);if(!state||state.schemaVersion!==1||!state.known)return{status:'invalid',state:null};return{status:'valid',state};}
@@ -84,12 +96,12 @@ async function collect(){
  const reports=[];
  for(const backup of backups){
   const createdAt=typeof backup.createdAt==='string'?backup.createdAt:null;
-  const shaFormat=typeof backup.sha256==='string'&&/^[0-9a-f]{64}$/i.test(backup.sha256);
+  const shaFormat=typeof backup.sha256==='string'&&(/^[0-9a-f]{64}$/i.test(backup.sha256)||/^d256_\\d+_[0-9a-f]{64}$/i.test(backup.sha256));
   const schemaOk=backup.schemaVersion===3;
   const snapshotText=typeof backup.snapshotJson==='string'?backup.snapshotJson:'';
-  let actualHash=null,hashStatus='unavailable',parsed=null,parseStatus='fail',structureStatus='fail';
+  let hashStatus='unavailable',parsed=null,parseStatus='fail',structureStatus='fail';
   if(snapshotText&&snapshotText.length<=8000000&&shaFormat){
-   try{actualHash=await sha256(snapshotText);hashStatus=actualHash===backup.sha256.toLowerCase()?'pass':actualHash===null?'unavailable':'fail';}catch{hashStatus='fail';}
+   try{hashStatus=await verifyDigest(snapshotText,backup.sha256);}catch{hashStatus='fail';}
    try{parsed=JSON.parse(snapshotText);parseStatus=isObject(parsed)?'pass':'fail';}catch{parseStatus='fail';}
   }else if(snapshotText.length>8000000){parseStatus='fail';}
   const counts=countProfile(parsed);
