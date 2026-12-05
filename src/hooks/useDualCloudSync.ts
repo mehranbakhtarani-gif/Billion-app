@@ -1156,7 +1156,7 @@ export function useDualCloudSync() {
         const freshStatus = await refreshSupabaseStatus();
         if (!freshStatus?.configured || !freshStatus.tableReady) {
           const msg = freshStatus?.configured
-            ? 'جدول Supabase هنوز ایجاد نشده است (فایل supabase/schema.sql را در SQL Editor اجرا کنید).'
+            ? 'جدول‌های همگام‌سازی ایجاد نشده‌اند؛ migrationهای لازم از پوشه supabase/migrations را به‌ترتیب و پس از تطبیق تاریخچه migration پروژه اعمال کنید. فایل schema.sql قدیمی است و برای معماری فعلی کافی نیست.'
             : 'اطلاعات اتصال Supabase (SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY) هنوز در تنظیمات سرور وارد نشده است.';
           setLastSupabaseError(msg);
           if (!silent) showToast(msg);
