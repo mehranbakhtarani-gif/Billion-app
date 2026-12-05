@@ -33,6 +33,10 @@ This launcher deliberately fails if the TLS files are missing. An HTTPS PWA cann
 
 For the native Windows launcher, set Billion's signaling URL to `https://<LAN_HOSTNAME_OR_IP>:9000/peerjs`. The app's PeerServer key must match the generated key. Empty ICE configuration is suitable for initial same-LAN tests; cross-network connections need reachable STUN/TURN services.
 
+### Operating modes and peer sync
+
+Billion's Local operating mode disables cloud push/pull only. It must not disable the PeerJS mesh: devices on the same Wi-Fi/LAN or reachable domestic network should continue exchanging data without public internet access. Hybrid and Online modes also keep P2P enabled; cloud synchronization is an independent path. If a device is not paired to one of the three allowed peer IDs, no mesh session is started.
+
 ## Configure Billion
 
 In Billion: Settings → Local storage and 3-device P2P sync → Domestic / local signaling server.
