@@ -534,7 +534,7 @@ test('every sidebar submenu has a valid target view, recognized intent, and matc
           `Submenu ${item.key} has no initialIntent handler for ${item.intent}`
         );
       }
-      assert.equal(findGroupIdForModule(item.module, item.intent), group.id, `Wrong parent group for ${item.key}`);
+      assert.equal(findGroupIdForModule(item.module, item.intent, item.key), group.id, `Wrong parent group for ${item.key}`);
       assert.equal(getBreadcrumbLabel(item.module, item.key), item.label, `Wrong breadcrumb for ${item.key}`);
     }
   }
