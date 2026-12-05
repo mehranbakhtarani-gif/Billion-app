@@ -1718,6 +1718,7 @@ async function accountingRoutes(req, u, env, reply) {
           p_fiscal_year: fy,
           p_fallback_max: max,
           p_device_id: actor.deviceId,
+          p_actor_id: actor.uid,
           p_operation_id: op,
           p_request_hash: hash,
         }),
@@ -1806,6 +1807,7 @@ async function accountingRoutes(req, u, env, reply) {
         body: JSON.stringify({
           p_workspace_id: actor.workspaceId,
           p_device_id: actor.deviceId,
+          p_actor_id: actor.uid,
           p_operation_id: op,
           p_request_hash: hash,
           p_mutations: ms,
