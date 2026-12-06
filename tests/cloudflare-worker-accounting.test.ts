@@ -13,12 +13,12 @@ const persistentLimiterSource = workerSource.slice(
 assert.ok(persistentLimiterStart >= 0, 'Worker must use the shared persistent login rate limiter');
 assert.doesNotMatch(
   workerSource,
-  /authAttempts\\s*=\\s*new Map/,
+  /authAttempts\s*=\s*new Map/,
   'Worker must never use isolate-local authentication rate-limit counters'
 );
-assert.match(persistentLimiterSource, /if \\(!cfg\\) return null;/);
-assert.match(persistentLimiterSource, /if \\(!r\\.ok\\) return null;/);
-assert.match(persistentLimiterSource, /catch \\{\\s*return null;\\s*\\}/);
+assert.match(persistentLimiterSource, /if \(!cfg\) return null;/);
+assert.match(persistentLimiterSource, /if \(!r\.ok\) return null;/);
+assert.match(persistentLimiterSource, /catch \{\s*return null;\s*\}/);
 
 const origin = 'https://mehranbakhtarani-gif.github.io';
 const env = {
