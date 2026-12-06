@@ -460,15 +460,13 @@ html.theme-paper {
 }
 .apex-billion-sidebar :is(.text-slate-500,.text-slate-400) { color: #8eabb9; }
 .apex-billion-sidebar :is(.border-slate-200,.border-slate-100) { border-color: rgba(160,205,215,.15); }
-.apex-billion-sidebar :is(button:hover,.hover\\:bg-slate-100\\/80:hover) {
-  background-color: rgba(139,211,216,.10);
-}
+.apex-billion-sidebar button:hover { background-color: rgba(139,211,216,.10); }
 .apex-billion-sidebar [data-tour="sidebar-nav"] { scrollbar-color: rgba(103,180,190,.34) transparent; }
 .apex-billion-sidebar [data-tour="sidebar-nav"] button:focus-visible {
   outline-color: #5eead4;
 }
-.apex-billion-sidebar .bg-teal-50\\/90,
-.apex-billion-sidebar .bg-teal-500\\/\\[0\\.12\\] {
+.apex-billion-sidebar [class~="bg-teal-50/90"],
+.apex-billion-sidebar [class~="bg-teal-500/[0.12]"] {
   background: linear-gradient(100deg, rgba(36,199,189,.22), rgba(36,199,189,.08));
   border-color: rgba(94,234,212,.22);
 }
