@@ -42,6 +42,7 @@ type PendingRequest = {
 };
 
 let localWorker: Worker | null = null;
+let modelReadyInSession = false;
 let requestCounter = 0;
 const pendingRequests = new Map<number, PendingRequest>();
 
@@ -87,6 +88,7 @@ export function getLocalLlmDeviceProfile(overrides?: {
 }
 
 export function isLocalLlmModelInstalled(): boolean {
+  if (modelReadyInSession) return true;
   if (typeof localStorage === 'undefined') return false;
   try {
     return localStorage.getItem(LOCAL_LLM_MODEL.cacheKey) === 'ready';
@@ -96,6 +98,7 @@ export function isLocalLlmModelInstalled(): boolean {
 }
 
 function setInstalledFlag(installed: boolean): void {
+  modelReadyInSession = installed;
   if (typeof localStorage === 'undefined') return;
   try {
     if (installed) localStorage.setItem(LOCAL_LLM_MODEL.cacheKey, 'ready');

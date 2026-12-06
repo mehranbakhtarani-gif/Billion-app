@@ -104,7 +104,7 @@ scope.onmessage = async (event) => {
       scope.postMessage({ requestId, type: 'result', result: true });
       return;
     }
-    if (!generator) await loadModel(requestId, false);
+    if (!generator) await loadModel(requestId, true);
     if (!generator) throw new Error('مدل محلی آماده نیست.');
     const conversation = [
       { role: 'system', content: String(payload?.systemPrompt || '') },

@@ -18,7 +18,6 @@ import {
   Sliders,
   Sparkles,
   TrendingUp,
-  WifiOff,
   X,
 } from 'lucide-react';
 import { useAccounting } from '../context/AccountingContext';
@@ -555,9 +554,7 @@ export const SmartCopilotDrawer: React.FC<{
             'داده‌های مالی و گفتگو محرمانه‌اند و نباید درخواست ارسال آن‌ها به اینترنت یا سرویس ابری بدهی.',
             'زمینه مالی محلی (JSON):',
             JSON.stringify(compactContext).slice(0, 16000),
-          ].join('
-
-');
+          ].join('\n\n');
           replyText = await generateLocalLlmResponse({
             systemPrompt,
             messages: nextHistory.slice(-8).map((m) => ({
