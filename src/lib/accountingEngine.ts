@@ -2547,11 +2547,14 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
       const expectedUnitIrr = convertForeignToIrr(foreignUnit, fxRate);
       grossIrr = convertForeignToIrr(foreignGross, fxRate);
       const expectedDiscountIrr = Math.min(grossIrr, convertForeignToIrr(foreignDiscount, fxRate));
+      const mustValidateVat = payload.invoiceType === 'waste' || !vatApplied || itemVatExempt || statutoryVatRate !== undefined;
       const expectedForeignVat =
-        payload.invoiceType === 'waste' || !vatApplied || itemVatExempt || statutoryVatRate === undefined
-          ? foreignVat
-          : roundCurrency(foreignNet * statutoryVatRate, fxDecimals);
-      if (statutoryVatRate !== undefined && foreignVat !== expectedForeignVat) {
+        payload.invoiceType === 'waste' || !vatApplied || itemVatExempt
+          ? 0
+          : statutoryVatRate === undefined
+            ? foreignVat
+            : roundCurrency(foreignNet * statutoryVatRate, fxDecimals);
+      if (mustValidateVat && foreignVat !== expectedForeignVat) {
         throw new Error(`مالیات ارزی ردیف «${item.productName}» با نرخ قانونی سال مالی تطابق ندارد.`);
       }
       const expectedVatIrr = convertForeignToIrr(expectedForeignVat, fxRate);
@@ -2562,11 +2565,14 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     } else {
       grossIrr = mulQtyByIrr(qty, unitPriceIrr);
       if (discount > grossIrr) throw new Error(`تخفیف ردیف «${item.productName}» از مبلغ ناخالص بیشتر است.`);
+      const mustValidateVat = payload.invoiceType === 'waste' || !vatApplied || itemVatExempt || statutoryVatRate !== undefined;
       const expectedVat =
-        payload.invoiceType === 'waste' || !vatApplied || itemVatExempt || statutoryVatRate === undefined
-          ? vat
-          : percentOfIrr(grossIrr - discount, statutoryVatRate, true);
-      if (statutoryVatRate !== undefined && vat !== expectedVat) {
+        payload.invoiceType === 'waste' || !vatApplied || itemVatExempt
+          ? 0
+          : statutoryVatRate === undefined
+            ? vat
+            : percentOfIrr(grossIrr - discount, statutoryVatRate, true);
+      if (mustValidateVat && vat !== expectedVat) {
         throw new Error(`مالیات ریالی ردیف «${item.productName}» با نرخ قانونی سال مالی تطابق ندارد.`);
       }
       expectedLineTotal = grossIrr - discount + expectedVat;
