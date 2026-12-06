@@ -34,6 +34,14 @@
 - Glisse documents React 18+ support. It provides glass controls, but does not provide a table, textarea, tooltip, popover, accordion, or date picker. Keep existing controls for those cases.
 - Glisse's cross-browser refraction requires the backdrop to be marked with `data-glisse-backdrop`. Without a marked backdrop, other browsers retain frost/rim treatment but do not bend the live page.
 
-## First implementation commit
+## Current implementation
 
-This commit adds only the isolated Liquid Glass token/fallback layer and this plan. It does not install Glisse or change the live UI. The next code change should be the dashboard proof of concept after dependency installation can be performed reproducibly and the current component contracts are inspected.
+- Added `glisse` 1.0.2 as a direct dependency and recorded it in the v3 lockfile.
+- Added the isolated Liquid Glass token/fallback layer in `src/styles/liquid-glass-foundation.css`.
+- Synced Glisse's `data-theme` attribute with Billion's existing light/dark theme state; Paper intentionally maps to Glisse's light material while retaining Billion's Paper palette tokens.
+- Added the first Glisse `Glass` surface to the dashboard's company/fiscal-year/balance-status metadata. The dashboard backdrop is marked with `data-glisse-backdrop` so Safari and Firefox can refract the marked content too.
+- Kept the financial data tables and editable form controls untouched.
+
+## Validation status
+
+The branch has not yet been built or run in a real browser. Open a draft pull request to run the repository CI (`npm ci`, TypeScript, lint, test suite, production build, and delivery-manifest verification). Browser QA remains a separate required step, especially Safari/iOS, Firefox, and Android Chrome.
