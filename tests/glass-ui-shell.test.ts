@@ -54,7 +54,7 @@ check('Cloudflare preview builds use root paths without changing GitHub Pages ba
 });
 
 check('Glisse is pinned as a runtime dependency', () => { assert.equal(pkg.dependencies.glisse, '1.0.2'); });
-check('dashboard workspace navigation uses Glisse SegmentedControl', () => { assert.match(dashboard, /<SegmentedControl[\\s\\S]*onValueChange=/); });
-check('KPI cards use Glisse Glass material layers', () => { assert.match(kpis, /import \\{ Glass \\} from 'glisse'/); assert.match(kpis, /<Glass aria-hidden="true" className="billion-glisse-material"/); });
-check('Glisse backdrop and demo-derived material tokens are configured', () => { assert.match(app, /data-glisse-backdrop=""/); assert.match(css, /--lg-glass-depth:\\.55/); assert.match(css, /--lg-glass-bend:1\\.7/); });
-console.log('\\nAll 12 Billion Glisse UI integration tests passed.');
+check('dashboard workspace navigation uses Glisse SegmentedControl', () => { assert.match(dashboard, /<SegmentedControl[\s\S]*onValueChange=/); });
+check('KPI cards use Glisse Glass material layers', () => { assert.match(kpis, /import \{ Glass \} from 'glisse'/); assert.match(kpis, /<Glass aria-hidden="true" className="billion-glisse-material"/); });
+check('Glisse backdrop and demo-derived material tokens are configured', () => { assert.match(app, /data-glisse-backdrop=""/); assert.match(css, /--lg-glass-depth:\.55/); assert.match(css, /--lg-glass-bend:1\.7/); });
+console.log('\nAll 12 Billion Glisse UI integration tests passed.');
