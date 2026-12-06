@@ -2976,6 +2976,7 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     status: payload.invoiceType === 'waste' ? 'settled' : payload.status,
     vatApplied,
     vatRateApplied: statutoryVatRate ?? payload.vatRateApplied,
+    fxDecimalsApplied: fxDecimals,
     items: reconciledItems.map((item) => ({
       ...item,
       vatExemptSnapshot: productMap.get(item.productId)?.vatExempt ?? false,
@@ -3231,6 +3232,7 @@ export function computeInvoiceIntegrityHash(invoice: Invoice): string {
     vatAmount: assertStrictIntegerIrr(invoice.vatAmount, 'مالیات در مُهر فاکتور', false),
     vatApplied: invoice.vatApplied ?? true,
     vatRateApplied: canonicalOptionalDecimal(invoice.vatRateApplied, 'نرخ مالیات اعمال‌شده'),
+    fxDecimalsApplied: invoice.fxDecimalsApplied ?? null,
     grandTotal: assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل در مُهر فاکتور', false),
     voucherId: invoice.voucherId || null,
     items: invoice.items.map((item) => ({
