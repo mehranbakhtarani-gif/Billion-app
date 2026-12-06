@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T15:03:34.350Z",
+  "generatedAt": "2026-12-06T15:34:16.077Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 324,
+  "fileCount": 326,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -139,6 +139,11 @@
       "sha256": "f477146a5911ab8bcda1e5baed5e638429883f224f94cd10ae6c79ae22e2349b"
     },
     {
+      "path": "docs/LIQUID_GLASS_REDESIGN_PLAN.md",
+      "bytes": 3994,
+      "sha256": "93e4076e1edfbe8921c7054c76acdc0aba3111b2fb1236027e91843c12ed60ec"
+    },
+    {
       "path": "docs/LOCAL_AI_ARCHITECTURE.md",
       "bytes": 1913,
       "sha256": "7e21d3f5f231fc06a0a36d9b4f3171f6a2d03c3e5b61df4d948a8bae18047d8c"
@@ -170,13 +175,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 353999,
-      "sha256": "ccba3e20de8c62c1c0ad456d37463142aa24ee5249aca4b3259244a14eb2cd0d"
+      "bytes": 354276,
+      "sha256": "4e2d5e366b8a9053a5186727a4c4d983162fab341235e102149f16845090fc39"
     },
     {
       "path": "package.json",
-      "bytes": 3516,
-      "sha256": "bef6f796a25661c78f72c123b7e894edc48cd029c8620e046a37c1de8b2bf596"
+      "bytes": 3540,
+      "sha256": "e649ad871652816595fb9ba2b5bb7181d5b5885bd82a64cadff9be712d126b7a"
     },
     {
       "path": "public/_redirects",
@@ -270,8 +275,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 182446,
-      "sha256": "22436198d600076fa1aeab205d15bd85bcc302b3ca950c70560a5ef6899611ec"
+      "bytes": 182512,
+      "sha256": "c4217cbc1436112ae5689aab1ad9d77b1eb985d6abe515bbb4b889b95f909bdf"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -390,8 +395,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 99314,
-      "sha256": "fc5b6b591669f0a22ec809de3649a98d31b402ec7ee0d66953cb96b69993a45b"
+      "bytes": 99607,
+      "sha256": "bac7bb5b08d9cf9c159e8ae9140c07cf2416dfd24025ac8ac224e1e212428fc4"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -1265,8 +1270,13 @@
     },
     {
       "path": "src/main.tsx",
-      "bytes": 3811,
-      "sha256": "3f5e47cb9c7632cdd47f024ff3b8a2d136f16f3d72d63604570873db71f3446a"
+      "bytes": 3858,
+      "sha256": "3948d536d0997b21d994c8fa873ddce3d88b9b62e292fc3a260055f80f8bbbfa"
+    },
+    {
+      "path": "src/styles/liquid-glass-foundation.css",
+      "bytes": 3488,
+      "sha256": "71de31c33d2c7b0b3e534b5ed3c93c8fe125223f8defbb7b97b6ed779365bd05"
     },
     {
       "path": "src/types/accounting.ts",
