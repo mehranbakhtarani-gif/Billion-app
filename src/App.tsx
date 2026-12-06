@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
+import { Button, TabBar } from 'glisse';
 import {
   Activity,
   ArrowDownToLine,
@@ -187,6 +188,7 @@ import {
 import { toPersianDigits } from './lib/format';
 import { computeChequeAlerts, useChequeAlertPreferences } from './lib/chequeAlerts';
 import { RBAC_ROLE_LABELS } from './lib/enterpriseAccounting';
+import { getMobileTabDestination, getMobileTabValue } from './lib/mobileNavigation';
 
 // HOLOO_MENU_TREE is imported from ./lib/holooMenuTree (single source of truth for Sidebar + Smart Search)
 
@@ -538,6 +540,7 @@ export default function App() {
     const root = document.documentElement;
     root.classList.toggle('dark', themeMode === 'dark');
     root.classList.toggle('theme-paper', themeMode === 'paper');
+    root.dataset.theme = themeMode === 'dark' ? 'dark' : 'light';
     try {
       window.localStorage.setItem('holoo_theme_mode', themeMode);
     } catch {
@@ -3243,81 +3246,38 @@ export default function App() {
         </main>
       </div>
 
-      {/* Floating Deep-Frosted Glassmorphic Mobile Bottom Tab Dock (< lg only) */}
+      {/* Glisse Liquid Glass mobile navigation dock. Controls own their glass; the wrapper only positions them. */}
       <nav
         aria-label="دسترسی سریع موبایل"
-        data-bar-glass={topBarPrefs.glassStyle}
-        className="lg:hidden fixed bottom-3 sm:bottom-4 mb-[env(safe-area-inset-bottom)] inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[420px] max-w-[460px] mx-auto z-30 rounded-2xl apex-glass-bar px-1.5 py-1.5 no-print"
+        data-glisse-dock=""
+        className="apex-glisse-mobile-dock lg:hidden fixed bottom-3 sm:bottom-4 mb-[env(safe-area-inset-bottom)] inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[420px] max-w-[460px] mx-auto z-30 no-print"
       >
-        <div className="grid grid-cols-5 gap-1">
-          {[
-            {
-              id: 'dashboard' as const,
-              label: 'داشبورد',
-              icon: LayoutDashboard,
-              isActive: activeModule === 'dashboard',
-              onClick: () => navigate('dashboard', undefined, 'dashboard'),
-            },
-            {
-              id: 'invoices' as const,
-              label: 'مالی',
-              icon: Wallet,
-              isActive: activeModule === 'invoices' || activeModule === 'vouchers',
-              onClick: () => navigate('invoices', 'new-sale', 'inv-sale'),
-            },
-            {
-              id: 'inventory' as const,
-              label: 'انبار',
-              icon: Package,
-              isActive: activeModule === 'inventory',
-              onClick: () => navigate('inventory', undefined, 'inv-products'),
-            },
-            {
-              id: 'treasury' as const,
-              label: 'چک و خزانه',
-              icon: Landmark,
-              isActive: activeModule === 'treasury',
-              onClick: () => navigate('treasury', 'cheques', 'tr-cheques'),
-            },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <motion.button
-                key={tab.id}
-                type="button"
-                whileTap={{ scale: 0.94 }}
-                onMouseEnter={() => prefetchModule(tab.id)}
-                onFocus={() => prefetchModule(tab.id)}
-                onClick={tab.onClick}
-                aria-current={tab.isActive ? 'page' : undefined}
-                className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-                  tab.isActive
-                    ? 'apex-mobile-dock-item--active text-indigo-700 dark:text-white'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05]'
-                }`}
-              >
-                {tab.isActive && (
-                  <motion.div
-                    layoutId="mobileActiveNav"
-                    transition={{ type: 'spring', stiffness: 260, damping: 28, mass: 0.9 }}
-                    className="apex-mobile-dock-item__active-glass absolute inset-0 rounded-xl"
-                  />
-                )}
-                <Icon className="w-4 h-4 relative z-10" />
-                <span className="relative z-10">{tab.label}</span>
-              </motion.button>
-            );
-          })}
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            onClick={() => setMobileMenuOpen(true)}
-            className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
-          >
-            <Menu className="w-4 h-4" />
-            <span>منوها</span>
-          </motion.button>
-        </div>
+        <TabBar
+          aria-label="دسترسی سریع موبایل"
+          className="apex-glisse-mobile-dock__tabs"
+          style={{ flex: 1, minWidth: 0 }}
+          value={getMobileTabValue(activeModule)}
+          onValueChange={(value) => {
+            const destination = getMobileTabDestination(value);
+            if (!destination) return;
+            prefetchModule(destination.module);
+            navigate(destination.module, destination.intent, destination.subKey);
+          }}
+          items={[
+            { value: 'dashboard', label: 'داشبورد', icon: <LayoutDashboard /> },
+            { value: 'invoices', label: 'مالی', icon: <Wallet /> },
+            { value: 'inventory', label: 'انبار', icon: <Package /> },
+            { value: 'treasury', label: 'چک و خزانه', icon: <Landmark /> },
+          ]}
+        />
+        <Button
+          aria-label="باز کردن منوها"
+          icon={<Menu />}
+          size="lg"
+          className="apex-glisse-mobile-dock__menu"
+          style={{ minWidth: 48, minHeight: 48, flex: '0 0 48px' }}
+          onClick={() => setMobileMenuOpen(true)}
+        />
       </nav>
 
       {/* Global Transaction Feedback Toast with smooth micro-interaction */}
