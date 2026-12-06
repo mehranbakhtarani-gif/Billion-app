@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Glass } from 'glisse';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import {
   closestCenter,
@@ -1286,7 +1287,7 @@ export const DashboardView: React.FC<{
   const balanceGlowClass = getBalanceGlowClass(balanceGlowLevel);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 billion-glass-stage" data-glisse-backdrop>
       {/* Clean Executive Header Row */}
       <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
@@ -1301,15 +1302,19 @@ export const DashboardView: React.FC<{
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            <span>{profile.companyName}</span>
-            <span aria-hidden="true">·</span>
+          <Glass
+            variant="regular"
+            tint="rgba(13, 148, 136, 0.08)"
+            className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full px-3 py-1.5 mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300"
+          >
+            <span className="font-semibold">{profile.companyName}</span>
+            <span aria-hidden="true" className="opacity-50">·</span>
             <span className="tabular-nums">سال مالی {toPersianDigits(profile.fiscalYear)}</span>
-            <span aria-hidden="true">·</span>
-            <span className={balanceSheet.isBalanced ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-rose-600 dark:text-rose-400 font-medium'}>
+            <span aria-hidden="true" className="opacity-50">·</span>
+            <span className={balanceSheet.isBalanced ? 'text-emerald-700 dark:text-emerald-300 font-semibold' : 'text-rose-700 dark:text-rose-300 font-semibold'}>
               ترازنامه: {balanceSheet.isBalanced ? 'متوازن' : 'نیاز به بررسی'}
             </span>
-          </div>
+          </Glass>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-2.5 min-w-0 w-full xl:max-w-[760px]">
