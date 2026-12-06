@@ -45,6 +45,7 @@
 - [x] Add scoped classes only to the outer shell, sidebar, sticky navigation stack, and main viewport.
 - [x] Add shared Liquid Glass tokens and restrained material treatments with opaque fallbacks.
 - [x] Preserve light/dark/paper variants, responsive sizing, focus visibility, and reduced-motion behavior.
+- [x] Cap mobile glass blur to reduce GPU compositing cost.
 - [x] Do not change data flow, callbacks, module routing, or financial calculations.
 
 ### Task 3: Verify
@@ -60,7 +61,8 @@
 
 ## Verification Record
 
-- CI run: [47638395736](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47638395736) — success on implementation commit `1e31e7a8198b693b641a874b179e5d53b7fc36a9`.
-- TypeScript, ESLint, full test suite (including all 6 new glass-shell checks), production build, and delivery manifest/checksum verification passed.
+- CI run: [47638728718](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47638728718) — success on implementation commit `dbb4fbce45fd208dc1db2d01dbad111e0e15f118`.
+- TypeScript, ESLint, full test suite (including all 7 new glass-shell checks), production build, and delivery manifest/checksum verification passed.
 - Dependency audit reported zero vulnerabilities.
+- Mobile viewports cap shared glass blur at 16px and dashboard-card blur at 14px/135% saturation to reduce GPU compositing cost.
 - The current GitHub Pages workflow deploys only `main`; no separate preview host is configured. The feature branch has not been deployed, and production was not changed. Browser-based visual inspection remains pending a safe preview environment.
