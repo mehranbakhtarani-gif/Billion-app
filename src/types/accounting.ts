@@ -208,6 +208,7 @@ export interface Voucher {
   foreignTotalCredit?: number;
   referenceId?: string;
   reversalOfVoucherId?: string;
+  reversesVoucherIds?: string[]; // All source vouchers reversed by a consolidated invoice cancellation.
   integrityHash?: string; // Deterministic tamper-detection seal for permanent vouchers
   lines: VoucherLine[];
   _version?: number;
