@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Modal } from 'glisse';
 import { Calculator, Command, Keyboard, Search, X } from 'lucide-react';
 import { ActiveModule } from '../types/accounting';
 import { useAccounting } from '../context/AccountingContext';
@@ -29,71 +30,68 @@ export const ShortcutHelpModal: React.FC<{
   open: boolean;
   onClose: () => void;
   onNavigate: (mod: ActiveModule, intent?: string) => void;
-}> = ({ open, onClose, onNavigate }) => {
-  if (!open) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 no-print">
-      <div className="w-full max-w-2xl rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <Keyboard className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              کلیدهای میانبر استاندارد هلو شرکتی Apex
-            </h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-            aria-label="بستن"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="max-h-[70vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-          {HOLOO_SHORTCUTS.map((sc) => (
-            <div
-              key={sc.key}
-              className="flex items-center justify-between gap-4 px-6 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-            >
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  {sc.label}
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{sc.desc}</div>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                {sc.module && (
-                  <button
-                    onClick={() => {
-                      onNavigate(
-                        sc.module!,
-                        sc.key === 'F2'
-                          ? 'new-sale'
-                          : sc.key === 'F4'
-                            ? 'new-purchase'
-                            : sc.key === 'F3'
-                              ? 'new-voucher'
-                              : undefined
-                      );
-                      onClose();
-                    }}
-                    className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
-                  >
-                    اجرا
-                  </button>
-                )}
-                <kbd className="font-code text-xs font-semibold px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 min-w-[54px] text-center">
-                  {sc.key}
-                </kbd>
-              </div>
+}> = ({ open, onClose, onNavigate }) => (
+  <Modal
+    open={open}
+    onOpenChange={(nextOpen) => {
+      if (!nextOpen) onClose();
+    }}
+    size="lg"
+    closeButton={false}
+    style={{ '--lg-modal-width': '42rem', '--lg-modal-height': '80vh' } as React.CSSProperties}
+  >
+    <Modal.Body className="max-h-[70vh] divide-y divide-slate-100 dark:divide-slate-800">
+      {HOLOO_SHORTCUTS.map((sc) => (
+        <div
+          key={sc.key}
+          className="flex items-center justify-between gap-4 px-6 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+        >
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {sc.label}
             </div>
-          ))}
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{sc.desc}</div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {sc.module && (
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate(
+                    sc.module!,
+                    sc.key === 'F2'
+                      ? 'new-sale'
+                      : sc.key === 'F4'
+                        ? 'new-purchase'
+                        : sc.key === 'F3'
+                          ? 'new-voucher'
+                          : undefined
+                  );
+                  onClose();
+                }}
+                className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
+              >
+                اجرا
+              </button>
+            )}
+            <kbd className="font-code text-xs font-semibold px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 min-w-[54px] text-center">
+              {sc.key}
+            </kbd>
+          </div>
         </div>
-      </div>
-    </div>
-  );
-};
+      ))}
+    </Modal.Body>
+    <Modal.Header>
+      <Modal.Title>
+        <span className="inline-flex items-center gap-2.5">
+          <Keyboard className="w-5 h-5 text-teal-700 dark:text-teal-400" />
+          <span>کلیدهای میانبر استاندارد هلو شرکتی Apex</span>
+        </span>
+      </Modal.Title>
+      <Modal.Close aria-label="بستن" />
+    </Modal.Header>
+  </Modal>
+);
 
 export const CommandPaletteModal: React.FC<{
   open: boolean;
