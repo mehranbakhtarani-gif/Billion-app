@@ -1289,10 +1289,10 @@ export const DashboardView: React.FC<{
   return (
     <div className="space-y-6 billion-glass-stage" data-glisse-backdrop>
       {/* Clean Executive Header Row */}
-      <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <header className="billion-dashboard-heading flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight">
               داشبورد مدیریت مالی هلو (Billion)
             </h1>
             {showOfflineIndicator && (
@@ -1304,7 +1304,7 @@ export const DashboardView: React.FC<{
           </div>
           <Glass
             variant="regular"
-            tint="rgba(13, 148, 136, 0.08)"
+            tint="rgba(45, 212, 191, 0.12)"
             className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full px-3 py-1.5 mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300"
           >
             <span className="font-semibold">{profile.companyName}</span>
@@ -1335,7 +1335,7 @@ export const DashboardView: React.FC<{
             whileTap={{ scale: 0.96 }}
             transition={snappySpring}
             onClick={() => onNavigate('invoices', 'new-sale', 'inv-sale')}
-            className="h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm shrink-0 whitespace-nowrap cursor-pointer"
+            className="apex-quick-create h-11 px-4 rounded-xl text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm shrink-0 whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>فاکتور جدید</span>
