@@ -82,12 +82,12 @@ export const SortableDashboardCard = React.forwardRef<HTMLDivElement, SortableDa
           {...listeners}
           title={`کشیدن برای جابه‌جایی «${title}»`}
           aria-label={`جابه‌جایی کارت ${title}`}
-          className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center touch-none select-none transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+          className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center touch-none select-none transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40 ${
             isDragging
-              ? 'cursor-grabbing bg-indigo-600 border-indigo-600 text-white shadow-sm'
+              ? 'cursor-grabbing bg-teal-600 border-teal-600 text-white shadow-sm'
               : isCustomizing
-                ? 'cursor-grab bg-indigo-50 dark:bg-indigo-950/80 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/70'
-                : 'cursor-grab border-transparent text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700'
+                ? 'cursor-grab bg-teal-50 dark:bg-teal-950/80 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/70'
+                : 'cursor-grab border-transparent text-slate-400 dark:text-slate-500 hover:text-teal-600 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700'
           }`}
         >
           <GripVertical className="w-4 h-4 shrink-0" />
@@ -102,7 +102,7 @@ export const SortableDashboardCard = React.forwardRef<HTMLDivElement, SortableDa
             }}
             title={`نمایش «${title}» در ابعاد کامل`}
             aria-label={`نمایش در ابعاد کامل ${title}`}
-            className="h-8 w-8 rounded-lg border border-transparent text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+            className="h-8 w-8 rounded-lg border border-transparent text-slate-400 dark:text-slate-500 hover:text-teal-600 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
           >
             <Maximize2 className="w-3.5 h-3.5 shrink-0" />
           </button>
@@ -153,9 +153,9 @@ export const SortableDashboardCard = React.forwardRef<HTMLDivElement, SortableDa
           }}
           className={`apex-bento-motion-item flex-1 flex flex-col min-w-0 rounded-2xl transition-shadow ${
             isDragging
-              ? 'ring-2 ring-dashed ring-indigo-500/75'
+              ? 'ring-2 ring-dashed ring-teal-500/75'
               : isCustomizing
-                ? 'ring-1 ring-dashed ring-indigo-400/75 dark:ring-indigo-500/60 hover:ring-indigo-500 select-none'
+                ? 'ring-1 ring-dashed ring-teal-400/75 dark:ring-teal-500/60 hover:ring-teal-500 select-none'
                 : ''
           }`}
         >
