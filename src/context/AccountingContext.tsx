@@ -1203,11 +1203,18 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const nextHash =
         payload.status === 'permanent'
           ? computeVoucherIntegrityHash({
-              voucherNumber: existing.voucherNumber,
+              ...existing,
               date: payload.date,
+              fiscalYear: voucherFy,
+              description: cleanDesc,
               voucherType: payload.voucherType,
+              status: payload.status,
               totalDebit,
               totalCredit,
+              currencyCode: isFx ? normCode : undefined,
+              exchangeRate: isFx ? safeRate : undefined,
+              foreignTotalDebit: isFx ? foreignTotalDebit : undefined,
+              foreignTotalCredit: isFx ? foreignTotalCredit : undefined,
               lines: cleanLines,
             })
           : undefined;
@@ -1276,7 +1283,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setVouchers((prev) =>
         prev.map((v) =>
           v.id === voucherId
-            ? { ...v, status: 'permanent', integrityHash: computeVoucherIntegrityHash(v) }
+            ? { ...v, status: 'permanent', integrityHash: computeVoucherIntegrityHash({ ...v, status: 'permanent' }) }
             : v
         )
       );
