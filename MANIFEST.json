@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T12:53:50.357Z",
+  "generatedAt": "2026-12-06T15:03:34.350Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 5819,
-      "sha256": "72f890afb013a7c50a82f9d9bf3bbe7fc1cfcb247903869df109e9fd34dc4983"
+      "bytes": 6932,
+      "sha256": "3a8cee47eac29322b94441f997fd0e2c5d2fb9b8727d1040223a40bd339ec307"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -270,8 +270,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 181613,
-      "sha256": "c9c80a3ff587d8c4cfa5b2ec8c0fcf97fdf7f36bca567096f3eff1b88970b85a"
+      "bytes": 182446,
+      "sha256": "22436198d600076fa1aeab205d15bd85bcc302b3ca950c70560a5ef6899611ec"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
