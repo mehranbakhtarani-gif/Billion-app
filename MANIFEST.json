@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T15:51:46.374Z",
+  "generatedAt": "2026-12-06T16:20:38.469Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -930,8 +930,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 65175,
-      "sha256": "d67e90dff6d2bf211a570282891beef55e4ac84793d01199125dcf962d9fd9e9"
+      "bytes": 65188,
+      "sha256": "c8aefee3d915c3d1acc9301ef0b67f66b417011e94b691426f385f2360fefa41"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1275,8 +1275,8 @@
     },
     {
       "path": "src/styles/liquid-glass-foundation.css",
-      "bytes": 12114,
-      "sha256": "16c233dbd9738c476bc0011697506e4f3bde3e4a0a055e84d26093a2e1e12fdd"
+      "bytes": 14303,
+      "sha256": "0434d97f45d7c2bdd6824356cda57546fd3447b62cbbf035c3d2bcc223d7044b"
     },
     {
       "path": "src/types/accounting.ts",
