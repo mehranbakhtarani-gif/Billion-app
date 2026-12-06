@@ -715,7 +715,10 @@ export function runIndependentAuditMode(input: IndependentAuditInput): Independe
 
   // ---- Control 12: Correcting / Reversing Vouchers & Tamper Seal ----
   const tamperBreaches = permanentFyVouchers.filter(
-    (v) => !v.integrityHash || !verifyVoucherIntegrityHash(v)
+    (v) =>
+      !v.integrityHash ||
+      !verifyVoucherIntegrityHash(v) ||
+      (((v.currencyCode && v.currencyCode !== 'IRR') || v.lines.some((line) => Boolean(line.fxCurrencyCode) || line.foreignDebit !== undefined || line.foreignCredit !== undefined)) && !v.integrityHash.startsWith('vseal3_'))
   );
   const invoiceSealBreaches = invoices.filter(
     (invoice) =>
@@ -730,7 +733,7 @@ export function runIndependentAuditMode(input: IndependentAuditInput): Independe
     addFinding({
       codeKey: 'TAMPER',
       controlArea: 'correcting_vouchers',
-      errorType: 'فقدان یا نقض مُهر اصالت سند قطعی یا فاکتور ثبت‌شده',
+      errorType: 'فقدان، نقض یا پوشش‌ندادن اطلاعات ارزی در مُهر اصالت سند قطعی یا فاکتور ثبت‌شده',
       severity: 'critical',
       discrepancyAmount: sumIrr([
         ...tamperBreaches.map((v) => v.totalDebit),
