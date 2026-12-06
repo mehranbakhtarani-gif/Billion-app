@@ -72,7 +72,7 @@ interface AnalyticsSuitePanelProps {
   onExpandCard?: (cardId: AnalyticsExpandCardId) => void;
 }
 
-export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
+const AnalyticsSuitePanelComponent: React.FC<AnalyticsSuitePanelProps> = ({
   unit,
   unitLabel,
   currencyWord,
@@ -618,3 +618,5 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
     </div>
   );
 };
+
+export const AnalyticsSuitePanel = React.memo(AnalyticsSuitePanelComponent);
