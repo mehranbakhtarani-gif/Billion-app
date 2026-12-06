@@ -44,4 +44,4 @@
 
 ## Validation status
 
-The branch has not yet been built or run in a real browser. Open a draft pull request to run the repository CI (`npm ci`, TypeScript, lint, test suite, production build, and delivery-manifest verification). Browser QA remains a separate required step, especially Safari/iOS, Firefox, and Android Chrome.
+The initial foundation, navigation, dashboard header, KPI Bento cards, and account watchlist are implemented on the draft branch. CI run 47668742159 passed dependency installation/audit, TypeScript, ESLint, tests, production build, and delivery-manifest verification for commit 9692a2a. A subsequent dashboard palette refinement is being added and requires a fresh CI result. Browser QA has not yet been performed; Chrome/Edge, Firefox, Safari/iOS, and Android Chrome remain required before merge.
