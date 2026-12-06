@@ -94,7 +94,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
         onClick={() => onExpandCard(cardId)}
         title={`نمایش «${title}» در ابعاد کامل`}
         aria-label={`نمایش در ابعاد کامل ${title}`}
-        className="h-8 w-8 rounded-lg border border-transparent text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+        className="h-8 w-8 rounded-lg border border-transparent text-slate-400 dark:text-slate-500 hover:text-teal-600 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
       >
         <Maximize2 className="w-3.5 h-3.5 shrink-0" />
       </button>
@@ -172,7 +172,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
               <button
                 type="button"
                 onClick={onOpenCopilot}
-                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white whitespace-nowrap cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>تحلیل هوشمند AI</span>
@@ -259,7 +259,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('treasury')}
-                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 جزئیات خزانه
               </button>
@@ -284,9 +284,9 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
                   type="monotone"
                   dataKey="مانده"
                   name="مانده تجمعی نقد"
-                  stroke="#4f46e5"
+                  stroke="#0f766e"
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: '#4f46e5' }}
+                  dot={{ r: 3.5, fill: '#0f766e' }}
                   activeDot={{ r: 5 }}
                 />
                 <Line
@@ -326,7 +326,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('reports')}
-                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 تراز آزمایشی
               </button>
@@ -410,7 +410,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('reports')}
-                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 صورت سود و زیان
               </button>
@@ -431,7 +431,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
                   ]}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                <Bar dataKey="درآمد" name="درآمد فروش" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="درآمد" name="درآمد فروش" fill="#0f766e" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="هزینه" name="بهای تمام‌شده و هزینه" fill="#94a3b8" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="سود" name="سود (زیان) خالص" fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -454,7 +454,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('accounts')}
-                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 دفتر بانک‌ها
               </button>
@@ -519,7 +519,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('vouchers')}
-              className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap cursor-pointer tabular-nums"
+              className="text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline whitespace-nowrap cursor-pointer tabular-nums"
             >
               دفتر روزنامه ({toPersianDigits(totalVouchersCount)} سند)
             </button>
