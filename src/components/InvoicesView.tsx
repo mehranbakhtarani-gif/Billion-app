@@ -836,6 +836,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
             unitPrice: irrUnit,
             discount: irrDisc,
             vatAmount: irrVat,
+            vatExemptSnapshot: prod.vatExempt,
             lineTotal: irrTotal,
             foreignUnitPrice: fUnit,
             foreignDiscount: fDisc,
@@ -867,6 +868,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
           unitPrice: safeUnitIrr,
           discount: safeDiscount,
           vatAmount: vat,
+          vatExemptSnapshot: prod.vatExempt,
           lineTotal: net + vat,
         };
       })
@@ -881,6 +883,10 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   const totalDiscount = computedItems.reduce((s, i) => s + i.discount, 0);
   const vatTotal = computedItems.reduce((s, i) => s + i.vatAmount, 0);
   const grandTotal = Math.max(0, subtotal - totalDiscount + vatTotal);
+  const hasTaxableDraftItems = draftItems.some((row) => {
+    const product = products.find((candidate) => candidate.id === row.productId);
+    return Boolean(product && !product.vatExempt);
+  });
 
   const foreignSubtotal = isFxMode
     ? roundCurrency(
@@ -1390,6 +1396,10 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
       showToast('حداقل یک قلم نخ به فاکتور اضافه کنید.');
       return;
     }
+    if (invoiceType !== 'waste' && !applyVat && hasTaxableDraftItems) {
+      showToast('برای کالاهای مشمول مالیات، حذف مالیات مجاز نیست؛ معافیت را در شناسنامه کالا ثبت کنید.', 'error');
+      return;
+    }
     if (preventNegativeStock && (invoiceType === 'sale' || invoiceType === 'waste')) {
       const shortageItem = computedItems.find((it) => {
         const prod = products.find((p) => p.id === it.productId);
@@ -1483,6 +1493,8 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
         subtotal,
         discount: totalDiscount,
         vatAmount: vatTotal,
+        vatApplied: applyVat,
+        vatRateApplied: vatRate,
         grandTotal,
         paidCash: invoiceType === 'waste' ? 0 : safePaidCash,
         paidBank: invoiceType === 'waste' ? 0 : safePaidBank,
