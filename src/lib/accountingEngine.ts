@@ -1413,6 +1413,99 @@ export function computeAuditReport(input: {
     targetModule: 'invoices',
   });
 
+  // 14b. Historical VAT calculation and exemption audit.
+  const invoiceVatIssues: string[] = [];
+  const invoiceVatRefs: string[] = [];
+  const auditProductsById = new Map(products.map((product) => [product.id, product]));
+  for (const invoice of scopedInvoices) {
+    if (invoice.invoiceType === 'proforma' || invoice.invoiceType === 'waste') continue;
+    try {
+      if (
+        typeof invoice.vatRateApplied !== 'number' ||
+        !Number.isFinite(invoice.vatRateApplied) ||
+        invoice.vatRateApplied < 0 ||
+        invoice.vatRateApplied > 1 ||
+        typeof invoice.vatApplied !== 'boolean'
+      ) {
+        invoiceVatIssues.push('فاکتور ' + invoice.invoiceNumber + ' فاقد نرخ/وضعیت مالیات معتبر و ثبت‌شده است.');
+        invoiceVatRefs.push(invoice.id);
+        continue;
+      }
+      const isFxInvoice = String(invoice.currencyCode || 'IRR').trim().toUpperCase() !== 'IRR';
+      if (isFxInvoice && (
+        !Number.isFinite(invoice.exchangeRate) ||
+        (invoice.exchangeRate ?? 0) <= 0 ||
+        !Number.isInteger(invoice.fxDecimalsApplied) ||
+        (invoice.fxDecimalsApplied ?? -1) < 0 ||
+        (invoice.fxDecimalsApplied ?? 7) > 6
+      )) {
+        invoiceVatIssues.push('فاکتور ارزی ' + invoice.invoiceNumber + ' فاقد نرخ تبدیل یا دقت اعشاری معتبر برای محاسبه مالیات است.');
+        invoiceVatRefs.push(invoice.id);
+        continue;
+      }
+      let lineVatTotal = 0;
+      for (const item of invoice.items) {
+        const product = auditProductsById.get(item.productId);
+        const exempt = item.vatExemptSnapshot ?? product?.vatExempt ?? false;
+        if (!invoice.vatApplied && !exempt) {
+          throw new Error('مالیات برای کالای غیرمعاف غیرفعال شده است.');
+        }
+        let expectedVat = 0;
+        if (invoice.vatApplied && !exempt) {
+          if (isFxInvoice) {
+            if (item.foreignUnitPrice === undefined) {
+              throw new Error('فی ارزی ردیف ثبت نشده است.');
+            }
+            const decimals = invoice.fxDecimalsApplied as number;
+            const foreignGross = mulQtyByCurrency(item.quantity, item.foreignUnitPrice, decimals);
+            const foreignNet = subCurrency(foreignGross, item.foreignDiscount || 0, decimals);
+            const foreignVat = mulQtyByCurrency(foreignNet, invoice.vatRateApplied, decimals);
+            if (roundCurrency(item.foreignVatAmount || 0, decimals) !== foreignVat) {
+              throw new Error('مالیات ارزی ردیف با نرخ ذخیره‌شده تطابق ندارد.');
+            }
+            expectedVat = convertForeignToIrr(foreignVat, invoice.exchangeRate as number);
+          } else {
+            const gross = mulQtyByIrr(item.quantity, item.unitPrice);
+            const net = subIrr(gross, item.discount);
+            expectedVat = percentOfIrr(net, invoice.vatRateApplied, true);
+          }
+        }
+        if (item.vatAmount !== expectedVat) {
+          throw new Error('مالیات ریالی ردیف با نرخ ذخیره‌شده تطابق ندارد.');
+        }
+        lineVatTotal = addIrr(lineVatTotal, expectedVat);
+      }
+      if (lineVatTotal !== invoice.vatAmount) {
+        throw new Error('جمع مالیات ردیف‌ها با مالیات سربرگ فاکتور برابر نیست.');
+      }
+    } catch (error) {
+      invoiceVatIssues.push(
+        'فاکتور ' + invoice.invoiceNumber + ': ' +
+        (error instanceof Error ? error.message : String(error))
+      );
+      invoiceVatRefs.push(invoice.id);
+    }
+  }
+  checks.push({
+    id: 'invoice-vat-calculation',
+    title: 'کنترل نرخ قانونی مالیات و معافیت اقلام فاکتور',
+    category: 'مالیات و ارزش افزوده',
+    status: invoiceVatIssues.length === 0 ? 'pass' : 'error',
+    severity: invoiceVatIssues.length === 0 ? 'info' : 'critical',
+    summary: invoiceVatIssues.length === 0
+      ? 'نرخ و معافیت مالیات تمام فاکتورهای ثبت‌شده با محاسبات ردیفی تطبیق دارد.'
+      : invoiceVatIssues.length + ' فاکتور دارای نرخ/معافیت نامعتبر یا مغایرت محاسبه مالیات است.',
+    details: invoiceVatIssues,
+    relatedRefs: invoiceVatRefs,
+    probableCause: invoiceVatIssues.length > 0
+      ? 'استفاده از نرخ نادرست سال مالی، غیرفعال‌کردن مالیات برای کالای مشمول یا تغییر داده مالیاتی ردیف.'
+      : undefined,
+    suggestedFix: invoiceVatIssues.length > 0
+      ? 'نرخ قانونی سال مالی و وضعیت معافیت هر کالا را با مستندات مالیاتی تطبیق دهید؛ مالیات را مستقیم در سربرگ اصلاح نکنید.'
+      : undefined,
+    targetModule: 'invoices',
+  });
+
   // 14b. Posted invoice commercial/tax content seal.
   const unsealedInvoices = scopedInvoices.filter(
     (invoice) => invoice.invoiceType !== 'proforma' && !verifyInvoiceIntegrityHash(invoice)
