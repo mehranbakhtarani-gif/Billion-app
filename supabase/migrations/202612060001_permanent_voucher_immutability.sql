@@ -211,23 +211,24 @@ declare
   ];
 begin
   if tg_op = 'DELETE' then
-    if current_setting('holoo.allow_permanent_voucher_reset', true) is distinct from 'on' then
-      raise exception 'INVOICE_RECORDS_ARE_IMMUTABLE_USE_CANCELLATION'
-        using errcode = '42501';
+    if old.collection_name <> 'invoices' then
+      return old;
     end if;
-    return old;
-  end if;
-
-  if new.collection_name <> 'invoices' then
-    return new;
-  end if;
-
-  if current_setting('holoo.allow_permanent_voucher_reset', true) = 'on' then
-    return new;
+    if current_setting('holoo.allow_permanent_voucher_reset', true) = 'on' then
+      return old;
+    end if;
+    raise exception 'INVOICE_RECORDS_ARE_IMMUTABLE_USE_CANCELLATION'
+      using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
-    if new.payload ->> 'invoiceType' <> 'proforma'
+    if new.collection_name <> 'invoices' then
+      return new;
+    end if;
+    if current_setting('holoo.allow_permanent_voucher_reset', true) = 'on' then
+      return new;
+    end if;
+    if coalesce(new.payload ->> 'invoiceType', '') <> 'proforma'
        and (coalesce(new.payload ->> 'integrityHash', '') = ''
             or coalesce(new.payload ->> 'voucherId', '') = '') then
       raise exception 'POSTED_INVOICE_REQUIRES_INTEGRITY_SEAL_AND_VOUCHER'
@@ -311,7 +312,6 @@ drop trigger if exists holoo_apex_records_posted_invoice_immutable
 create trigger holoo_apex_records_posted_invoice_immutable
   before insert or update or delete on public.holoo_apex_records
   for each row
-  when (old.collection_name = 'invoices' or new.collection_name = 'invoices')
   execute function public.holoo_guard_posted_invoice_mutation();
 
 create or replace function public.holoo_validate_posted_invoice_links()
