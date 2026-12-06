@@ -65,7 +65,7 @@ import {
 import { generateSafeId, getTodayShamsi } from '../lib/format';
 import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { getStatutoryParamsForYear } from '../lib/iranStatutoryParams';
-import { percentOfIrr } from '../lib/moneyMath';
+import { mulQtyByIrr, percentOfIrr } from '../lib/moneyMath';
 import {
   annotateVoucherLinesWithCurrency,
   BASE_CURRENCY_CODE,
@@ -3567,11 +3567,13 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
 
 
-      const orderVatRate = getStatutoryParamsForYear(profile.fiscalYear, profile.statutoryParamsByYear).vatRate;
+      const invoiceDate = order.dispatchDate || getTodayShamsi();
+      const invoiceFiscalYear = extractFiscalYearFromDate(invoiceDate) || profile.fiscalYear;
+      const orderVatRate = getStatutoryParamsForYear(invoiceFiscalYear, profile.statutoryParamsByYear).vatRate;
       const invItems = order.items.map((it) => {
         const prod = products.find((p) => p.id === it.productId);
         const qty = it.actualWeighedKg > 0 ? it.actualWeighedKg : it.orderedWeightKg;
-        const gross = Math.round(qty * it.unitPriceIrr);
+        const gross = mulQtyByIrr(qty, it.unitPriceIrr);
         const vat = prod?.vatExempt ? 0 : percentOfIrr(gross, orderVatRate, true);
         return {
           productId: it.productId,
@@ -3587,21 +3589,22 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           unitCostSnapshot: prod?.buyPrice,
           discount: 0,
           vatAmount: vat,
+          vatExemptSnapshot: prod?.vatExempt ?? false,
           lineTotal: gross + vat,
         };
       });
 
-      const subtotal = invItems.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
+      const subtotal = invItems.reduce((s, i) => s + mulQtyByIrr(i.quantity, i.unitPrice), 0);
       const vatAmount = invItems.reduce((s, i) => s + i.vatAmount, 0);
       const grandTotal = subtotal + vatAmount;
-      const nextNum = `F-${profile.fiscalYear}-${String(invoices.length + 101)}`;
+      const nextNum = `F-${invoiceFiscalYear}-${String(invoices.length + 101)}`;
 
       let created: Invoice;
       try {
         created = await createInvoice({
           invoiceNumber: nextNum,
           invoiceType: 'sale',
-          date: order.dispatchDate || getTodayShamsi(),
+          date: invoiceDate,
           partyId: order.partyId,
           partyName: order.partyName,
           warehouse: order.warehouse,
@@ -3609,6 +3612,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           subtotal,
           discount: 0,
           vatAmount,
+          vatApplied: true,
+          vatRateApplied: orderVatRate,
           grandTotal,
           paidCash: 0,
           paidBank: 0,
