@@ -1,5 +1,22 @@
 # Firebase to Supabase Cutover
 
+> **وضعیت جاری — 2026-12-06:** بخش‌های قدیمی این سند سوابق تاریخی‌اند و برای عملیات امروز مرجع اجرایی محسوب نمی‌شوند. به‌ویژه نقش‌ها، ثبت دستگاه و وضعیت مهاجرت زیرساخت در ادامه تغییر کرده‌اند.
+
+## Current verified state — 2026-12-06
+
+- The live Supabase project has applied migrations through `20261205221804_verify_cloud_snapshot_integrity`. The current repository migration set is the source of truth for fresh deployments; `supabase/schema.sql` is explicitly legacy V1 compatibility only.
+- The current device-role mapping is **مهران = admin**, **احسان = accountant**, **مغازه = store_clerk**. New device enrollment requires an expiring, single-use, server-validated enrollment grant; the legacy shared enrollment secret is rejected.
+- Read-only live checks found 42/42 public tables with RLS enabled. All 30 SECURITY DEFINER functions have fixed `search_path` settings and are not executable by `anon` or `authenticated`; service-role execution is retained.
+- The live normalized store currently contains 135 records across the 16 accounting collections and 5 workspace rows. Six active vouchers passed line/header debit-credit reconciliation.
+- All 3 retained cloud snapshots passed SHA-256, byte-size, record-count, workspace, and schema-version integrity checks.
+- Current device enrollment is incomplete: only one active admin device is present; no active accountant or store-clerk device is enrolled. One additional admin device is revoked. There is one active session and three revoked sessions.
+- The deployed Cloudflare Worker `holoo-apex-api` is version 30 (deployed 2026-12-05 23:07 UTC). Read-only source inspection found its login rate limiter still falls back to isolate-local counters when the shared database limiter is unavailable. The fail-closed fix is in draft PR #44 and has **not** been deployed.
+- GitHub Actions run 537 for the audit branch passed dependency audit, TypeScript, ESLint, all tests, production build, and manifest/checksum verification. npm audit found zero vulnerabilities across 709 dependencies.
+- Production readiness is **NOT APPROVED**: physical three-device E2E, live Worker login/RBAC smoke tests, offline/reconnect/conflict scenarios, and operational restore verification remain outstanding. No production migration or deployment was performed during this audit.
+
+---
+
+
 ## Current status — 2026-11-30
 
 The Firebase-to-Supabase migration was merged through PR #22. The follow-up Supabase device-presence implementation was merged through PR #23, and the manual cloud Snapshot archive through PR #24.
