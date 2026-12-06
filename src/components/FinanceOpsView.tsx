@@ -660,7 +660,7 @@ export const FinanceOpsView: React.FC<{
             مرکز عملیات مالی پیشرفته هلو اپکس ۹.۶
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            تنخواه‌گردان هوشمند با اسکن قبض، اسناد تکرارشونده دوره‌ای، مدیریت تسهیلات بانکی و انتقال دوره سال مالی — همگام‌سازی زنده بین ۳ دستگاه
+            مدیریت تنخواه‌گردان، اسناد تکرارشونده دوره‌ای، تسهیلات بانکی و انتقال سال مالی
           </p>
         </div>
       </div>
@@ -715,7 +715,12 @@ export const FinanceOpsView: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    const nextIrr = Math.max(0, Math.round((Number(pcCeilingInput) || 0) * displayFactor));
+                    const enteredCeiling = Number(normalizeDigitsToAscii(pcCeilingInput));
+                    const nextIrr = Math.round(enteredCeiling * displayFactor);
+                    if (pcCeilingInput.trim() === '' || !Number.isFinite(enteredCeiling) || enteredCeiling < 0 || !Number.isSafeInteger(nextIrr)) {
+                      showToast('سقف تنخواه باید عددی معتبر، غیرمنفی و در محدوده امن مالی باشد.', 'error');
+                      return;
+                    }
                     updateExtensions((prev) => ({ ...prev, pettyCashCeilingIrr: nextIrr }));
                     showToast('سقف تنخواه‌گردان به‌روزرسانی شد.');
                   }}
