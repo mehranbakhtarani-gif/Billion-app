@@ -4585,6 +4585,8 @@ export interface ProformaConversionInput {
   chequeId?: string;
   deviceId?: string;
   partyBalances?: Map<string, number>;
+  fxDecimals?: number;
+  vatRate?: number;
 }
 
 /**
@@ -4610,6 +4612,8 @@ export function planProformaToSaleConversion(input: ProformaConversionInput): At
     chequeId,
     deviceId = 'local_device',
     partyBalances,
+    fxDecimals,
+    vatRate,
   } = input;
 
   if (proforma.invoiceType !== 'proforma') {
@@ -4665,6 +4669,8 @@ export function planProformaToSaleConversion(input: ProformaConversionInput): At
     nextVoucherNumber,
     chequeId,
     deviceId,
+    fxDecimals,
+    vatRate,
   });
 
   const prevVersion = proforma._version ?? 1;
