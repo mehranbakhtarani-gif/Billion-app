@@ -805,6 +805,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
   const diffQty = selectedProduct
     ? Math.round((countedQtyKg - selectedProduct.stock) * 100) / 100
     : 0;
+  // Use the same cost-layer planner as the posting workflow so FIFO/moving-average previews value the exact planned adjustment.
   const estimateStockAdjustmentValue = (product: Product, countedStock: number): number => {
     try {
       const previewDate = `${profile.fiscalYear || '1405'}/01/01`;
