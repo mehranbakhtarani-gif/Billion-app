@@ -407,3 +407,143 @@ html.theme-paper {
     background: var(--apex-surface, #fff);
   }
 }
+
+
+/* -------------------------------------------------------------------------
+   Billion 2.0 — cohesive application shell. The accounting domain remains
+   opaque; glass is reserved for navigation and decorative presentation.
+   ------------------------------------------------------------------------- */
+.billion-app-shell {
+  --billion-navy-950: #071827;
+  --billion-navy-900: #0b2238;
+  --billion-navy-800: #12344d;
+  --billion-teal: #24c7bd;
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 82% 4%, rgba(36,199,189,.13), transparent 30%),
+    radial-gradient(ellipse at 8% 88%, rgba(18,103,133,.10), transparent 34%),
+    linear-gradient(145deg, var(--apex-canvas, #f5f8fb), #eaf1f5 62%, #e8f4f2);
+}
+.billion-app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .48;
+  background-image: radial-gradient(rgba(15,82,96,.12) .65px, transparent .65px);
+  background-size: 19px 19px;
+  mask-image: linear-gradient(135deg, #000, transparent 70%);
+}
+.dark .billion-app-shell {
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(20,184,166,.18), transparent 34%),
+    radial-gradient(ellipse at 4% 92%, rgba(14,116,144,.12), transparent 32%),
+    linear-gradient(145deg, #071522, #0b1c2d 58%, #0c2630);
+}
+.theme-paper .billion-app-shell {
+  background:
+    radial-gradient(ellipse at 85% 4%, rgba(15,118,110,.08), transparent 32%),
+    linear-gradient(145deg, #eee7d8, #f7f2e7 60%, #e9e2d2);
+}
+.apex-billion-sidebar {
+  color: #e6f4f6;
+  border-color: rgba(130,205,213,.18);
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(36,199,189,.20), transparent 38%),
+    linear-gradient(165deg, #102d45 0%, #0a2034 58%, #071827 100%);
+  box-shadow: 0 24px 64px -28px rgba(3,18,35,.48), 0 1px 0 rgba(255,255,255,.09) inset;
+}
+.apex-billion-sidebar :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600) {
+  color: #d7e8ee;
+}
+.apex-billion-sidebar :is(.text-slate-500,.text-slate-400) { color: #8eabb9; }
+.apex-billion-sidebar :is(.border-slate-200,.border-slate-100) { border-color: rgba(160,205,215,.15); }
+.apex-billion-sidebar :is(button:hover,.hover\\:bg-slate-100\\/80:hover) {
+  background-color: rgba(139,211,216,.10);
+}
+.apex-billion-sidebar [data-tour="sidebar-nav"] { scrollbar-color: rgba(103,180,190,.34) transparent; }
+.apex-billion-sidebar [data-tour="sidebar-nav"] button:focus-visible {
+  outline-color: #5eead4;
+}
+.apex-billion-sidebar .bg-teal-50\\/90,
+.apex-billion-sidebar .bg-teal-500\\/\\[0\\.12\\] {
+  background: linear-gradient(100deg, rgba(36,199,189,.22), rgba(36,199,189,.08));
+  border-color: rgba(94,234,212,.22);
+}
+.apex-billion-topbar {
+  border: 1px solid rgba(15,82,96,.16);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+}
+.dark .apex-billion-topbar {
+  border-color: rgba(94,234,212,.20);
+}
+.theme-paper .apex-billion-topbar { border-color: rgba(120,98,61,.22); }
+.apex-glass-bar {
+  border: 1px solid rgba(15,82,96,.14);
+  box-shadow: 0 18px 48px -34px rgba(8,47,73,.42), 0 1px 0 rgba(255,255,255,.72) inset;
+}
+.dark .apex-glass-bar {
+  border-color: rgba(94,234,212,.16);
+  box-shadow: 0 22px 58px -34px rgba(0,0,0,.72), 0 1px 0 rgba(255,255,255,.08) inset;
+}
+.theme-paper .apex-glass-bar {
+  border-color: rgba(120,98,61,.18);
+  box-shadow: 0 16px 42px -34px rgba(92,74,46,.26), 0 1px 0 rgba(255,255,255,.72) inset;
+}
+.apex-mobile-dock-item--active { color: #0b625f !important; }
+.dark .apex-mobile-dock-item--active { color: #ccfbf1 !important; }
+.apex-mobile-dock-item__active-glass {
+  border: 1px solid rgba(20,184,166,.24);
+  background: linear-gradient(145deg, rgba(45,212,191,.22), rgba(14,116,144,.10));
+  box-shadow: 0 5px 18px -12px rgba(13,148,136,.72), 0 1px 0 rgba(255,255,255,.48) inset;
+}
+.dark .apex-mobile-dock-item__active-glass {
+  border-color: rgba(94,234,212,.24);
+  background: linear-gradient(145deg, rgba(45,212,191,.20), rgba(14,116,144,.12));
+}
+.billion-glass-stage {
+  margin: -.25rem -.35rem 0;
+  padding: clamp(.35rem, 1vw, .75rem);
+  border-radius: 1.65rem;
+}
+.billion-dashboard-heading {
+  min-height: 116px;
+  padding: clamp(1.1rem, 2.2vw, 1.8rem);
+  border-radius: 1.55rem;
+  border-color: rgba(15,82,96,.20);
+  box-shadow: 0 22px 54px -36px rgba(8,47,73,.46), 0 1px 0 rgba(255,255,255,.86) inset;
+}
+.apex-kpi-card.apex-bento-glass {
+  min-height: 238px;
+  border-radius: 1.45rem;
+  transition: transform 320ms cubic-bezier(.16,1,.3,1), box-shadow 320ms ease, border-color 320ms ease;
+}
+@media (min-width: 1280px) {
+  .apex-kpi-card.apex-bento-glass[data-kpi-id="balance"] { min-height: 252px; }
+}
+.apex-kpi-card.apex-bento-glass::before {
+  inset-inline-start: auto;
+  inset-inline-end: -3rem;
+  inset-block-start: -4rem;
+  inset-block-end: auto;
+  width: 13rem;
+  height: 13rem;
+  background: radial-gradient(circle, rgba(45,212,191,.22), transparent 68%);
+}
+.apex-account-watchlist { border-radius: 1.35rem; }
+#main-accounting-viewport { scrollbar-gutter: stable; }
+@media (max-width: 1023px) {
+  .billion-app-shell { background-attachment: fixed; }
+  .billion-glass-stage { margin-inline: -.15rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apex-kpi-card.apex-bento-glass,
+  .apex-mobile-dock-item__active-glass { transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .apex-billion-sidebar,
+  .apex-glass-bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
