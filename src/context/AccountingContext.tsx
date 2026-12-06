@@ -52,6 +52,7 @@ import {
   planYearEndClosing,
   sha256HexSync,
   validateVoucherPayload,
+  verifyInvoiceIntegrityHash,
 } from '../lib/accountingEngine';
 import {
   exportAllBankReconciliationSessions,
@@ -2093,6 +2094,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         showToast('فاکتور مورد نظر یافت نشد.', 'error');
         return false;
       }
+      if (!verifyInvoiceIntegrityHash(inv)) {
+        showToast('مُهر اصالت فاکتور وجود ندارد یا معتبر نیست؛ تسویه تا تطبیق با سند حسابداری متوقف شد.', 'error');
+        return false;
+      }
       if (inv.status === 'cancelled' || inv.invoiceType === 'proforma' || inv.invoiceType === 'waste') {
         showToast('این فاکتور قابل تسویه نیست.', 'warning');
         return false;
@@ -2218,6 +2223,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
                 paidBank: nextPaidBank,
                 paidCheque: nextPaidCheque,
                 creditAmount: nextCreditAmount,
+                lastSettlementVoucherId: createdVoucher.id,
                 status: nextStatus,
                 _version: nextVersion,
                 updatedByDevice: deviceId.slice(0, 64),
