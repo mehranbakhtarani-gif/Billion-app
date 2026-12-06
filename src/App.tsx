@@ -2919,7 +2919,7 @@ export default function App() {
                         );
                       })()
                     )}
-                  </div>
+                  </Glass>
                 </>
               )}
             </div>
@@ -3063,7 +3063,7 @@ export default function App() {
                         </button>
                       )}
                     </div>
-                  </Glass>
+                  </div>
                 </>
               )}
             </div>
