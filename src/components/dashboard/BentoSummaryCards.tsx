@@ -459,7 +459,7 @@ const SortableKpiCard: React.FC<{
   );
 };
 
-export const BentoSummaryCards: React.FC<{
+const BentoSummaryCardsComponent: React.FC<{
   cards: BentoSummaryCardItem[];
   isLoading?: boolean;
   isCustomizing?: boolean;
@@ -579,3 +579,6 @@ export const BentoSummaryCards: React.FC<{
     </LayoutGroup>
   );
 };
+
+// Keep the sortable KPI grid stable when unrelated dashboard state changes.
+export const BentoSummaryCards = React.memo(BentoSummaryCardsComponent);
