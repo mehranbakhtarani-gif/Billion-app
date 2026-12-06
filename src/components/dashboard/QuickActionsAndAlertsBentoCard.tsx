@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glass } from 'glisse';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -37,8 +38,9 @@ export const QuickActionsAndAlertsBentoCard: React.FC<QuickActionsAndAlertsBento
 }) => {
   return (
     <div
-      className={`h-full apex-bento-glass ${balanceGlowClass} rounded-2xl p-5 flex flex-col justify-between gap-4 overflow-hidden`}
+      className={`relative isolate h-full apex-bento-glass billion-glisse-enabled ${balanceGlowClass} rounded-2xl p-5 flex flex-col justify-between gap-4 overflow-hidden`}
     >
+      <Glass aria-hidden="true" className="billion-glisse-material" />
       <div>
         <div className="flex items-start gap-2 mb-4">
           {dragControls}
