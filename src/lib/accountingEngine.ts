@@ -2702,6 +2702,25 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
         isFx && payload.currencyCode && payload.exchangeRate
           ? ` (ارزی ${payload.currencyCode} @ نرخ ${payload.exchangeRate.toLocaleString('en-US')})`
           : '';
+      if (accounts) {
+        const validation = validateVoucherPayload({
+          payload: {
+            date: payload.date,
+            description: `سند اتوماتیک فاکتور ${payload.invoiceNumber} — ${payload.partyName}${fxSuffix}`,
+            voucherType: vType,
+            referenceId: invoiceId,
+            lines,
+          },
+          accounts,
+          parties: parties || (party ? [party] : []),
+          existingVouchers,
+          closedFiscalYears,
+          allowDuplicate: true,
+        });
+        if (!validation.valid) {
+          throw new Error(`اعتبارسنجی کدینگ/تفصیلی سند اتوماتیک ناموفق بود: ${validation.errors.join('؛ ')}`);
+        }
+      }
       const baseVoucher: Voucher = {
         id: voucherId,
         ownerId,
