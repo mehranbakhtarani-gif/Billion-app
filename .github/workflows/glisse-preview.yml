@@ -13,6 +13,7 @@ permissions:
 
 # Serialize this isolated preview deployment with the production Pages workflow.
 # The production root is rebuilt from main and copied unchanged beside /preview/.
+# Every branch update produces a fresh preview build for review.
 concurrency:
   group: pages
   cancel-in-progress: true
