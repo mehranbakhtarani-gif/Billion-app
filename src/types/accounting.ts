@@ -243,6 +243,7 @@ export interface InvoiceItem {
   consumedLayers?: ConsumedCostLayerAllocation[]; // FIFO layers consumed (enables exact sale-return cost restoration)
   discount: number;
   vatAmount: number;
+  vatExemptSnapshot?: boolean;
   lineTotal: number;
   foreignUnitPrice?: number;
   foreignDiscount?: number;
@@ -273,6 +274,8 @@ export interface Invoice {
   subtotal: number;
   discount: number;
   vatAmount: number;
+  vatApplied?: boolean;
+  vatRateApplied?: number;
   grandTotal: number;
   paidCash: number;
   paidBank: number;
