@@ -27,6 +27,7 @@ import {
 } from './iranStatutoryParams';
 import { getFiscalYearEndShamsiDate, isValidJalaliDate } from './jalaliCalendar';
 import { checkOfflineQuotaAvailability } from './offlineInventoryQuota';
+import { convertForeignToIrr, roundCurrency } from './currency';
 import {
   addIrr,
   allocateProportionalIrr,
@@ -2193,6 +2194,8 @@ export interface AtomicInvoicePlanInput {
   deviceId: string;
   payload: Omit<Invoice, 'id' | 'ownerId' | 'voucherId'>;
   products: Product[];
+  accounts?: Account[];
+  parties?: Party[];
   trialBalance?: TrialBalanceRow[];
   party?: Party;
   currentPartyBalance?: number;
@@ -2250,6 +2253,8 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     deviceId,
     payload,
     products,
+    accounts,
+    parties,
     trialBalance = [],
     party,
     currentPartyBalance = 0,
@@ -2267,6 +2272,23 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
 
   if (!Array.isArray(payload.items) || payload.items.length === 0) {
     throw new Error('فاکتور باید حداقل یک ردیف کالا داشته باشد.');
+  }
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  for (const item of payload.items) {
+    if (!item.productId || !productMap.has(item.productId)) {
+      throw new Error(`کالای ردیف «${item.productName || 'بدون نام'}» در فهرست کالاها وجود ندارد؛ ثبت فاکتور متوقف شد.`);
+    }
+  }
+  const fxCurrencyCode = String(payload.currencyCode || 'IRR').trim().toUpperCase();
+  const isFxInvoice = fxCurrencyCode !== 'IRR';
+  const fxRate = Number(payload.exchangeRate);
+  if (isFxInvoice && (!Number.isFinite(fxRate) || fxRate <= 0)) {
+    throw new Error(`برای فاکتور ارزی ${fxCurrencyCode} ثبت نرخ تبدیل معتبر و بزرگ‌تر از صفر الزامی است.`);
+  }
+  if (['sale', 'purchase', 'sale_return', 'purchase_return'].includes(payload.invoiceType)) {
+    if (!payload.partyId || !party || party.id !== payload.partyId) {
+      throw new Error('طرف‌حساب فاکتور معتبر نیست یا با شناسه طرف‌حساب انتخاب‌شده تطابق ندارد.');
+    }
   }
 
   // 0. Validate Shamsi date, closed fiscal year lock & duplicate invoice number / voucher
@@ -2324,6 +2346,77 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
       throw new Error('جمع مبالغ تسویه (نقد + بانک + چک + نسیه) باید دقیقاً برابر جمع کل فاکتور باشد.');
     }
   }
+  if (payload.invoiceType === 'waste' && (paidCashIrr !== 0 || paidBankIrr !== 0 || paidChequeIrr !== 0 || creditIrr !== 0)) {
+    throw new Error('برگه ضایعات نباید دارای دریافت، پرداخت یا مانده نسیه باشد.');
+  }
+
+  // Reconcile every item against the invoice header; never trust independently supplied totals.
+  let itemSubtotalBig = 0n;
+  let itemDiscountBig = 0n;
+  let itemVatBig = 0n;
+  let itemGrandTotalBig = 0n;
+  const fxDecimals = input.fxDecimals ?? 2;
+  if (!Number.isInteger(fxDecimals) || fxDecimals < 0 || fxDecimals > 4) {
+    throw new Error('تعداد رقم اعشار ارز فاکتور باید عدد صحیحی بین صفر تا چهار باشد.');
+  }
+  for (const item of payload.items) {
+    const qty = roundQty(Number(item.quantity));
+    if (!Number.isFinite(qty) || qty <= 0) throw new Error(`مقدار ردیف «${item.productName}» نامعتبر است.`);
+    const unitPriceIrr = assertStrictIntegerIrr(item.unitPrice, `فی واحد کالا (${item.productName})`);
+    const discount = assertStrictIntegerIrr(item.discount ?? 0, `تخفیف ردیف (${item.productName})`);
+    const vat = assertStrictIntegerIrr(item.vatAmount ?? 0, `مالیات ردیف (${item.productName})`);
+    const lineTotal = assertStrictIntegerIrr(item.lineTotal, `جمع ردیف (${item.productName})`);
+    let grossIrr: number;
+    let expectedLineTotal: number;
+    if (isFxInvoice) {
+      if (
+        !Number.isFinite(item.foreignUnitPrice) || (item.foreignUnitPrice ?? -1) < 0 ||
+        !Number.isFinite(item.foreignDiscount) || (item.foreignDiscount ?? -1) < 0 ||
+        !Number.isFinite(item.foreignVatAmount) || (item.foreignVatAmount ?? -1) < 0 ||
+        !Number.isFinite(item.foreignLineTotal) || (item.foreignLineTotal ?? -1) < 0
+      ) {
+        throw new Error(`اطلاعات ارزی ردیف «${item.productName}» ناقص یا نامعتبر است.`);
+      }
+      const foreignUnit = roundCurrency(item.foreignUnitPrice!, fxDecimals);
+      const foreignGross = roundCurrency(qty * foreignUnit, fxDecimals);
+      const foreignDiscount = roundCurrency(item.foreignDiscount!, fxDecimals);
+      const foreignVat = roundCurrency(item.foreignVatAmount!, fxDecimals);
+      if (foreignDiscount > foreignGross) throw new Error(`تخفیف ارزی ردیف «${item.productName}» از مبلغ ناخالص بیشتر است.`);
+      const foreignNet = roundCurrency(foreignGross - foreignDiscount, fxDecimals);
+      const expectedForeignTotal = roundCurrency(foreignNet + foreignVat, fxDecimals);
+      if (roundCurrency(item.foreignLineTotal!, fxDecimals) !== expectedForeignTotal) {
+        throw new Error(`جمع ارزی ردیف «${item.productName}» با مبلغ ناخالص، تخفیف و مالیات تطابق ندارد.`);
+      }
+      const expectedUnitIrr = convertForeignToIrr(foreignUnit, fxRate);
+      grossIrr = convertForeignToIrr(foreignGross, fxRate);
+      const expectedDiscountIrr = Math.min(grossIrr, convertForeignToIrr(foreignDiscount, fxRate));
+      const expectedVatIrr = convertForeignToIrr(foreignVat, fxRate);
+      expectedLineTotal = grossIrr - expectedDiscountIrr + expectedVatIrr;
+      if (unitPriceIrr !== expectedUnitIrr || discount !== expectedDiscountIrr || vat !== expectedVatIrr) {
+        throw new Error(`مبالغ ریالی ردیف «${item.productName}» با نرخ تبدیل و مقادیر ارزی آن سازگار نیست.`);
+      }
+    } else {
+      grossIrr = mulQtyByIrr(qty, unitPriceIrr);
+      if (discount > grossIrr) throw new Error(`تخفیف ردیف «${item.productName}» از مبلغ ناخالص بیشتر است.`);
+      expectedLineTotal = grossIrr - discount + vat;
+    }
+    if (lineTotal !== expectedLineTotal) {
+      throw new Error(`جمع ردیف «${item.productName}» با مبلغ ناخالص، تخفیف و مالیات تطابق ندارد.`);
+    }
+    if (vat > grossIrr - discount) throw new Error(`مالیات ردیف «${item.productName}» از مبلغ خالص ردیف بیشتر است.`);
+    itemSubtotalBig += BigInt(grossIrr);
+    itemDiscountBig += BigInt(discount);
+    itemVatBig += BigInt(vat);
+    itemGrandTotalBig += BigInt(lineTotal);
+  }
+  if (
+    itemSubtotalBig !== BigInt(subtotalIrr) ||
+    itemDiscountBig !== BigInt(discountIrr) ||
+    itemVatBig !== BigInt(vatIrr) ||
+    itemGrandTotalBig !== BigInt(grandTotalIrr)
+  ) {
+    throw new Error('جمع جزء، تخفیف، مالیات و جمع کل فاکتور با مجموع واقعی ردیف‌های کالا تطابق ندارد؛ ثبت متوقف شد.');
+  }
 
   // 2. Balance control: prevent cash/bank overdraft on purchases or sale returns when enabled
   if (
@@ -2379,7 +2472,9 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     if (item.lineTotal !== undefined) {
       assertStrictIntegerIrr(item.lineTotal, `جمع ردیف (${item.productName})`);
     }
-    const lineGrossIrr = mulQtyByIrr(qty, unitPriceIrr);
+    const lineGrossIrr = isFxInvoice
+      ? convertForeignToIrr(roundCurrency(qty * roundCurrency(item.foreignUnitPrice!, fxDecimals), fxDecimals), fxRate)
+      : mulQtyByIrr(qty, unitPriceIrr);
     if (itemDiscountIrr > lineGrossIrr) {
       throw new Error(`تخفیف ردیف «${item.productName}» نمی‌تواند از مبلغ ناخالص ردیف بیشتر باشد.`);
     }
@@ -2417,7 +2512,6 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     }
   }
 
-  const productMap = new Map(products.map((p) => [p.id, p]));
   const productDeltas = new Map<
     string,
     {
@@ -2570,12 +2664,18 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
 
   if (payload.invoiceType !== 'proforma') {
     const lines = buildInvoiceVoucherLines(payload, cogsTotal, purchaseReturnVarianceIrr);
+    if (lines.length < 2) {
+      throw new Error('فاکتور مالی باید حداقل دو آرتیکل حسابداری معتبر و قابل‌تراز ایجاد کند؛ سند بدون اثر حسابداری صادر نمی‌شود.');
+    }
     if (lines.length >= 2) {
       let totalDebitBig = 0n;
       let totalCreditBig = 0n;
       for (const l of lines) {
         const d = assertStrictIntegerIrr(l.debit, 'مبلغ بدهکار آرتیکل اتوماتیک', false);
         const c = assertStrictIntegerIrr(l.credit, 'مبلغ بستانکار آرتیکل اتوماتیک', false);
+        if ((d === 0 && c === 0) || (d > 0 && c > 0)) {
+          throw new Error('آرتیکل سند اتوماتیک باید دقیقاً در یک سمت و با مبلغ مثبت ثبت شود.');
+        }
         totalDebitBig += BigInt(d);
         totalCreditBig += BigInt(c);
       }
@@ -4228,6 +4328,15 @@ export function planInvoiceCancellation(input: {
       v.id === invoice.voucherId ||
       (v.referenceId === invoice.id && !v.reversalOfVoucherId)
   );
+  if (!origVoucher || origVoucher.status !== 'permanent') {
+    throw new Error('سند قطعی و مرتبط با این فاکتور یافت نشد؛ ابطال بدون سند معکوس مجاز نیست.');
+  }
+  if (!origVoucher.integrityHash || !verifyVoucherIntegrityHash(origVoucher)) {
+    throw new Error('مُهر اصالت سند مبدا وجود ندارد یا معتبر نیست؛ پیش از ابطال باید مغایرت توسط حسابرس بررسی شود.');
+  }
+  if (origVoucher.referenceId && origVoucher.referenceId !== invoice.id) {
+    throw new Error('مرجع سند قطعی با شناسه فاکتور تطابق ندارد؛ ابطال متوقف شد.');
+  }
 
   const productMap = new Map(products.map((p) => [p.id, p]));
   const aggByProd = new Map<
