@@ -1174,40 +1174,58 @@ export function computeAuditReport(input: {
 
   // 11. Inventory Subledger (Kardex / exact inventoryValueIrr) vs General Ledger 10501
   const glInvRow = trialBalance.find((r) => r.accountCode === '10501');
-  const glInventory = glInvRow ? glInvRow.balanceDebit - glInvRow.balanceCredit : 0;
-  const subInventory = Math.round(
-    products.reduce(
-      (s, p) =>
-        s +
-        (p.inventoryValueIrr !== undefined && Number.isFinite(p.inventoryValueIrr)
-          ? p.inventoryValueIrr
-          : Math.round((Number(p.stock) || 0) * (Number(p.buyPrice) || 0))),
-      0
-    )
-  );
-  const invDiff = Math.abs(glInventory - subInventory);
-  const invMatched = invDiff === 0;
+  let glInventoryBig = 0n;
+  let subInventoryBig = 0n;
+  let inventoryAmountsValid = true;
+  try {
+    glInventoryBig =
+      BigInt(assertStrictIntegerIrr(glInvRow?.balanceDebit ?? 0, 'بدهکار حساب کنترل موجودی', false)) -
+      BigInt(assertStrictIntegerIrr(glInvRow?.balanceCredit ?? 0, 'بستانکار حساب کنترل موجودی', false));
+    for (const product of products) {
+      const inventoryValue = product.inventoryValueIrr ?? mulQtyByIrr(product.stock, product.buyPrice);
+      subInventoryBig += BigInt(assertStrictIntegerIrr(inventoryValue, 'ارزش موجودی کالا ' + product.id, false));
+    }
+  } catch {
+    inventoryAmountsValid = false;
+  }
+  const absoluteInventoryDiff = glInventoryBig >= subInventoryBig
+    ? glInventoryBig - subInventoryBig
+    : subInventoryBig - glInventoryBig;
+  const invDiff = absoluteInventoryDiff > BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number.MAX_SAFE_INTEGER
+    : Number(absoluteInventoryDiff);
+  const invMatched = inventoryAmountsValid && absoluteInventoryDiff === 0n;
+  const subInventoryDisplay = subInventoryBig > BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number.MAX_SAFE_INTEGER
+    : Number(subInventoryBig);
+  const glInventoryDisplay = glInventoryBig > BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number.MAX_SAFE_INTEGER
+    : glInventoryBig < BigInt(Number.MIN_SAFE_INTEGER)
+      ? Number.MIN_SAFE_INTEGER
+      : Number(glInventoryBig);
   checks.push({
     id: 'inventory-gl-reconcile',
     title: 'تطبیق ارزش ریالی انبار (کاردکس/لایه‌های بهای تمام‌شده) با معین ۱۰۵۰۱',
     category: 'حسابرسی انبار و بهای تمام‌شده',
-    status: invMatched ? 'pass' : 'warning',
-    severity: invMatched ? 'info' : 'warning',
+    status: invMatched ? 'pass' : 'error',
+    severity: invMatched ? 'info' : 'critical',
     summary: invMatched
       ? 'ارزش ریالی موجودی انبار به ریال دقیق با مانده حساب معین ۱۰۵۰۱ منطبق است.'
-      : `اختلاف ${invDiff.toLocaleString('en-US')} ریال بین موجودی ریالی انبار و مانده دفتر ۱۰۵۰۱ شناسایی شد.`,
+      : inventoryAmountsValid
+        ? `اختلاف ${invDiff.toLocaleString('en-US')} ریال بین موجودی ریالی انبار و مانده دفتر ۱۰۵۰۱ شناسایی شد.`
+        : 'حداقل یک مبلغ موجودی غیرصحیح، منفی یا خارج از محدوده امن است.',
     details: invMatched
       ? []
       : [
-          `مانده معین ۱۰۵۰۱ در دفاتر: ${glInventory.toLocaleString('en-US')} ریال`,
-          `ارزش کل موجودی کالاها (کاردکس): ${subInventory.toLocaleString('en-US')} ریال`,
+          `مانده معین ۱۰۵۰۱ در دفاتر: ${glInventoryDisplay.toLocaleString('en-US')} ریال`,
+          `ارزش کل موجودی کالاها (کاردکس): ${subInventoryDisplay.toLocaleString('en-US')} ریال`,
         ],
     discrepancyAmount: invDiff,
     probableCause: !invMatched
       ? 'ثبت سند دستی روی حساب ۱۰۵۰۱ بدون حرکت انبار یا تغییر دستی موجودی/قیمت خرید کالا.'
       : undefined,
     suggestedFix: !invMatched
-      ? 'گردش حساب ۱۰۵۰۱ را با کاردکس کالاها مقایسه و در صورت لزوم سند تعدیل بهای تمام‌شده ثبت کنید.'
+      ? 'گردش حساب ۱۰۵۰۱ را با کاردکس کالاها مقایسه و در صورت لزوم سند تعدیل بهای تمام‌شده ثبت کنید؛ مبالغ غیرصحیح را با گردکردن پنهان نکنید.'
       : undefined,
     targetModule: 'inventory',
   });
