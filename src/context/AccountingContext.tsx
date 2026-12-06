@@ -199,7 +199,7 @@ interface AccountingContextValue {
     target: 'sellPrice' | 'buyPrice',
     percentDelta: number
   ) => Promise<void>;
-  transferProductWarehouse: (productId: string, targetWarehouse: string) => Promise<void>;
+  transferProductWarehouse: (productId: string, targetWarehouse: string, qty?: number) => Promise<void>;
   // Vouchers CRUD & Audit ops
   createVoucher: (payload: {
     date: string;
@@ -1347,6 +1347,18 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!assertPermission('canEditInventory')) return;
       const existing = products.find((p) => p.id === productId);
       if (!existing) return;
+      if (Object.prototype.hasOwnProperty.call(patch, 'stock')) {
+        showToast('تغییر مستقیم موجودی از فرم مشخصات کالا مجاز نیست؛ از عملیات انبارگردانی و سند تعدیل استفاده کنید.', 'error');
+        return;
+      }
+      const hasValuedOnHandStock =
+        Math.abs(Number(existing.stock) || 0) > 0.0001 ||
+        Math.abs(Number(existing.inventoryValueIrr) || 0) > 0 ||
+        (existing.costLayers ?? []).some((layer) => Number(layer.remainingQty) > 0.0001);
+      if (Object.prototype.hasOwnProperty.call(patch, 'buyPrice') && hasValuedOnHandStock) {
+        showToast('بهای خرید کالای دارای موجودی را مستقیم تغییر ندهید؛ بهای واقعی باید از اسناد خرید و لایه‌های بهای تمام‌شده به‌روزرسانی شود.', 'error');
+        return;
+      }
       setProducts((prev) => prev.map((p) => (p.id === productId ? { ...p, ...patch } : p)));
       showToast(`مشخصات نخ/کالا «${patch.name ?? existing.name}» ویرایش شد.`);
     },
@@ -1364,6 +1376,15 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const usedInSubcontract = subcontractJobs.some(
         (j) => j.rawProductId === productId || j.finishedProductId === productId
       );
+      const hasStock = Math.abs(Number(prod.stock) || 0) > 0.0001;
+      const hasInventoryValue = Math.abs(Number(prod.inventoryValueIrr) || 0) > 0;
+      const hasRemainingCostLayers = (prod.costLayers ?? []).some(
+        (layer) => Number(layer.remainingQty) > 0.0001 || Number(layer.totalCostIrr) > 0
+      );
+      if (hasStock || hasInventoryValue || hasRemainingCostLayers) {
+        showToast('این کالا دارای موجودی یا ارزش ریالی/لایه بهای تمام‌شده است؛ ابتدا موجودی را با سند رسمی تعیین تکلیف کنید.', 'error');
+        return false;
+      }
       if (usedInInvoice || usedInOrder || usedInImport || usedInSubcontract) {
         showToast('این کالا دارای سابقه گردش در فاکتورها، سفارش‌ها یا پرونده‌های تولید و واردات است و قابل حذف نیست.', 'error');
         return false;
@@ -1598,9 +1619,18 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (productIds.length === 0 || percentDelta === 0) return;
       const factor = 1 + percentDelta / 100;
       let count = 0;
+      let skipped = 0;
       for (const pid of productIds) {
         const prod = products.find((p) => p.id === pid);
         if (!prod) continue;
+        const hasValuedOnHandStock =
+          Math.abs(Number(prod.stock) || 0) > 0.0001 ||
+          Math.abs(Number(prod.inventoryValueIrr) || 0) > 0 ||
+          (prod.costLayers ?? []).some((layer) => Number(layer.remainingQty) > 0.0001);
+        if (target === 'buyPrice' && hasValuedOnHandStock) {
+          skipped += 1;
+          continue;
+        }
         const newVal = Math.max(0, Math.round((prod[target] * factor) / 1000) * 1000);
         await updateProduct(pid, { [target]: newVal });
         count += 1;
@@ -1608,7 +1638,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       showToast(
         target === 'sellPrice'
           ? `قیمت فروش ${count} کالا با تغییر ${percentDelta > 0 ? '+' : ''}${percentDelta}٪ به‌روزرسانی شد.`
-          : `بهای خرید ${count} کالا به‌روزرسانی شد (توجه: تغییر مستقیم بهای خرید بدون سند، تطبیق معین ۱۰۵۰۱ را متأثر می‌کند).`
+          : `بهای خرید ${count} کالای بدون موجودی به‌روزرسانی شد؛ ${skipped} کالای دارای موجودی یا ارزش دفتری رد شد.`,
+        skipped > 0 ? 'error' : 'success'
       );
     },
     [products, updateProduct, showToast, assertPermission]
@@ -1640,7 +1671,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [vouchers, finalizeVoucher, profile.currencyUnit, showToast, assertPermission]);
 
   const transferProductWarehouse = useCallback(
-    async (productId: string, targetWarehouse: string) => {
+    async (productId: string, targetWarehouse: string, qty?: number) => {
       if (!assertPermission('canEditInventory')) return;
       const prod = products.find((p) => p.id === productId);
       if (!prod || !targetWarehouse.trim()) return;
@@ -1662,6 +1693,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           product: prod,
           targetWarehouse: cleanWh,
           date: today,
+          qty,
           costingMethod: profile.defaultCostingMethod ?? 'fifo',
           closedFiscalYears: profile.closedFiscalYears ?? [],
           accounts,

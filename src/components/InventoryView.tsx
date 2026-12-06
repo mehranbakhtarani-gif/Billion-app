@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -34,6 +35,7 @@ import {
 } from '../lib/format';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
 import { mulQtyByIrr } from '../lib/moneyMath';
+import { planStockAdjustmentWithCostLayers } from '../lib/accountingEngine';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
 import { useTableDensity } from '../lib/accountingUx';
@@ -110,6 +112,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
 }) => {
   const {
     products,
+    accounts,
     invoices,
     importDossiers,
     subcontractJobs,
@@ -168,6 +171,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
   const [stockInputMode, setStockInputMode] = useState<'kg' | 'carton'>('kg');
   const [stockReason, setStockReason] = useState('');
   const [targetWarehouse, setTargetWarehouse] = useState('');
+  const [transferQty, setTransferQty] = useState<string>('');
   const [panelTab, setPanelTab] = useState<'kardex' | 'stocktake' | 'transfer'>('stocktake');
   const stockInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -706,7 +710,6 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
       originCountry: originCountry.trim() || undefined,
       buyPrice,
       sellPrice,
-      stock: Math.round(Math.max(0, stock) * 100) / 100,
       reorderPoint: Math.max(0, reorderPoint),
       vatExempt,
     };
@@ -737,6 +740,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
     await addProduct({
       sku: upperSku,
       ...payload,
+      stock: Math.round(Math.max(0, stock) * 100) / 100,
     });
     upsertProductMetaSynced(upperSku, extraMeta);
     setShowForm(false);
@@ -747,7 +751,16 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
     setImportingBulk(true);
     try {
       let imported = 0;
-      for (const row of parsedImportRows) {
+      const existingSkus = new Set(products.map((product) => product.sku.trim().toUpperCase()));
+      const seenSkus = new Set<string>();
+      const uniqueRows = parsedImportRows.filter((row) => {
+        const normalizedSku = row.sku.trim().toUpperCase();
+        if (!normalizedSku || existingSkus.has(normalizedSku) || seenSkus.has(normalizedSku)) return false;
+        seenSkus.add(normalizedSku);
+        return true;
+      });
+      const skipped = parsedImportRows.length - uniqueRows.length;
+      for (const row of uniqueRows) {
         await addProduct({
           sku: row.sku,
           name: row.name,
@@ -770,7 +783,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
         }
         imported++;
       }
-      showToast(`${toPersianDigits(imported)} قلم کالا با موفقیت از فایل اکسل/CSV وارد انبار شد.`);
+      showToast(`${toPersianDigits(imported)} قلم کالا وارد شد؛ ${toPersianDigits(skipped)} ردیف تکراری یا فاقد کد یکتا رد شد.`, skipped > 0 ? 'error' : 'success');
       setCsvInput('');
       setShowImportModal(false);
     } finally {
@@ -792,7 +805,30 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
   const diffQty = selectedProduct
     ? Math.round((countedQtyKg - selectedProduct.stock) * 100) / 100
     : 0;
-  const diffValue = selectedProduct ? Math.round(Math.abs(diffQty) * selectedProduct.buyPrice) : 0;
+  // Use the same cost-layer planner as the posting workflow so FIFO/moving-average previews value the exact planned adjustment.
+  const estimateStockAdjustmentValue = (product: Product, countedStock: number): number => {
+    try {
+      const previewDate = `${profile.fiscalYear || '1405'}/01/01`;
+      const plan = planStockAdjustmentWithCostLayers({
+        product,
+        newStock: countedStock,
+        date: previewDate,
+        reason: 'پیش‌نمایش انبارگردانی',
+        costingMethod: product.costingMethod ?? profile.defaultCostingMethod ?? 'fifo',
+        allowNegativeStock: false,
+        closedFiscalYears: [],
+        accounts,
+        ownerId: product.ownerId,
+        referenceId: 'inventory_stocktake_preview',
+        voucherId: 'inventory_stocktake_preview',
+        nextVoucherNumber: 0,
+      });
+      return Math.max(0, Math.round(plan.adjustmentCostIrr));
+    } catch {
+      return 0;
+    }
+  };
+  const diffValue = selectedProduct ? estimateStockAdjustmentValue(selectedProduct, countedQtyKg) : 0;
 
   // Bulk stocktaking summary
   const bulkSummary = useMemo(() => {
@@ -806,12 +842,13 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
       if (Math.abs(diff) >= 0.01) {
         changedItems += 1;
         payload.push({ productId: p.id, countedStock: counted });
-        if (diff < 0) shortageValue += Math.round(Math.abs(diff) * p.buyPrice);
-        else surplusValue += Math.round(diff * p.buyPrice);
+        const adjustmentValue = estimateStockAdjustmentValue(p, counted);
+        if (diff < 0) shortageValue += adjustmentValue;
+        else surplusValue += adjustmentValue;
       }
     }
     return { changedItems, shortageValue, surplusValue, payload };
-  }, [products, bulkCounts]);
+  }, [products, bulkCounts, accounts, profile.fiscalYear, profile.defaultCostingMethod]);
 
   const handleCommitBulkStocktaking = async () => {
     await bulkStocktakingWithVoucher(bulkSummary.payload, bulkReason);
@@ -829,7 +866,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
       totalKg += p.stock;
       totalValue += mulQtyByIrr(p.stock, p.buyPrice);
       totalCartons += computeCartons(p.stock, p.kgPerCarton);
-      if (p.stock < p.reorderPoint) belowMin += 1;
+      if (p.stock <= p.reorderPoint) belowMin += 1;
     }
     return { totalKg, totalValue, totalCartons, belowMin };
   }, [filtered]);
@@ -885,7 +922,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-            <span>ورود گروهی اکسل</span>
+            <span>ورود گروهی Excel / CSV</span>
           </button>
           <button
             onClick={() => (bulkMode ? setBulkMode(false) : enterBulkMode())}
@@ -1347,9 +1384,18 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                     <MoneyInput
                       value={buyPrice}
                       onValueChange={(n) => setBuyPrice(n)}
+                      disabled={!!editingProduct && (
+                        Math.abs(Number(editingProduct.stock) || 0) > 0.0001 ||
+                        Math.abs(Number(editingProduct.inventoryValueIrr) || 0) > 0 ||
+                        (editingProduct.costLayers ?? []).some((layer) => Number(layer.remainingQty) > 0.0001)
+                      )}
                       placeholder="ورود قیمت خرید واحد"
                       unitLabel="ریال"
-                      hint="مبنای محاسبه سود و موجودی"
+                      hint={editingProduct && (
+                        Math.abs(Number(editingProduct.stock) || 0) > 0.0001 ||
+                        Math.abs(Number(editingProduct.inventoryValueIrr) || 0) > 0 ||
+                        (editingProduct.costLayers ?? []).some((layer) => Number(layer.remainingQty) > 0.0001)
+                      ) ? 'برای کالای دارای موجودی، بهای واقعی از اسناد خرید و لایه‌های FIFO/میانگین تأمین می‌شود.' : 'بهای مرجع کالای بدون موجودی؛ ارزش موجودی از لایه‌های بهای تمام‌شده محاسبه می‌شود.'}
                       className="py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                     />
                   </div>
@@ -1413,9 +1459,10 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                     allowDecimal
                     value={stock}
                     onValueChange={(n) => setStock(n)}
-                    placeholder="ورود مقدار موجودی فعلی"
+                    disabled={!!editingProduct}
+                    placeholder={editingProduct ? 'برای تغییر موجودی از انبارگردانی استفاده کنید' : 'ورود موجودی اولیه'}
                     unitLabel={itemUnit || 'کیلوگرم'}
-                    hint="موجودی اولیه یا فعلی انبار به واحد مبنا"
+                    hint={editingProduct ? 'موجودی فقط از مسیر انبارگردانی و سند تعدیل قابل تغییر است.' : 'موجودی اولیه کالا هنگام افتتاح کارت کالا'}
                     className="py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
                 </div>
@@ -2217,6 +2264,17 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                     انبار فعلی: <strong>{selectedProduct.warehouse}</strong>
                   </div>
                   <div>
+                    <label className="block text-[11px] text-slate-500 mb-1">مقدار انتقال ({selectedProduct.unit})</label>
+                    <MoneyInput
+                      allowDecimal
+                      value={transferQty}
+                      onValueChange={(value) => setTransferQty(value > 0 ? String(value) : '')}
+                      placeholder={`حداکثر ${formatWeight(selectedProduct.stock)}`}
+                      hint="مقدار باید مثبت و از موجودی قابل انتقال بیشتر نباشد."
+                      className="py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div>
                     <label className="block text-[11px] text-slate-500 mb-1">انبار مقصد</label>
                     <input
                       list="yarn-warehouses-list"
@@ -2227,8 +2285,9 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                     />
                   </div>
                   <button
-                    onClick={() => transferProductWarehouse(selectedProduct.id, targetWarehouse)}
-                    className="w-full py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                    disabled={!(Number(transferQty) > 0) || Number(transferQty) > selectedProduct.stock || !targetWarehouse.trim()}
+                    onClick={() => transferProductWarehouse(selectedProduct.id, targetWarehouse, Number(transferQty))}
+                    className="w-full py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
                   >
                     ثبت حواله انتقال به انبار مقصد
                   </button>
@@ -2568,19 +2627,35 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                 </button>
                 <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>انتخاب فایل CSV</span>
+                  <span>انتخاب فایل Excel / CSV</span>
                   <input
                     type="file"
-                    accept=".csv,.txt"
+                    accept=".csv,.txt,.xlsx,.xls"
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
                       const reader = new FileReader();
                       reader.onload = () => {
-                        if (typeof reader.result === 'string') setCsvInput(reader.result);
+                        try {
+                          if (typeof reader.result === 'string') {
+                            setCsvInput(reader.result);
+                            return;
+                          }
+                          const workbook = XLSX.read(reader.result, { type: 'array' });
+                          const firstSheetName = workbook.SheetNames[0];
+                          const firstSheet = firstSheetName ? workbook.Sheets[firstSheetName] : undefined;
+                          if (!firstSheet) {
+                            showToast('فایل اکسل فاقد برگه قابل خواندن است.', 'error');
+                            return;
+                          }
+                          setCsvInput(XLSX.utils.sheet_to_csv(firstSheet));
+                        } catch (error) {
+                          showToast(error instanceof Error ? `خواندن فایل ناموفق بود: ${error.message}` : 'خواندن فایل ناموفق بود.', 'error');
+                        }
                       };
-                      reader.readAsText(file);
+                      if (/\.(xlsx|xls)$/i.test(file.name)) reader.readAsArrayBuffer(file);
+                      else reader.readAsText(file);
                       e.target.value = '';
                     }}
                   />
