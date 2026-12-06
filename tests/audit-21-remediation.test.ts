@@ -390,7 +390,7 @@ async function main() {
   });
 
   // 11. Full-audit deep pass (F-01 through F-08) regression invariants
-  await test('F-01..F-08: Supabase schema, profile photo validation, subpath cache warming, AI CSRF headers, Worker public FX CORS, avatar UI, and toast timer', () => {
+  await test('F-01..F-08: Supabase schema, profile photo validation, subpath cache warming, local-only AI egress policy, Worker public FX CORS, avatar UI, and toast timer', () => {
     // Firebase/Firestore removed; verify JPEG profile photo validation & integrityHash in AccountingContext + Supabase schema
     assert.equal(fs.existsSync(path.resolve('firestore.rules')), false, 'Legacy firestore.rules must be removed');
     const accountingCtxSrc = fs.readFileSync(path.resolve('src/context/AccountingContext.tsx'), 'utf8');
@@ -410,11 +410,16 @@ async function main() {
     assert.equal(offlineStatusSrc.includes('import.meta.env?.BASE_URL'), true, 'warmOfflineCacheNow must resolve asset URLs via BASE_URL');
     assert.equal(offlineStatusSrc.includes("'/manifest.webmanifest'"), false, 'warmOfflineCacheNow must not hardcode root-absolute /manifest.webmanifest');
 
-    // F-06: AI modals send X-Requested-With CSRF header and credentials
+    // F-06: AI stays on-device; neither the copilot nor image preview may upload user content.
     const visionSrc = fs.readFileSync(path.resolve('src/components/dashboard/SmartVisionScannerModal.tsx'), 'utf8');
-    assert.equal(visionSrc.includes("'X-Requested-With': 'HolooApex'"), true, 'SmartVisionScannerModal must send X-Requested-With header');
+    assert.equal(visionSrc.includes('/api/ai/vision-scan'), false, 'SmartVisionScannerModal must not upload images to a cloud AI endpoint');
+    assert.equal(visionSrc.includes('imageBase64'), false, 'SmartVisionScannerModal must not serialize image bytes for network upload');
     const copilotSrc = fs.readFileSync(path.resolve('src/components/SmartCopilotDrawer.tsx'), 'utf8');
-    assert.equal(copilotSrc.includes("'X-Requested-With': 'HolooApex'"), true, 'SmartCopilotDrawer must send X-Requested-With header');
+    assert.equal(copilotSrc.includes('/api/ai/copilot'), false, 'SmartCopilotDrawer must not call a cloud AI endpoint');
+    assert.equal(copilotSrc.includes('online_gemini'), false, 'SmartCopilotDrawer must not expose an online Gemini mode');
+    const serverSrc = fs.readFileSync(path.resolve('server.ts'), 'utf8');
+    assert.equal(serverSrc.includes('GoogleGenAI'), false, 'Server must not initialize a Gemini SDK client');
+    assert.equal(serverSrc.includes("code: 'LOCAL_AI_ONLY'"), true, 'Legacy copilot endpoint must fail closed');
 
     // F-07: Worker allows public read CORS on /api/live-fx & /api/health while keeping strict CORS on /api/supabase/*
     const workerSrc = fs.readFileSync(path.resolve('worker/index.js'), 'utf8');
