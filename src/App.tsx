@@ -1373,32 +1373,32 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-label="منوی بیشتر"
-            className="w-72 max-w-[84vw] bg-white/95 dark:bg-[#161B26]/95 backdrop-blur-2xl h-full border-l border-slate-200 dark:border-white/10 flex flex-col"
+            className="relative w-80 max-w-[88vw] h-full flex flex-col overflow-hidden rounded-l-[28px] border-l border-white/70 dark:border-white/10 bg-white/90 dark:bg-[#101827]/94 backdrop-blur-2xl shadow-[-18px_0_60px_rgba(15,23,42,0.22)] dark:shadow-[-18px_0_60px_rgba(0,0,0,0.42)]"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08]">
+            <div className="min-h-16 pt-[env(safe-area-inset-top)] px-4 flex items-center justify-between border-b border-teal-700/10 dark:border-teal-200/10 bg-gradient-to-l from-teal-50/90 via-white/75 to-white/50 dark:from-teal-950/35 dark:via-[#101827]/80 dark:to-[#101827]/50">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-sm shadow-md shadow-indigo-500/30">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 via-blue-900 to-teal-600 flex items-center justify-center text-white font-black text-sm shadow-lg shadow-teal-900/20 ring-1 ring-white/60 dark:ring-white/10">
                   هـ
                 </div>
-                <span className="font-extrabold text-sm text-[#0F172A] dark:text-white">
+                <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white">
                   هلو آپکس
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.06] text-slate-500 dark:text-slate-300 hover:border-teal-400/50 hover:text-teal-700 dark:hover:text-teal-200 transition-colors cursor-pointer"
                 aria-label="بستن منو"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <nav className="flex-1 overflow-y-auto p-3">{renderMenuTree()}</nav>
-            <div className="p-3 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 pb-5" aria-label="ماژول‌های برنامه">{renderMenuTree()}</nav>
+            <div className="shrink-0 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-teal-700/10 dark:border-teal-200/10 bg-gradient-to-t from-slate-50/90 via-white/65 to-transparent dark:from-slate-950/35 dark:via-[#101827]/65 space-y-2">
               <button
                 type="button"
                 onClick={() => {
@@ -1512,8 +1512,10 @@ export default function App() {
               </button>
             </div>
           </motion.div>
-          <motion.div
-            className="flex-1 bg-slate-950/45 dark:bg-slate-950/55 backdrop-blur-sm"
+          <motion.button
+            type="button"
+            aria-label="بستن منوی بیشتر"
+            className="flex-1 min-w-0 cursor-default bg-slate-950/45 dark:bg-slate-950/55 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
             initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
             animate={{ opacity: 1, backdropFilter: "blur(5px)" }}
