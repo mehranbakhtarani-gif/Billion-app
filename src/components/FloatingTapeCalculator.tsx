@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Glass } from 'glisse';
 import {
   ArrowDownToLine,
   Calculator,
@@ -291,11 +292,11 @@ export const FloatingTapeCalculator: React.FC<FloatingTapeCalculatorProps> = ({
     : result;
 
   return (
-    <div
+    <Glass
       ref={containerRef}
       dir="rtl"
-      style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
-      className="fixed z-[75] w-[min(21rem,calc(100vw-1.5rem))] max-h-[82dvh] flex flex-col rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-700/80 shadow-[0_22px_50px_-14px_rgba(15,23,42,0.45)] overflow-hidden no-print"
+      style={{ left: `${pos.x}px`, top: `${pos.y}px`, borderRadius: 24 }}
+      className="fixed z-[75] w-[min(21rem,calc(100vw-1.5rem))] max-h-[82dvh] flex flex-col rounded-2xl shadow-[0_22px_50px_-14px_rgba(15,23,42,0.45)] no-print"
     >
       {/* Draggable Header */}
       <div
@@ -308,24 +309,23 @@ export const FloatingTapeCalculator: React.FC<FloatingTapeCalculatorProps> = ({
           <span className="truncate">ماشین‌حساب نواردار (Alt+C)</span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant={showTape ? "filled" : "glass"}
+            icon={<ReceiptText />}
             onClick={() => setShowTape((prev) => !prev)}
+            aria-label="نمایش یا مخفی کردن نوار کاغذی محاسبات"
             title="نمایش یا مخفی کردن نوار کاغذی محاسبات"
-            className={`p-1 rounded-md text-[10.5px] transition-colors cursor-pointer ${
-              showTape ? 'bg-teal-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            <ReceiptText className="w-3.5 h-3.5" />
-          </button>
-          <button
+          />
+          <Button
             type="button"
+            size="sm"
+            icon={<X />}
             onClick={onClose}
             aria-label="بستن ماشین‌حساب"
-            className="p-1 text-slate-300 hover:text-white hover:bg-slate-800 rounded-md cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+            title="بستن ماشین‌حساب"
+          />
         </div>
       </div>
 
@@ -450,13 +450,15 @@ export const FloatingTapeCalculator: React.FC<FloatingTapeCalculatorProps> = ({
           >
             C
           </button>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="filled"
             onClick={() => evalExpr(expr)}
-            className="col-span-2 py-2 rounded-lg text-xs font-bold bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+            className="col-span-2"
           >
             محاسبه (=)
-          </button>
+          </Button>
         </div>
 
         {/* Accounting Tax Helpers */}
@@ -513,6 +515,6 @@ export const FloatingTapeCalculator: React.FC<FloatingTapeCalculatorProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </Glass>
   );
 };
