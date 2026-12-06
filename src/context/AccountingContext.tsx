@@ -2378,9 +2378,18 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       // Annotate foreign currency lines if multi-currency
       if (plan.voucher && isFxInv && fxRate) {
+        const annotatedLines = annotateVoucherLinesWithCurrency(plan.voucher.lines, fxRate, fxDecimals);
         const annotatedVoucher = {
           ...plan.voucher,
-          lines: annotateVoucherLinesWithCurrency(plan.voucher.lines, fxRate, fxDecimals),
+          lines: annotatedLines,
+          foreignTotalDebit: annotatedLines.reduce(
+            (sum, line) => addCurrency(sum, line.foreignDebit || 0, fxDecimals),
+            0
+          ),
+          foreignTotalCredit: annotatedLines.reduce(
+            (sum, line) => addCurrency(sum, line.foreignCredit || 0, fxDecimals),
+            0
+          ),
           integrityHash: undefined,
         };
         plan.voucher = {
