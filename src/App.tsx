@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
-import { Button, Glass, SegmentedControl, TabBar, Toolbar } from 'glisse';
 import {
   Activity,
   ArrowDownToLine,
@@ -46,6 +45,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
@@ -187,7 +187,6 @@ import {
 import { toPersianDigits } from './lib/format';
 import { computeChequeAlerts, useChequeAlertPreferences } from './lib/chequeAlerts';
 import { RBAC_ROLE_LABELS } from './lib/enterpriseAccounting';
-import { getMobileTabDestination, getMobileTabValue } from './lib/mobileNavigation';
 
 // HOLOO_MENU_TREE is imported from ./lib/holooMenuTree (single source of truth for Sidebar + Smart Search)
 
@@ -539,7 +538,6 @@ export default function App() {
     const root = document.documentElement;
     root.classList.toggle('dark', themeMode === 'dark');
     root.classList.toggle('theme-paper', themeMode === 'paper');
-    root.dataset.theme = themeMode === 'dark' ? 'dark' : 'light';
     try {
       window.localStorage.setItem('holoo_theme_mode', themeMode);
     } catch {
@@ -1550,13 +1548,14 @@ export default function App() {
 
           {/* Zone 1 (Start): Mobile Menu + Single-Line Page Title */}
           <div className="flex items-center gap-2 min-w-0 flex-1 lg:flex-initial lg:max-w-[240px] xl:max-w-[290px]">
-            <Button
-              icon={<Menu className="w-5 h-5" />}
+            <button
+              type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden h-11 w-11 rounded-xl text-slate-600 dark:text-slate-300 shrink-0"
+              className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
               aria-label="منو"
-              size="lg"
-            />
+            >
+              <Menu className="w-5 h-5" />
+            </button>
             <h1 className="text-sm sm:text-[15px] font-bold text-[#0F172A] dark:text-white tracking-tight truncate">
               {breadcrumbText}
             </h1>
@@ -1584,23 +1583,22 @@ export default function App() {
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* Compact Search Icon for Mobile & Tablet (< lg) */}
             {topBarPrefs.showSearch && (
-              <Button
-                icon={<Search className="w-[18px] h-[18px]" />}
+              <button
+                type="button"
                 onClick={() => setShowCommandPalette(true)}
                 title="جستجوی هوشمند منوها، اسناد و حساب‌ها (Ctrl+K)"
                 aria-label="جستجوی هوشمند منوها، اسناد و حساب‌ها"
-                className="lg:hidden h-11 w-11 rounded-xl text-slate-600 dark:text-slate-300 shrink-0"
-                size="lg"
-              />
+                className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+              >
+                <Search className="w-[18px] h-[18px]" />
+              </button>
             )}
 
             {/* Customizable Quick Create (+ جدید) Launcher */}
             {topBarPrefs.showQuickCreate && (
               <div className="relative shrink-0">
-                <Button
-                  icon={<Plus className="w-3.5 h-3.5 shrink-0" />}
-                  variant="filled"
-                  size="lg"
+                <button
+                  type="button"
                   onClick={() => {
                     setShowCloudPopover(false);
                     setShowToolsMenu(false);
@@ -1610,10 +1608,11 @@ export default function App() {
                   title="ثبت سریع فاکتور، سند حسابداری یا چک جدید"
                   aria-label="ثبت سریع سند یا فاکتور جدید"
                   aria-expanded={showQuickCreateMenu}
-                  className="h-11 min-h-11 px-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
+                  className="h-9 px-2.5 inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600/90 hover:bg-indigo-600 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden md:inline">جدید</span>
-                </Button>
+                </button>
 
                 {showQuickCreateMenu && (
                   <>
@@ -1622,7 +1621,7 @@ export default function App() {
                       onClick={() => setShowQuickCreateMenu(false)}
                       aria-hidden="true"
                     />
-                    <Glass variant="regular" className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-56 z-[70] rounded-2xl p-1.5 text-right space-y-0.5">
+                    <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-56 z-[70] rounded-2xl apex-glass-popover p-1.5 text-right space-y-0.5">
                       <div className="px-2.5 py-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/60 dark:border-white/[0.08] mb-1">
                         ثبت فوری عملیات مالی
                       </div>
@@ -1668,37 +1667,23 @@ export default function App() {
                           </button>
                         );
                       })}
-                    </Glass>
+                    </div>
                   </>
                 )}
               </div>
             )}
 
-            {/* Glisse toolbar groups the two frequent desktop actions on one glass surface. */}
-            {(topBarPrefs.showActionPalette || topBarPrefs.showCalculator) && (
-              <Toolbar
-                aria-label="دستورات سریع"
-                className="hidden sm:flex shrink-0"
-                items={[
-                  [
-                    ...(topBarPrefs.showActionPalette
-                      ? [{
-                          label: 'پالت دستورات فوری حسابداری',
-                          icon: <Command className="w-[17px] h-[17px] text-indigo-600 dark:text-indigo-400" />,
-                          onSelect: () => setShowActionPalette(true),
-                        }]
-                      : []),
-                    ...(topBarPrefs.showCalculator
-                      ? [{
-                          label: 'ماشین‌حساب حسابداری شناور',
-                          icon: <Calculator className="w-[17px] h-[17px]" />,
-                          onSelect: () => setShowCalculator((prev) => !prev),
-                          pressed: showCalculator,
-                        }]
-                      : []),
-                  ],
-                ]}
-              />
+            {/* Optional Pinned Action Palette Trigger (Alt+P) */}
+            {topBarPrefs.showActionPalette && (
+              <button
+                type="button"
+                onClick={() => setShowActionPalette(true)}
+                title="پالت دستورات فوری حسابداری (Alt+P)"
+                aria-label="پالت دستورات فوری حسابداری"
+                className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+              >
+                <Command className="w-[17px] h-[17px] text-indigo-600 dark:text-indigo-400" />
+              </button>
             )}
 
             {/* Optional Pinned Table Density Toggle (Alt+D) */}
@@ -1708,7 +1693,22 @@ export default function App() {
               </div>
             )}
 
-
+            {/* Floating Paper-Tape Calculator Toggle (Alt+C) */}
+            {topBarPrefs.showCalculator && (
+              <button
+                type="button"
+                onClick={() => setShowCalculator((prev) => !prev)}
+                title="ماشین‌حساب حسابداری شناور با نوار کاغذی و تزریق به فیلد مبلغ (Alt+C)"
+                aria-label="باز کردن ماشین‌حساب حسابداری"
+                className={`hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer shrink-0 ${
+                  showCalculator
+                    ? 'bg-teal-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08]'
+                }`}
+              >
+                <Calculator className="w-[17px] h-[17px]" />
+              </button>
+            )}
 
             {/* Single Unified Smart Financial Alerts & Activity Bell */}
             {topBarPrefs.showAlerts && (
@@ -2427,8 +2427,8 @@ export default function App() {
 
             {/* Quick Workspace Tools & Top Bar Customization Menu */}
             <div className="relative" data-tour="action-palette">
-              <Button
-                icon={<LayoutGrid className="w-[17px] h-[17px]" />}
+              <button
+                type="button"
                 onClick={() => {
                   setShowCloudPopover(false);
                   setShowQuickCreateMenu(false);
@@ -2438,13 +2438,14 @@ export default function App() {
                 title="ابزارهای سریع و شخصی‌سازی دکمه‌های نوار بالا"
                 aria-label="ابزارهای سریع و شخصی‌سازی نوار بالا"
                 aria-expanded={showToolsMenu}
-                size="lg"
-                className={`relative h-11 w-11 rounded-xl shrink-0 ${
+                className={`relative h-9 w-9 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer shrink-0 ${
                   showToolsMenu
                     ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/40'
-                    : 'text-slate-600 dark:text-slate-300'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08]'
                 }`}
-              />
+              >
+                <LayoutGrid className="w-[17px] h-[17px]" />
+              </button>
 
               {showToolsMenu && (
                 <>
@@ -2453,27 +2454,43 @@ export default function App() {
                     onClick={() => setShowToolsMenu(false)}
                     aria-hidden="true"
                   />
-                  <Glass variant="regular" className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[348px] max-h-[82dvh] overflow-y-auto z-[70] rounded-2xl p-2.5 text-right space-y-2">
-                    {/* Glisse segmented navigation for the quick-tools and customization views. */}
+                  <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[348px] max-h-[82dvh] overflow-y-auto z-[70] rounded-2xl apex-glass-popover p-2.5 text-right space-y-2">
+                    {/* 2-Tab Segmented Switch: Quick Tools | Customize Top Bar */}
                     <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/70 dark:border-white/[0.08]">
-                      <SegmentedControl
-                        aria-label="بخش ابزارهای نوار بالا"
-                        size="lg"
-                        className="min-w-0 flex-1"
-                        items={[
-                          { value: 'tools', label: 'ابزارهای سریع' },
-                          { value: 'customize', label: 'شخصی‌سازی نوار بالا' },
-                        ]}
-                        value={toolsPopoverTab}
-                        onValueChange={(value) => setToolsPopoverTab(value as 'tools' | 'customize')}
-                      />
-                      <Button
-                        icon={<X className="w-3.5 h-3.5" />}
+                      <div className="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] flex-1">
+                        <button
+                          type="button"
+                          onClick={() => setToolsPopoverTab('tools')}
+                          className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                            toolsPopoverTab === 'tools'
+                              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                          <span>ابزارهای سریع</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setToolsPopoverTab('customize')}
+                          className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                            toolsPopoverTab === 'customize'
+                              ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                          <span>شخصی‌سازی نوار بالا</span>
+                        </button>
+                      </div>
+                      <button
+                        type="button"
                         onClick={() => setShowToolsMenu(false)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0"
                         aria-label="بستن منو"
-                        size="md"
-                        className="h-9 w-9 shrink-0"
-                      />
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
 
                     {toolsPopoverTab === 'tools' ? (
@@ -2930,7 +2947,7 @@ export default function App() {
                         );
                       })()
                     )}
-                  </Glass>
+                  </div>
                 </>
               )}
             </div>
@@ -3114,7 +3131,6 @@ export default function App() {
         {/* Active Module Viewport — instant non-blocking switch (no exit waterfall delay) */}
         <main
           id="main-accounting-viewport"
-          data-glisse-backdrop=""
           data-tour="main-viewport"
           tabIndex={-1}
           className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3 sm:px-4 lg:px-6 pt-3.5 scroll-pt-4 pb-26 lg:pb-6 ${
@@ -3239,38 +3255,81 @@ export default function App() {
         </main>
       </div>
 
-      {/* Glisse Liquid Glass mobile navigation dock. Controls own their glass; the wrapper only positions them. */}
+      {/* Floating Deep-Frosted Glassmorphic Mobile Bottom Tab Dock (< lg only) */}
       <nav
         aria-label="دسترسی سریع موبایل"
-        data-glisse-dock=""
-        className="apex-glisse-mobile-dock lg:hidden fixed bottom-3 sm:bottom-4 mb-[env(safe-area-inset-bottom)] inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[420px] max-w-[460px] mx-auto z-30 no-print"
+        data-bar-glass={topBarPrefs.glassStyle}
+        className="lg:hidden fixed bottom-3 sm:bottom-4 mb-[env(safe-area-inset-bottom)] inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[420px] max-w-[460px] mx-auto z-30 rounded-2xl apex-glass-bar px-1.5 py-1.5 no-print"
       >
-        <TabBar
-          aria-label="دسترسی سریع موبایل"
-          className="apex-glisse-mobile-dock__tabs"
-          style={{ flex: 1, minWidth: 0 }}
-          value={getMobileTabValue(activeModule)}
-          onValueChange={(value) => {
-            const destination = getMobileTabDestination(value);
-            if (!destination) return;
-            prefetchModule(destination.module);
-            navigate(destination.module, destination.intent, destination.subKey);
-          }}
-          items={[
-            { value: 'dashboard', label: 'داشبورد', icon: <LayoutDashboard /> },
-            { value: 'invoices', label: 'مالی', icon: <Wallet /> },
-            { value: 'inventory', label: 'انبار', icon: <Package /> },
-            { value: 'treasury', label: 'چک و خزانه', icon: <Landmark /> },
-          ]}
-        />
-        <Button
-          aria-label="باز کردن منوها"
-          icon={<Menu />}
-          size="lg"
-          className="apex-glisse-mobile-dock__menu"
-          style={{ minWidth: 48, minHeight: 48, flex: '0 0 48px' }}
-          onClick={() => setMobileMenuOpen(true)}
-        />
+        <div className="grid grid-cols-5 gap-1">
+          {[
+            {
+              id: 'dashboard' as const,
+              label: 'داشبورد',
+              icon: LayoutDashboard,
+              isActive: activeModule === 'dashboard',
+              onClick: () => navigate('dashboard', undefined, 'dashboard'),
+            },
+            {
+              id: 'invoices' as const,
+              label: 'مالی',
+              icon: Wallet,
+              isActive: activeModule === 'invoices' || activeModule === 'vouchers',
+              onClick: () => navigate('invoices', 'new-sale', 'inv-sale'),
+            },
+            {
+              id: 'inventory' as const,
+              label: 'انبار',
+              icon: Package,
+              isActive: activeModule === 'inventory',
+              onClick: () => navigate('inventory', undefined, 'inv-products'),
+            },
+            {
+              id: 'treasury' as const,
+              label: 'چک و خزانه',
+              icon: Landmark,
+              isActive: activeModule === 'treasury',
+              onClick: () => navigate('treasury', 'cheques', 'tr-cheques'),
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <motion.button
+                key={tab.id}
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                onMouseEnter={() => prefetchModule(tab.id)}
+                onFocus={() => prefetchModule(tab.id)}
+                onClick={tab.onClick}
+                aria-current={tab.isActive ? 'page' : undefined}
+                className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
+                  tab.isActive
+                    ? 'apex-mobile-dock-item--active text-indigo-700 dark:text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05]'
+                }`}
+              >
+                {tab.isActive && (
+                  <motion.div
+                    layoutId="mobileActiveNav"
+                    transition={{ type: 'spring', stiffness: 260, damping: 28, mass: 0.9 }}
+                    className="apex-mobile-dock-item__active-glass absolute inset-0 rounded-xl"
+                  />
+                )}
+                <Icon className="w-4 h-4 relative z-10" />
+                <span className="relative z-10">{tab.label}</span>
+              </motion.button>
+            );
+          })}
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.94 }}
+            onClick={() => setMobileMenuOpen(true)}
+            className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+          >
+            <Menu className="w-4 h-4" />
+            <span>منوها</span>
+          </motion.button>
+        </div>
       </nav>
 
       {/* Global Transaction Feedback Toast with smooth micro-interaction */}
