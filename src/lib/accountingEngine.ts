@@ -674,8 +674,8 @@ export function computeAuditReport(input: {
   const scopedVouchers = requestedFiscalYear
     ? vouchers.filter((v) => String(v.fiscalYear || extractFiscalYearFromDate(v.date) || '').trim() === requestedFiscalYear)
     : vouchers;
-  const scopedInvoices = fiscalYear
-    ? invoices.filter((i) => !i.date || i.date.startsWith(fyPrefix))
+  const scopedInvoices = requestedFiscalYear
+    ? invoices.filter((invoice) => extractFiscalYearFromDate(invoice.date) === requestedFiscalYear)
     : invoices;
   const accountMap = new Map(accounts.map((a) => [a.code, a]));
 
