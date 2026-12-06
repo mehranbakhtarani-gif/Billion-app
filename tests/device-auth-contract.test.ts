@@ -22,6 +22,10 @@ assert.ok(!server.includes("token.startsWith('sbd0.')"), 'Express must NOT accep
 assert.ok(server.includes('crypto.createHmac') && server.includes('crypto.timingSafeEqual'), 'Express must use HMAC-SHA256 and constant-time comparison');
 assert.ok(server.includes('holoo_apex_trusted_devices') && server.includes('DEVICE_SPOOFING_BLOCKED'), 'Express must verify physical device secrets against spoofing');
 assert.ok(server.includes('holoo_check_and_increment_rate_limit'), 'Express must use persistent global rate limiting');
+assert.ok(server.includes('Promise<boolean | null>'), 'Express persistent limiter must distinguish deny from unavailable');
+assert.ok(server.includes("code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE'"), 'Express login must fail closed when persistent rate limiting is unavailable');
+assert.ok(!server.includes('expressAuthRateMap'), 'Express must not fall back to process-local authentication counters');
+
 
 assert.ok(worker.includes('async function authRoutes(req, u, env, allow, allowedSet, reply)'), 'Worker auth routes must receive the request-scoped reply helper');
 assert.ok(worker.includes('authRoutes(req, u, env, allow, allowedSet, reply)'), 'Worker must pass request-scoped reply helper into auth routes');
