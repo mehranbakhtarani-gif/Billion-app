@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+const vite = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
 
 function check(name: string, assertion: () => void) {
   assertion();
@@ -45,4 +46,8 @@ check('mobile glass blur is capped to reduce GPU compositing cost', () => {
   );
 });
 
-console.log('\nAll 7 Billion Glass UI shell tests passed.');
+check('Cloudflare preview builds use root paths without changing GitHub Pages base paths', () => {
+  assert.match(vite, /base:\s*process\.env\.CF_PAGES === '1' \? '\/' : '\/Billion-app\/'/);
+});
+
+console.log('\nAll 8 Billion Glass UI shell tests passed.');

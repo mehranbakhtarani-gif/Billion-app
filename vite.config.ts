@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig(() => {
   return {
-    base: '/Billion-app/',
+    base: process.env.CF_PAGES === '1' ? '/' : '/Billion-app/',
     plugins: [
       react(),
       tailwindcss(),
