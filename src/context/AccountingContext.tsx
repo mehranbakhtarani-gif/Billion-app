@@ -2378,9 +2378,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       // Annotate foreign currency lines if multi-currency
       if (plan.voucher && isFxInv && fxRate) {
-        plan.voucher = {
+        const annotatedVoucher = {
           ...plan.voucher,
           lines: annotateVoucherLinesWithCurrency(plan.voucher.lines, fxRate, fxDecimals),
+          integrityHash: undefined,
+        };
+        plan.voucher = {
+          ...annotatedVoucher,
+          integrityHash: computeVoucherIntegrityHash(annotatedVoucher),
         };
       }
 
@@ -2450,6 +2455,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       profile.fiscalYear,
       profile.defaultCostingMethod,
       profile.closedFiscalYears,
+      profile.statutoryParamsByYear,
       ownerId,
       deviceId,
       showToast,
