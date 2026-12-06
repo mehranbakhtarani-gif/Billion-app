@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
-import { Button, TabBar } from 'glisse';
+import { Button, Glass, SegmentedControl, TabBar } from 'glisse';
 import {
   Activity,
   ArrowDownToLine,
@@ -1539,14 +1539,13 @@ export default function App() {
 
           {/* Zone 1 (Start): Mobile Menu + Single-Line Page Title */}
           <div className="flex items-center gap-2 min-w-0 flex-1 lg:flex-initial lg:max-w-[240px] xl:max-w-[290px]">
-            <button
-              type="button"
+            <Button
+              icon={<Menu className="w-5 h-5" />}
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              className="lg:hidden h-11 w-11 rounded-xl text-slate-600 dark:text-slate-300 shrink-0"
               aria-label="منو"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+              size="lg"
+            />
             <h1 className="text-sm sm:text-[15px] font-bold text-[#0F172A] dark:text-white tracking-tight truncate">
               {breadcrumbText}
             </h1>
@@ -1574,22 +1573,23 @@ export default function App() {
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* Compact Search Icon for Mobile & Tablet (< lg) */}
             {topBarPrefs.showSearch && (
-              <button
-                type="button"
+              <Button
+                icon={<Search className="w-[18px] h-[18px]" />}
                 onClick={() => setShowCommandPalette(true)}
                 title="جستجوی هوشمند منوها، اسناد و حساب‌ها (Ctrl+K)"
                 aria-label="جستجوی هوشمند منوها، اسناد و حساب‌ها"
-                className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
-              >
-                <Search className="w-[18px] h-[18px]" />
-              </button>
+                className="lg:hidden h-11 w-11 rounded-xl text-slate-600 dark:text-slate-300 shrink-0"
+                size="lg"
+              />
             )}
 
             {/* Customizable Quick Create (+ جدید) Launcher */}
             {topBarPrefs.showQuickCreate && (
               <div className="relative shrink-0">
-                <button
-                  type="button"
+                <Button
+                  icon={<Plus className="w-3.5 h-3.5 shrink-0" />}
+                  variant="filled"
+                  size="lg"
                   onClick={() => {
                     setShowCloudPopover(false);
                     setShowToolsMenu(false);
@@ -1599,11 +1599,10 @@ export default function App() {
                   title="ثبت سریع فاکتور، سند حسابداری یا چک جدید"
                   aria-label="ثبت سریع سند یا فاکتور جدید"
                   aria-expanded={showQuickCreateMenu}
-                  className="h-9 px-2.5 inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600/90 hover:bg-indigo-600 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="h-11 min-h-11 px-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
                 >
-                  <Plus className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden md:inline">جدید</span>
-                </button>
+                </Button>
 
                 {showQuickCreateMenu && (
                   <>
@@ -1612,7 +1611,7 @@ export default function App() {
                       onClick={() => setShowQuickCreateMenu(false)}
                       aria-hidden="true"
                     />
-                    <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-56 z-[70] rounded-2xl apex-glass-popover p-1.5 text-right space-y-0.5">
+                    <Glass variant="regular" className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-56 z-[70] rounded-2xl p-1.5 text-right space-y-0.5">
                       <div className="px-2.5 py-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/60 dark:border-white/[0.08] mb-1">
                         ثبت فوری عملیات مالی
                       </div>
@@ -1658,7 +1657,7 @@ export default function App() {
                           </button>
                         );
                       })}
-                    </div>
+                    </Glass>
                   </>
                 )}
               </div>
@@ -2418,8 +2417,8 @@ export default function App() {
 
             {/* Quick Workspace Tools & Top Bar Customization Menu */}
             <div className="relative" data-tour="action-palette">
-              <button
-                type="button"
+              <Button
+                icon={<LayoutGrid className="w-[17px] h-[17px]" />}
                 onClick={() => {
                   setShowCloudPopover(false);
                   setShowQuickCreateMenu(false);
@@ -2429,14 +2428,13 @@ export default function App() {
                 title="ابزارهای سریع و شخصی‌سازی دکمه‌های نوار بالا"
                 aria-label="ابزارهای سریع و شخصی‌سازی نوار بالا"
                 aria-expanded={showToolsMenu}
-                className={`relative h-9 w-9 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer shrink-0 ${
+                size="lg"
+                className={`relative h-11 w-11 rounded-xl shrink-0 ${
                   showToolsMenu
                     ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/40'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08]'
+                    : 'text-slate-600 dark:text-slate-300'
                 }`}
-              >
-                <LayoutGrid className="w-[17px] h-[17px]" />
-              </button>
+              />
 
               {showToolsMenu && (
                 <>
@@ -2445,43 +2443,27 @@ export default function App() {
                     onClick={() => setShowToolsMenu(false)}
                     aria-hidden="true"
                   />
-                  <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[348px] max-h-[82dvh] overflow-y-auto z-[70] rounded-2xl apex-glass-popover p-2.5 text-right space-y-2">
-                    {/* 2-Tab Segmented Switch: Quick Tools | Customize Top Bar */}
+                  <Glass variant="regular" className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[348px] max-h-[82dvh] overflow-y-auto z-[70] rounded-2xl p-2.5 text-right space-y-2">
+                    {/* Glisse segmented navigation for the quick-tools and customization views. */}
                     <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/70 dark:border-white/[0.08]">
-                      <div className="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] flex-1">
-                        <button
-                          type="button"
-                          onClick={() => setToolsPopoverTab('tools')}
-                          className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                            toolsPopoverTab === 'tools'
-                              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                          }`}
-                        >
-                          <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-                          <span>ابزارهای سریع</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setToolsPopoverTab('customize')}
-                          className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                            toolsPopoverTab === 'customize'
-                              ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
-                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                          }`}
-                        >
-                          <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                          <span>شخصی‌سازی نوار بالا</span>
-                        </button>
-                      </div>
-                      <button
-                        type="button"
+                      <SegmentedControl
+                        aria-label="بخش ابزارهای نوار بالا"
+                        size="lg"
+                        className="min-w-0 flex-1"
+                        items={[
+                          { value: 'tools', label: 'ابزارهای سریع' },
+                          { value: 'customize', label: 'شخصی‌سازی نوار بالا' },
+                        ]}
+                        value={toolsPopoverTab}
+                        onValueChange={(value) => setToolsPopoverTab(value as 'tools' | 'customize')}
+                      />
+                      <Button
+                        icon={<X className="w-3.5 h-3.5" />}
                         onClick={() => setShowToolsMenu(false)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0"
                         aria-label="بستن منو"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                        size="md"
+                        className="h-9 w-9 shrink-0"
+                      />
                     </div>
 
                     {toolsPopoverTab === 'tools' ? (
@@ -3082,7 +3064,7 @@ export default function App() {
                         </button>
                       )}
                     </div>
-                  </div>
+                  </Glass>
                 </>
               )}
             </div>
