@@ -3128,24 +3128,28 @@ export function verifyVoucherIntegrityHash(
     Partial<Pick<Voucher, 'status' | 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId' | 'reversesVoucherIds'>>
 ): boolean {
   if (!v.integrityHash) return true;
-  if (v.integrityHash.startsWith('vseal3_')) {
-    if (!v.status) return false;
-    return computeVoucherIntegrityHash({ ...v, status: v.status }) === v.integrityHash;
-  }
-  if (v.integrityHash.startsWith('vseal2_')) {
-    const canonicalLines = buildCanonicalVoucherLines(v.lines);
-    const legacyPayload = 'v2|' + String(v.date).trim() + '|' + v.voucherType + '|' +
-      Math.round(v.totalDebit) + '|' + Math.round(v.totalCredit) + '|' + canonicalLines;
-    return 'vseal2_' + sha256HexSync(legacyPayload) === v.integrityHash;
-  }
-  if (v.integrityHash.startsWith('vseal_')) {
-    const canonicalLines = buildCanonicalVoucherLines(v.lines);
-    const legacyPayload = v.voucherNumber + '|' + String(v.date).trim() + '|' + v.voucherType + '|' +
-      Math.round(v.totalDebit) + '|' + Math.round(v.totalCredit) + '|' + canonicalLines;
-    const expectedLegacy = 'vseal_' +
-      fnv1aHex(legacyPayload, 0x811c9dc5) +
-      fnv1aHex(legacyPayload.split('').reverse().join(''), 0x9e3779b9);
-    return expectedLegacy === v.integrityHash;
+  try {
+    if (v.integrityHash.startsWith('vseal3_')) {
+      if (!v.status) return false;
+      return computeVoucherIntegrityHash({ ...v, status: v.status }) === v.integrityHash;
+    }
+    if (v.integrityHash.startsWith('vseal2_')) {
+      const canonicalLines = buildCanonicalVoucherLines(v.lines);
+      const legacyPayload = 'v2|' + String(v.date).trim() + '|' + v.voucherType + '|' +
+        Math.round(v.totalDebit) + '|' + Math.round(v.totalCredit) + '|' + canonicalLines;
+      return 'vseal2_' + sha256HexSync(legacyPayload) === v.integrityHash;
+    }
+    if (v.integrityHash.startsWith('vseal_')) {
+      const canonicalLines = buildCanonicalVoucherLines(v.lines);
+      const legacyPayload = v.voucherNumber + '|' + String(v.date).trim() + '|' + v.voucherType + '|' +
+        Math.round(v.totalDebit) + '|' + Math.round(v.totalCredit) + '|' + canonicalLines;
+      const expectedLegacy = 'vseal_' +
+        fnv1aHex(legacyPayload, 0x811c9dc5) +
+        fnv1aHex(legacyPayload.split('').reverse().join(''), 0x9e3779b9);
+      return expectedLegacy === v.integrityHash;
+    }
+  } catch {
+    return false;
   }
   return false;
 }
@@ -3217,7 +3221,11 @@ export function computeInvoiceIntegrityHash(invoice: Invoice): string {
 
 export function verifyInvoiceIntegrityHash(invoice: Invoice): boolean {
   if (!invoice.integrityHash || !invoice.integrityHash.startsWith('iseal1_')) return false;
-  return computeInvoiceIntegrityHash(invoice) === invoice.integrityHash;
+  try {
+    return computeInvoiceIntegrityHash(invoice) === invoice.integrityHash;
+  } catch {
+    return false;
+  }
 }
 
 /**
