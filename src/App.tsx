@@ -1406,7 +1406,7 @@ export default function App() {
                   setShowCopilot(true);
                 }}
                 aria-label="باز کردن دستیار هوشمند مالی و نصب مدل محلی"
-                className="w-full min-h-11 inline-flex items-center justify-center gap-2 py-2.5 px-3 text-sm font-bold rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 shadow-sm hover:bg-indigo-100 dark:hover:bg-indigo-500/20 active:scale-[0.99] transition cursor-pointer"
+                className="w-full min-h-11 inline-flex items-center justify-center gap-2 py-2.5 px-3 text-sm font-bold rounded-xl border border-teal-300 dark:border-teal-500/40 bg-gradient-to-l from-teal-50 to-cyan-50 dark:from-teal-500/15 dark:to-cyan-500/10 text-teal-900 dark:text-teal-100 shadow-sm shadow-teal-900/5 hover:border-teal-400 hover:from-teal-100 hover:to-cyan-100 dark:hover:from-teal-500/20 dark:hover:to-cyan-500/15 active:scale-[0.99] transition cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
                 <span>دستیار هوشمند مالی · مدل محلی</span>
@@ -1492,7 +1492,7 @@ export default function App() {
                     navigate('audit', 'p2p_mesh_log', 'audit-center');
                   }
                 }}
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300"
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg border border-teal-200 dark:border-teal-800/80 bg-teal-50/80 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>
@@ -1515,7 +1515,7 @@ export default function App() {
           <motion.button
             type="button"
             aria-label="بستن منوی بیشتر"
-            className="flex-1 min-w-0 cursor-default bg-slate-950/45 dark:bg-slate-950/55 backdrop-blur-sm"
+            className="flex-1 min-w-0 border-0 p-0 appearance-none cursor-default bg-slate-950/45 dark:bg-slate-950/55 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
             initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
             animate={{ opacity: 1, backdropFilter: "blur(5px)" }}
