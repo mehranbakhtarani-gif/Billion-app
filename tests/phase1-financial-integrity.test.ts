@@ -342,6 +342,104 @@ test('invoice planner rejects foreign invoices with zero or invalid exchange rat
   }), /نرخ تبدیل معتبر/);
 });
 
+test('invoice cancellation reverses the original voucher and every partial-settlement voucher', () => {
+  const originalBase = makeVoucher({
+    id: 'vch_partial_original',
+    ownerId: 'owner_phase1',
+    voucherNumber: 10,
+    date: '1405/01/02',
+    fiscalYear: '1405',
+    description: 'فاکتور فروش اصلی',
+    voucherType: 'general',
+    currencyCode: 'IRR',
+    exchangeRate: undefined,
+    foreignTotalDebit: undefined,
+    foreignTotalCredit: undefined,
+    referenceId: 'inv_partial_settlement',
+    totalDebit: 1000,
+    totalCredit: 1000,
+    lines: [
+      { accountCode: '10101', accountTitle: 'صندوق', description: 'دریافت اولیه', debit: 400, credit: 0 },
+      { accountCode: '10401', accountTitle: 'حساب دریافتنی', description: 'مانده نسیه', debit: 600, credit: 0, partyId: 'party_phase1' },
+      { accountCode: '40101', accountTitle: 'فروش', description: 'درآمد فروش', debit: 0, credit: 1000 },
+    ],
+  });
+  const original: Voucher = {
+    ...originalBase,
+    integrityHash: computeVoucherIntegrityHash(originalBase),
+  };
+  const settlementBase = makeVoucher({
+    id: 'vch_partial_settlement',
+    ownerId: 'owner_phase1',
+    voucherNumber: 11,
+    date: '1405/01/03',
+    fiscalYear: '1405',
+    description: 'تسویه جزئی فاکتور',
+    voucherType: 'treasury',
+    currencyCode: 'IRR',
+    exchangeRate: undefined,
+    foreignTotalDebit: undefined,
+    foreignTotalCredit: undefined,
+    referenceId: 'settle_inv_partial_settlement_payment_1',
+    totalDebit: 600,
+    totalCredit: 600,
+    lines: [
+      { accountCode: '10101', accountTitle: 'صندوق', description: 'دریافت تسویه', debit: 600, credit: 0 },
+      { accountCode: '10401', accountTitle: 'حساب دریافتنی', description: 'کاهش مانده', debit: 0, credit: 600, partyId: 'party_phase1' },
+    ],
+  });
+  const settlement: Voucher = {
+    ...settlementBase,
+    integrityHash: computeVoucherIntegrityHash(settlementBase),
+  };
+  const invoiceBase = {
+    id: 'inv_partial_settlement',
+    ownerId: 'owner_phase1',
+    invoiceNumber: 'F-1405-201',
+    taxSerial: 'tax-201',
+    invoiceType: 'sale' as const,
+    date: '1405/01/02',
+    partyId: 'party_phase1',
+    partyName: 'مشتری آزمایشی',
+    warehouse: 'انبار مرکزی',
+    subtotal: 1000,
+    discount: 0,
+    vatAmount: 0,
+    grandTotal: 1000,
+    paidCash: 1000,
+    paidBank: 0,
+    paidCheque: 0,
+    creditAmount: 0,
+    status: 'settled' as const,
+    voucherId: original.id,
+    items: [],
+  };
+  const invoice: Invoice = {
+    ...invoiceBase,
+    integrityHash: computeInvoiceIntegrityHash(invoiceBase as Invoice),
+  };
+  const plan = planInvoiceCancellation({
+    invoice,
+    cancellationDate: '1405/01/04',
+    products: [],
+    vouchers: [original, settlement],
+    cheques: [],
+    ownerId: 'owner_phase1',
+    reversalVoucherId: 'vch_partial_reversal',
+    nextVoucherNumber: 12,
+    deviceId: 'device_phase1',
+  });
+  assert.ok(plan.reversalVoucher);
+  assert.deepEqual(
+    [...(plan.reversalVoucher.reversesVoucherIds || [])].sort(),
+    ['vch_partial_original', 'vch_partial_settlement']
+  );
+  assert.equal(plan.reversalVoucher.totalDebit, 1600);
+  assert.equal(plan.reversalVoucher.totalCredit, 1600);
+  assert.equal(plan.reversalVoucher.lines.length, 5);
+  assert.equal(verifyVoucherIntegrityHash(plan.reversalVoucher), true);
+});
+
 test('invoice cancellation cannot proceed without its original permanent voucher', () => {
   const seed = createHolooSeedData('owner_phase1');
   const product = makeProduct(seed.products[0]);
