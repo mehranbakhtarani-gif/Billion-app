@@ -142,5 +142,28 @@ jobs:
           done
           echo "Could not update delivery manifest after five attempts."
           exit 1
+      - name: Refresh delivery manifest and SHA-256 checksums for direct pushes
+        if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard FETCH_HEAD
+            node scripts/refresh-delivery-manifest.mjs
+            git add MANIFEST.json SHA256SUMS.txt
+            if git diff --cached --quiet; then
+              echo "Delivery manifest and checksums already match the pushed commit."
+              exit 0
+            fi
+            git commit -m "chore: refresh delivery manifest and checksums"
+            if git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            echo "Branch advanced during checksum update; retrying (attempt $attempt)."
+          done
+          echo "Could not update delivery manifest after five attempts."
+          exit 1
       - name: Verify delivery manifest and SHA-256 checksums
         run: node scripts/verify-delivery-manifest.mjs .
