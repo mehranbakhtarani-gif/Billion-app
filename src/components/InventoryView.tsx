@@ -35,6 +35,7 @@ import {
 } from '../lib/format';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
 import { mulQtyByIrr } from '../lib/moneyMath';
+import { planStockAdjustmentWithCostLayers } from '../lib/accountingEngine';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
 import { useTableDensity } from '../lib/accountingUx';
@@ -111,6 +112,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
 }) => {
   const {
     products,
+    accounts,
     invoices,
     importDossiers,
     subcontractJobs,
@@ -803,7 +805,29 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
   const diffQty = selectedProduct
     ? Math.round((countedQtyKg - selectedProduct.stock) * 100) / 100
     : 0;
-  const diffValue = selectedProduct ? Math.round(Math.abs(diffQty) * selectedProduct.buyPrice) : 0;
+  const estimateStockAdjustmentValue = (product: Product, countedStock: number): number => {
+    try {
+      const previewDate = `${profile.fiscalYear || '1405'}/01/01`;
+      const plan = planStockAdjustmentWithCostLayers({
+        product,
+        newStock: countedStock,
+        date: previewDate,
+        reason: 'پیش‌نمایش انبارگردانی',
+        costingMethod: product.costingMethod ?? profile.defaultCostingMethod ?? 'fifo',
+        allowNegativeStock: false,
+        closedFiscalYears: [],
+        accounts,
+        ownerId: product.ownerId,
+        referenceId: 'inventory_stocktake_preview',
+        voucherId: 'inventory_stocktake_preview',
+        nextVoucherNumber: 0,
+      });
+      return Math.max(0, Math.round(plan.adjustmentCostIrr));
+    } catch {
+      return 0;
+    }
+  };
+  const diffValue = selectedProduct ? estimateStockAdjustmentValue(selectedProduct, countedQtyKg) : 0;
 
   // Bulk stocktaking summary
   const bulkSummary = useMemo(() => {
@@ -817,12 +841,13 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
       if (Math.abs(diff) >= 0.01) {
         changedItems += 1;
         payload.push({ productId: p.id, countedStock: counted });
-        if (diff < 0) shortageValue += Math.round(Math.abs(diff) * p.buyPrice);
-        else surplusValue += Math.round(diff * p.buyPrice);
+        const adjustmentValue = estimateStockAdjustmentValue(p, counted);
+        if (diff < 0) shortageValue += adjustmentValue;
+        else surplusValue += adjustmentValue;
       }
     }
     return { changedItems, shortageValue, surplusValue, payload };
-  }, [products, bulkCounts]);
+  }, [products, bulkCounts, accounts, profile.fiscalYear, profile.defaultCostingMethod]);
 
   const handleCommitBulkStocktaking = async () => {
     await bulkStocktakingWithVoucher(bulkSummary.payload, bulkReason);
