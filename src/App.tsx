@@ -3122,6 +3122,7 @@ export default function App() {
         {/* Active Module Viewport — instant non-blocking switch (no exit waterfall delay) */}
         <main
           id="main-accounting-viewport"
+          data-glisse-backdrop=""
           data-tour="main-viewport"
           tabIndex={-1}
           className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3 sm:px-4 lg:px-6 pt-3.5 scroll-pt-4 pb-26 lg:pb-6 ${
