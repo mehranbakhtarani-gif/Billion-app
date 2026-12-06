@@ -18,6 +18,7 @@ import {
 import {
   applyInventoryMovementStep,
   normalizeProductCostState,
+  planWarehouseTransfer,
   roundQty,
 } from './inventoryCostingEngine';
 import {
@@ -4863,6 +4864,7 @@ export function planProductWarehouseTransferWithVoucher(input: {
   product: Product;
   targetWarehouse: string;
   date: string;
+  qty?: number;
   costingMethod?: InventoryCostingMethod;
   closedFiscalYears?: string[];
   accounts: Account[];
@@ -4904,14 +4906,37 @@ export function planProductWarehouseTransferWithVoucher(input: {
   }
 
   const normalized = normalizeProductCostState(product, product.costingMethod ?? costingMethod, date);
-  const relocatedLayers: InventoryCostLayer[] = normalized.layers.map((ly) => ({
-    ...ly,
-    layerId: ly.layerId.startsWith(`trf_${resolvedRefId}_`) ? ly.layerId : `trf_${resolvedRefId}_${ly.layerId}`,
-    warehouse: toWarehouse,
-  }));
-
-  const transferredQty = normalized.stockQty;
-  const transferredValueIrr = Math.max(0, Math.round(normalized.totalValueIrr));
+  const sourceLayers = normalized.layers.filter((layer) => (layer.warehouse || fromWarehouse) === fromWarehouse);
+  const otherLayers = normalized.layers.filter((layer) => (layer.warehouse || fromWarehouse) !== fromWarehouse);
+  const sourceQty = roundQty(sourceLayers.reduce((sum, layer) => sum + layer.remainingQty, 0));
+  const sourceValueIrr = sourceLayers.reduce((sum, layer) => addIrr(sum, layer.totalCostIrr), 0);
+  const sourceState = {
+    ...normalized,
+    stockQty: sourceQty,
+    totalValueIrr: sourceValueIrr,
+    layers: sourceLayers,
+  };
+  const transferPlan = planWarehouseTransfer({
+    state: sourceState,
+    fromWarehouse,
+    toWarehouse,
+    qty: input.qty ?? sourceQty,
+    transferId: resolvedRefId,
+    date,
+  });
+  const relocatedLayers: InventoryCostLayer[] = [
+    ...otherLayers,
+    ...transferPlan.remainingSourceLayers,
+    ...transferPlan.transferredLayers,
+  ];
+  const transferredQty = transferPlan.qty;
+  const transferredValueIrr = Math.max(0, Math.round(transferPlan.transferredCostIrr));
+  const totalStock = roundQty(relocatedLayers.reduce((sum, layer) => sum + layer.remainingQty, 0));
+  const totalValueIrr = relocatedLayers.reduce((sum, layer) => addIrr(sum, layer.totalCostIrr), 0);
+  const nextPrimaryWarehouse =
+    transferPlan.remainingSourceLayers.length === 0 && otherLayers.length === 0
+      ? toWarehouse
+      : fromWarehouse;
   const prevVersion =
     typeof product._version === 'number' && Number.isFinite(product._version) && product._version > 0
       ? Math.floor(product._version)
@@ -4919,9 +4944,10 @@ export function planProductWarehouseTransferWithVoucher(input: {
 
   const updatedProduct: Product = {
     ...product,
-    warehouse: toWarehouse,
+    warehouse: nextPrimaryWarehouse,
+    stock: totalStock,
     costLayers: relocatedLayers,
-    inventoryValueIrr: normalized.totalValueIrr,
+    inventoryValueIrr: totalValueIrr,
     _version: prevVersion + 1,
     updatedByDevice: deviceId,
   };
@@ -4972,11 +4998,11 @@ export function planProductWarehouseTransferWithVoucher(input: {
     updatedProduct,
     productDelta: {
       productId: product.id,
-      warehouse: toWarehouse,
-      stock: normalized.stockQty,
+      warehouse: nextPrimaryWarehouse,
+      stock: totalStock,
       buyPrice: normalized.weightedAvgUnitCostIrr,
       costLayers: relocatedLayers,
-      inventoryValueIrr: normalized.totalValueIrr,
+      inventoryValueIrr: totalValueIrr,
       prevVersion,
     },
     fromWarehouse,

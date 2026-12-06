@@ -11,6 +11,7 @@ import {
   planInvoiceCancellation,
   planProformaToSaleConversion,
   planStockAdjustmentWithCostLayers,
+  planProductWarehouseTransferWithVoucher,
 } from '../src/lib/accountingEngine';
 import {
   calculateLandedCostAllocation,
@@ -947,3 +948,73 @@ for (const costingMethod of ['fifo', 'moving_average'] as const) {
 }
 
 console.log('\nALL QA STRESS, INVENTORY, ACCOUNTING MATH & SECURITY TESTS PASSED!');
+
+
+/* ============================================================================
+ * 5. PARTIAL WAREHOUSE TRANSFER PRESERVES TOTAL STOCK & COST VALUE
+ * ========================================================================== */
+{
+  const seed = createHolooSeedData('qa_partial_warehouse_transfer');
+  const product: Product = {
+    id: 'prd_partial_transfer',
+    ownerId: 'qa_partial_warehouse_transfer',
+    sku: 'SKU-PARTIAL-01',
+    name: 'کالای آزمون انتقال جزئی',
+    category: 'آزمون',
+    warehouse: 'انبار مبدأ',
+    unit: 'کیلوگرم',
+    buyPrice: 100,
+    sellPrice: 150,
+    stock: 10,
+    reorderPoint: 1,
+    vatExempt: true,
+    costingMethod: 'fifo',
+    inventoryValueIrr: 1000,
+    costLayers: [{
+      layerId: 'layer_partial_01',
+      date: '1405/01/01',
+      sourceRef: 'opening_partial',
+      warehouse: 'انبار مبدأ',
+      originalQty: 10,
+      remainingQty: 10,
+      unitCostIrr: 100,
+      totalCostIrr: 1000,
+    }],
+  };
+  const transfer = planProductWarehouseTransferWithVoucher({
+    product,
+    targetWarehouse: 'انبار مقصد',
+    qty: 2.5,
+    date: '1405/02/01',
+    costingMethod: 'fifo',
+    closedFiscalYears: [],
+    accounts: seed.accounts,
+    ownerId: 'qa_partial_warehouse_transfer',
+    referenceId: 'trf_partial_01',
+    voucherId: 'vch_partial_01',
+    nextVoucherNumber: 1,
+    deviceId: 'qa_runner',
+  });
+  assert.equal(transfer.transferredQty, 2.5, 'Partial transfer must move only the requested quantity');
+  assert.equal(transfer.updatedProduct.stock, 10, 'Transfer must preserve total product stock across warehouses');
+  assert.equal(
+    (transfer.updatedProduct.costLayers ?? []).reduce((sum, layer) => sum + layer.remainingQty, 0),
+    10,
+    'Source and destination layers must preserve total remaining quantity'
+  );
+  assert.equal(
+    (transfer.updatedProduct.costLayers ?? []).find((layer) => layer.warehouse === 'انبار مبدأ')?.remainingQty,
+    7.5,
+    'Source warehouse must retain the untransferred quantity'
+  );
+  assert.equal(
+    (transfer.updatedProduct.costLayers ?? []).find((layer) => layer.warehouse === 'انبار مقصد')?.remainingQty,
+    2.5,
+    'Destination warehouse must receive only the transferred quantity'
+  );
+  assert.equal(transfer.voucher?.totalDebit, 250, 'Transfer voucher must value only the moved quantity');
+  assert.equal(transfer.voucher?.totalCredit, 250, 'Transfer voucher must remain balanced');
+  assert.equal(transfer.pnlImpactIrr, 0, 'Inter-warehouse transfer must not affect P&L');
+  logPass('Partial warehouse transfer preserves stock, FIFO layers, valuation and zero P&L impact');
+}
+
