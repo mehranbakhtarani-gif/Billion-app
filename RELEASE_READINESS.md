@@ -1,3 +1,5 @@
+> **Current audit update — 2026-12-06:** This document's earlier commit references, branch statements, and migration/device notes are historical. The current state is recorded in `MIGRATION_FIREBASE_TO_SUPABASE.md` under **Current verified state — 2026-12-06**. The project remains **NOT PRODUCTION READY**: the audit PR is draft, the deployed Worker still has the old local rate-limit fallback, only one active admin device is enrolled, and physical three-device E2E plus live Worker/RBAC/offline-restore tests remain outstanding. No production code, database migration, or deployment was changed by this audit.
+
 # گواهی وضعیت آمادگی انتشار (`RELEASE_READINESS.md`)
 
 - **مخزن مرجع پروژه:** `https://github.com/mehranbakhtarani-gif/Billion-app` (`mehranbakhtarani-gif/Billion-app`)
