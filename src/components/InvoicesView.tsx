@@ -70,6 +70,7 @@ import {
 } from '../lib/format';
 import { fuzzyFilterAndRank, normalizeFuzzyText } from '../lib/fuzzySearch';
 import { isValidJalaliDate } from '../lib/jalaliCalendar';
+import { getStatutoryParamsForYear } from '../lib/iranStatutoryParams';
 import { mulQtyByIrr, parseUiIrrDraftOrZero, percentOfIrr } from '../lib/moneyMath';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
@@ -378,6 +379,9 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
 
   const isFxMode = isForeignCurrency(currencyCode);
   const fxDecimals = activeCurrencyDef?.decimalPlaces ?? 2;
+  const statutoryParams = getStatutoryParamsForYear(profile.fiscalYear, profile.statutoryParamsByYear);
+  const vatRate = statutoryParams.vatRate;
+  const vatRatePercentLabel = toPersianDigits(String(Number((vatRate * 100).toFixed(2))));
 
   const makeInitialDraftRow = (
     prodId: string,
@@ -450,8 +454,8 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
     setIntermediaryId(parentInv.intermediaryId || '');
     setCurrencyCode(normalizeCurrencyCode(parentInv.currencyCode));
     setExchangeRate(
-      isForeignCurrency(parentInv.currencyCode) && parentInv.exchangeRate
-        ? parentInv.exchangeRate
+      isForeignCurrency(parentInv.currencyCode)
+        ? (Number.isFinite(parentInv.exchangeRate) && (parentInv.exchangeRate ?? 0) > 0 ? parentInv.exchangeRate! : 0)
         : 1
     );
     setApplyVat(parentInv.vatAmount > 0);
@@ -488,7 +492,11 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
     const eff = nextIsFx
       ? getEffectiveExchangeRate(norm, date, exchangeRates, currencies)
       : { rateToIrr: 1, rateDate: date };
-    const nextRate = nextIsFx && eff.rateToIrr > 0 ? eff.rateToIrr : 1;
+    if (nextIsFx && (!Number.isFinite(eff.rateToIrr) || eff.rateToIrr <= 0)) {
+      showToast(`برای ارز ${norm} نرخ معتبر ثبت نشده است؛ ابتدا نرخ روز را در بخش ارزها تعریف کنید.`, 'error');
+      return;
+    }
+    const nextRate = nextIsFx ? eff.rateToIrr : 1;
     const nextDef = currencies.find((c) => normalizeCurrencyCode(c.code) === norm);
     const nextDec = nextDef?.decimalPlaces ?? 2;
 
@@ -512,13 +520,15 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   const handleRefreshInvoiceRate = () => {
     if (!isFxMode) return;
     const eff = getEffectiveExchangeRate(currencyCode, date, exchangeRates, currencies);
-    if (eff.rateToIrr > 0) {
+    if (Number.isFinite(eff.rateToIrr) && eff.rateToIrr > 0) {
       setExchangeRate(eff.rateToIrr);
       showToast(
         eff.rateDate
           ? `نرخ ${currencyCode} از تاریخ ${toPersianDigits(eff.rateDate)} اعمال شد.`
           : `نرخ پیش‌فرض ${currencyCode} اعمال شد.`
       );
+    } else {
+      showToast(`نرخ معتبر برای ${currencyCode} در تاریخ ${toPersianDigits(date)} یافت نشد.`, 'error');
     }
   };
 
@@ -770,7 +780,8 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
 
   // Exact integer Rial computation alongside foreign-currency equivalents (zero floating-point drift & NaN-safe)
   const computedItems: InvoiceItem[] = useMemo(() => {
-    const effRate = isFxMode ? Math.max(1, Number.isFinite(exchangeRate) ? exchangeRate : 1) : 1;
+    if (isFxMode && (!Number.isFinite(exchangeRate) || exchangeRate <= 0)) return [];
+    const effRate = isFxMode ? exchangeRate : 1;
     return draftItems
       .map((di): InvoiceItem | null => {
         const prod = products.find((p) => p.id === di.productId);
@@ -789,7 +800,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
           const fNet = roundCurrency(Math.max(0, fGross - fDisc), fxDecimals);
           const fVat =
             invoiceType !== 'waste' && applyVat && !prod.vatExempt
-              ? roundCurrency(fNet * 0.1, fxDecimals)
+              ? roundCurrency(fNet * vatRate, fxDecimals)
               : 0;
           const fTotal = roundCurrency(fNet + fVat, fxDecimals);
 
@@ -833,7 +844,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
         const safeDiscount = Math.min(gross, Math.max(0, parseUiIrrDraftOrZero(rawDiscount)));
         const net = Math.max(0, gross - safeDiscount);
         const vat =
-          invoiceType !== 'waste' && applyVat && !prod.vatExempt ? percentOfIrr(net, 10) : 0;
+          invoiceType !== 'waste' && applyVat && !prod.vatExempt ? percentOfIrr(net, vatRate, true) : 0;
         return {
           productId: prod.id,
           sku: prod.sku,
@@ -855,7 +866,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
         };
       })
       .filter((x): x is InvoiceItem => x !== null);
-  }, [draftItems, products, applyVat, invoiceType, isFxMode, exchangeRate, fxDecimals]);
+  }, [draftItems, products, applyVat, invoiceType, isFxMode, exchangeRate, fxDecimals, vatRate]);
 
   // Ensure exact Rial identity: subtotal - totalDiscount + vatTotal === grandTotal
   const subtotal = computedItems.reduce(
@@ -1366,6 +1377,10 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
       showToast('تاریخ سند باید یک تاریخ شمسی معتبر باشد.');
       return;
     }
+    if (isFxMode && (!Number.isFinite(exchangeRate) || exchangeRate <= 0)) {
+      showToast(`نرخ معتبر برای ارز ${currencyCode} الزامی است؛ نرخ یک‌به‌یک جایگزین نمی‌شود.`, 'error');
+      return;
+    }
     if (computedItems.length === 0) {
       showToast('حداقل یک قلم نخ به فاکتور اضافه کنید.');
       return;
@@ -1453,7 +1468,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
         ...(isFxMode
           ? {
               currencyCode: normalizeCurrencyCode(currencyCode),
-              exchangeRate: Math.max(1, Math.round(exchangeRate)),
+              exchangeRate,
               foreignSubtotal,
               foreignDiscount: foreignDiscountTotal,
               foreignVatAmount: foreignVatTotal,
@@ -1559,7 +1574,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
         'جمع وزن (کیلوگرم)',
         'جمع کارتن/عدل',
         'مبلغ خالص',
-        'مالیات ۱۰٪',
+        'مالیات بر ارزش افزوده',
         'جمع کل (ریال)',
         'مانده نسیه',
       ],
@@ -2477,7 +2492,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                       onChange={(e) => setApplyVat(e.target.checked)}
                       className="rounded border-slate-300 text-teal-700"
                     />
-                    محاسبه ۱۰٪ مالیات ارزش افزوده
+                    محاسبه مالیات ارزش افزوده (${vatRatePercentLabel}٪)
                   </label>
                 )}
                 <button
@@ -2871,7 +2886,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                 <span className="font-code tabular-nums">{formatMoney(totalDiscount, unit)}</span>
               </div>
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                <span>مالیات بر ارزش افزوده (۱۰٪):</span>
+                <span>مالیات بر ارزش افزوده (${vatRatePercentLabel}٪):</span>
                 <span className="font-code tabular-nums">{formatMoney(vatTotal, unit)}</span>
               </div>
               {isFxMode && (
@@ -4722,7 +4737,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-slate-600">مالیات ارزش افزوده (۱۰٪):</span>
+                    <span className="text-slate-600">مالیات ارزش افزوده:</span>
                     <span className="font-code tabular-nums">
                       {formatMoney(printInvoice.vatAmount, unit)}
                     </span>
