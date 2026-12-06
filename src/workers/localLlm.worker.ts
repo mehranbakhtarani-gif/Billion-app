@@ -1,7 +1,7 @@
 /**
  * Dedicated worker: keeps model initialization and token generation off the UI thread.
  */
-import { LOCAL_LLM_MODEL, extractLocalLlmText } from '../lib/localLlmRuntime';
+import { LOCAL_LLM_MODEL, extractLocalLlmText } from '../lib/localLlmShared';
 
 type WorkerRequest = {
   requestId: number;
