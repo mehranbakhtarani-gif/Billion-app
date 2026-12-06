@@ -2986,7 +2986,7 @@ function buildCanonicalVoucherLinesV3(lines: VoucherLine[]): unknown[] {
  */
 export function computeVoucherIntegrityHash(
   v: Pick<Voucher, 'id' | 'ownerId' | 'date' | 'voucherType' | 'status' | 'totalDebit' | 'totalCredit' | 'lines'> &
-    Partial<Pick<Voucher, 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId'>>
+    Partial<Pick<Voucher, 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId' | 'reversesVoucherIds'>>
 ): string {
   const payload = JSON.stringify({
     version: 3,
@@ -3005,6 +3005,7 @@ export function computeVoucherIntegrityHash(
     foreignTotalCredit: canonicalOptionalDecimal(v.foreignTotalCredit, 'جمع بستانکار ارزی'),
     referenceId: v.referenceId || null,
     reversalOfVoucherId: v.reversalOfVoucherId || null,
+    reversesVoucherIds: [...(v.reversesVoucherIds || [])].sort(),
     lines: buildCanonicalVoucherLinesV3(v.lines),
   });
   return 'vseal3_' + sha256HexSync(payload);
@@ -3016,7 +3017,7 @@ export function computeVoucherIntegrityHash(
  */
 export function verifyVoucherIntegrityHash(
   v: Pick<Voucher, 'id' | 'ownerId' | 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines' | 'integrityHash'> &
-    Partial<Pick<Voucher, 'status' | 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId'>>
+    Partial<Pick<Voucher, 'status' | 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId' | 'reversesVoucherIds'>>
 ): boolean {
   if (!v.integrityHash) return true;
   if (v.integrityHash.startsWith('vseal3_')) {
