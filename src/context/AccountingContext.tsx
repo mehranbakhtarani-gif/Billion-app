@@ -2687,11 +2687,11 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             : plan.voucher.lines;
         const foreignTotalDebit =
           isFx && fxRate
-            ? vLines.reduce((sum, line) => addCurrency(sum, line.foreignDebit || 0, fxDecimals), 0)
+            ? vLines.reduce((sum, line) => addCurrencyAmount(sum, line.foreignDebit || 0, fxDecimals), 0)
             : undefined;
         const foreignTotalCredit =
           isFx && fxRate
-            ? vLines.reduce((sum, line) => addCurrency(sum, line.foreignCredit || 0, fxDecimals), 0)
+            ? vLines.reduce((sum, line) => addCurrencyAmount(sum, line.foreignCredit || 0, fxDecimals), 0)
             : undefined;
         const base: Voucher = {
           ...plan.voucher,
