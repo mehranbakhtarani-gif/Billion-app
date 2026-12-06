@@ -1066,13 +1066,17 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const id = generateSafeId('vch');
 
       const normCode = normalizeCurrencyCode(payload.currencyCode);
-      const isFx = isForeignCurrency(normCode) && Number(payload.exchangeRate) > 0;
+      const isFx = isForeignCurrency(normCode);
+      if (isFx && (!Number.isFinite(payload.exchangeRate) || Number(payload.exchangeRate) <= 0)) {
+        throw new Error(`برای سند ارزی ${normCode} نرخ تبدیل معتبر و بزرگ‌تر از صفر الزامی است.`);
+      }
       const safeRate = isFx ? Number(payload.exchangeRate) : undefined;
+      const fxDecimals = currencies.find((cur) => normalizeCurrencyCode(cur.code) === normCode)?.decimalPlaces ?? 2;
       const cleanLines = sanitizedLines.slice(0, MAX_VOUCHER_LINES);
       const foreignTotalDebit = isFx
         ? roundCurrency(
             cleanLines.reduce((s, l) => s + (Number(l.foreignDebit) || 0), 0),
-            2
+            fxDecimals
           )
         : undefined;
       const foreignTotalCredit = isFx
@@ -1129,6 +1133,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       accounts,
       parties,
       vouchers,
+      currencies,
       profile.closedFiscalYears,
       profile.fiscalYear,
       profile.currencyUnit,
@@ -1185,18 +1190,22 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const cleanDesc = payload.description.trim().slice(0, 300);
       const cleanLines = sanitizedLines.slice(0, MAX_VOUCHER_LINES);
       const normCode = normalizeCurrencyCode(payload.currencyCode);
-      const isFx = isForeignCurrency(normCode) && Number(payload.exchangeRate) > 0;
+      const isFx = isForeignCurrency(normCode);
+      if (isFx && (!Number.isFinite(payload.exchangeRate) || Number(payload.exchangeRate) <= 0)) {
+        throw new Error(`برای سند ارزی ${normCode} نرخ تبدیل معتبر و بزرگ‌تر از صفر الزامی است.`);
+      }
       const safeRate = isFx ? Number(payload.exchangeRate) : 1;
+      const fxDecimals = currencies.find((cur) => normalizeCurrencyCode(cur.code) === normCode)?.decimalPlaces ?? 2;
       const foreignTotalDebit = isFx
         ? roundCurrency(
             cleanLines.reduce((s, l) => s + (Number(l.foreignDebit) || 0), 0),
-            2
+            fxDecimals
           )
         : 0;
       const foreignTotalCredit = isFx
         ? roundCurrency(
             cleanLines.reduce((s, l) => s + (Number(l.foreignCredit) || 0), 0),
-            2
+            fxDecimals
           )
         : 0;
       const expectedVersion = existing._version ?? 1;
@@ -1245,7 +1254,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       );
       showToast(`سند موقت شماره ${existing.voucherNumber} با موفقیت اصلاح شد.`);
     },
-    [accounts, parties, vouchers, profile.closedFiscalYears, deviceId, showToast, assertPermission]
+    [accounts, parties, vouchers, currencies, profile.closedFiscalYears, deviceId, showToast, assertPermission]
   );
 
   const deleteVoucher = useCallback(
@@ -1273,30 +1282,67 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     async (voucherId: string, suppressNativeNotification = false) => {
       if (!assertPermission('canFinalizeVoucher')) return;
       const target = vouchers.find((v) => v.id === voucherId);
-      if (target) {
-        const fy = target.fiscalYear || extractFiscalYearFromDate(target.date);
-        if (fy && profile.closedFiscalYears?.includes(fy)) {
-          showToast(`سال مالی ${fy} بسته شده است و امکان تغییر وضعیت سند وجود ندارد.`, 'error');
-          return;
-        }
+      if (!target) {
+        showToast('سند موردنظر برای قطعی‌سازی یافت نشد.', 'error');
+        return;
       }
-      setVouchers((prev) =>
-        prev.map((v) =>
-          v.id === voucherId
-            ? { ...v, status: 'permanent', integrityHash: computeVoucherIntegrityHash({ ...v, status: 'permanent' }) }
-            : v
-        )
-      );
-      if (target && !suppressNativeNotification) {
+      if (target.status === 'permanent') {
+        showToast('این سند قبلاً قطعی شده است.', 'warning');
+        return;
+      }
+      const fy = target.fiscalYear || extractFiscalYearFromDate(target.date);
+      if (fy && profile.closedFiscalYears?.includes(fy)) {
+        showToast(`سال مالی ${fy} بسته شده است و امکان تغییر وضعیت سند وجود ندارد.`, 'error');
+        return;
+      }
+      const validation = validateVoucherPayload({
+        payload: {
+          date: target.date,
+          description: target.description,
+          voucherType: target.voucherType,
+          referenceId: target.referenceId,
+          reversalOfVoucherId: target.reversalOfVoucherId,
+          lines: target.lines,
+        },
+        accounts,
+        parties,
+        existingVouchers: vouchers,
+        closedFiscalYears: profile.closedFiscalYears,
+        ignoreVoucherId: voucherId,
+        allowDuplicate: true,
+        isReversal: Boolean(target.reversalOfVoucherId),
+      });
+      if (!validation.valid) {
+        showToast(validation.errors[0] || 'سند برای قطعی‌سازی معتبر نیست.', 'error');
+        return;
+      }
+      const finalizedVoucher: Voucher = {
+        ...target,
+        status: 'permanent',
+        lines: validation.sanitizedLines,
+        totalDebit: validation.totalDebit,
+        totalCredit: validation.totalCredit,
+        integrityHash: computeVoucherIntegrityHash({
+          ...target,
+          status: 'permanent',
+          lines: validation.sanitizedLines,
+          totalDebit: validation.totalDebit,
+          totalCredit: validation.totalCredit,
+        }),
+        _version: (target._version ?? 1) + 1,
+        updatedByDevice: deviceId,
+      };
+      setVouchers((prev) => prev.map((v) => (v.id === voucherId ? finalizedVoucher : v)));
+      if (!suppressNativeNotification) {
         emitVoucherNotificationEvent({
           type: 'finalized',
-          voucher: { ...target, status: 'permanent' },
+          voucher: finalizedVoucher,
           unit: profile.currencyUnit,
         });
       }
-      showToast('سند حسابداری به وضعیت «دائم و قطعی» تبدیل و مُهر اصالت ثبت شد.');
+      showToast('سند پس از اعتبارسنجی مجدد به وضعیت «دائم و قطعی» تبدیل و مُهر اصالت ثبت شد.');
     },
-    [vouchers, profile.closedFiscalYears, profile.currencyUnit, showToast, assertPermission]
+    [vouchers, accounts, parties, profile.closedFiscalYears, profile.currencyUnit, deviceId, showToast, assertPermission]
   );
 
   const createReversingVoucher = useCallback(
