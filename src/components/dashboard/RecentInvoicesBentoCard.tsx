@@ -48,7 +48,7 @@ export const RecentInvoicesBentoCard: React.FC<RecentInvoicesBentoCardProps> = (
         <button
           type="button"
           onClick={() => onNavigate('invoices')}
-          className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 min-h-[36px] px-2 cursor-pointer"
+          className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 min-h-[36px] px-2 cursor-pointer"
         >
           <span>مشاهده همه</span>
           <ChevronLeft className="w-4 h-4" />
@@ -82,7 +82,7 @@ export const RecentInvoicesBentoCard: React.FC<RecentInvoicesBentoCardProps> = (
             <button
               type="button"
               onClick={() => onNavigate('invoices', 'new-sale', 'inv-sale')}
-              className="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-10 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>صدور اولین فاکتور</span>
