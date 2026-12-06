@@ -2809,12 +2809,29 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     }
   }
 
+  if (payload.invoiceType !== 'proforma') {
+    if (payload.invoiceType === 'waste') {
+      if (paidCashIrr !== 0 || paidBankIrr !== 0 || paidChequeIrr !== 0 || creditIrr !== 0) {
+        throw new Error('برگه ضایعات باید بدون تسویه یا مانده نسیه ثبت شود.');
+      }
+    } else if (
+      !['issued', 'settled'].includes(payload.status) ||
+      (payload.status === 'settled' && creditIrr !== 0) ||
+      (payload.status === 'issued' && creditIrr <= 0)
+    ) {
+      throw new Error('وضعیت فاکتور با مانده نسیه و مبالغ تسویه سازگار نیست.');
+    }
+  }
+
   const invoiceBase: Invoice = {
     ...payload,
+    status: payload.invoiceType === 'waste' ? 'settled' : payload.status,
     items: reconciledItems,
     id: invoiceId,
     ownerId,
     voucherId: voucher?.id,
+    integrityHash: undefined,
+    lastSettlementVoucherId: undefined,
     _version: 1,
     updatedByDevice: deviceId,
   };
