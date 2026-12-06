@@ -1870,3 +1870,76 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     background: rgba(16, 22, 34, 0.96);
   }
 }
+
+
+/* Billion redesign: navy + turquoise navigation accent across all themes. */
+@media screen {
+  .apex-mobile-dock-item:hover {
+    border-color: rgba(13, 148, 136, 0.48);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.95) inset,
+      0 5px 13px rgba(13,148,136,0.13);
+  }
+
+  .apex-mobile-dock-item--active {
+    border-color: rgba(45, 212, 191, 0.68);
+    background: linear-gradient(
+      145deg,
+      rgba(204, 251, 241, 0.82),
+      rgba(153, 246, 228, 0.48) 56%,
+      rgba(255, 255, 255, 0.62)
+    );
+    box-shadow:
+      0 1.5px 0 rgba(255,255,255,0.98) inset,
+      0 -1px 0 rgba(13,148,136,0.12) inset,
+      0 5px 14px rgba(15, 118, 110, 0.16),
+      0 0 0 1px rgba(255,255,255,0.36);
+  }
+
+  .apex-mobile-dock-item__active-glass {
+    border-color: rgba(13, 148, 136, 0.46);
+    background: linear-gradient(
+      145deg,
+      rgba(255,255,255,0.54),
+      rgba(45,212,191,0.20) 56%,
+      rgba(255,255,255,0.34)
+    );
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.88) inset,
+      0 4px 12px rgba(15,118,110,0.12);
+  }
+
+  .dark .apex-mobile-dock-item--active {
+    border-color: rgba(45, 212, 191, 0.56);
+    background: linear-gradient(
+      145deg,
+      rgba(13, 148, 136, 0.36),
+      rgba(15, 118, 110, 0.22) 58%,
+      rgba(15, 23, 42, 0.18)
+    );
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.24) inset,
+      0 5px 16px rgba(13,148,136,0.20);
+  }
+
+  .dark .apex-mobile-dock-item__active-glass {
+    border-color: rgba(94, 234, 212, 0.34);
+    background: linear-gradient(
+      145deg,
+      rgba(255,255,255,0.16),
+      rgba(20,184,166,0.20) 58%,
+      rgba(255,255,255,0.07)
+    );
+    box-shadow: 0 1px 0 rgba(255,255,255,0.22) inset, 0 4px 12px rgba(0,0,0,0.16);
+  }
+
+  .theme-paper .apex-mobile-dock-item--active {
+    border-color: rgba(13, 116, 110, 0.44);
+    background: linear-gradient(
+      145deg,
+      rgba(236, 253, 245, 0.90),
+      rgba(204, 251, 241, 0.58)
+    );
+  }
+}
+
