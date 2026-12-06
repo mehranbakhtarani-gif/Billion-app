@@ -38,4 +38,10 @@ check('responsive and reduced-motion fallbacks are explicit', () => {
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
-console.log('\nAll 6 Billion Glass UI shell tests passed.');
+check('mobile glass blur is capped to reduce GPU compositing cost', () => {
+  const mobileRules = css.match(/@media \(max-width: 767px\)[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(mobileRules, /--billion-glass-blur:\s*16px/);
+  assert.match(mobileRules, /backdrop-filter:\s*blur\(14px\)/);
+});
+
+console.log('\nAll 7 Billion Glass UI shell tests passed.');
