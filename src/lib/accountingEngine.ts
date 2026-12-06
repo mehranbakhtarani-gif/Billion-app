@@ -2783,7 +2783,7 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     }
   }
 
-  const invoice: Invoice = {
+  const invoiceBase: Invoice = {
     ...payload,
     items: reconciledItems,
     id: invoiceId,
@@ -2791,6 +2791,10 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     voucherId: voucher?.id,
     _version: 1,
     updatedByDevice: deviceId,
+  };
+  const invoice: Invoice = {
+    ...invoiceBase,
+    integrityHash: computeInvoiceIntegrityHash(invoiceBase),
   };
 
   return {
@@ -2992,6 +2996,76 @@ export function verifyVoucherIntegrityHash(
     return expectedLegacy === v.integrityHash;
   }
   return false;
+}
+
+/**
+ * Seal immutable commercial/tax content of an invoice. Settlement amounts, settlement status,
+ * and lastSettlementVoucherId are intentionally excluded because each settlement is a separate
+ * permanent treasury voucher; all invoice identity, lines, taxes, FX data and voucher linkage are covered.
+ */
+export function computeInvoiceIntegrityHash(invoice: Invoice): string {
+  const payload = JSON.stringify({
+    version: 1,
+    id: invoice.id,
+    ownerId: invoice.ownerId,
+    invoiceNumber: invoice.invoiceNumber,
+    taxSerial: invoice.taxSerial || null,
+    invoiceType: invoice.invoiceType,
+    date: invoice.date,
+    partyId: invoice.partyId,
+    partyName: invoice.partyName,
+    warehouse: invoice.warehouse,
+    costCenterId: invoice.costCenterId || null,
+    intermediaryId: invoice.intermediaryId || null,
+    intermediaryName: invoice.intermediaryName || null,
+    sourceInvoiceId: invoice.sourceInvoiceId || null,
+    currencyCode: invoice.currencyCode ? String(invoice.currencyCode).trim().toUpperCase() : 'IRR',
+    exchangeRate: canonicalOptionalDecimal(invoice.exchangeRate, 'نرخ ارز فاکتور'),
+    foreignSubtotal: canonicalOptionalDecimal(invoice.foreignSubtotal, 'جمع جزء ارزی فاکتور'),
+    foreignDiscount: canonicalOptionalDecimal(invoice.foreignDiscount, 'تخفیف ارزی فاکتور'),
+    foreignVatAmount: canonicalOptionalDecimal(invoice.foreignVatAmount, 'مالیات ارزی فاکتور'),
+    foreignGrandTotal: canonicalOptionalDecimal(invoice.foreignGrandTotal, 'جمع کل ارزی فاکتور'),
+    subtotal: assertStrictIntegerIrr(invoice.subtotal, 'جمع جزء در مُهر فاکتور', false),
+    discount: assertStrictIntegerIrr(invoice.discount, 'تخفیف در مُهر فاکتور', false),
+    vatAmount: assertStrictIntegerIrr(invoice.vatAmount, 'مالیات در مُهر فاکتور', false),
+    grandTotal: assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل در مُهر فاکتور', false),
+    voucherId: invoice.voucherId || null,
+    items: invoice.items.map((item) => ({
+      productId: item.productId,
+      sku: item.sku,
+      productName: item.productName,
+      unit: item.unit,
+      quantity: canonicalOptionalDecimal(item.quantity, 'مقدار کالا'),
+      secondaryUnit: item.secondaryUnit || null,
+      kgPerCarton: canonicalOptionalDecimal(item.kgPerCarton, 'وزن هر کارتن'),
+      cartonCount: canonicalOptionalDecimal(item.cartonCount, 'تعداد کارتن'),
+      bobbinUnit: item.bobbinUnit || null,
+      bobbinCount: canonicalOptionalDecimal(item.bobbinCount, 'تعداد بوبین'),
+      lotNumber: item.lotNumber || null,
+      unitPrice: assertStrictIntegerIrr(item.unitPrice, 'فی واحد در مُهر فاکتور', false),
+      unitCostSnapshot: item.unitCostSnapshot === undefined ? null : assertStrictIntegerIrr(item.unitCostSnapshot, 'بهای تمام‌شده واحد در مُهر فاکتور', false),
+      totalCostIrr: item.totalCostIrr === undefined ? null : assertStrictIntegerIrr(item.totalCostIrr, 'بهای تمام‌شده ردیف در مُهر فاکتور', false),
+      discount: assertStrictIntegerIrr(item.discount, 'تخفیف ردیف در مُهر فاکتور', false),
+      vatAmount: assertStrictIntegerIrr(item.vatAmount, 'مالیات ردیف در مُهر فاکتور', false),
+      lineTotal: assertStrictIntegerIrr(item.lineTotal, 'جمع ردیف در مُهر فاکتور', false),
+      foreignUnitPrice: canonicalOptionalDecimal(item.foreignUnitPrice, 'فی ارزی'),
+      foreignDiscount: canonicalOptionalDecimal(item.foreignDiscount, 'تخفیف ارزی ردیف'),
+      foreignVatAmount: canonicalOptionalDecimal(item.foreignVatAmount, 'مالیات ارزی ردیف'),
+      foreignLineTotal: canonicalOptionalDecimal(item.foreignLineTotal, 'جمع ارزی ردیف'),
+      consumedLayers: (item.consumedLayers || []).map((layer) => ({
+        layerId: layer.layerId,
+        qty: canonicalOptionalDecimal(layer.qty, 'مقدار لایه مصرف‌شده'),
+        unitCostIrr: assertStrictIntegerIrr(layer.unitCostIrr, 'بهای واحد لایه مصرف‌شده', false),
+        totalCostIrr: assertStrictIntegerIrr(layer.totalCostIrr, 'بهای کل لایه مصرف‌شده', false),
+      })),
+    })),
+  });
+  return 'iseal1_' + sha256HexSync(payload);
+}
+
+export function verifyInvoiceIntegrityHash(invoice: Invoice): boolean {
+  if (!invoice.integrityHash || !invoice.integrityHash.startsWith('iseal1_')) return false;
+  return computeInvoiceIntegrityHash(invoice) === invoice.integrityHash;
 }
 
 /**
@@ -4411,6 +4485,9 @@ export function planInvoiceCancellation(input: {
   }
   if (origVoucher.referenceId && origVoucher.referenceId !== invoice.id) {
     throw new Error('مرجع سند قطعی با شناسه فاکتور تطابق ندارد؛ ابطال متوقف شد.');
+  }
+  if (!verifyInvoiceIntegrityHash(invoice)) {
+    throw new Error('مُهر اصالت فاکتور وجود ندارد یا معتبر نیست؛ پیش از ابطال باید محتوای تجاری/مالی با سند مبدا تطبیق داده شود.');
   }
 
   const productMap = new Map(products.map((p) => [p.id, p]));
