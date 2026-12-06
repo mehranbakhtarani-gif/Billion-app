@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T00:48:37.797Z",
+  "generatedAt": "2026-12-06T10:26:43.464Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 319,
+  "fileCount": 321,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -149,6 +149,11 @@
       "sha256": "2442e31259259c4d403f821505c392232edd76e95adb5956135fdf22bdb1c34c"
     },
     {
+      "path": "docs/superpowers/plans/2026-12-06-glass-balanced-ui.md",
+      "bytes": 3041,
+      "sha256": "707a3b3bd424a01b112cd576ac6ebafc70ba9c55abfdc630c4d7b81c363d3863"
+    },
+    {
       "path": "eslint.config.mjs",
       "bytes": 2128,
       "sha256": "f92fe1ac47e34953ed823846749fe9173feda92340e2d2b836caecb4ca5eeb3b"
@@ -170,8 +175,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3477,
-      "sha256": "f799c851b66424a9e3cd0ed5d1e2102ff1ce95931bd00a9fad6d2bfb446f6aae"
+      "bytes": 3513,
+      "sha256": "451e7790e4bd9d84de2dc7160311796d662d9ea44ad20d6c103eab056a683352"
     },
     {
       "path": "public/_redirects",
@@ -265,8 +270,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 181613,
-      "sha256": "c9c80a3ff587d8c4cfa5b2ec8c0fcf97fdf7f36bca567096f3eff1b88970b85a"
+      "bytes": 181697,
+      "sha256": "3cb2a4252dc4adf31f4d4ae01bf28e646cea9e34df6fc0af8832d89f95d34346"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -920,8 +925,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 63248,
-      "sha256": "cf14a35f5ce0b0f5add3257ae342f12155a3f904724b29c978abbf3967f8776a"
+      "bytes": 66897,
+      "sha256": "58f2669fcaa634227c317da39ea006929ed79541bc980248bec3162580e2cea3"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1472,6 +1477,11 @@
       "path": "tests/fuzzy-search-and-audit.test.ts",
       "bytes": 33277,
       "sha256": "970570e7d25285a5212c246f6e060e2f4d06ef4f46c81134ac4e2995f657f8dc"
+    },
+    {
+      "path": "tests/glass-ui-shell.test.ts",
+      "bytes": 1516,
+      "sha256": "eb59789e8b125d6996c6829e684f44a7f0040eb00c87c19bdbbd0823648b1dee"
     },
     {
       "path": "tests/independent-supabase-pwa.test.ts",
