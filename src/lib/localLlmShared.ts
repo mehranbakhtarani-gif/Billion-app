@@ -3,7 +3,7 @@ export const LOCAL_LLM_MODEL = Object.freeze({
   family: 'Qwen3',
   parameters: '0.6B',
   license: 'Apache-2.0',
-  runtimeUrl: 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.0/+esm',
+  runtimeUrl: 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2',
   cacheKey: 'billion-local-ai-qwen3-06b-v1',
   approximateGpuDownloadMb: 570,
   approximateCpuDownloadMb: 920,

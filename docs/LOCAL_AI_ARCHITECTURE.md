@@ -1,6 +1,6 @@
 # Billion local AI runtime
 
-Billion's executive copilot runs inference on the current device. The browser runtime is Transformers.js 4.3.0, loaded from a pinned ESM distribution and cached by the PWA service worker. Model weights are cached by Transformers.js in browser Cache Storage.
+Billion's executive copilot runs inference on the current device. The browser runtime is Transformers.js 4.3.2, loaded from a pinned ESM distribution and cached by the PWA service worker. Model weights are cached by Transformers.js in browser Cache Storage.
 
 ## Model
 - Model: `onnx-community/Qwen3-0.6B-ONNX`
