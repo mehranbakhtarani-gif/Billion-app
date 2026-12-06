@@ -1013,7 +1013,7 @@ export default function App() {
         style={!sidebarCollapsed ? { width: `${sidebarWidth}px` } : undefined}
         className={`relative ${
           zenTableMode ? 'hidden' : 'hidden lg:flex lg:flex-col'
-        } apex-billion-sidebar shrink-0 my-3 mr-3 h-[calc(100dvh-1.5rem)] sticky top-3 rounded-2xl backdrop-blur-xl border shadow-[0_24px_64px_-28px_rgba(3,18,35,0.42)] ${
+        } apex-billion-sidebar shrink-0 my-3 mr-3 h-[calc(100dvh-1.5rem)] sticky top-3 rounded-2xl border shadow-[0_24px_64px_-28px_rgba(3,18,35,0.42)] ${
           isResizingSidebar ? '' : 'transition-[width] duration-200'
         } no-print ${
           sidebarCollapsed ? 'w-[72px] overflow-visible z-40' : 'overflow-hidden'
