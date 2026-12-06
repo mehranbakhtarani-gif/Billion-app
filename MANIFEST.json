@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T12:52:33.592Z",
+  "generatedAt": "2026-12-06T12:53:50.357Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -141,7 +141,7 @@
     {
       "path": "docs/LOCAL_AI_ARCHITECTURE.md",
       "bytes": 1913,
-      "sha256": "29bcd3dfd029dd5c0a1773935c8914507d66f28858f646d2f879c57dce791b7b"
+      "sha256": "fb1bd3407e364975868d6b01bbf224d00385ab3993102e11410fec8fa16dbbe3"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -1100,8 +1100,8 @@
     },
     {
       "path": "src/lib/localLlmShared.ts",
-      "bytes": 1181,
-      "sha256": "54407243b75e27439dcc52edc3a73ea55e783b8c2d1ac516f5249cc341fabfb4"
+      "bytes": 1176,
+      "sha256": "db0c05802c2baf6cab3538b2127d0b148ee5d0c81b49d6b851121ff2e3b31e4a"
     },
     {
       "path": "src/lib/localSmallLlm.ts",
