@@ -118,7 +118,7 @@ function scaleFiniteDecimalToBigInt(
     throw new IrrBoundaryError('مقیاس ثابت‌نقطه‌ای باید توان صحیحی از ۱۰ باشد.');
   }
 
-  const match = /^([+-]?)(\\d+)(?:\\.(\\d*))?(?:e([+-]?\\d+))?$/i.exec(String(value));
+  const match = /^([+-]?)(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(String(value));
   if (!match) {
     throw new IrrBoundaryError(`مقدار «${fieldLabel}» قالب اعشاری معتبر ندارد.`);
   }
@@ -129,7 +129,7 @@ function scaleFiniteDecimalToBigInt(
   if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 100) {
     throw new IrrBoundaryError(`مقدار «${fieldLabel}» توان اعشاری خارج از محدوده دارد.`);
   }
-  const digits = BigInt((integerPart + fractionPart).replace(/^0+(?=\\d)/, '') || '0');
+  const digits = BigInt((integerPart + fractionPart).replace(/^0+(?=\d)/, '') || '0');
   const shift = exponent - fractionPart.length + scaleDigits;
   const scaledAbs = shift >= 0
     ? digits * (10n ** BigInt(shift))
