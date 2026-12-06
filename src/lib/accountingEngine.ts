@@ -1305,6 +1305,111 @@ export function computeAuditReport(input: {
     targetModule: 'vouchers',
   });
 
+  // 14a. Invoice receivable/payable and settlement-voucher reconciliation.
+  const settlementReconciliationIssues: string[] = [];
+  const settlementReconciliationRefs: string[] = [];
+  for (const invoice of scopedInvoices) {
+    if (invoice.invoiceType === 'proforma') continue;
+    try {
+      const originalVoucher = vouchers.find(
+        (voucher) =>
+          voucher.id === invoice.voucherId ||
+          (voucher.referenceId === invoice.id && !voucher.reversalOfVoucherId)
+      );
+      if (!originalVoucher || originalVoucher.status !== 'permanent') {
+        settlementReconciliationIssues.push('فاکتور ' + invoice.invoiceNumber + ' فاقد سند قطعی مرجع است.');
+        settlementReconciliationRefs.push(invoice.id);
+        continue;
+      }
+      const prefix = 'settle_' + invoice.id + '_';
+      const settlements = vouchers.filter((voucher) => Boolean(voucher.referenceId?.startsWith(prefix)));
+      if (settlements.some((voucher) =>
+        voucher.status !== 'permanent' || !voucher.integrityHash || !verifyVoucherIntegrityHash(voucher) ||
+        voucher.totalDebit !== voucher.totalCredit
+      )) {
+        settlementReconciliationIssues.push('فاکتور ' + invoice.invoiceNumber + ' دارای سند تسویه غیرقطعی، نامتوازن یا فاقد مُهر معتبر است.');
+        settlementReconciliationRefs.push(invoice.id);
+        continue;
+      }
+      const isReceipt = invoice.invoiceType === 'sale' || invoice.invoiceType === 'purchase_return';
+      const initialPaidBig = originalVoucher.lines.reduce((sum, line) => {
+        const code = String(line.accountCode || '');
+        const paymentAccount = isReceipt
+          ? code.startsWith('101') || code.startsWith('102') || code.startsWith('103')
+          : code.startsWith('101') || code.startsWith('102') || code.startsWith('302');
+        if (!paymentAccount) return sum;
+        const amount = isReceipt ? line.debit : line.credit;
+        return sum + BigInt(assertStrictIntegerIrr(amount, 'تسویه اولیه در گزارش حسابرسی', false));
+      }, 0n);
+      const settlementTotalBig = settlements.reduce(
+        (sum, voucher) => sum + BigInt(assertStrictIntegerIrr(voucher.totalDebit, 'جمع تسویه در گزارش حسابرسی', false)),
+        0n
+      );
+      const invoicePaidBig =
+        BigInt(assertStrictIntegerIrr(invoice.paidCash, 'نقد فاکتور در گزارش حسابرسی', false)) +
+        BigInt(assertStrictIntegerIrr(invoice.paidBank, 'بانک فاکتور در گزارش حسابرسی', false)) +
+        BigInt(assertStrictIntegerIrr(invoice.paidCheque, 'چک فاکتور در گزارش حسابرسی', false));
+      const expectedSettlementBig =
+        BigInt(assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل فاکتور در گزارش حسابرسی', false)) -
+        initialPaidBig -
+        BigInt(assertStrictIntegerIrr(invoice.creditAmount, 'مانده فاکتور در گزارش حسابرسی', false));
+      const statusMismatch =
+        (invoice.status === 'settled' && invoice.creditAmount !== 0) ||
+        (invoice.status === 'issued' && invoice.creditAmount <= 0);
+      if (
+        expectedSettlementBig < 0n ||
+        expectedSettlementBig !== settlementTotalBig ||
+        invoicePaidBig !== initialPaidBig + settlementTotalBig ||
+        statusMismatch
+      ) {
+        settlementReconciliationIssues.push('فاکتور ' + invoice.invoiceNumber + ' با مبالغ تسویه خزانه و مانده حساب دریافتنی/پرداختنی تطابق ندارد.');
+        settlementReconciliationRefs.push(invoice.id);
+        continue;
+      }
+      if (invoice.status === 'cancelled') {
+        const reversal = vouchers.find(
+          (voucher) =>
+            voucher.status === 'permanent' &&
+            voucher.referenceId === invoice.id &&
+            voucher.reversalOfVoucherId === originalVoucher.id
+        );
+        if (
+          !reversal ||
+          !reversal.reversesVoucherIds?.includes(originalVoucher.id) ||
+          settlements.some((settlement) => !reversal.reversesVoucherIds?.includes(settlement.id))
+        ) {
+          settlementReconciliationIssues.push('ابطال فاکتور ' + invoice.invoiceNumber + ' همه اسناد تسویه مرتبط را معکوس نکرده است.');
+          settlementReconciliationRefs.push(invoice.id);
+        }
+      }
+    } catch (error) {
+      settlementReconciliationIssues.push(
+        'فاکتور ' + invoice.invoiceNumber + ' دارای مبلغ یا ساختار تسویه نامعتبر است: ' +
+        (error instanceof Error ? error.message : String(error))
+      );
+      settlementReconciliationRefs.push(invoice.id);
+    }
+  }
+  checks.push({
+    id: 'invoice-settlement-reconciliation',
+    title: 'تطبیق فاکتور با اسناد دریافت/پرداخت و تسویه‌های خزانه',
+    category: 'حساب‌های دریافتنی و پرداختنی',
+    status: settlementReconciliationIssues.length === 0 ? 'pass' : 'error',
+    severity: settlementReconciliationIssues.length === 0 ? 'info' : 'critical',
+    summary: settlementReconciliationIssues.length === 0
+      ? 'مانده و تسویه تمام فاکتورهای ثبت‌شده با اسناد خزانه تطبیق دارد.'
+      : settlementReconciliationIssues.length + ' فاکتور دارای مغایرت در سند مرجع، تسویه یا سند برگشت است.',
+    details: settlementReconciliationIssues,
+    relatedRefs: settlementReconciliationRefs,
+    probableCause: settlementReconciliationIssues.length > 0
+      ? 'تغییر مانده فاکتور بدون سند خزانه، حذف/عدم ثبت سند تسویه یا ابطال ناقص زنجیره پرداخت.'
+      : undefined,
+    suggestedFix: settlementReconciliationIssues.length > 0
+      ? 'فاکتور، سند مرجع، اسناد تسویه و سند برگشت را با هم تطبیق دهید؛ مانده را مستقیم ویرایش نکنید.'
+      : undefined,
+    targetModule: 'invoices',
+  });
+
   // 14b. Posted invoice commercial/tax content seal.
   const unsealedInvoices = scopedInvoices.filter(
     (invoice) => invoice.invoiceType !== 'proforma' && !verifyInvoiceIntegrityHash(invoice)
