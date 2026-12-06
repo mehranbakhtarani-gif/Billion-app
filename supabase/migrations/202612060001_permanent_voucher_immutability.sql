@@ -375,6 +375,7 @@ begin
   end if;
 
   if v_invoice_status = 'cancelled' then
+    v_reference_prefix := 'settle_' || new.record_id || '_';
     select exists (
       select 1
       from public.holoo_apex_records reversal
@@ -384,10 +385,20 @@ begin
         and reversal.payload ->> 'status' = 'permanent'
         and reversal.payload ->> 'referenceId' = new.record_id
         and reversal.payload ->> 'reversalOfVoucherId' = v_voucher_id
+        and coalesce(reversal.payload -> 'reversesVoucherIds', '[]'::jsonb) ? v_voucher_id
+        and not exists (
+          select 1
+          from public.holoo_apex_records settlement
+          where settlement.workspace_id = new.workspace_id
+            and settlement.collection_name = 'vouchers'
+            and settlement.deleted_at is null
+            and left(coalesce(settlement.payload ->> 'referenceId', ''), length(v_reference_prefix)) = v_reference_prefix
+            and not (coalesce(reversal.payload -> 'reversesVoucherIds', '[]'::jsonb) ? settlement.record_id)
+        )
     ) into v_reversal_found;
 
     if not v_reversal_found then
-      raise exception 'CANCELLED_INVOICE_REQUIRES_PERMANENT_REVERSAL_VOUCHER'
+      raise exception 'CANCELLED_INVOICE_REQUIRES_REVERSAL_OF_ORIGINAL_AND_ALL_SETTLEMENTS'
         using errcode = '23514';
     end if;
   end if;
