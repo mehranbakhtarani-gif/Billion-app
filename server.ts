@@ -2171,9 +2171,9 @@ async function startServer() {
       });
       return;
     }
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
-      .split(',')[0]
-      .trim();
+    // Use Express's proxy-aware client IP resolution; never trust a caller-supplied
+    // first X-Forwarded-For value directly for an authentication security control.
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown').trim();
     const allowed = await checkExpressPersistentRateLimit(
       cfg,
       `device-login:${ip}:${workspaceId}:${deviceLabel}`
