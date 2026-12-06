@@ -75,3 +75,5 @@ Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification a
 5. Perform a controlled restore drill into an isolated test workspace and verify ledger/report balances afterward.
 
 **Stage 1–2 status: partially complete; not production-ready.** No production Worker deployment, database DDL, migration, or accounting-data mutation was performed in this execution.
+
+- RLS policy audit: all 42 public tables have at least one policy (47 policies total); no permissive policy with an unconditional TRUE predicate was found. 37 policies target anon and 47 target authenticated; table-level RLS remains enabled across all 42 tables.
