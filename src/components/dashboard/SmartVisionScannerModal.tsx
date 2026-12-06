@@ -22,24 +22,6 @@ interface ExtractedScanItem {
   unitPriceIrr?: number;
 }
 
-interface ExtractedVisionDocument {
-  documentType: 'receipt' | 'invoice' | 'cheque' | 'voucher';
-  confidencePct?: number;
-  dateShamsi?: string;
-  dueDateShamsi?: string;
-  amountIrr: number;
-  partyName?: string;
-  bankName?: string;
-  sayadiId?: string;
-  serial?: string;
-  chequeDirection?: ChequeDirection;
-  invoiceType?: 'purchase' | 'sale' | 'proforma';
-  description: string;
-  suggestedDebitAccountCode?: string;
-  suggestedCreditAccountCode?: string;
-  items?: ExtractedScanItem[];
-  warnings?: string[];
-}
 
 interface SmartVisionScannerModalProps {
   open: boolean;
@@ -65,16 +47,10 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-async function compressImageIfNeeded(file: File): Promise<{ base64: string; mimeType: string; previewUrl: string }> {
+async function prepareImagePreview(file: File): Promise<string> {
   const dataUrl = await readFileAsDataUrl(file);
   const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
-  const originalMime = allowedMimes.includes(file.type.toLowerCase()) ? file.type.toLowerCase() : 'image/jpeg';
-
-  // Keep images under ~3.5MB for fast multimodal Vision OCR upload
-  if (file.size <= 3_500_000 && allowedMimes.includes(file.type.toLowerCase())) {
-    const base64 = dataUrl.split(',')[1] || '';
-    return { base64, mimeType: originalMime, previewUrl: dataUrl };
-  }
+  if (file.size <= 3_500_000 && allowedMimes.includes(file.type.toLowerCase())) return dataUrl;
 
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -86,17 +62,11 @@ async function compressImageIfNeeded(file: File): Promise<{ base64: string; mime
       canvas.height = Math.max(1, Math.round(img.height * scale));
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        const base64 = dataUrl.split(',')[1] || '';
-        resolve({ base64, mimeType: originalMime, previewUrl: dataUrl });
+        resolve(dataUrl);
         return;
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const compressed = canvas.toDataURL('image/jpeg', 0.84);
-      resolve({
-        base64: compressed.split(',')[1] || '',
-        mimeType: 'image/jpeg',
-        previewUrl: compressed,
-      });
+      resolve(canvas.toDataURL('image/jpeg', 0.84));
     };
     img.onerror = () => reject(new Error('تصویر انتخاب‌شده قابل پردازش نیست.'));
     img.src = dataUrl;
@@ -141,12 +111,12 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
   const [partyName, setPartyName] = useState('');
   const [bankName, setBankName] = useState('');
   const [sayadiId, setSayadiId] = useState('');
-  const [serial, setSerial] = useState('');
+  const serial = '';
   const [chequeDirection, setChequeDirection] = useState<ChequeDirection>('receivable');
   const [description, setDescription] = useState('');
   const [debitCode, setDebitCode] = useState('60101');
   const [creditCode, setCreditCode] = useState('10201');
-  const [extractedItems, setExtractedItems] = useState<ExtractedScanItem[]>([]);
+  const extractedItems: ExtractedScanItem[] = [];
 
   const leafAccounts = useMemo(
     () => accounts.filter((a) => a.level === 'moein' || a.level === 'tafsili'),
@@ -178,7 +148,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
     setScanning(true);
 
     try {
-      const { previewUrl: url } = await compressImageIfNeeded(file);
+      const url = await prepareImagePreview(file);
       setPreviewUrl(url);
       setConfidencePct(null);
       setErrorMsg(
@@ -548,6 +518,19 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
 
                 {docType === 'cheque' && (
                   <>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        جهت چک
+                      </label>
+                      <select
+                        value={chequeDirection}
+                        onChange={(e) => setChequeDirection(e.target.value as ChequeDirection)}
+                        className="w-full h-9 px-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
+                      >
+                        <option value="receivable">دریافتی</option>
+                        <option value="payable">پرداختی</option>
+                      </select>
+                    </div>
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                         شناسه صیادی ۱۶ رقمی

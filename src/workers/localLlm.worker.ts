@@ -24,26 +24,26 @@ type TextGenerator = (
 
 let generator: TextGenerator | null = null;
 let activeBackend: 'webgpu' | 'wasm' | null = null;
-let runtimeModule: {
+type TransformersRuntime = {
   pipeline: (task: string, model: string, options: Record<string, unknown>) => Promise<unknown>;
   env: Record<string, unknown>;
-} | null = null;
+};
+let runtimeModule: TransformersRuntime | null = null;
 
-async function initializeRuntime(): Promise<typeof runtimeModule> {
+async function initializeRuntime(): Promise<TransformersRuntime> {
   if (runtimeModule) return runtimeModule;
   const runtime = await import(/* @vite-ignore */ LOCAL_LLM_MODEL.runtimeUrl) as unknown as NonNullable<typeof runtimeModule>;
   runtime.env.useBrowserCache = true;
   runtime.env.useWasmCache = true;
   runtime.env.cacheKey = LOCAL_LLM_MODEL.cacheKey;
-  runtime.env.allowRemoteModels = true;
-  runtimeModule = runtime;
+    runtimeModule = runtime;
   return runtimeModule;
 }
 
-async function loadModel(requestId: number, preferWebGPU: boolean): Promise<'webgpu' | 'wasm'> {
+async function loadModel(requestId: number, preferWebGPU: boolean, allowRemoteModels: boolean): Promise<'webgpu' | 'wasm'> {
   if (generator && activeBackend) return activeBackend;
   const runtime = await initializeRuntime();
-  if (!runtime) throw new Error('موتور اجرای مدل بارگذاری نشد.');
+  runtime.env.allowRemoteModels = allowRemoteModels;
 
   const progressCallback = (info: unknown) => {
     if (!info || typeof info !== 'object') return;
@@ -94,7 +94,7 @@ scope.onmessage = async (event) => {
   const { requestId, action, payload } = event.data;
   try {
     if (action === 'load') {
-      const backend = await loadModel(requestId, Boolean(payload?.preferWebGPU));
+      const backend = await loadModel(requestId, Boolean(payload?.preferWebGPU), true);
       scope.postMessage({ requestId, type: 'result', result: backend });
       return;
     }
@@ -104,7 +104,7 @@ scope.onmessage = async (event) => {
       scope.postMessage({ requestId, type: 'result', result: true });
       return;
     }
-    if (!generator) await loadModel(requestId, true);
+    if (!generator) await loadModel(requestId, true, false);
     if (!generator) throw new Error('مدل محلی آماده نیست.');
     const conversation = [
       { role: 'system', content: String(payload?.systemPrompt || '') },

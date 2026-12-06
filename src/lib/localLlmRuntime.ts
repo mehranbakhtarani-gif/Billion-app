@@ -171,11 +171,16 @@ export async function generateLocalLlmResponse(input: {
   messages: LocalLlmMessage[];
 }): Promise<string> {
   if (!isLocalLlmModelInstalled()) throw new Error('مدل زبانی محلی روی این دستگاه نصب نشده است.');
-  const result = await requestWorker('generate', {
-    systemPrompt: input.systemPrompt,
-    messages: input.messages,
-  });
-  return typeof result === 'string' ? result : '';
+  try {
+    const result = await requestWorker('generate', {
+      systemPrompt: input.systemPrompt,
+      messages: input.messages,
+    });
+    return typeof result === 'string' ? result : '';
+  } catch (error) {
+    setInstalledFlag(false);
+    throw error;
+  }
 }
 
 export async function clearLocalLlmModelData(): Promise<void> {
