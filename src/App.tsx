@@ -1000,7 +1000,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={appearancePrefs.reducedMotion ? 'always' : 'user'}>
-    <div className="h-dvh min-h-0 overflow-hidden flex bg-[#F8FAFC] dark:bg-[#0B0F17] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(13,148,136,0.13),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.08),transparent_45%)] text-[#0F172A] dark:text-slate-100 transition-colors">
+    <div className="billion-app-shell h-dvh min-h-0 overflow-hidden flex text-[#0F172A] dark:text-slate-100 transition-colors">
       <a
         href="#main-accounting-viewport"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-teal-600 focus:text-white focus:text-xs focus:font-semibold"
@@ -1013,7 +1013,7 @@ export default function App() {
         style={!sidebarCollapsed ? { width: `${sidebarWidth}px` } : undefined}
         className={`relative ${
           zenTableMode ? 'hidden' : 'hidden lg:flex lg:flex-col'
-        } shrink-0 my-3 mr-3 h-[calc(100dvh-1.5rem)] sticky top-3 rounded-2xl bg-white/85 dark:bg-[#161B26]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-[0_8px_32px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)] ${
+        } apex-billion-sidebar shrink-0 my-3 mr-3 h-[calc(100dvh-1.5rem)] sticky top-3 rounded-2xl backdrop-blur-xl border shadow-[0_24px_64px_-28px_rgba(3,18,35,0.42)] ${
           isResizingSidebar ? '' : 'transition-[width] duration-200'
         } no-print ${
           sidebarCollapsed ? 'w-[72px] overflow-visible z-40' : 'overflow-hidden'
