@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T00:01:54.096Z",
+  "generatedAt": "2026-12-06T00:03:27.402Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -465,8 +465,8 @@
     },
     {
       "path": "src/components/InventoryView.tsx",
-      "bytes": 139870,
-      "sha256": "c7aa04995b9fee2ac5d250eec2b902e5f0285b6d8a88e9c3e5cc18f97a58c02d"
+      "bytes": 140821,
+      "sha256": "c4597f8113dc42e7b7ba6e71b927cc7a479733e70be9167503343c26219b45a6"
     },
     {
       "path": "src/components/InvoiceInspectorDrawer.tsx",
@@ -860,8 +860,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 200449,
-      "sha256": "869b84c2d6abcbecda8a2575f87b8ab2fe1c77307aeda0423423f8413bdd1f8b"
+      "bytes": 201473,
+      "sha256": "5c2e3965c5dada86ad40b3cb0462e8cbe70e35afbe42357b94c9412a7ab34dda"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
