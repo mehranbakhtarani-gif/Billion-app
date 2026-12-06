@@ -229,7 +229,8 @@ begin
     end if;
     if coalesce(new.payload ->> 'invoiceType', '') <> 'proforma'
        and (coalesce(new.payload ->> 'integrityHash', '') = ''
-            or coalesce(new.payload ->> 'voucherId', '') = '') then
+            or coalesce(new.payload ->> 'voucherId', '') = ''
+            or coalesce(new.payload ->> 'status', '') not in ('issued', 'settled')) then
       raise exception 'POSTED_INVOICE_REQUIRES_INTEGRITY_SEAL_AND_VOUCHER'
         using errcode = '23514';
     end if;
@@ -256,9 +257,10 @@ begin
 
   -- Draft/proforma documents may be edited until they are converted into a posted invoice.
   if old.payload ->> 'invoiceType' = 'proforma' then
-    if new.payload ->> 'invoiceType' <> 'proforma'
+    if coalesce(new.payload ->> 'invoiceType', '') <> 'proforma'
        and (coalesce(new.payload ->> 'integrityHash', '') = ''
-            or coalesce(new.payload ->> 'voucherId', '') = '') then
+            or coalesce(new.payload ->> 'voucherId', '') = ''
+            or coalesce(new.payload ->> 'status', '') not in ('issued', 'settled')) then
       raise exception 'PROFORMA_CONVERSION_REQUIRES_SEALED_INVOICE_AND_VOUCHER'
         using errcode = '23514';
     end if;
@@ -302,9 +304,11 @@ begin
       using errcode = '23514';
   end if;
 
-  if new.payload ->> 'status' not in ('issued', 'settled', 'cancelled')
+  if coalesce(new.payload ->> 'status', '') not in ('issued', 'settled', 'cancelled')
      or (new.payload ->> 'status' = 'settled' and coalesce((new.payload ->> 'creditAmount')::numeric, 0) <> 0)
      or (old.payload ->> 'status' = 'settled' and new.payload ->> 'status' = 'issued')
+     or (old.payload ->> 'status' = 'issued' and new.payload ->> 'status' = 'settled' and v_paid_delta <= 0)
+     or (new.payload ->> 'status' = 'issued' and coalesce((new.payload ->> 'creditAmount')::numeric, 0) <= 0)
      or (new.payload ->> 'status' = 'cancelled' and v_paid_delta <> 0) then
     raise exception 'INVALID_POSTED_INVOICE_STATUS_TRANSITION'
       using errcode = '23514';
@@ -364,8 +368,8 @@ begin
     and deleted_at is null;
 
   if not found
-     or v_voucher_payload ->> 'status' <> 'permanent'
-     or v_voucher_payload ->> 'referenceId' <> new.record_id then
+     or v_voucher_payload ->> 'status' is distinct from 'permanent'
+     or v_voucher_payload ->> 'referenceId' is distinct from new.record_id then
     raise exception 'POSTED_INVOICE_VOUCHER_LINK_INVALID'
       using errcode = '23514';
   end if;
@@ -408,7 +412,7 @@ begin
       and deleted_at is null;
 
     if not found
-       or v_settlement_payload ->> 'status' <> 'permanent'
+       or v_settlement_payload ->> 'status' is distinct from 'permanent'
        or left(coalesce(v_settlement_payload ->> 'referenceId', ''), length(v_reference_prefix)) <> v_reference_prefix
        or coalesce((v_settlement_payload ->> 'totalDebit')::numeric, 0) <> v_paid_delta
        or coalesce((v_settlement_payload ->> 'totalCredit')::numeric, 0) <> v_paid_delta then
