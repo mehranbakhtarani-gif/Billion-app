@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T00:48:37.797Z",
+  "generatedAt": "2026-12-06T12:34:53.814Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 319,
+  "fileCount": 321,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -165,13 +165,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 353999,
-      "sha256": "ccba3e20de8c62c1c0ad456d37463142aa24ee5249aca4b3259244a14eb2cd0d"
+      "bytes": 354251,
+      "sha256": "21591f73528c620625c3343437a6c0bc5c02325fc3701ca670c8562ffd277b8d"
     },
     {
       "path": "package.json",
-      "bytes": 3477,
-      "sha256": "f799c851b66424a9e3cd0ed5d1e2102ff1ce95931bd00a9fad6d2bfb446f6aae"
+      "bytes": 3539,
+      "sha256": "5c622dc61c56ca959d23b3a3c507653b8c231fee9e363d2e951fcb9346d49168"
     },
     {
       "path": "public/_redirects",
@@ -265,8 +265,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 181613,
-      "sha256": "c9c80a3ff587d8c4cfa5b2ec8c0fcf97fdf7f36bca567096f3eff1b88970b85a"
+      "bytes": 179870,
+      "sha256": "428909d1c76cd5cd5db648e2ac0c03c8f73013405f2465ee6f89bf485a701610"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -920,8 +920,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 63248,
-      "sha256": "cf14a35f5ce0b0f5add3257ae342f12155a3f904724b29c978abbf3967f8776a"
+      "bytes": 64735,
+      "sha256": "46a9b00a2154ee233fadc8802f969c09134e1ed0e621d009377e0bf559482242"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1102,6 +1102,11 @@
       "path": "src/lib/meshTransportConfig.ts",
       "bytes": 4733,
       "sha256": "f1a412cb8677f40272c2bfce84de302e061ee6c4a2edb4b080b6e77e91cdf823"
+    },
+    {
+      "path": "src/lib/mobileNavigation.ts",
+      "bytes": 1100,
+      "sha256": "507187ce858318d0d62268af4bcbab37085aa73180828dfd4b5901783beab732"
     },
     {
       "path": "src/lib/modulePreloader.ts",
@@ -1502,6 +1507,11 @@
       "path": "tests/memory-leak-guard.test.ts",
       "bytes": 4936,
       "sha256": "cd0bdd14e29a95aa19eafac190d2d0cc86e6699dbb5de130c45aaabbe4a527f6"
+    },
+    {
+      "path": "tests/mobile-navigation.test.ts",
+      "bytes": 1125,
+      "sha256": "0b8d00348429d0825f577cd3de061e05202f44f94ce6ad69129178304234ff85"
     },
     {
       "path": "tests/module-preloader-policy.test.ts",
