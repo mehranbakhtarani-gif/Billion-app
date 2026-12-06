@@ -173,3 +173,65 @@ html.theme-paper {
   .apex-quick-create:hover,
   .apex-quick-create:active { transform: none; }
 }
+
+
+/* Executive KPI bento: one dominant liquidity card with two supporting cards. */
+.apex-kpi-grid > [data-kpi-id="balance"] { grid-column: span 1; }
+.apex-kpi-grid > [data-kpi-id="receivables"],
+.apex-kpi-grid > [data-kpi-id="inventory"] { grid-column: span 1; }
+@media (min-width: 768px) {
+  .apex-kpi-grid > [data-kpi-id="balance"] { grid-column: span 2; }
+}
+@media (min-width: 1280px) {
+  .apex-kpi-grid > [data-kpi-id="balance"] { grid-column: span 6; }
+  .apex-kpi-grid > [data-kpi-id="receivables"],
+  .apex-kpi-grid > [data-kpi-id="inventory"] { grid-column: span 3; }
+}
+.apex-kpi-card {
+  min-height: 218px;
+  border: 1px solid rgba(15, 118, 110, 0.16);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(45, 212, 191, 0.14), transparent 38%),
+    linear-gradient(132deg, rgba(255,255,255,0.94), rgba(240,248,250,0.82) 62%, rgba(230,246,244,0.76));
+  box-shadow: 0 18px 42px -32px rgba(8,47,73,0.48), 0 1px 0 rgba(255,255,255,0.88) inset;
+  transition: transform 260ms cubic-bezier(0.2,0.8,0.2,1), border-color 260ms ease, box-shadow 260ms ease;
+}
+.apex-kpi-card::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -3.25rem;
+  inset-block-end: -4.25rem;
+  width: 10rem;
+  height: 10rem;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(20,184,166,0.13), transparent 68%);
+  pointer-events: none;
+}
+.apex-kpi-card:focus-visible {
+  outline: 2px solid rgba(20,184,166,0.8);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .apex-kpi-card[data-hover-elevate="on"]:hover {
+    transform: translateY(-3px);
+    border-color: rgba(13,148,136,0.36);
+    box-shadow: 0 24px 48px -30px rgba(8,47,73,0.52), 0 1px 0 rgba(255,255,255,0.9) inset;
+  }
+}
+.dark .apex-kpi-card {
+  border-color: rgba(94,234,212,0.16);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(45,212,191,0.15), transparent 38%),
+    linear-gradient(132deg, rgba(18,39,57,0.96), rgba(11,28,44,0.92) 62%, rgba(9,43,48,0.86));
+  box-shadow: 0 22px 48px -32px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.09) inset;
+}
+.theme-paper .apex-kpi-card {
+  border-color: rgba(120,98,61,0.2);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(15,118,110,0.10), transparent 38%),
+    linear-gradient(132deg, rgba(255,253,247,0.96), rgba(245,239,225,0.88) 62%, rgba(232,239,222,0.82));
+  box-shadow: 0 18px 42px -32px rgba(85,67,38,0.3), 0 1px 0 rgba(255,255,255,0.84) inset;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apex-kpi-card { transition: none; }
+}
