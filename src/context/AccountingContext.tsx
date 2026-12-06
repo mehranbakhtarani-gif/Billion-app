@@ -1068,11 +1068,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       const normCode = normalizeCurrencyCode(payload.currencyCode);
       const isFx = isForeignCurrency(normCode);
-      if (isFx && (!Number.isFinite(payload.exchangeRate) || Number(payload.exchangeRate) <= 0)) {
+      const fxCurrencyDef = currencies.find((cur) => normalizeCurrencyCode(cur.code) === normCode);
+      if (isFx && (!fxCurrencyDef || !fxCurrencyDef.active || !Number.isFinite(payload.exchangeRate) || Number(payload.exchangeRate) <= 0)) {
         throw new Error(`برای سند ارزی ${normCode} نرخ تبدیل معتبر و بزرگ‌تر از صفر الزامی است.`);
       }
       const safeRate = isFx ? Number(payload.exchangeRate) : undefined;
-      const fxDecimals = currencies.find((cur) => normalizeCurrencyCode(cur.code) === normCode)?.decimalPlaces ?? 2;
+      const fxDecimals = fxCurrencyDef?.decimalPlaces ?? 2;
       const cleanLines = sanitizedLines.slice(0, MAX_VOUCHER_LINES);
       const foreignTotalDebit = isFx
         ? roundCurrency(
@@ -1192,11 +1193,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const cleanLines = sanitizedLines.slice(0, MAX_VOUCHER_LINES);
       const normCode = normalizeCurrencyCode(payload.currencyCode);
       const isFx = isForeignCurrency(normCode);
-      if (isFx && (!Number.isFinite(payload.exchangeRate) || Number(payload.exchangeRate) <= 0)) {
+      const fxCurrencyDef = currencies.find((cur) => normalizeCurrencyCode(cur.code) === normCode);
+      if (isFx && (!fxCurrencyDef || !fxCurrencyDef.active || !Number.isFinite(payload.exchangeRate) || Number(payload.exchangeRate) <= 0)) {
         throw new Error(`برای سند ارزی ${normCode} نرخ تبدیل معتبر و بزرگ‌تر از صفر الزامی است.`);
       }
       const safeRate = isFx ? Number(payload.exchangeRate) : 1;
-      const fxDecimals = currencies.find((cur) => normalizeCurrencyCode(cur.code) === normCode)?.decimalPlaces ?? 2;
+      const fxDecimals = fxCurrencyDef?.decimalPlaces ?? 2;
       const foreignTotalDebit = isFx
         ? roundCurrency(
             cleanLines.reduce((s, l) => s + (Number(l.foreignDebit) || 0), 0),
@@ -1289,6 +1291,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
       if (target.status === 'permanent') {
         showToast('این سند قبلاً قطعی شده است.', 'warning');
+        return;
+      }
+      if (isForeignCurrency(target.currencyCode) && (!Number.isFinite(target.exchangeRate) || (target.exchangeRate ?? 0) <= 0)) {
+        showToast('سند ارزی بدون نرخ تبدیل معتبر قابل قطعی‌سازی نیست.', 'error');
         return;
       }
       const fy = target.fiscalYear || extractFiscalYearFromDate(target.date);
