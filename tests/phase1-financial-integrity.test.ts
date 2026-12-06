@@ -7,6 +7,7 @@ import {
   computePartyBalances,
   computeTrialBalance,
   computeVoucherIntegrityHash,
+  extractFiscalYearFromDate,
   filterVouchersForReport,
   planAtomicInvoiceCommit,
   planInvoiceCancellation,
@@ -16,6 +17,7 @@ import {
 import { convertForeignToIrr, convertIrrToForeign, roundCurrency } from '../src/lib/currency';
 import { addCurrency, IrrBoundaryError, mulQtyByCurrency, subCurrency } from '../src/lib/moneyMath';
 import { Invoice, InvoiceItem, Party, Product, Voucher } from '../src/types/accounting';
+import { isValidJalaliDate } from '../src/lib/jalaliCalendar';
 
 const tests: { name: string; fn: () => void }[] = [];
 function test(name: string, fn: () => void) {
@@ -202,6 +204,38 @@ test('atomic invoice planner returns a verifiable seal for a posted sale', () =>
   assert.ok(plan.voucher);
   assert.ok(plan.invoice.integrityHash);
   assert.equal(verifyInvoiceIntegrityHash(plan.invoice), true);
+});
+
+test('Jalali leap-day and fiscal-year rollover boundaries are explicit', () => {
+  assert.equal(isValidJalaliDate('1403/12/30'), true);
+  assert.equal(isValidJalaliDate('1404/12/30'), false);
+  assert.equal(isValidJalaliDate('1404/07/31'), false);
+  assert.equal(isValidJalaliDate('1405/01/01'), true);
+  assert.equal(extractFiscalYearFromDate('1405/01/01'), '1405');
+});
+
+test('invoice planner rejects sales that would drive inventory below zero', () => {
+  const seed = createHolooSeedData('owner_phase1');
+  const product = makeProduct(seed.products[0], { stock: 1 });
+  const party = seed.parties.find((p) => p.partyType === 'customer') || seed.parties[0];
+  const base = makeInvoicePayload(product, party);
+  const payload = {
+    ...base,
+    items: [{ ...base.items[0], quantity: 2, lineTotal: 200 }],
+    subtotal: 200,
+    grandTotal: 200,
+    paidCash: 200,
+  };
+  assert.throws(() => planAtomicInvoiceCommit({
+    invoiceId: 'inv_negative_stock',
+    voucherId: 'vch_negative_stock',
+    nextVoucherNumber: 1,
+    ownerId: 'owner_phase1',
+    deviceId: 'device_phase1',
+    payload,
+    products: [product],
+    party,
+  }), /موجودی|منفی|کافی/);
 });
 
 test('fiscal-year reports use explicit voucher fiscalYear rather than date prefix alone', () => {
