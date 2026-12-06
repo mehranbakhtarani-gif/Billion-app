@@ -538,6 +538,7 @@ export default function App() {
     const root = document.documentElement;
     root.classList.toggle('dark', themeMode === 'dark');
     root.classList.toggle('theme-paper', themeMode === 'paper');
+    root.dataset.theme = themeMode === 'dark' ? 'dark' : 'light';
     try {
       window.localStorage.setItem('holoo_theme_mode', themeMode);
     } catch {
