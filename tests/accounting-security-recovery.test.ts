@@ -244,6 +244,7 @@ test('Atomic Invoice Commit: Rejects completely on insufficient stock, settlemen
         nextVoucherNumber: 902,
         ownerId: 'test_owner',
         deviceId: 'dev_test',
+        party,
         payload: {
           invoiceNumber: 'SL-FAIL-1',
           invoiceType: 'sale',
@@ -288,6 +289,7 @@ test('Atomic Invoice Commit: Rejects completely on insufficient stock, settlemen
         nextVoucherNumber: 903,
         ownerId: 'test_owner',
         deviceId: 'dev_test',
+        party,
         payload: {
           invoiceNumber: 'SL-FAIL-2',
           invoiceType: 'sale',
@@ -332,6 +334,7 @@ test('Atomic Invoice Commit: Rejects completely on insufficient stock, settlemen
         nextVoucherNumber: 904,
         ownerId: 'test_owner',
         deviceId: 'dev_test',
+        party,
         payload: {
           invoiceNumber: 'PR-FAIL-3',
           invoiceType: 'purchase',
@@ -618,6 +621,7 @@ test('Stage 10 [Scenario 8]: Mixed Settlement Sale (Cash + Bank + Cheque + Credi
     deviceId: 'dev_1',
     defaultCostingMethod: 'fifo',
     products: [prod],
+    party: seed.parties[1],
     payload: {
       invoiceNumber: 'PR-101',
       invoiceType: 'purchase',
@@ -920,6 +924,7 @@ test('Stage 10 [Scenario 12]: End-to-End Full Reconciliation (TB, BS, P&L, Cash 
     deviceId: 'dev_e2e',
     defaultCostingMethod: 'fifo',
     products,
+    party: vend,
     payload: {
       invoiceNumber: 'E2E-P1',
       invoiceType: 'purchase',
@@ -953,6 +958,7 @@ test('Stage 10 [Scenario 12]: End-to-End Full Reconciliation (TB, BS, P&L, Cash 
     deviceId: 'dev_e2e',
     defaultCostingMethod: 'fifo',
     products,
+    party: vend,
     payload: {
       invoiceNumber: 'E2E-P2',
       invoiceType: 'purchase',
@@ -987,6 +993,7 @@ test('Stage 10 [Scenario 12]: End-to-End Full Reconciliation (TB, BS, P&L, Cash 
     deviceId: 'dev_e2e',
     defaultCostingMethod: 'fifo',
     products,
+    party: cust,
     payload: {
       invoiceNumber: 'E2E-S1',
       invoiceType: 'sale',
