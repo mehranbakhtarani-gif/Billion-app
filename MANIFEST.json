@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T12:53:50.357Z",
+  "generatedAt": "2026-12-06T14:08:42.897Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 324,
+  "fileCount": 326,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 5819,
-      "sha256": "72f890afb013a7c50a82f9d9bf3bbe7fc1cfcb247903869df109e9fd34dc4983"
+      "bytes": 5974,
+      "sha256": "d3e45a28e8708d61e5c99f8e5977ad864ebf85bdfddd9613746bf27a27fd3060"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -170,13 +170,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 353999,
-      "sha256": "ccba3e20de8c62c1c0ad456d37463142aa24ee5249aca4b3259244a14eb2cd0d"
+      "bytes": 354251,
+      "sha256": "21591f73528c620625c3343437a6c0bc5c02325fc3701ca670c8562ffd277b8d"
     },
     {
       "path": "package.json",
-      "bytes": 3516,
-      "sha256": "bef6f796a25661c78f72c123b7e894edc48cd029c8620e046a37c1de8b2bf596"
+      "bytes": 3578,
+      "sha256": "d43c35e281fafc0d80c640b184d52a8b25895ccd7ca97d69bcb5bca180e18b02"
     },
     {
       "path": "public/_redirects",
@@ -270,8 +270,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 181613,
-      "sha256": "c9c80a3ff587d8c4cfa5b2ec8c0fcf97fdf7f36bca567096f3eff1b88970b85a"
+      "bytes": 178508,
+      "sha256": "baa49ecce50857313cfd29a6df54692128a87ce8420d0d19fe2adc9baf7eaa5c"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -440,8 +440,8 @@
     },
     {
       "path": "src/components/FloatingTapeCalculator.tsx",
-      "bytes": 19976,
-      "sha256": "8736af6f30009b6bd549503dc0ed56f0ed9f049c43388d6ac6aeb3e2e6f9774c"
+      "bytes": 19752,
+      "sha256": "ab5608130afba88331eb286f33753dea40866d64ea77f98dbc0ffc35c333c4d1"
     },
     {
       "path": "src/components/FuzzyTableSearch.tsx",
@@ -650,8 +650,8 @@
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
-      "bytes": 34665,
-      "sha256": "a67a6050b30790157f9a53ece80333bcc8c44f237fdccb98bf34c4dbe9ce8ff1"
+      "bytes": 34202,
+      "sha256": "2108a5439395b4a8191c11eb01635a68f23d53a9bfad6fc048664df09506aeb7"
     },
     {
       "path": "src/components/SmartAlertsActivityDrawer.tsx",
@@ -925,8 +925,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 63248,
-      "sha256": "cf14a35f5ce0b0f5add3257ae342f12155a3f904724b29c978abbf3967f8776a"
+      "bytes": 64735,
+      "sha256": "46a9b00a2154ee233fadc8802f969c09134e1ed0e621d009377e0bf559482242"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1117,6 +1117,11 @@
       "path": "src/lib/meshTransportConfig.ts",
       "bytes": 4733,
       "sha256": "f1a412cb8677f40272c2bfce84de302e061ee6c4a2edb4b080b6e77e91cdf823"
+    },
+    {
+      "path": "src/lib/mobileNavigation.ts",
+      "bytes": 1100,
+      "sha256": "507187ce858318d0d62268af4bcbab37085aa73180828dfd4b5901783beab732"
     },
     {
       "path": "src/lib/modulePreloader.ts",
@@ -1527,6 +1532,11 @@
       "path": "tests/memory-leak-guard.test.ts",
       "bytes": 4936,
       "sha256": "cd0bdd14e29a95aa19eafac190d2d0cc86e6699dbb5de130c45aaabbe4a527f6"
+    },
+    {
+      "path": "tests/mobile-navigation.test.ts",
+      "bytes": 1125,
+      "sha256": "0b8d00348429d0825f577cd3de061e05202f44f94ce6ad69129178304234ff85"
     },
     {
       "path": "tests/module-preloader-policy.test.ts",
