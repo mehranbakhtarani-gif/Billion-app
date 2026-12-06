@@ -694,14 +694,15 @@ export function computeAuditReport(input: {
     let hasInvalidAcc = false;
 
     for (const l of v.lines) {
-      const rawD = Number(l.debit ?? 0);
-      const rawC = Number(l.credit ?? 0);
-      if (!Number.isSafeInteger(rawD) || !Number.isSafeInteger(rawC)) {
+      let rawD = 0;
+      let rawC = 0;
+      try {
+        rawD = assertStrictIntegerIrr(l.debit ?? 0, 'بدهکار آرتیکل سند', false);
+        rawC = assertStrictIntegerIrr(l.credit ?? 0, 'بستانکار آرتیکل سند', false);
+      } catch {
         hasNonIntegerRial = true;
       }
       if (
-        !Number.isFinite(rawD) ||
-        !Number.isFinite(rawC) ||
         rawD < 0 ||
         rawC < 0 ||
         (rawD === 0 && rawC === 0) ||
@@ -709,8 +710,8 @@ export function computeAuditReport(input: {
       ) {
         hasZeroOrDual = true;
       }
-      if (Number.isFinite(rawD)) sumDBig += BigInt(Math.round(rawD));
-      if (Number.isFinite(rawC)) sumCBig += BigInt(Math.round(rawC));
+      sumDBig += BigInt(rawD);
+      sumCBig += BigInt(rawC);
 
       const a = accountMap.get(l.accountCode);
       if (!a || a.level === 'group' || a.level === 'kol') {
@@ -719,11 +720,18 @@ export function computeAuditReport(input: {
     }
 
     const diffBig = sumDBig >= sumCBig ? sumDBig - sumCBig : sumCBig - sumDBig;
-    const headerD = Number(v.totalDebit);
-    const headerC = Number(v.totalCredit);
+    let headerD = 0;
+    let headerC = 0;
+    let headerValid = true;
+    try {
+      headerD = assertStrictIntegerIrr(v.totalDebit, 'جمع بدهکار سربرگ سند', false);
+      headerC = assertStrictIntegerIrr(v.totalCredit, 'جمع بستانکار سربرگ سند', false);
+    } catch {
+      headerValid = false;
+      hasNonIntegerRial = true;
+    }
     const headerMismatch =
-      !Number.isSafeInteger(headerD) ||
-      !Number.isSafeInteger(headerC) ||
+      !headerValid ||
       BigInt(headerD) !== sumDBig ||
       BigInt(headerC) !== sumCBig;
 
@@ -743,7 +751,9 @@ export function computeAuditReport(input: {
       );
     }
   }
-  const maxUnbalancedDiff = Number(maxUnbalancedDiffBig);
+  const maxUnbalancedDiff = maxUnbalancedDiffBig > BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number.MAX_SAFE_INTEGER
+    : Number(maxUnbalancedDiffBig);
   checks.push({
     id: 'voucher-balance',
     title: 'کنترل تراز دوبل و اعتبار آرتیکل‌های تمامی اسناد حسابداری',
