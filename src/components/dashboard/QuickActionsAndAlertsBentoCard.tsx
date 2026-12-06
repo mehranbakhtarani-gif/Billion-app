@@ -90,9 +90,9 @@ export const QuickActionsAndAlertsBentoCard: React.FC<QuickActionsAndAlertsBento
                 whileTap={{ scale: 0.97 }}
                 transition={snappySpring}
                 onClick={action.onClick}
-                className="p-3.5 min-h-[78px] rounded-xl bg-slate-50/90 dark:bg-slate-950/60 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-800/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-right transition-colors cursor-pointer flex flex-col justify-between"
+                className="p-3.5 min-h-[78px] rounded-xl bg-slate-50/90 dark:bg-slate-950/60 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 border border-slate-200/70 dark:border-slate-800/80 hover:border-teal-300 dark:hover:border-teal-700 text-right transition-colors cursor-pointer flex flex-col justify-between"
               >
-                <Icon className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mb-2 shrink-0" />
+                <Icon className="w-4 h-4 text-teal-600 dark:text-teal-400 mb-2 shrink-0" />
                 <div>
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">
                     {action.title}
