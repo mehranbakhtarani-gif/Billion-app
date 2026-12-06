@@ -723,7 +723,7 @@ export function runIndependentAuditMode(input: IndependentAuditInput): Independe
   const invoiceSealBreaches = invoices.filter(
     (invoice) =>
       invoice.invoiceType !== 'proforma' &&
-      extractFiscalYearFromDate(invoice.date) === fiscalYear &&
+      extractFiscalYearFromDate(invoice.date) === fy &&
       !verifyInvoiceIntegrityHash(invoice)
   );
   const brokenReversals = permanentFyVouchers.filter(
