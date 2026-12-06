@@ -290,3 +290,62 @@ html.theme-paper {
 @media (prefers-reduced-motion: reduce) {
   .apex-watchlist-add { transition: none; }
 }
+
+
+/* Accessibility: respect operating-system transparency and contrast preferences. */
+@media (prefers-reduced-transparency: reduce) {
+  .billion-glass-stage {
+    background: var(--apex-canvas, #f8fafc);
+  }
+  .billion-glass-fallback,
+  .apex-billion-topbar,
+  .billion-dashboard-heading,
+  .apex-account-watchlist,
+  .apex-watchlist-item {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--apex-surface, #fff) !important;
+    box-shadow: none;
+  }
+  .dark .billion-glass-fallback,
+  .dark .apex-billion-topbar,
+  .dark .billion-dashboard-heading,
+  .dark .apex-account-watchlist,
+  .dark .apex-watchlist-item {
+    background: #101f2e !important;
+  }
+  .theme-paper .billion-glass-fallback,
+  .theme-paper .apex-billion-topbar,
+  .theme-paper .billion-dashboard-heading,
+  .theme-paper .apex-account-watchlist,
+  .theme-paper .apex-watchlist-item {
+    background: #fffdf7 !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .billion-glass-fallback,
+  .apex-billion-topbar,
+  .billion-dashboard-heading,
+  .apex-account-watchlist,
+  .apex-watchlist-item {
+    border-width: 2px;
+    border-color: currentColor;
+    box-shadow: none;
+  }
+  .billion-financial-data,
+  .billion-financial-data table,
+  .billion-financial-data input,
+  .billion-financial-data select,
+  .billion-financial-data textarea {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .billion-glass-fallback :focus-visible,
+  .apex-billion-topbar :focus-visible,
+  .billion-dashboard-heading :focus-visible,
+  .apex-account-watchlist :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
