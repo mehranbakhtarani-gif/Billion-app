@@ -222,6 +222,43 @@ test('invoice planner rejects header totals that do not reconcile to item totals
   }), /تطابق ندارد/);
 });
 
+test('invoice planner rejects a zero-value posted purchase that would have no GL voucher', () => {
+  const seed = createHolooSeedData('owner_phase1');
+  const product = makeProduct(seed.products[0], { stock: 0, buyPrice: 0, sellPrice: 0, inventoryValueIrr: 0 });
+  const party = seed.parties.find((p) => p.partyType === 'vendor') || seed.parties[0];
+  const base = makeInvoicePayload(product, party, {
+    invoiceNumber: 'P-1405-101',
+    invoiceType: 'purchase',
+    subtotal: 0,
+    discount: 0,
+    vatAmount: 0,
+    grandTotal: 0,
+    paidCash: 0,
+    creditAmount: 0,
+    items: [{
+      productId: product.id,
+      sku: product.sku,
+      productName: product.name,
+      unit: product.unit,
+      quantity: 1,
+      unitPrice: 0,
+      discount: 0,
+      vatAmount: 0,
+      lineTotal: 0,
+    }],
+  });
+  assert.throws(() => planAtomicInvoiceCommit({
+    invoiceId: 'inv_zero_value',
+    voucherId: 'vch_zero_value',
+    nextVoucherNumber: 1,
+    ownerId: 'owner_phase1',
+    deviceId: 'device_phase1',
+    payload: base,
+    products: [product],
+    party,
+  }), /حداقل دو آرتیکل حسابداری/);
+});
+
 test('invoice planner rejects foreign invoices with zero or invalid exchange rates', () => {
   const seed = createHolooSeedData('owner_phase1');
   const product = makeProduct(seed.products[0]);
