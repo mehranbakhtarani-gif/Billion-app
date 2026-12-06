@@ -186,8 +186,8 @@ const SHAMSI_MONTHS = [
   { key: '12', name: 'اسفند' },
 ];
 
-const EXPENSE_COLORS = ['#4f46e5', '#0284c7', '#10b981', '#d97706', '#f43f5e', '#64748b'];
-const BANK_COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#6366f1', '#14b8a6'];
+const EXPENSE_COLORS = ['#0f766e', '#0284c7', '#10b981', '#d97706', '#f43f5e', '#64748b'];
+const BANK_COLORS = ['#0f766e', '#0ea5e9', '#10b981', '#0ea5e9', '#14b8a6'];
 
 const snappySpring = {
   type: 'spring' as const,
@@ -1030,8 +1030,8 @@ export const DashboardView: React.FC<{
         title: 'ثبت سند جدید',
         hint: 'هلو ۹.۶ + AI · F3',
         icon: BookOpen,
-        iconBg: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300',
-        borderHover: 'hover:border-indigo-300 dark:hover:border-indigo-700',
+        iconBg: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300',
+        borderHover: 'hover:border-teal-300 dark:hover:border-teal-700',
         action: () => onNavigate('vouchers', 'new-voucher', 'voucher-new'),
       },
       {
@@ -1188,7 +1188,7 @@ export const DashboardView: React.FC<{
       {
         title: 'حسابداری، اسناد و کارتابل',
         icon: BookOpen,
-        accent: 'text-indigo-700 dark:text-indigo-400',
+        accent: 'text-teal-700 dark:text-teal-400',
         links: [
           { label: 'ورود اطلاعات سند جدید + AI صوتی (F3)', action: () => onNavigate('vouchers', 'new-voucher', 'voucher-new') },
           { label: 'کارتابل اسناد و حواله‌ها (۹.۶)', action: () => onNavigate('vouchers', 'cartable', 'voucher-cartable') },
@@ -1358,7 +1358,7 @@ export const DashboardView: React.FC<{
               whileTap={{ scale: 0.96 }}
               transition={snappySpring}
               onClick={onOpenCopilot}
-              className="hidden sm:inline-flex h-11 px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 items-center justify-center gap-2 shrink-0 whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex h-11 px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60 items-center justify-center gap-2 shrink-0 whitespace-nowrap cursor-pointer"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
               <span>دستیار هوشمند</span>
@@ -1394,14 +1394,14 @@ export const DashboardView: React.FC<{
                   <motion.div
                     layoutId="dashboardWorkspaceTab"
                     transition={snappySpring}
-                    className="absolute inset-0 bg-indigo-600 rounded-xl shadow-sm"
+                    className="absolute inset-0 bg-teal-600 rounded-xl shadow-sm"
                   />
                 )}
                 <Icon className="w-4 h-4 shrink-0 relative z-10" />
                 <span className="relative z-10">{tab.label}</span>
                 <span
                   className={`hidden xl:inline text-[10.5px] relative z-10 ${
-                    active ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+                    active ? 'text-teal-100' : 'text-slate-400 dark:text-slate-500'
                   }`}
                 >
                   · {tab.sublabel}
@@ -1465,8 +1465,8 @@ export const DashboardView: React.FC<{
                 aria-pressed={isCustomizingLayout}
                 className={`inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isCustomizingLayout
-                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm hover:bg-indigo-700'
-                    : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-300 dark:hover:border-indigo-700 hover:text-indigo-700 dark:hover:text-indigo-300'
+                    ? 'bg-teal-600 border-teal-600 text-white shadow-sm hover:bg-teal-700'
+                    : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-teal-300 dark:hover:border-teal-700 hover:text-teal-700 dark:hover:text-teal-300'
                 }`}
               >
                 {isCustomizingLayout ? (
@@ -1536,10 +1536,10 @@ export const DashboardView: React.FC<{
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.99 }}
                 transition={snappySpring}
-                className="rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-800/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-2xl bg-teal-50/80 dark:bg-teal-950/35 border border-teal-200/80 dark:border-teal-800/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-2.5 text-xs text-indigo-950 dark:text-indigo-100 min-w-0">
-                  <GripVertical className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <div className="flex items-center gap-2.5 text-xs text-teal-950 dark:text-teal-100 min-w-0">
+                  <GripVertical className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                   <span className="font-medium leading-relaxed">
                     کارت‌های KPI و بخش‌های داشبورد را با دستگیره بکشید و در موقعیت دلخواه رها کنید؛ تغییرات به‌صورت خودکار ذخیره می‌شوند.
                   </span>
@@ -1556,7 +1556,7 @@ export const DashboardView: React.FC<{
                           whileTap={{ scale: 0.96 }}
                           transition={snappySpring}
                           onClick={() => handleToggleWidgetVisibility(hiddenId)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/50 transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-900/50 transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5 shrink-0" />
                           <span>نمایش {DASHBOARD_WIDGET_META[hiddenId].title}</span>
@@ -1571,7 +1571,7 @@ export const DashboardView: React.FC<{
                     transition={snappySpring}
                     disabled={layoutIsDefault}
                     onClick={handleResetDashboardLayout}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-300 dark:hover:border-indigo-600 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-teal-300 dark:hover:border-teal-600 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                     <span>بازنشانی پیش‌فرض</span>
@@ -1851,7 +1851,7 @@ export const DashboardView: React.FC<{
                                 <button
                                   type="button"
                                   onClick={() => setActiveWorkspaceTab('analytics')}
-                                  className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                                  className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                                 >
                                   <span>همه نمودارها و رادار ۳۰ روزه</span>
                                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -1871,8 +1871,8 @@ export const DashboardView: React.FC<{
                                         x2="0"
                                         y2="1"
                                       >
-                                        <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.28} />
-                                        <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.02} />
+                                        <stop offset="5%" stopColor="#0f766e" stopOpacity={0.28} />
+                                        <stop offset="95%" stopColor="#0f766e" stopOpacity={0.02} />
                                       </linearGradient>
                                     </defs>
                                     <CartesianGrid
@@ -1900,7 +1900,7 @@ export const DashboardView: React.FC<{
                                     <Area
                                       type="monotone"
                                       dataKey="مانده"
-                                      stroke="#4f46e5"
+                                      stroke="#0f766e"
                                       strokeWidth={2.5}
                                       fill="url(#execLiquidityGrad)"
                                     />
@@ -1945,7 +1945,7 @@ export const DashboardView: React.FC<{
                                 <button
                                   type="button"
                                   onClick={() => onNavigate('treasury', 'cheques', 'tr-cheques')}
-                                  className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                                  className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                                 >
                                   مدیریت چک‌ها
                                 </button>
@@ -2018,7 +2018,7 @@ export const DashboardView: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => setActiveWorkspaceTab('operations')}
-                                className="text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium inline-flex items-center gap-1 cursor-pointer"
+                                className="text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 font-medium inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Zap className="w-3.5 h-3.5" />
                                 <span>میز کار سریع هلو ۹.۶</span>
@@ -2026,7 +2026,7 @@ export const DashboardView: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => setActiveWorkspaceTab('sync_health')}
-                                className="text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium inline-flex items-center gap-1 cursor-pointer"
+                                className="text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 font-medium inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Activity className="w-3.5 h-3.5" />
                                 <span>سلامت آفلاین و سینک</span>
@@ -2050,10 +2050,10 @@ export const DashboardView: React.FC<{
                   initial={{ scale: 0.985, opacity: 0.92 }}
                   animate={{ scale: 1.02, opacity: 1 }}
                   transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.8 }}
-                  className="rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-indigo-500 shadow-2xl p-5 flex items-center justify-between gap-3 cursor-grabbing"
+                  className="rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-teal-500 shadow-2xl p-5 flex items-center justify-between gap-3 cursor-grabbing"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="h-8 w-8 rounded-lg bg-indigo-600 text-white inline-flex items-center justify-center shrink-0">
+                    <span className="h-8 w-8 rounded-lg bg-teal-600 text-white inline-flex items-center justify-center shrink-0">
                       <GripVertical className="w-4 h-4" />
                     </span>
                     <div className="min-w-0">
