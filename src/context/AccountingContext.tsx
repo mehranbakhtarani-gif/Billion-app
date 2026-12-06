@@ -2368,6 +2368,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           existingVouchers: vouchers,
           closedFiscalYears: profile.closedFiscalYears,
           fxDecimals,
+          vatRate: getStatutoryParamsForYear(extractFiscalYearFromDate(payload.date) || profile.fiscalYear, profile.statutoryParamsByYear).vatRate,
         });
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'خطا در اعتبارسنجی اتمیک فاکتور.';
