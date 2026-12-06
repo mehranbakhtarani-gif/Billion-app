@@ -71,7 +71,7 @@ import {
 import { fuzzyFilterAndRank, normalizeFuzzyText } from '../lib/fuzzySearch';
 import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { getStatutoryParamsForYear } from '../lib/iranStatutoryParams';
-import { mulQtyByIrr, parseUiIrrDraftOrZero, percentOfIrr } from '../lib/moneyMath';
+import { addCurrency, mulQtyByCurrency, mulQtyByIrr, parseUiIrrDraftOrZero, percentOfIrr, subCurrency } from '../lib/moneyMath';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
 import { usePinnedRows } from '../hooks/usePinnedRows';
@@ -358,10 +358,12 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
     const safePct = Math.max(0, Math.min(50, pct));
     setDraftItems((prev) =>
       prev.map((row) => {
-        const gross = row.quantity * row.unitPrice;
+        const gross = isFxMode
+          ? mulQtyByCurrency(row.quantity, row.unitPrice, fxDecimals)
+          : mulQtyByIrr(row.quantity, row.unitPrice);
         const disc = isFxMode
-          ? roundCurrency((gross * safePct) / 100, fxDecimals)
-          : Math.round((gross * safePct) / 100);
+          ? mulQtyByCurrency(gross, safePct / 100, fxDecimals)
+          : percentOfIrr(gross, safePct / 100, true);
         return { ...row, discount: disc };
       })
     );
@@ -800,14 +802,14 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
 
         if (isFxMode) {
           const fUnit = roundCurrency(Math.max(0, rawUnitPrice), fxDecimals);
-          const fGross = roundCurrency(safeQty * fUnit, fxDecimals);
+          const fGross = mulQtyByCurrency(safeQty, fUnit, fxDecimals);
           const fDisc = Math.min(fGross, roundCurrency(Math.max(0, rawDiscount), fxDecimals));
-          const fNet = roundCurrency(Math.max(0, fGross - fDisc), fxDecimals);
+          const fNet = Math.max(0, subCurrency(fGross, fDisc, fxDecimals));
           const fVat =
             invoiceType !== 'waste' && applyVat && !prod.vatExempt
-              ? roundCurrency(fNet * vatRate, fxDecimals)
+              ? mulQtyByCurrency(fNet, vatRate, fxDecimals)
               : 0;
-          const fTotal = roundCurrency(fNet + fVat, fxDecimals);
+          const fTotal = addCurrency(fNet, fVat, fxDecimals);
 
           const irrUnit = convertForeignToIrr(fUnit, effRate);
           const irrGross = convertForeignToIrr(fGross, effRate);
