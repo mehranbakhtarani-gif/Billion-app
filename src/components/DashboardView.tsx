@@ -123,7 +123,10 @@ import {
   DashboardCardExpandModal,
   type DashboardExpandableCardId,
 } from './dashboard/DashboardCardExpandModal';
-import { AnalyticsSuitePanel } from './dashboard/AnalyticsSuitePanel';
+const AnalyticsSuitePanel = React.lazy(async () => {
+  const module = await import('./dashboard/AnalyticsSuitePanel');
+  return { default: module.AnalyticsSuitePanel };
+});
 import {
   HolooOperationsPanel,
   type ClassicCategoryBlock,
@@ -2148,21 +2151,33 @@ export const DashboardView: React.FC<{
 
       {/* TAB 2: FULL ANALYTICS, FX TICKER, 30-DAY RADAR & RECHARTS SUITE */}
       {activeWorkspaceTab === 'analytics' && (
-        <AnalyticsSuitePanel
-          unit={unit}
-          unitLabel={unitLabel}
-          currencyWord={currencyWord}
-          liquidityRadar={liquidityRadar}
-          cashFlowChartData={cashFlowChartData}
-          expensePieData={expensePieData}
-          pnlBarData={pnlBarData}
-          bankBalancesData={bankBalancesData}
-          recentVouchers={recentVouchers}
-          totalVouchersCount={vouchers.length}
-          onNavigate={onNavigate}
-          onOpenCopilot={onOpenCopilot}
-          onExpandCard={(analyticsCardId) => setExpandedCardId(analyticsCardId)}
-        />
+        <React.Suspense
+          fallback={
+            <div
+              role="status"
+              aria-live="polite"
+              className="min-h-56 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/60 flex items-center justify-center text-sm text-slate-500 dark:text-slate-400"
+            >
+              در حال آماده‌سازی نمودارها و تحلیل‌ها…
+            </div>
+          }
+        >
+          <AnalyticsSuitePanel
+            unit={unit}
+            unitLabel={unitLabel}
+            currencyWord={currencyWord}
+            liquidityRadar={liquidityRadar}
+            cashFlowChartData={cashFlowChartData}
+            expensePieData={expensePieData}
+            pnlBarData={pnlBarData}
+            bankBalancesData={bankBalancesData}
+            recentVouchers={recentVouchers}
+            totalVouchersCount={vouchers.length}
+            onNavigate={onNavigate}
+            onOpenCopilot={onOpenCopilot}
+            onExpandCard={(analyticsCardId) => setExpandedCardId(analyticsCardId)}
+          />
+        </React.Suspense>
       )}
 
       {/* TAB 3: HOLOO 9.6 QUICK OPERATIONS (FAST MOD / CLASSIC / FAVORITES) */}
