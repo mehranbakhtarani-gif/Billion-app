@@ -2,12 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpLeft,
+  Download,
   Bot,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Cloud,
   Copy,
   Cpu,
   Loader2,
@@ -36,6 +36,12 @@ import {
   runAutonomousAiOptimization,
 } from '../lib/localSmallLlm';
 import {
+  getLocalLlmDeviceProfile,
+  isLocalLlmModelInstalled,
+  installLocalLlmModel,
+  generateLocalLlmResponse,
+} from '../lib/localLlmRuntime';
+import {
   buildPendingApprovalItems,
   computePendingApprovalsSummary,
 } from '../lib/pendingApprovalsSummary';
@@ -45,7 +51,7 @@ import {
   type DebtorReminderItem,
 } from '../lib/smartAutomationEngine';
 
-type CopilotEngineMode = 'online_gemini' | 'offline_local';
+type CopilotEngineMode = 'offline_local';
 
 interface CopilotExecutableAction {
   type:
@@ -169,9 +175,12 @@ export const SmartCopilotDrawer: React.FC<{
   const { reservedInvoices, warehouseSlips, pettyCashItems } = useWorkspaceExtensions();
 
   const unit = profile.currencyUnit;
-  const [engineMode, setEngineMode] = useState<CopilotEngineMode>(() =>
-    typeof navigator !== 'undefined' && !navigator.onLine ? 'offline_local' : 'online_gemini'
-  );
+  const engineMode: CopilotEngineMode = 'offline_local';
+  const [localModelReady, setLocalModelReady] = useState(false);
+  const [modelDownloading, setModelDownloading] = useState(false);
+  const [modelProgress, setModelProgress] = useState(0);
+  const [modelError, setModelError] = useState<string | null>(null);
+  const deviceProfile = useMemo(() => getLocalLlmDeviceProfile(), []);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [executingActionKey, setExecutingActionKey] = useState<string | null>(null);
@@ -181,6 +190,33 @@ export const SmartCopilotDrawer: React.FC<{
   const [showAiOptPanel, setShowAiOptPanel] = useState(false);
   const [optimizingAi, setOptimizingAi] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (open) setLocalModelReady(isLocalLlmModelInstalled());
+  }, [open]);
+
+  const handleInstallLocalModel = async () => {
+    if (!deviceProfile.supported || modelDownloading || localModelReady) return;
+    setModelDownloading(true);
+    setModelProgress(0);
+    setModelError(null);
+    try {
+      await installLocalLlmModel((progress) => {
+        if (typeof progress.progress === 'number') {
+          setModelProgress(Math.max(0, Math.min(100, Math.round(progress.progress))));
+        }
+      });
+      setLocalModelReady(true);
+      setModelProgress(100);
+      showToast('مدل زبانی محلی روی همین دستگاه نصب شد.', 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'دریافت یا راه‌اندازی مدل محلی ناموفق بود.';
+      setModelError(message);
+      showToast('مدل محلی نصب نشد؛ موتور قواعدی آفلاین همچنان فعال است.', 'warning');
+    } finally {
+      setModelDownloading(false);
+    }
+  };
 
   const executeAutonomousEvaluation = () => {
     setOptimizingAi(true);
@@ -463,11 +499,10 @@ export const SmartCopilotDrawer: React.FC<{
     }
   };
 
-  const sendQuestion = async (questionText: string, overrideMode?: CopilotEngineMode) => {
+  const sendQuestion = async (questionText: string) => {
     const trimmed = questionText.trim();
     if (!trimmed || loading) return;
 
-    const activeMode = overrideMode ?? engineMode;
     const userMsg: CopilotMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
@@ -480,152 +515,98 @@ export const SmartCopilotDrawer: React.FC<{
     scrollToBottom();
 
     try {
-      const canUseServerAi =
-        activeMode === 'online_gemini' ? await (await import('../lib/staticRuntimeGuard')).detectOptionalBackendServer() : false;
+      const localExecActions = inferLocalExecutableActions(
+        trimmed,
+        safeDraftVoucherIds.length,
+        topDebtorReminders.length
+      );
+      let replyText = '';
+      let engineLabel = 'موتور قواعدی بومی (آفلاین)';
+      let suggestedActions: SmartCopilotSuggestedAction[] | undefined;
 
-      if (canUseServerAi) {
-        const enrichedSnapshot = {
-          ...snapshot,
-          pendingApprovals: {
-            totalPendingCount: pendingSummary.totalPendingCount,
-            draftVouchersCount: pendingSummary.draftVouchersCount,
-            safeDraftVouchersCount: safeDraftVoucherIds.length,
-            unbalancedDraftCount: pendingSummary.unbalancedDraftCount,
-            pendingInvoicesCount: pendingSummary.pendingInvoicesCount,
-            pendingImportsCount: pendingSummary.pendingImportsCount,
-          },
-          topDebtors: topDebtorReminders.map((d) => ({
-            name: d.partyName,
-            balanceIrr: d.balanceIrr,
-            overCreditLimit: d.overCreditLimit,
-          })),
-        };
-
-        const resp = await fetch('/api/ai/copilot', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'HolooApex',
-          },
-          body: JSON.stringify({
-            message: trimmed,
-            history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
-            snapshot: enrichedSnapshot,
-          }),
-        });
-
-        const payload = (await resp.json().catch(() => ({}))) as {
-          ok?: boolean;
-          reply?: string;
-          error?: string;
-          actions?: Array<{
-            type?: string;
-            label?: string;
-            description?: string;
-            module?: string;
-            intent?: string;
-          }>;
-        };
-
-        if (!resp.ok || !payload.reply) {
-          // Seamless internal fallback without error dead-end
-          const localData = localCopilotRespond({ message: trimmed, snapshot });
-          const localExecActions = inferLocalExecutableActions(
-            trimmed,
-            safeDraftVoucherIds.length,
-            topDebtorReminders.length
-          );
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `m-${Date.now()}`,
-              role: 'model',
-              text: localData.reply || 'پاسخی تولید نشد.',
-              engineLabel: 'موتور بومی مستقل (بدون سرور)',
-              suggestedActions: Array.isArray(localData.suggestedActions)
-                ? localData.suggestedActions
-                : undefined,
-              executableActions: localExecActions.length > 0 ? localExecActions : undefined,
+      if (localModelReady) {
+        try {
+          const compactContext = {
+            companyName: profile.companyName,
+            fiscalYear: profile.fiscalYear,
+            currencyUnit: profile.currencyUnit,
+            financialSnapshot: snapshot,
+            pendingApprovals: {
+              totalPendingCount: pendingSummary.totalPendingCount,
+              draftVouchersCount: pendingSummary.draftVouchersCount,
+              safeDraftVouchersCount: safeDraftVoucherIds.length,
+              unbalancedDraftCount: pendingSummary.unbalancedDraftCount,
+              pendingInvoicesCount: pendingSummary.pendingInvoicesCount,
+              pendingImportsCount: pendingSummary.pendingImportsCount,
             },
-          ]);
-          return;
+            topDebtors: topDebtorReminders.slice(0, 3).map((d) => ({
+              name: d.partyName,
+              balanceIrr: d.balanceIrr,
+              overCreditLimit: d.overCreditLimit,
+            })),
+          };
+          const systemPrompt = [
+            'تو دستیار مالی Billion هستی و فقط روی همین دستگاه اجرا می‌شوی.',
+            'به فارسی روان، دقیق و مختصر پاسخ بده.',
+            'اطلاعات مالی معتبر فقط داده‌های JSON زیر هستند؛ هیچ مبلغ، تاریخ، نام یا نتیجه‌ای را حدس نزن.',
+            'محاسبات قطعی حسابداری باید از داده‌های محاسبه‌شده برنامه پیروی کنند؛ خودت تراز یا مبلغ جدید نساز.',
+            'اگر داده کافی نیست، دقیقاً بگو چه داده‌ای موجود نیست.',
+            'هیچ تغییری در اسناد، فاکتورها، حساب‌ها یا اطلاعات شرکت انجام نده؛ فقط تحلیل و پیشنهاد ارائه کن.',
+            'داده‌های مالی و گفتگو محرمانه‌اند و نباید درخواست ارسال آن‌ها به اینترنت یا سرویس ابری بدهی.',
+            'زمینه مالی محلی (JSON):',
+            JSON.stringify(compactContext).slice(0, 16000),
+          ].join('
+
+');
+          replyText = await generateLocalLlmResponse({
+            systemPrompt,
+            messages: nextHistory.slice(-8).map((m) => ({
+              role: m.role === 'user' ? 'user' : 'assistant',
+              text: m.text,
+            })),
+          });
+          engineLabel = 'مدل زبانی محلی Qwen3 0.6B · روی همین دستگاه';
+        } catch (error) {
+          setLocalModelReady(false);
+          setModelError(error instanceof Error ? error.message : 'مدل محلی از حافظه دستگاه بارگذاری نشد.');
         }
-
-        const parsedActions: CopilotExecutableAction[] = Array.isArray(payload.actions)
-          ? payload.actions
-              .filter(
-                (a): a is Required<Pick<typeof a, 'type' | 'label'>> & typeof a =>
-                  Boolean(a && typeof a.type === 'string' && typeof a.label === 'string')
-              )
-              .map((a) => ({
-                type:
-                  a.type === 'finalize_clean_drafts' ||
-                  a.type === 'generate_debtor_reminders' ||
-                  a.type === 'open_vision_scanner' ||
-                  a.type === 'open_whatif_simulator' ||
-                  a.type === 'navigate'
-                    ? a.type
-                    : 'navigate',
-                label: a.label,
-                description: a.description,
-                module:
-                  a.module && VALID_MODULES.has(a.module)
-                    ? (a.module as ActiveModule)
-                    : undefined,
-                intent: a.intent,
-              }))
-          : [];
-
-        const fallbackLocalActions =
-          parsedActions.length === 0
-            ? inferLocalExecutableActions(trimmed, safeDraftVoucherIds.length, topDebtorReminders.length)
-            : [];
-
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `m-${Date.now()}`,
-            role: 'model',
-            text: payload.reply || 'پاسخی تولید نشد.',
-            engineLabel: 'هوش مصنوعی آنلاین (Gemini)',
-            executableActions: parsedActions.length > 0 ? parsedActions : fallbackLocalActions,
-          },
-        ]);
-      } else {
-        const data = localCopilotRespond({
-          message: trimmed,
-          snapshot,
-        });
-        const localExecActions = inferLocalExecutableActions(
-          trimmed,
-          safeDraftVoucherIds.length,
-          topDebtorReminders.length
-        );
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `m-${Date.now()}`,
-            role: 'model',
-            text: data.reply || 'پاسخی تولید نشد.',
-            engineLabel: 'موتور بومی آفلاین (Local-SLM)',
-            suggestedActions: Array.isArray(data.suggestedActions)
-              ? data.suggestedActions
-              : undefined,
-            executableActions: localExecActions.length > 0 ? localExecActions : undefined,
-          },
-        ]);
       }
+
+      if (!replyText) {
+        const localData = localCopilotRespond({ message: trimmed, snapshot });
+        replyText = localData.reply || 'پاسخی تولید نشد.';
+        suggestedActions = Array.isArray(localData.suggestedActions)
+          ? localData.suggestedActions
+          : undefined;
+        if (localModelReady) {
+          replyText = `مدل زبانی در دسترس نبود؛ این پاسخ با موتور قواعدی آفلاین تولید شد.
+
+${replyText}`;
+        } else {
+          replyText = `مدل زبانی محلی هنوز روی این دستگاه نصب نشده است؛ پاسخ فعلی از موتور قواعدی آفلاین است. برای فعال‌کردن گفت‌وگوی مولد، مدل را از بخش بالای پنجره دریافت کنید.
+
+${replyText}`;
+        }
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now()}`,
+          role: 'model',
+          text: replyText,
+          engineLabel,
+          suggestedActions,
+          executableActions: localExecActions.length > 0 ? localExecActions : undefined,
+        },
+      ]);
     } catch {
       setMessages((prev) => [
         ...prev,
         {
           id: `e-${Date.now()}`,
           role: 'model',
-          text:
-            activeMode === 'online_gemini'
-              ? 'خطا در اتصال به سرویس هوش مصنوعی آنلاین. می‌توانید با تغییر حالت به «موتور بومی (آفلاین)» بدون نیاز به اینترنت ادامه دهید.'
-              : 'خطا در تحلیل محلی دفاتر مالی.',
+          text: 'پردازش محلی با خطا روبه‌رو شد. موتور قواعدی آفلاین همچنان در دسترس است.',
           isError: true,
         },
       ]);
@@ -669,39 +650,40 @@ export const SmartCopilotDrawer: React.FC<{
             </button>
           </div>
 
-          <div
-            role="tablist"
-            aria-label="انتخاب موتور پردازش دستیار هوشمند"
-            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={engineMode === 'online_gemini'}
-              onClick={() => setEngineMode('online_gemini')}
-              className={`h-8 px-2.5 rounded-lg text-[11px] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                engineMode === 'online_gemini'
-                  ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 font-bold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 font-medium hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <Cloud className="w-3.5 h-3.5 shrink-0" />
-              <span>هوش مصنوعی پیشرفته (آنلاین)</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={engineMode === 'offline_local'}
-              onClick={() => setEngineMode('offline_local')}
-              className={`h-8 px-2.5 rounded-lg text-[11px] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                engineMode === 'offline_local'
-                  ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 font-medium hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <WifiOff className="w-3.5 h-3.5 shrink-0" />
-              <span>موتور بومی (آفلاین)</span>
-            </button>
+          <div className="rounded-xl border border-teal-200/80 dark:border-teal-900/70 bg-teal-50/60 dark:bg-teal-950/20 px-3.5 py-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Cpu className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
+                <span className="text-xs font-bold text-slate-900 dark:text-white">مدل زبانی محلی Qwen3 · 0.6B</span>
+              </div>
+              <span className="text-[10px] font-semibold text-teal-700 dark:text-teal-300 shrink-0">
+                {localModelReady ? 'نصب‌شده روی دستگاه' : 'پردازش محلی'}
+              </span>
+            </div>
+            <p className="text-[10.5px] leading-5 text-slate-600 dark:text-slate-400">
+              مدل پس از دریافت اولیه، روی همین دستگاه اجرا می‌شود. بسته به شتاب‌دهنده دستگاه، حجم دریافت تقریبی ۵۷۰ تا ۹۲۰ مگابایت است؛ داده‌های مالی به سرویس هوش مصنوعی ارسال نمی‌شوند.
+            </p>
+            {!localModelReady && deviceProfile.supported && (
+              <button
+                type="button"
+                disabled={modelDownloading}
+                onClick={() => void handleInstallLocalModel()}
+                className="h-9 px-3 rounded-lg bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {modelDownloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                <span>{modelDownloading ? `دریافت مدل · ${toPersianDigits(modelProgress)}٪` : 'دریافت و نصب مدل روی این دستگاه'}</span>
+              </button>
+            )}
+            {!deviceProfile.supported && (
+              <p className="text-[10.5px] text-amber-700 dark:text-amber-300">{deviceProfile.reason}</p>
+            )}
+            {modelDownloading && (
+              <div className="h-1.5 rounded-full bg-teal-100 dark:bg-teal-900 overflow-hidden" aria-label="پیشرفت دریافت مدل">
+                <div className="h-full bg-teal-600 transition-all" style={{ width: `${modelProgress}%` }} />
+              </div>
+            )}
+            {modelError && <p className="text-[10px] leading-5 text-rose-700 dark:text-rose-300">{modelError}</p>}
+            {localModelReady && <p className="text-[10px] text-emerald-700 dark:text-emerald-300">مدل آماده است؛ پرسش‌ها بدون اتصال به سرور و در همین دستگاه پردازش می‌شوند.</p>}
           </div>
         </div>
 
@@ -877,24 +859,6 @@ export const SmartCopilotDrawer: React.FC<{
                   {msg.text}
                 </div>
 
-                {/* Quick Switch to Offline Mode if Online Failed */}
-                {msg.isError && engineMode === 'online_gemini' && (
-                  <div className="mt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEngineMode('offline_local');
-                        const lastUser = [...messages].reverse().find((m) => m.role === 'user');
-                        if (lastUser) void sendQuestion(lastUser.text, 'offline_local');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-semibold cursor-pointer transition-colors"
-                    >
-                      <WifiOff className="w-3.5 h-3.5" />
-                      <span>پاسخ همین سؤال با موتور بومی (آفلاین)</span>
-                    </button>
-                  </div>
-                )}
-
                 {/* Executable Action Cards */}
                 {msg.executableActions && msg.executableActions.length > 0 && (
                   <div className="flex flex-col gap-1.5 mt-2 w-[94%]">
@@ -1008,9 +972,7 @@ export const SmartCopilotDrawer: React.FC<{
             <div className="flex items-center gap-2 text-xs text-indigo-700 dark:text-indigo-400 py-2">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>
-                {engineMode === 'online_gemini'
-                  ? 'در حال تحلیل هوشمند دفاتر و آماده‌سازی اکشن‌های اجرایی...'
-                  : 'در حال تحلیل محلی دفاتر مالی...'}
+                {'مدل محلی در حال تحلیل داده‌های همین دستگاه...' }
               </span>
             </div>
           )}

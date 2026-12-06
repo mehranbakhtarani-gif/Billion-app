@@ -133,7 +133,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
   const [warnings, setWarnings] = useState<string[]>([]);
   const [confidencePct, setConfidencePct] = useState<number | null>(null);
 
-  // Editable form fields (populated automatically by Gemini Vision OCR, or manually editable)
+  // Editable form fields (locally editable; image data is never uploaded)
   const [docType, setDocType] = useState<'receipt' | 'invoice' | 'cheque' | 'voucher'>('receipt');
   const [dateShamsi, setDateShamsi] = useState(todayShamsi);
   const [dueDateShamsi, setDueDateShamsi] = useState(todayShamsi);
@@ -178,82 +178,12 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
     setScanning(true);
 
     try {
-      const { base64, mimeType, previewUrl: url } = await compressImageIfNeeded(file);
+      const { previewUrl: url } = await compressImageIfNeeded(file);
       setPreviewUrl(url);
-
-      const { detectOptionalBackendServer, isJsonHttpResponse } = await import('../../lib/staticRuntimeGuard');
-      const hasBackend = await detectOptionalBackendServer();
-      if (!hasBackend) {
-        setErrorMsg(
-          'برنامه در حالت مستقل بدون سرور (Static PWA) اجرا می‌شود. تصویر پیش‌نمایش بارگذاری شد؛ می‌توانید فیلدهای زیر را مستقیم و کاملاً آفلاین تکمیل و ثبت کنید یا از ورود گروهی اکسل استفاده نمایید.'
-        );
-        return;
-      }
-
-      const accountsHint = leafAccounts.slice(0, 24).map((a) => `${a.code}:${a.title}`);
-      const resp = await fetch('/api/ai/vision-scan', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'HolooApex',
-        },
-        body: JSON.stringify({
-          imageBase64: base64,
-          mimeType,
-          documentHint,
-          accountsHint,
-        }),
-      });
-
-      const payload = (
-        isJsonHttpResponse(resp) ? await resp.json().catch(() => ({})) : {}
-      ) as {
-        ok?: boolean;
-        error?: string;
-        extracted?: ExtractedVisionDocument;
-      };
-
-      if (!resp.ok || !payload.extracted) {
-        setErrorMsg(payload.error || 'استخراج هوشمند تصویر انجام نشد. می‌توانید اطلاعات سند را به صورت دستی ثبت کنید.');
-        return;
-      }
-
-      const ext = payload.extracted;
-      const normalizedType =
-        ext.documentType === 'invoice' ||
-        ext.documentType === 'cheque' ||
-        ext.documentType === 'voucher' ||
-        ext.documentType === 'receipt'
-          ? ext.documentType
-          : 'receipt';
-
-      setDocType(normalizedType);
-      setConfidencePct(typeof ext.confidencePct === 'number' ? Math.round(ext.confidencePct) : 92);
-      setDateShamsi(ext.dateShamsi && ext.dateShamsi.trim() ? ext.dateShamsi.trim() : todayShamsi);
-      setDueDateShamsi(
-        ext.dueDateShamsi && ext.dueDateShamsi.trim() ? ext.dueDateShamsi.trim() : ext.dateShamsi || todayShamsi
+      setConfidencePct(null);
+      setErrorMsg(
+        'تصویر فقط روی همین دستگاه پیش‌نمایش داده شد و به هیچ سروری ارسال نشد. استخراج خودکار تصویری محلی هنوز فعال نشده است؛ فیلدهای سند را دستی تکمیل کنید.'
       );
-      setAmountIrr(Math.max(0, Math.round(Number(ext.amountIrr) || 0)));
-      setPartyName(ext.partyName?.trim() || '');
-      setBankName(ext.bankName?.trim() || '');
-      setSayadiId(ext.sayadiId?.replace(/\D/g, '').slice(0, 16) || '');
-      setSerial(ext.serial?.trim() || '');
-      setChequeDirection(ext.chequeDirection === 'payable' ? 'payable' : 'receivable');
-      setDescription(ext.description?.trim() || 'سند استخراج‌شده با اسکنر هوشمند OCR');
-      setWarnings(Array.isArray(ext.warnings) ? ext.warnings.filter(Boolean) : []);
-      setExtractedItems(Array.isArray(ext.items) ? ext.items : []);
-
-      const debAcc = findAccountByCode(
-        ext.suggestedDebitAccountCode || (normalizedType === 'invoice' ? '10501' : '60101'),
-        normalizedType === 'invoice' ? '105' : '601'
-      );
-      const crdAcc = findAccountByCode(
-        ext.suggestedCreditAccountCode || (normalizedType === 'invoice' ? '30101' : '10201'),
-        normalizedType === 'invoice' ? '301' : '102'
-      );
-      if (debAcc) setDebitCode(debAcc.code);
-      if (crdAcc) setCreditCode(crdAcc.code);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'خطا در برقراری ارتباط با سرویس اسکن هوشمند.');
     } finally {
@@ -433,10 +363,10 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                ثبت خودکار اسناد از روی تصویر (Vision OCR)
+                ورود سند از تصویر (پیش‌نمایش محلی)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                عکس فاکتور، فیش بانکی یا چک صیادی را بارگذاری کنید تا فیلدها استخراج و آماده ثبت در کارتابل شوند
+                تصویر را روی دستگاه بازبینی کنید؛ تا زمان آماده‌شدن OCR محلی، فیلدها را دستی تکمیل کنید
               </p>
             </div>
           </div>
