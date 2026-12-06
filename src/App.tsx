@@ -999,7 +999,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={appearancePrefs.reducedMotion ? 'always' : 'user'}>
-    <div className="h-dvh min-h-0 overflow-hidden flex bg-[#F8FAFC] dark:bg-[#0B0F17] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.08),transparent_45%)] text-[#0F172A] dark:text-slate-100 transition-colors">
+    <div className="h-dvh min-h-0 overflow-hidden flex bg-[#F8FAFC] dark:bg-[#0B0F17] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.08),transparent_45%)] text-[#0F172A] dark:text-slate-100 transition-colors billion-glass-shell">
       <a
         href="#main-accounting-viewport"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-indigo-600 focus:text-white focus:text-xs focus:font-semibold"
@@ -1012,7 +1012,7 @@ export default function App() {
         style={!sidebarCollapsed ? { width: `${sidebarWidth}px` } : undefined}
         className={`relative ${
           zenTableMode ? 'hidden' : 'hidden lg:flex lg:flex-col'
-        } shrink-0 my-3 mr-3 h-[calc(100dvh-1.5rem)] sticky top-3 rounded-2xl bg-white/85 dark:bg-[#161B26]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-[0_8px_32px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)] ${
+        } shrink-0 my-3 mr-3 h-[calc(100dvh-1.5rem)] sticky top-3 rounded-2xl bg-white/85 dark:bg-[#161B26]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-[0_8px_32px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)] billion-glass-sidebar ${
           isResizingSidebar ? '' : 'transition-[width] duration-200'
         } no-print ${
           sidebarCollapsed ? 'w-[72px] overflow-visible z-40' : 'overflow-hidden'
@@ -1512,7 +1512,7 @@ export default function App() {
         {/* Sticky navigation stack: utility header, workspace tabs and breadcrumb stay together. */}
         <div
           data-bar-glass={topBarPrefs.glassStyle}
-          className="sticky top-0 z-40 mx-3 sm:mx-4 lg:mx-6 mt-2 flex flex-col gap-0 rounded-2xl apex-glass-bar"
+          className="sticky top-0 z-40 mx-3 sm:mx-4 lg:mx-6 mt-2 flex flex-col gap-0 rounded-2xl apex-glass-bar billion-glass-stack"
         >
         {/* Floating Deep-Frosted Glass Top Utility Bar (Customizable 3-Zone Contract) */}
         <header
@@ -3123,7 +3123,7 @@ export default function App() {
           tabIndex={-1}
           className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3 sm:px-4 lg:px-6 pt-3.5 scroll-pt-4 pb-26 lg:pb-6 ${
             zenTableMode ? 'max-w-none' : 'max-w-[1440px]'
-          } w-full mx-auto focus:outline-none`}
+          } w-full mx-auto focus:outline-none billion-main-viewport`}
         >
           <div key={activeModule} className="apex-module-enter">
             <Suspense fallback={<ModuleSkeletonFallback activeModule={activeModule} />}>
