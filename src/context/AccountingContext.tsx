@@ -3554,12 +3554,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
 
 
+      const orderVatRate = getStatutoryParamsForYear(profile.fiscalYear, profile.statutoryParamsByYear).vatRate;
       const invItems = order.items.map((it) => {
         const prod = products.find((p) => p.id === it.productId);
         const qty = it.actualWeighedKg > 0 ? it.actualWeighedKg : it.orderedWeightKg;
         const gross = Math.round(qty * it.unitPriceIrr);
-        const vatRate = getStatutoryParamsForYear(profile.fiscalYear, profile.statutoryParamsByYear).vatRate;
-        const vat = prod?.vatExempt ? 0 : percentOfIrr(gross, vatRate, true);
+        const vat = prod?.vatExempt ? 0 : percentOfIrr(gross, orderVatRate, true);
         return {
           productId: it.productId,
           sku: it.sku,
@@ -3624,6 +3624,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       salesOrders,
       products,
       profile.fiscalYear,
+      profile.statutoryParamsByYear,
       invoices.length,
       createInvoice,
       logActivity,
@@ -3735,7 +3736,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         Math.round(abnormalLossKg * liveRawUnitCost)
       );
       const serviceFeeTotal = Math.round(payload.returnedWeightKg * job.serviceFeePerKgIrr);
-      const vatRate = getStatutoryParamsForYear(profile.fiscalYear, profile.statutoryParamsByYear).vatRate;
+      const vatRate = getStatutoryParamsForYear(fySub || profile.fiscalYear, profile.statutoryParamsByYear).vatRate;
       const serviceVatIrr = payload.includeServiceVat ? percentOfIrr(serviceFeeTotal, vatRate, true) : 0;
       const finishedInventoryCost = Math.max(0, rawTotalCost - abnormalLossCostIrr) + serviceFeeTotal;
       const finishedUnitCost =
@@ -3885,6 +3886,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       updateProduct,
       addProduct,
       createVoucher,
+      profile.fiscalYear,
+      profile.statutoryParamsByYear,
+      profile.defaultCostingMethod,
+      profile.closedFiscalYears,
       logActivity,
       showToast,
     ]
