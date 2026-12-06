@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glass } from 'glisse';
 import { AlertTriangle, CheckCircle2, ChevronLeft, Clock, FileText, Plus } from 'lucide-react';
 import type { ActiveModule, CurrencyUnit, Invoice } from '../../types/accounting';
 import { formatMoney, toPersianDigits } from '../../lib/format';
@@ -29,8 +30,9 @@ export const RecentInvoicesBentoCard: React.FC<RecentInvoicesBentoCardProps> = (
 }) => {
   return (
     <div
-      className={`h-full apex-bento-glass ${balanceGlowClass} rounded-2xl overflow-hidden flex flex-col`}
+      className={`relative isolate h-full apex-bento-glass billion-glisse-enabled ${balanceGlowClass} rounded-2xl overflow-hidden flex flex-col`}
     >
+      <Glass aria-hidden="true" className="billion-glisse-material" />
       <div className="p-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3">
         <div className="flex items-start gap-2 min-w-0">
           {dragControls}
