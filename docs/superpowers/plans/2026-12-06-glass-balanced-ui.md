@@ -62,7 +62,7 @@
 
 ## Verification Record
 
-- CI run: [47638728718](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47638728718) — success on implementation commit `dbb4fbce45fd208dc1db2d01dbad111e0e15f118`.
+- Final CI run: [47639281742](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47639281742) — success on implementation commit `62237407f92637343c7c0f2e729a1de777555a0a`.
 - TypeScript, ESLint, full test suite (including all 8 new glass-shell checks), production build, and delivery manifest/checksum verification passed.
 - Dependency audit reported zero vulnerabilities.
 - Mobile viewports cap shared glass blur at 16px and dashboard-card blur at 14px/135% saturation to reduce GPU compositing cost.
@@ -76,4 +76,4 @@
 - No environment variables or secrets are configured. The preview uses the app's standalone local mode and does not connect to the production accounting Worker or Supabase data.
 - Preview build command: `npm ci && npm run build`; output directory: `dist`.
 - The Vite base path uses `/` when `CF_PAGES=1`; GitHub Pages keeps `/Billion-app/`.
-- Cloudflare has created the project but its first branch deployment is still pending. Do not share a preview URL until the deployment reports success.
+- First branch preview deployment succeeded on commit `959b6d5ab68f6e22593bbfe49287027da90b9053` (deployment `764e4335-a5ca-4056-8d11-db6320ca8ee8`). Current branch preview: https://design-glass-balanced-ui-202.billion-glass-preview.pages.dev
