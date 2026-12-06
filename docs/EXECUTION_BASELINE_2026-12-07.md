@@ -42,3 +42,36 @@ For every change, record the affected files, rationale, risk, test commands or G
 ## Current decision
 
 Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification artifact, not a release approval. No production database migration, Cloudflare deployment, or live accounting-data mutation is authorized by this document.
+
+
+## Stage 1–2 verification update (2026-12-07)
+
+### Stage 1 — Worker security parity and release staging
+
+- Re-read Cloudflare live state. holoo-apex-api is still on Worker version **30**, with **100%** of production traffic assigned to version fb4035b1-ca70-4dfb-bd26-d47144eef0ad (deployment 02c1f2f6-4b7c-4f97-a642-a16b10e8b041, created 2026-12-05).
+- Downloaded deployed script content confirms it still declares isolate-local authAttempts = new Map() and falls back to checkAuthRateLimit(key) when the persistent Supabase RPC fails. This is a verified production security drift.
+- main source is safer: checkPersistentAuthRateLimit returns null when configuration, RPC response, or network is unavailable; the login route responds with HTTP 503 / AUTH_RATE_LIMIT_STORE_UNAVAILABLE rather than using a local fallback.
+- Added a regression guard to tests/cloudflare-worker-accounting.test.ts in commit b10f2114966b8f13e5763f174965546e7d4a38d7. It asserts the source contains no isolate-local auth counter and that the persistent limiter fails closed. The existing Worker integration test also exercises the 503 outage behavior.
+- Cloudflare script settings expose the expected binding names SUPABASE_URL and secret SUPABASE_SERVICE_ROLE_KEY; secret values were not read or logged.
+- **Stage 1 is not release-complete:** production still runs the older bundle. No Worker version was uploaded or deployed because the release procedure and preview validation have not been established.
+
+### Stage 2 — Financial core, Supabase authorization, sync and restore barrier
+
+- Latest pre-regression baseline CI and Pages deployment both passed on commit 728826e6f26748bc14a7654753b1310e54a77c28. The new Worker regression guard requires its own CI result before it is considered verified.
+- Live Supabase catalog audit: **42/42** public tables have RLS enabled; **34/34** public SECURITY DEFINER functions have an explicit search_path.
+- Supabase Security Advisor reports one warning: public.billion_apply_record_batch(uuid,jsonb,text,uuid,timestamp with time zone) is SECURITY DEFINER and executable by authenticated. Its body checks auth.uid(), company membership, active device enrollment, and record-level RBAC, so this is not automatically a vulnerability; it remains a manual authorization-review gate.
+- The live Billion-specific tables billion_companies, billion_company_members, billion_company_devices, billion_records, and billion_operation_log currently contain **zero rows**. Thus there is no live Billion-company ledger dataset on which to claim end-to-end financial reconciliation.
+- The legacy Holoo cloud snapshot archive contains **3 snapshots / 402 records**. A read-only server-side integrity drill ran the database verification RPC against all three: **3 verified, 0 failed**. This verifies stored snapshot hashes, sizes, workspace IDs, schema version, and record counts; it is not a restore-into-live-data drill.
+- Device inventory shows 2 trusted-device records but only 1 active trusted device; 4 session records but only 1 currently active session; no unconsumed, unexpired enrollment grant. Three-device operational E2E is therefore not demonstrated.
+- **Migration source drift:** live Supabase migration history contains 11 additional migrations after 20261205221804 (audit immutability, Billion RBAC enforcement, least-privilege grants, RPC-only writes, device sequence, three-user limit, and password-only enrollment/auth hardening). Those 11 migration files are absent from main/supabase/migrations. The live database cannot currently be reproduced from the checked-in migration directory. Do not apply more migrations until these definitions are recovered and reconciled into source control.
+- The snapshot archive's newest record is dated 2026-12-05; no new snapshot was created during this read-only audit.
+
+### Stage 1–2 completion gates
+
+1. Reconcile and validate the Worker v30 production drift in a non-production/preview release, then obtain explicit production rollout approval.
+2. Recover the 11 live-only migration definitions, commit a reproducible migration chain, and re-run schema/RLS/function ACL checks.
+3. Review the authenticated execution warning for the device-aware Billion batch RPC with positive and negative role tests.
+4. Enroll and verify the intended admin/accountant/store-clerk devices; run three-device sync/conflict tests.
+5. Perform a controlled restore drill into an isolated test workspace and verify ledger/report balances afterward.
+
+**Stage 1–2 status: partially complete; not production-ready.** No production Worker deployment, database DDL, migration, or accounting-data mutation was performed in this execution.
