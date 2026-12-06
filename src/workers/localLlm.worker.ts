@@ -32,16 +32,20 @@ let runtimeModule: TransformersRuntime | null = null;
 
 async function initializeRuntime(): Promise<TransformersRuntime> {
   if (runtimeModule) return runtimeModule;
-  const runtime = await import(/* @vite-ignore */ LOCAL_LLM_MODEL.runtimeUrl) as unknown as NonNullable<typeof runtimeModule>;
+  const runtime = await import(/* @vite-ignore */ LOCAL_LLM_MODEL.runtimeUrl) as unknown as TransformersRuntime;
   runtime.env.useBrowserCache = true;
   runtime.env.useWasmCache = true;
   runtime.env.cacheKey = LOCAL_LLM_MODEL.cacheKey;
     runtimeModule = runtime;
-  return runtimeModule;
+  return runtime;
 }
 
 async function loadModel(requestId: number, preferWebGPU: boolean, allowRemoteModels: boolean): Promise<'webgpu' | 'wasm'> {
-  if (generator && activeBackend) return activeBackend;
+  if (generator && activeBackend) {
+    const cachedRuntime = await initializeRuntime();
+    cachedRuntime.env.allowRemoteModels = false;
+    return activeBackend;
+  }
   const runtime = await initializeRuntime();
   runtime.env.allowRemoteModels = allowRemoteModels;
 
@@ -73,6 +77,7 @@ async function loadModel(requestId: number, preferWebGPU: boolean, allowRemoteMo
         });
         generator = loaded as TextGenerator;
         activeBackend = 'webgpu';
+        runtime.env.allowRemoteModels = false;
         return activeBackend;
       }
     } catch {
@@ -87,6 +92,7 @@ async function loadModel(requestId: number, preferWebGPU: boolean, allowRemoteMo
   });
   generator = loaded as TextGenerator;
   activeBackend = 'wasm';
+  runtime.env.allowRemoteModels = false;
   return activeBackend;
 }
 
