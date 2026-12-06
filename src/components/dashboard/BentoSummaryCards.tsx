@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useState } from 'react';
+import { Glass } from 'glisse';
 import { LayoutGroup, motion, type Variants } from 'framer-motion';
 import {
   closestCenter,
@@ -269,7 +270,7 @@ const KpiCardSurface: React.FC<KpiCardContentProps> = ({
         }
       }}
       data-hover-elevate={isDragging || isOverlay || isCustomizing ? 'off' : 'on'}
-      className={`group relative h-full apex-bento-glass ${balanceGlowClass} rounded-2xl p-5 pb-3.5 flex flex-col justify-between text-right overflow-hidden ${
+      className={`group relative isolate h-full apex-bento-glass billion-glisse-enabled ${balanceGlowClass} rounded-2xl p-5 pb-3.5 flex flex-col justify-between text-right overflow-hidden ${
         isOverlay
           ? 'border-indigo-500 shadow-2xl cursor-grabbing ring-2 ring-indigo-500/25'
           : isDragging
@@ -279,6 +280,7 @@ const KpiCardSurface: React.FC<KpiCardContentProps> = ({
               : 'cursor-pointer'
       }`}
     >
+      <Glass aria-hidden="true" className="billion-glisse-material" />
       {/* Header Row with Functional dnd-kit Drag Handle */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

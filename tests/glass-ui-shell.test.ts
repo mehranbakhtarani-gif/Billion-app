@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 const vite = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
+const dashboard = readFileSync(new URL('../src/components/DashboardView.tsx', import.meta.url), 'utf8');
+const kpis = readFileSync(new URL('../src/components/dashboard/BentoSummaryCards.tsx', import.meta.url), 'utf8');
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 function check(name: string, assertion: () => void) {
   assertion();
@@ -50,4 +53,8 @@ check('Cloudflare preview builds use root paths without changing GitHub Pages ba
   assert.match(vite, /base:\s*process\.env\.CF_PAGES === '1' \? '\/' : '\/Billion-app\/'/);
 });
 
-console.log('\nAll 8 Billion Glass UI shell tests passed.');
+check('Glisse is pinned as a runtime dependency', () => { assert.equal(pkg.dependencies.glisse, '1.0.2'); });
+check('dashboard workspace navigation uses Glisse SegmentedControl', () => { assert.match(dashboard, /<SegmentedControl[\\s\\S]*onValueChange=/); });
+check('KPI cards use Glisse Glass material layers', () => { assert.match(kpis, /import \\{ Glass \\} from 'glisse'/); assert.match(kpis, /<Glass aria-hidden="true" className="billion-glisse-material"/); });
+check('Glisse backdrop and demo-derived material tokens are configured', () => { assert.match(app, /data-glisse-backdrop=""/); assert.match(css, /--lg-glass-depth:\\.55/); assert.match(css, /--lg-glass-bend:1\\.7/); });
+console.log('\\nAll 12 Billion Glisse UI integration tests passed.');

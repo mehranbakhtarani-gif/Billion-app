@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SegmentedControl } from 'glisse';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import {
   closestCenter,
@@ -1367,51 +1368,7 @@ export const DashboardView: React.FC<{
         aria-label="بخش‌های اولویت‌بندی‌شده داشبورد"
         className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
       >
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1" role="tablist">
-          {WORKSPACE_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeWorkspaceTab === tab.id;
-            const showDot = tab.id === 'sync_health' && hasSupabaseAttentionNeeded;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveWorkspaceTab(tab.id)}
-                className={`relative inline-flex items-center gap-2 px-2.5 sm:px-3.5 min-h-[38px] sm:min-h-[38px] rounded-xl text-xs transition-colors whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'text-white font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
-                }`}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="dashboardWorkspaceTab"
-                    transition={snappySpring}
-                    className="absolute inset-0 bg-indigo-600 rounded-xl shadow-sm"
-                  />
-                )}
-                <Icon className="w-4 h-4 shrink-0 relative z-10" />
-                <span className="relative z-10">{tab.label}</span>
-                <span
-                  className={`hidden xl:inline text-[10.5px] relative z-10 ${
-                    active ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
-                  }`}
-                >
-                  · {tab.sublabel}
-                </span>
-                {showDot && (
-                  <span
-                    className={`w-2 h-2 rounded-full relative z-10 ${
-                      active ? 'bg-amber-300' : 'bg-rose-500'
-                    }`}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl aria-label="بخش‌های اولویت‌بندی‌شده داشبورد" className="billion-glisse-workspace-tabs" value={activeWorkspaceTab} onValueChange={(value) => setActiveWorkspaceTab(value as DashboardWorkspaceTab)} items={WORKSPACE_TABS.map((tab) => { const Icon = tab.icon; const showDot = tab.id === 'sync_health' && hasSupabaseAttentionNeeded; return { value: tab.id, label: (<span className="inline-flex items-center gap-2 whitespace-nowrap"><Icon className="w-4 h-4 shrink-0" /><span>{tab.label}</span><span className="hidden xl:inline text-[10px] opacity-65">· {tab.sublabel}</span>{showDot && <span className="w-2 h-2 rounded-full bg-rose-500" aria-label="نیازمند توجه" />}</span>) }; })} />
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Compact Status Jump Indicator */}
