@@ -63,6 +63,8 @@ import {
 } from '../lib/inventoryCostingEngine';
 import { generateSafeId, getTodayShamsi } from '../lib/format';
 import { isValidJalaliDate } from '../lib/jalaliCalendar';
+import { getStatutoryParamsForYear } from '../lib/iranStatutoryParams';
+import { percentOfIrr } from '../lib/moneyMath';
 import {
   annotateVoucherLinesWithCurrency,
   BASE_CURRENCY_CODE,
@@ -2258,12 +2260,18 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         ? invoices.find((inv) => inv.id === payload.sourceInvoiceId)
         : undefined;
 
-      const isFxInv = isForeignCurrency(payload.currencyCode) && Number(payload.exchangeRate) > 0;
+      const isFxInv = isForeignCurrency(payload.currencyCode);
+      if (isFxInv && (!Number.isFinite(payload.exchangeRate) || Number(payload.exchangeRate) <= 0)) {
+        throw new Error(`نرخ معتبر برای ارز ${normalizeCurrencyCode(payload.currencyCode)} الزامی است؛ تبدیل با نرخ یک‌به‌یک مجاز نیست.`);
+      }
       const fxCode = isFxInv ? normalizeCurrencyCode(payload.currencyCode) : undefined;
-      const fxRate = isFxInv ? Number(payload.exchangeRate) : undefined;
       const fxCurDef = fxCode
         ? currencies.find((c) => normalizeCurrencyCode(c.code) === fxCode)
         : undefined;
+      if (fxCode && (!fxCurDef || (!fxCurDef.active && !fxCurDef.isBase))) {
+        throw new Error(`ارز ${fxCode} تعریف نشده یا غیرفعال است.`);
+      }
+      const fxRate = isFxInv ? Number(payload.exchangeRate) : undefined;
       const fxDecimals = fxCurDef?.decimalPlaces ?? 2;
 
       const selectedParty = parties.find((p) => p.id === payload.partyId);
@@ -2283,6 +2291,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           deviceLabel,
           payload,
           products,
+          accounts,
+          parties,
           trialBalance,
           party: selectedParty,
           currentPartyBalance: currentPartyBal,
@@ -2370,6 +2380,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       partyBalances,
       trialBalance,
       currencies,
+      accounts,
       profile.fiscalYear,
       profile.defaultCostingMethod,
       profile.closedFiscalYears,
@@ -3494,7 +3505,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const prod = products.find((p) => p.id === it.productId);
         const qty = it.actualWeighedKg > 0 ? it.actualWeighedKg : it.orderedWeightKg;
         const gross = Math.round(qty * it.unitPriceIrr);
-        const vat = prod?.vatExempt ? 0 : Math.round(gross * 0.1);
+        const vatRate = getStatutoryParamsForYear(profile.fiscalYear, profile.statutoryParamsByYear).vatRate;
+        const vat = prod?.vatExempt ? 0 : percentOfIrr(gross, vatRate, true);
         return {
           productId: it.productId,
           sku: it.sku,
@@ -3670,7 +3682,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         Math.round(abnormalLossKg * liveRawUnitCost)
       );
       const serviceFeeTotal = Math.round(payload.returnedWeightKg * job.serviceFeePerKgIrr);
-      const serviceVatIrr = payload.includeServiceVat ? Math.round(serviceFeeTotal * 0.1) : 0;
+      const vatRate = getStatutoryParamsForYear(profile.fiscalYear, profile.statutoryParamsByYear).vatRate;
+      const serviceVatIrr = payload.includeServiceVat ? percentOfIrr(serviceFeeTotal, vatRate, true) : 0;
       const finishedInventoryCost = Math.max(0, rawTotalCost - abnormalLossCostIrr) + serviceFeeTotal;
       const finishedUnitCost =
         payload.returnedWeightKg > 0
@@ -3736,7 +3749,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         voucherLines.push({
           accountCode: '30302',
           accountTitle: 'مالیات ارزش افزوده خرید و اعتبار گمرکی',
-          description: `۱۰٪ مالیات ارزش افزوده اجرت پیمانکاری ${job.jobNumber}`,
+          description: `مالیات ارزش افزوده اجرت پیمانکاری ${job.jobNumber}`,
           debit: serviceVatIrr,
           credit: 0,
         });
@@ -3757,7 +3770,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           partyName: job.contractorName,
           description:
             serviceVatIrr > 0
-              ? `اجرت پیمانکاری رنگرزی/تبدیل ${job.jobNumber} به همراه ۱۰٪ ارزش افزوده`
+              ? `اجرت پیمانکاری رنگرزی/تبدیل ${job.jobNumber} به همراه مالیات ارزش افزوده`
               : `اجرت پیمانکاری رنگرزی/تبدیل ${job.jobNumber}`,
           debit: 0,
           credit: serviceFeeTotal + serviceVatIrr,
