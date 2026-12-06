@@ -90,6 +90,18 @@ function parseStrictIrrStringToBigInt(
   return assertSafeIrrBigInt(parsed, fieldLabel);
 }
 
+function roundDivideHalfAwayFromZero(numerator: bigint, denominator: bigint): bigint {
+  if (denominator <= 0n) {
+    throw new IrrBoundaryError('مخرج تقسیم ثابت‌نقطه‌ای باید مثبت باشد.');
+  }
+  const negative = numerator < 0n;
+  const absolute = negative ? -numerator : numerator;
+  const quotient = absolute / denominator;
+  const remainder = absolute % denominator;
+  const rounded = remainder * 2n >= denominator ? quotient + 1n : quotient;
+  return negative ? -rounded : rounded;
+}
+
 function scaleFiniteDecimalToBigInt(
   value: number,
   scale: number,
@@ -98,19 +110,32 @@ function scaleFiniteDecimalToBigInt(
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new IrrBoundaryError(`مقدار «${fieldLabel}» نامعتبر یا بی‌نهایت است.`);
   }
-  const maxMagnitude = Math.floor(Number.MAX_SAFE_INTEGER / scale);
-  if (Math.abs(value) > maxMagnitude) {
-    throw new IrrBoundaryError(
-      `مقدار «${fieldLabel}» برای مقیاس‌گذاری دقیق از سقف ایمن فراتر رفته است.`
-    );
+  if (!Number.isSafeInteger(scale) || scale <= 0) {
+    throw new IrrBoundaryError('مقیاس ثابت‌نقطه‌ای نامعتبر است.');
   }
-  const scaled = Math.round(value * scale);
-  if (!Number.isSafeInteger(scaled)) {
-    throw new IrrBoundaryError(
-      `مقدار «${fieldLabel}» خارج از بازه ایمن عدد صحیح است.`
-    );
+  const scaleDigits = Math.round(Math.log10(scale));
+  if (10 ** scaleDigits !== scale) {
+    throw new IrrBoundaryError('مقیاس ثابت‌نقطه‌ای باید توان صحیحی از ۱۰ باشد.');
   }
-  return BigInt(scaled === 0 ? 0 : scaled);
+
+  const match = /^([+-]?)(\\d+)(?:\\.(\\d*))?(?:e([+-]?\\d+))?$/i.exec(String(value));
+  if (!match) {
+    throw new IrrBoundaryError(`مقدار «${fieldLabel}» قالب اعشاری معتبر ندارد.`);
+  }
+  const negative = match[1] === '-';
+  const integerPart = match[2] || '0';
+  const fractionPart = match[3] || '';
+  const exponent = Number(match[4] || 0);
+  if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 100) {
+    throw new IrrBoundaryError(`مقدار «${fieldLabel}» توان اعشاری خارج از محدوده دارد.`);
+  }
+  const digits = BigInt((integerPart + fractionPart).replace(/^0+(?=\\d)/, '') || '0');
+  const shift = exponent - fractionPart.length + scaleDigits;
+  const scaledAbs = shift >= 0
+    ? digits * (10n ** BigInt(shift))
+    : roundDivideHalfAwayFromZero(digits, 10n ** BigInt(-shift));
+  const scaled = negative ? -scaledAbs : scaledAbs;
+  return assertSafeIrrBigInt(scaled, fieldLabel);
 }
 
 /**
@@ -227,6 +252,44 @@ export function mulQtyByIrr(qty: number, unitPriceIrr: number): number {
   const rounded =
     product >= 0n ? (product + half) / scale : (product - half) / scale;
   return assertSafeIrrNumber(rounded, 'حاصل ضرب مقدار در فی ریالی');
+}
+
+/**
+ * Multiplies a fractional quantity by a foreign-currency unit price using fixed-point BigInt
+ * arithmetic. The returned number is rounded to the currency's minor-unit precision.
+ */
+export function mulQtyByCurrency(
+  qty: number,
+  unitPrice: number,
+  decimalPlaces = 2
+): number {
+  if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > 6) {
+    throw new IrrBoundaryError('تعداد اعشار ارز باید عدد صحیح بین صفر تا شش باشد.');
+  }
+  if (qty < 0 || unitPrice < 0) {
+    throw new IrrBoundaryError('مقدار و فی ارز نمی‌توانند منفی باشند.');
+  }
+  const qtyScaled = scaleFiniteDecimalToBigInt(qty, 1_000_000, 'مقدار ارزی');
+  const priceScaled = scaleFiniteDecimalToBigInt(unitPrice, 10 ** decimalPlaces, 'فی ارز');
+  const minorUnits = roundDivideHalfAwayFromZero(qtyScaled * priceScaled, 1_000_000n);
+  const safeMinorUnits = assertSafeIrrNumber(minorUnits, 'مبلغ جزء ارزی');
+  return safeMinorUnits / (10 ** decimalPlaces);
+}
+
+export function addCurrency(a: number, b: number, decimalPlaces = 2): number {
+  const scale = 10 ** decimalPlaces;
+  const total = scaleFiniteDecimalToBigInt(a, scale, 'مبلغ ارزی') +
+    scaleFiniteDecimalToBigInt(b, scale, 'مبلغ ارزی');
+  const safeMinorUnits = assertSafeIrrNumber(total, 'جمع مبلغ ارزی');
+  return safeMinorUnits / scale;
+}
+
+export function subCurrency(a: number, b: number, decimalPlaces = 2): number {
+  const scale = 10 ** decimalPlaces;
+  const difference = scaleFiniteDecimalToBigInt(a, scale, 'مبلغ ارزی') -
+    scaleFiniteDecimalToBigInt(b, scale, 'مبلغ ارزی');
+  const safeMinorUnits = assertSafeIrrNumber(difference, 'تفاضل مبلغ ارزی');
+  return safeMinorUnits / scale;
 }
 
 /**
