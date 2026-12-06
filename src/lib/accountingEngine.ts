@@ -1446,8 +1446,11 @@ export function computeAuditReport(input: {
       tamperedRefs.push(v.id);
       continue;
     }
-    if (!verifyVoucherIntegrityHash(v)) {
-      tamperedIssues.push(`مُهر اصالت سند دائم #${v.voucherNumber} (${v.date}) با محتوای فعلی سند مطابقت ندارد.`);
+    const hasFxMetadata =
+      (v.currencyCode && v.currencyCode !== 'IRR') ||
+      v.lines.some((line) => Boolean(line.fxCurrencyCode) || line.foreignDebit !== undefined || line.foreignCredit !== undefined);
+    if (!verifyVoucherIntegrityHash(v) || (hasFxMetadata && !v.integrityHash.startsWith('vseal3_'))) {
+      tamperedIssues.push(`مُهر اصالت سند دائم #${v.voucherNumber} (${v.date}) نامعتبر است یا اطلاعات ارزی آن با نسخه قدیمی مُهر پوشش داده نمی‌شود.`);
       tamperedRefs.push(v.id);
     }
   }
@@ -4629,8 +4632,15 @@ export function planInvoiceCancellation(input: {
   if (!origVoucher || origVoucher.status !== 'permanent') {
     throw new Error('سند قطعی و مرتبط با این فاکتور یافت نشد؛ ابطال بدون سند معکوس مجاز نیست.');
   }
-  if (!origVoucher.integrityHash || !verifyVoucherIntegrityHash(origVoucher)) {
-    throw new Error('مُهر اصالت سند مبدا وجود ندارد یا معتبر نیست؛ پیش از ابطال باید مغایرت توسط حسابرس بررسی شود.');
+  const originalHasFxMetadata =
+    (origVoucher.currencyCode && origVoucher.currencyCode !== 'IRR') ||
+    origVoucher.lines.some((line) => Boolean(line.fxCurrencyCode) || line.foreignDebit !== undefined || line.foreignCredit !== undefined);
+  if (
+    !origVoucher.integrityHash ||
+    !verifyVoucherIntegrityHash(origVoucher) ||
+    (originalHasFxMetadata && !origVoucher.integrityHash.startsWith('vseal3_'))
+  ) {
+    throw new Error('مُهر اصالت سند مبدا وجود ندارد، معتبر نیست یا اطلاعات ارزی آن با نسخه قدیمی مُهر پوشش داده نمی‌شود؛ پیش از ابطال باید مغایرت توسط حسابرس بررسی شود.');
   }
   if (origVoucher.referenceId && origVoucher.referenceId !== invoice.id) {
     throw new Error('مرجع سند قطعی با شناسه فاکتور تطابق ندارد؛ ابطال متوقف شد.');
@@ -4648,6 +4658,7 @@ export function planInvoiceCancellation(input: {
       settlement.status !== 'permanent' ||
       !settlement.integrityHash ||
       !verifyVoucherIntegrityHash(settlement) ||
+      ((settlement.currencyCode && settlement.currencyCode !== 'IRR' || settlement.lines.some((line) => Boolean(line.fxCurrencyCode) || line.foreignDebit !== undefined || line.foreignCredit !== undefined)) && !settlement.integrityHash.startsWith('vseal3_')) ||
       settlement.totalDebit !== settlement.totalCredit
     ) {
       throw new Error('یکی از اسناد تسویه مرتبط با فاکتور قطعی یا دارای مُهر اصالت معتبر نیست؛ ابطال متوقف شد.');
