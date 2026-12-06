@@ -328,7 +328,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 sticky top-0 bg-white/95 dark:bg-[#151A24]/95 backdrop-blur-md z-10">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
               <ScanLine className="w-4.5 h-4.5" />
             </div>
             <div className="min-w-0">
@@ -399,7 +399,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
                 />
               ) : (
                 <div className="space-y-1.5">
-                  <Sparkles className="w-7 h-7 text-indigo-600 dark:text-indigo-400 mx-auto" />
+                  <Sparkles className="w-7 h-7 text-teal-600 dark:text-teal-400 mx-auto" />
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
                     تصویر فاکتور، فیش یا چک صیادی را انتخاب کنید
                   </div>
@@ -435,7 +435,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
                   type="button"
                   disabled={scanning}
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                   <span>{scanning ? 'در حال آماده‌سازی تصویر...' : previewUrl ? 'تغییر تصویر' : 'انتخاب تصویر'}</span>
@@ -657,7 +657,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
                   type="button"
                   disabled={committing || amountIrr <= 0}
                   onClick={() => void handleCommitSayadiCheque()}
-                  className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Landmark className="w-3.5 h-3.5" />
                   <span>ثبت چک صیادی</span>
@@ -669,7 +669,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
                   type="button"
                   disabled={committing || amountIrr <= 0}
                   onClick={() => void handleCommitProforma()}
-                  className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>ثبت پیش‌فاکتور</span>
