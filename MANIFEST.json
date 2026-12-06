@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T14:04:47.997Z",
+  "generatedAt": "2026-12-06T12:53:50.357Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 321,
+  "fileCount": 324,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 6029,
-      "sha256": "87c2de12a2ab877febeeccb69ff84403fffab92c7ac99ea6f5052e15166d86b8"
+      "bytes": 5819,
+      "sha256": "72f890afb013a7c50a82f9d9bf3bbe7fc1cfcb247903869df109e9fd34dc4983"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
@@ -139,6 +139,11 @@
       "sha256": "f477146a5911ab8bcda1e5baed5e638429883f224f94cd10ae6c79ae22e2349b"
     },
     {
+      "path": "docs/LOCAL_AI_ARCHITECTURE.md",
+      "bytes": 1913,
+      "sha256": "7e21d3f5f231fc06a0a36d9b4f3171f6a2d03c3e5b61df4d948a8bae18047d8c"
+    },
+    {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
       "bytes": 4822,
       "sha256": "12f2da9e250171eeeddcee697a307e33d73fd5c9a3238b3aba219756f736c3c2"
@@ -165,13 +170,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 354251,
-      "sha256": "21591f73528c620625c3343437a6c0bc5c02325fc3701ca670c8562ffd277b8d"
+      "bytes": 353999,
+      "sha256": "ccba3e20de8c62c1c0ad456d37463142aa24ee5249aca4b3259244a14eb2cd0d"
     },
     {
       "path": "package.json",
-      "bytes": 3539,
-      "sha256": "5c622dc61c56ca959d23b3a3c507653b8c231fee9e363d2e951fcb9346d49168"
+      "bytes": 3516,
+      "sha256": "bef6f796a25661c78f72c123b7e894edc48cd029c8620e046a37c1de8b2bf596"
     },
     {
       "path": "public/_redirects",
@@ -260,13 +265,13 @@
     },
     {
       "path": "server.ts",
-      "bytes": 206663,
-      "sha256": "9f516884d9ecfa527d3836cfd7d5d5f0fe978a0981bfc21c49523ae1a6352966"
+      "bytes": 192491,
+      "sha256": "befd5513c2c94c1d9d4b350805bb7ea76063e4f4aa938a60a07091c501773a24"
     },
     {
       "path": "src/App.tsx",
-      "bytes": 177675,
-      "sha256": "d0d2b309d63338e7bc7f4344bbd7402f6a1cc976a8ba46b08b60b544a5de25f0"
+      "bytes": 181613,
+      "sha256": "c9c80a3ff587d8c4cfa5b2ec8c0fcf97fdf7f36bca567096f3eff1b88970b85a"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -435,8 +440,8 @@
     },
     {
       "path": "src/components/FloatingTapeCalculator.tsx",
-      "bytes": 19752,
-      "sha256": "ab5608130afba88331eb286f33753dea40866d64ea77f98dbc0ffc35c333c4d1"
+      "bytes": 19976,
+      "sha256": "8736af6f30009b6bd549503dc0ed56f0ed9f049c43388d6ac6aeb3e2e6f9774c"
     },
     {
       "path": "src/components/FuzzyTableSearch.tsx",
@@ -645,8 +650,8 @@
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
-      "bytes": 34202,
-      "sha256": "2108a5439395b4a8191c11eb01635a68f23d53a9bfad6fc048664df09506aeb7"
+      "bytes": 34665,
+      "sha256": "a67a6050b30790157f9a53ece80333bcc8c44f237fdccb98bf34c4dbe9ce8ff1"
     },
     {
       "path": "src/components/SmartAlertsActivityDrawer.tsx",
@@ -660,8 +665,8 @@
     },
     {
       "path": "src/components/SmartCopilotDrawer.tsx",
-      "bytes": 43035,
-      "sha256": "d443f29bd6c46ce5e7c150008c495cd846624210c191d3f693305a1e4bc32abf"
+      "bytes": 43130,
+      "sha256": "994d37389826060e9055f50925ab016a118c71a24edb572e21cf0ebdd0e5ba54"
     },
     {
       "path": "src/components/SmartGlobalSearch.tsx",
@@ -845,8 +850,8 @@
     },
     {
       "path": "src/components/dashboard/SmartVisionScannerModal.tsx",
-      "bytes": 34650,
-      "sha256": "37cd29cbb9a7136c76caf86489d328b386849f9d63e27086cbecf8fc43c353a6"
+      "bytes": 31150,
+      "sha256": "3e7f8cc4a4ed9072e72938efdc0dbcfd2126dfee7b6988cd365fa471693419e3"
     },
     {
       "path": "src/components/dashboard/SortableDashboardCard.tsx",
@@ -920,8 +925,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 64735,
-      "sha256": "46a9b00a2154ee233fadc8802f969c09134e1ed0e621d009377e0bf559482242"
+      "bytes": 63248,
+      "sha256": "cf14a35f5ce0b0f5add3257ae342f12155a3f904724b29c978abbf3967f8776a"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1089,6 +1094,16 @@
       "sha256": "2ed9a8fba645724abd4aa75e62d4669dd78a0665a34974f1a74ee6d3172c0c0e"
     },
     {
+      "path": "src/lib/localLlmRuntime.ts",
+      "bytes": 6355,
+      "sha256": "6b483b5384d5f2f28023c42c7e6cff3f53fd726b7739e276147f87946880041b"
+    },
+    {
+      "path": "src/lib/localLlmShared.ts",
+      "bytes": 1176,
+      "sha256": "7e44092239035b8ddca3dee16fe17b25d9561cb77037cbc245a2142c02e2219e"
+    },
+    {
       "path": "src/lib/localSmallLlm.ts",
       "bytes": 60936,
       "sha256": "814998a303cd7ee82b3f7b3e9bca1123384f5a5e9770c4a4496ad18bbb42390b"
@@ -1102,11 +1117,6 @@
       "path": "src/lib/meshTransportConfig.ts",
       "bytes": 4733,
       "sha256": "f1a412cb8677f40272c2bfce84de302e061ee6c4a2edb4b080b6e77e91cdf823"
-    },
-    {
-      "path": "src/lib/mobileNavigation.ts",
-      "bytes": 1100,
-      "sha256": "507187ce858318d0d62268af4bcbab37085aa73180828dfd4b5901783beab732"
     },
     {
       "path": "src/lib/modulePreloader.ts",
@@ -1264,6 +1274,11 @@
       "sha256": "1f64cdd66da3d8ab4200965c1c0e7c5d1c1364ae76140139ab33d99c537c2d35"
     },
     {
+      "path": "src/workers/localLlm.worker.ts",
+      "bytes": 4796,
+      "sha256": "e1198a8ac15989a75bc17c48a63ffae7e0a0b626d47040a71592f80e796dad78"
+    },
+    {
       "path": "supabase/migrations/202611300001_accounting_records_and_voucher_counters.sql",
       "bytes": 4158,
       "sha256": "72b71524bb1f4817db7b4f4012bf53ac8b941607599c5b96194c781f7da88dfd"
@@ -1410,8 +1425,8 @@
     },
     {
       "path": "tests/audit-21-remediation.test.ts",
-      "bytes": 21960,
-      "sha256": "22bfaac9698642afe31d4f0108a460578e1900bed01395da227ee69be6d7f57a"
+      "bytes": 22538,
+      "sha256": "c1fd2264b85c80cc044e9cc7750e37438ae9e315329f50705841d757d62d1b81"
     },
     {
       "path": "tests/autonomous-deep-erp-audit-regression.test.ts",
@@ -1499,6 +1514,11 @@
       "sha256": "bb77e072c31016a2d189c563b93ac423349b7d6e369bc0f8cd7bccc5df30a7b2"
     },
     {
+      "path": "tests/local-llm-runtime.test.ts",
+      "bytes": 1513,
+      "sha256": "e5030c6b62ba71449d241e69c65a2bf818916b6ce64a6570787c1b7213da93ce"
+    },
+    {
       "path": "tests/local-mesh-lww-outbox.test.ts",
       "bytes": 32763,
       "sha256": "5aeb929e1b8f15014bed2158961d754667f932253ac5285ef488871e96004e79"
@@ -1507,11 +1527,6 @@
       "path": "tests/memory-leak-guard.test.ts",
       "bytes": 4936,
       "sha256": "cd0bdd14e29a95aa19eafac190d2d0cc86e6699dbb5de130c45aaabbe4a527f6"
-    },
-    {
-      "path": "tests/mobile-navigation.test.ts",
-      "bytes": 1125,
-      "sha256": "0b8d00348429d0825f577cd3de061e05202f44f94ce6ad69129178304234ff85"
     },
     {
       "path": "tests/module-preloader-policy.test.ts",
@@ -1605,8 +1620,8 @@
     },
     {
       "path": "vite.config.ts",
-      "bytes": 6311,
-      "sha256": "b0da7a53558959bed49c949638042f8273fb6328b5ca10c587714cfa32b240b7"
+      "bytes": 6879,
+      "sha256": "6f804ebf42f8b918d84023a1f1bffae5f0a925e5327c0157d7c4ab3a3109dec9"
     },
     {
       "path": "worker/index.js",

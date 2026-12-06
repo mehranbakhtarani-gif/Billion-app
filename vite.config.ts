@@ -67,6 +67,21 @@ export default defineConfig(() => {
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
+              // Cache the pinned browser inference runtime so it can load after the first online visit.
+              urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\//,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'billion-local-ai-runtime-v1',
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
               urlPattern: /\/api\/live-fx/i,
               handler: 'StaleWhileRevalidate',
               options: {

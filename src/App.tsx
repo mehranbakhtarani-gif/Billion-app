@@ -1396,6 +1396,18 @@ export default function App() {
             </div>
             <nav className="flex-1 overflow-y-auto p-3">{renderMenuTree()}</nav>
             <div className="p-3 border-t border-slate-200 dark:border-white/10 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowCopilot(true);
+                }}
+                aria-label="باز کردن دستیار هوشمند مالی و نصب مدل محلی"
+                className="w-full min-h-11 inline-flex items-center justify-center gap-2 py-2.5 px-3 text-sm font-bold rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 shadow-sm hover:bg-indigo-100 dark:hover:bg-indigo-500/20 active:scale-[0.99] transition cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span>دستیار هوشمند مالی · مدل محلی</span>
+              </button>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"

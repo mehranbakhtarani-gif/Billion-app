@@ -22,24 +22,6 @@ interface ExtractedScanItem {
   unitPriceIrr?: number;
 }
 
-interface ExtractedVisionDocument {
-  documentType: 'receipt' | 'invoice' | 'cheque' | 'voucher';
-  confidencePct?: number;
-  dateShamsi?: string;
-  dueDateShamsi?: string;
-  amountIrr: number;
-  partyName?: string;
-  bankName?: string;
-  sayadiId?: string;
-  serial?: string;
-  chequeDirection?: ChequeDirection;
-  invoiceType?: 'purchase' | 'sale' | 'proforma';
-  description: string;
-  suggestedDebitAccountCode?: string;
-  suggestedCreditAccountCode?: string;
-  items?: ExtractedScanItem[];
-  warnings?: string[];
-}
 
 interface SmartVisionScannerModalProps {
   open: boolean;
@@ -48,7 +30,7 @@ interface SmartVisionScannerModalProps {
 }
 
 const DOC_HINT_OPTIONS = [
-  { id: 'auto', label: 'تشخیص خودکار' },
+  { id: 'auto', label: 'انتخاب نوع' },
   { id: 'receipt', label: 'فیش بانکی / کارتخوان' },
   { id: 'invoice', label: 'فاکتور خرید / فروش' },
   { id: 'cheque', label: 'چک صیادی' },
@@ -65,16 +47,10 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-async function compressImageIfNeeded(file: File): Promise<{ base64: string; mimeType: string; previewUrl: string }> {
+async function prepareImagePreview(file: File): Promise<string> {
   const dataUrl = await readFileAsDataUrl(file);
   const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
-  const originalMime = allowedMimes.includes(file.type.toLowerCase()) ? file.type.toLowerCase() : 'image/jpeg';
-
-  // Keep images under ~3.5MB for fast multimodal Vision OCR upload
-  if (file.size <= 3_500_000 && allowedMimes.includes(file.type.toLowerCase())) {
-    const base64 = dataUrl.split(',')[1] || '';
-    return { base64, mimeType: originalMime, previewUrl: dataUrl };
-  }
+  if (file.size <= 3_500_000 && allowedMimes.includes(file.type.toLowerCase())) return dataUrl;
 
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -86,17 +62,11 @@ async function compressImageIfNeeded(file: File): Promise<{ base64: string; mime
       canvas.height = Math.max(1, Math.round(img.height * scale));
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        const base64 = dataUrl.split(',')[1] || '';
-        resolve({ base64, mimeType: originalMime, previewUrl: dataUrl });
+        resolve(dataUrl);
         return;
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const compressed = canvas.toDataURL('image/jpeg', 0.84);
-      resolve({
-        base64: compressed.split(',')[1] || '',
-        mimeType: 'image/jpeg',
-        previewUrl: compressed,
-      });
+      resolve(canvas.toDataURL('image/jpeg', 0.84));
     };
     img.onerror = () => reject(new Error('تصویر انتخاب‌شده قابل پردازش نیست.'));
     img.src = dataUrl;
@@ -133,7 +103,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
   const [warnings, setWarnings] = useState<string[]>([]);
   const [confidencePct, setConfidencePct] = useState<number | null>(null);
 
-  // Editable form fields (populated automatically by Gemini Vision OCR, or manually editable)
+  // Editable form fields (locally editable; image data is never uploaded)
   const [docType, setDocType] = useState<'receipt' | 'invoice' | 'cheque' | 'voucher'>('receipt');
   const [dateShamsi, setDateShamsi] = useState(todayShamsi);
   const [dueDateShamsi, setDueDateShamsi] = useState(todayShamsi);
@@ -141,12 +111,12 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
   const [partyName, setPartyName] = useState('');
   const [bankName, setBankName] = useState('');
   const [sayadiId, setSayadiId] = useState('');
-  const [serial, setSerial] = useState('');
+  const serial = '';
   const [chequeDirection, setChequeDirection] = useState<ChequeDirection>('receivable');
   const [description, setDescription] = useState('');
   const [debitCode, setDebitCode] = useState('60101');
   const [creditCode, setCreditCode] = useState('10201');
-  const [extractedItems, setExtractedItems] = useState<ExtractedScanItem[]>([]);
+  const extractedItems: ExtractedScanItem[] = [];
 
   const leafAccounts = useMemo(
     () => accounts.filter((a) => a.level === 'moein' || a.level === 'tafsili'),
@@ -178,82 +148,12 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
     setScanning(true);
 
     try {
-      const { base64, mimeType, previewUrl: url } = await compressImageIfNeeded(file);
+      const url = await prepareImagePreview(file);
       setPreviewUrl(url);
-
-      const { detectOptionalBackendServer, isJsonHttpResponse } = await import('../../lib/staticRuntimeGuard');
-      const hasBackend = await detectOptionalBackendServer();
-      if (!hasBackend) {
-        setErrorMsg(
-          'برنامه در حالت مستقل بدون سرور (Static PWA) اجرا می‌شود. تصویر پیش‌نمایش بارگذاری شد؛ می‌توانید فیلدهای زیر را مستقیم و کاملاً آفلاین تکمیل و ثبت کنید یا از ورود گروهی اکسل استفاده نمایید.'
-        );
-        return;
-      }
-
-      const accountsHint = leafAccounts.slice(0, 24).map((a) => `${a.code}:${a.title}`);
-      const resp = await fetch('/api/ai/vision-scan', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'HolooApex',
-        },
-        body: JSON.stringify({
-          imageBase64: base64,
-          mimeType,
-          documentHint,
-          accountsHint,
-        }),
-      });
-
-      const payload = (
-        isJsonHttpResponse(resp) ? await resp.json().catch(() => ({})) : {}
-      ) as {
-        ok?: boolean;
-        error?: string;
-        extracted?: ExtractedVisionDocument;
-      };
-
-      if (!resp.ok || !payload.extracted) {
-        setErrorMsg(payload.error || 'استخراج هوشمند تصویر انجام نشد. می‌توانید اطلاعات سند را به صورت دستی ثبت کنید.');
-        return;
-      }
-
-      const ext = payload.extracted;
-      const normalizedType =
-        ext.documentType === 'invoice' ||
-        ext.documentType === 'cheque' ||
-        ext.documentType === 'voucher' ||
-        ext.documentType === 'receipt'
-          ? ext.documentType
-          : 'receipt';
-
-      setDocType(normalizedType);
-      setConfidencePct(typeof ext.confidencePct === 'number' ? Math.round(ext.confidencePct) : 92);
-      setDateShamsi(ext.dateShamsi && ext.dateShamsi.trim() ? ext.dateShamsi.trim() : todayShamsi);
-      setDueDateShamsi(
-        ext.dueDateShamsi && ext.dueDateShamsi.trim() ? ext.dueDateShamsi.trim() : ext.dateShamsi || todayShamsi
+      setConfidencePct(null);
+      setErrorMsg(
+        'تصویر فقط روی همین دستگاه پیش‌نمایش داده شد و به هیچ سروری ارسال نشد. استخراج خودکار تصویری محلی هنوز فعال نشده است؛ فیلدهای سند را دستی تکمیل کنید.'
       );
-      setAmountIrr(Math.max(0, Math.round(Number(ext.amountIrr) || 0)));
-      setPartyName(ext.partyName?.trim() || '');
-      setBankName(ext.bankName?.trim() || '');
-      setSayadiId(ext.sayadiId?.replace(/\D/g, '').slice(0, 16) || '');
-      setSerial(ext.serial?.trim() || '');
-      setChequeDirection(ext.chequeDirection === 'payable' ? 'payable' : 'receivable');
-      setDescription(ext.description?.trim() || 'سند استخراج‌شده با اسکنر هوشمند OCR');
-      setWarnings(Array.isArray(ext.warnings) ? ext.warnings.filter(Boolean) : []);
-      setExtractedItems(Array.isArray(ext.items) ? ext.items : []);
-
-      const debAcc = findAccountByCode(
-        ext.suggestedDebitAccountCode || (normalizedType === 'invoice' ? '10501' : '60101'),
-        normalizedType === 'invoice' ? '105' : '601'
-      );
-      const crdAcc = findAccountByCode(
-        ext.suggestedCreditAccountCode || (normalizedType === 'invoice' ? '30101' : '10201'),
-        normalizedType === 'invoice' ? '301' : '102'
-      );
-      if (debAcc) setDebitCode(debAcc.code);
-      if (crdAcc) setCreditCode(crdAcc.code);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'خطا در برقراری ارتباط با سرویس اسکن هوشمند.');
     } finally {
@@ -422,7 +322,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-xs no-print"
       role="dialog"
       aria-modal="true"
-      aria-label="اسکنر هوشمند اسناد مالی (Vision OCR)"
+      aria-label="ورود سند از تصویر (پیش‌نمایش محلی)"
     >
       <div className="w-full max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.08] shadow-2xl">
         {/* Modal Header */}
@@ -433,10 +333,10 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                ثبت خودکار اسناد از روی تصویر (Vision OCR)
+                ورود سند از تصویر (پیش‌نمایش محلی)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                عکس فاکتور، فیش بانکی یا چک صیادی را بارگذاری کنید تا فیلدها استخراج و آماده ثبت در کارتابل شوند
+                تصویر را روی دستگاه بازبینی کنید؛ تا زمان آماده‌شدن OCR محلی، فیلدها را دستی تکمیل کنید
               </p>
             </div>
           </div>
@@ -456,7 +356,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
               role="tablist"
-              aria-label="نوع سند برای اسکن دقیق‌تر"
+              aria-label="نوع سند برای تکمیل فرم"
               className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
             >
               {DOC_HINT_OPTIONS.map((opt) => {
@@ -538,7 +438,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
                   className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                  <span>{scanning ? 'در حال تحلیل تصویر...' : previewUrl ? 'تغییر تصویر' : 'انتخاب تصویر'}</span>
+                  <span>{scanning ? 'در حال آماده‌سازی تصویر...' : previewUrl ? 'تغییر تصویر' : 'انتخاب تصویر'}</span>
                 </button>
                 <button
                   type="button"
@@ -557,7 +457,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                    نوع سند تشخیص‌داده‌شده
+                    نوع سند
                   </label>
                   <select
                     value={docType}
@@ -618,6 +518,19 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
 
                 {docType === 'cheque' && (
                   <>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        جهت چک
+                      </label>
+                      <select
+                        value={chequeDirection}
+                        onChange={(e) => setChequeDirection(e.target.value as ChequeDirection)}
+                        className="w-full h-9 px-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
+                      >
+                        <option value="receivable">دریافتی</option>
+                        <option value="payable">پرداختی</option>
+                      </select>
+                    </div>
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                         شناسه صیادی ۱۶ رقمی
@@ -697,7 +610,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="توضیحات استخراج‌شده از تصویر..."
+                  placeholder="توضیحات سند..."
                   className="w-full h-9 px-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
                 />
               </div>
