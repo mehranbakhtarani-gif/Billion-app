@@ -235,3 +235,58 @@ html.theme-paper {
 @media (prefers-reduced-motion: reduce) {
   .apex-kpi-card { transition: none; }
 }
+
+
+/* Account watchlist: quiet secondary glass surface, readable ledger values. */
+.apex-account-watchlist {
+  border: 1px solid rgba(15,118,110,0.15);
+  background: linear-gradient(125deg, rgba(255,255,255,0.82), rgba(239,247,248,0.72));
+  box-shadow: 0 16px 38px -32px rgba(8,47,73,0.42), 0 1px 0 rgba(255,255,255,0.82) inset;
+}
+.apex-watchlist-add {
+  color: #0f5260;
+  border: 1px solid rgba(13,148,136,0.24);
+  background: rgba(20,184,166,0.08);
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.apex-watchlist-add:hover:not(:disabled) {
+  border-color: rgba(13,148,136,0.5);
+  background: rgba(20,184,166,0.15);
+}
+.apex-watchlist-item {
+  border: 1px solid rgba(15,118,110,0.12);
+  background: rgba(248,252,252,0.76);
+}
+.apex-watchlist-item:hover {
+  border-color: rgba(13,148,136,0.38);
+  background: rgba(240,250,249,0.92);
+}
+.dark .apex-account-watchlist {
+  border-color: rgba(94,234,212,0.14);
+  background: linear-gradient(125deg, rgba(16,35,51,0.86), rgba(9,28,43,0.76));
+  box-shadow: 0 18px 42px -32px rgba(0,0,0,0.72), 0 1px 0 rgba(255,255,255,0.08) inset;
+}
+.dark .apex-watchlist-add {
+  color: #99f6e4;
+  border-color: rgba(94,234,212,0.2);
+  background: rgba(20,184,166,0.1);
+}
+.dark .apex-watchlist-item {
+  border-color: rgba(94,234,212,0.12);
+  background: rgba(7,22,36,0.52);
+}
+.dark .apex-watchlist-item:hover {
+  border-color: rgba(94,234,212,0.34);
+  background: rgba(10,45,50,0.62);
+}
+.theme-paper .apex-account-watchlist {
+  border-color: rgba(120,98,61,0.18);
+  background: linear-gradient(125deg, rgba(255,253,247,0.9), rgba(242,236,220,0.78));
+}
+.theme-paper .apex-watchlist-item {
+  border-color: rgba(120,98,61,0.16);
+  background: rgba(255,253,247,0.72);
+}
+@media (prefers-reduced-motion: reduce) {
+  .apex-watchlist-add { transition: none; }
+}
