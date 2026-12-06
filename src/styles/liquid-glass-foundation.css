@@ -1,10 +1,9 @@
 /*
  * Billion Liquid Glass foundation
  *
- * This file intentionally introduces tokens and safe fallback surfaces only.
- * Glisse components will be adopted incrementally after the package lock and
- * browser compatibility checks are verified. Financial tables and form fields
- * must remain opaque and high-contrast.
+ * Glisse is adopted incrementally. These tokens tune its accent and provide
+ * safe CSS-only fallback surfaces for custom non-Glisse panels. Financial
+ * tables and form fields must remain opaque and high-contrast.
  */
 
 :root {
