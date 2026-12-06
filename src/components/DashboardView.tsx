@@ -361,6 +361,10 @@ export const DashboardView: React.FC<{
     setExpandedCardId(`kpi:${kpiId}`);
   }, []);
 
+  const handleExpandAnalyticsCard = useCallback((cardId: DashboardExpandableCardId) => {
+    setExpandedCardId(cardId);
+  }, []);
+
   const handleReorderKpiCards = useCallback(
     (activeId: DashboardKpiCardId, overId: DashboardKpiCardId) => {
       updateDashboardLayout((prev) => ({
@@ -2179,7 +2183,7 @@ export const DashboardView: React.FC<{
             totalVouchersCount={vouchers.length}
             onNavigate={onNavigate}
             onOpenCopilot={onOpenCopilot}
-            onExpandCard={(analyticsCardId) => setExpandedCardId(analyticsCardId)}
+            onExpandCard={handleExpandAnalyticsCard}
           />
         </React.Suspense>
       )}
