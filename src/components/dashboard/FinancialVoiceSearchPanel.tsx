@@ -165,7 +165,7 @@ export const FinancialVoiceSearchPanel: React.FC<FinancialVoiceSearchPanelProps>
                   className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                     speech.isListening
                       ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-md shadow-rose-500/25'
-                      : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm'
+                      : 'bg-teal-600 text-white hover:bg-teal-700 shadow-sm'
                   }`}
                 >
                   {speech.isListening ? (
@@ -201,7 +201,7 @@ export const FinancialVoiceSearchPanel: React.FC<FinancialVoiceSearchPanelProps>
 
             {/* Live Transcript / Search Input + Active Audio Waveform */}
             <div className="p-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/70 px-3 min-h-[46px] focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/70 px-3 min-h-[46px] focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
                 <Search className="w-4 h-4 text-slate-400 shrink-0" />
                 <input
                   ref={inputRef}
@@ -254,7 +254,7 @@ export const FinancialVoiceSearchPanel: React.FC<FinancialVoiceSearchPanelProps>
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     speech.isListening
                       ? 'bg-rose-600 text-white hover:bg-rose-700'
-                      : 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/70'
+                      : 'bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/70'
                   }`}
                 >
                   {speech.isListening ? (
@@ -282,7 +282,7 @@ export const FinancialVoiceSearchPanel: React.FC<FinancialVoiceSearchPanelProps>
                 {parsed.normalizedQuery ? (
                   <div className="flex flex-wrap items-center gap-2 text-slate-500 dark:text-slate-400">
                     <span>حوزه تشخیص‌داده‌شده:</span>
-                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                    <span className="font-semibold text-teal-700 dark:text-teal-300">
                       {parsed.domainLabel}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -300,7 +300,7 @@ export const FinancialVoiceSearchPanel: React.FC<FinancialVoiceSearchPanelProps>
                         key={ex.query}
                         type="button"
                         onClick={() => onQueryChange(ex.query)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer"
                       >
                         {ex.label}
                       </button>
@@ -341,7 +341,7 @@ export const FinancialVoiceSearchPanel: React.FC<FinancialVoiceSearchPanelProps>
                       className="w-full px-5 py-3.5 text-right hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3 cursor-pointer"
                     >
                       <div className="flex items-start gap-3 min-w-0">
-                        <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 mt-0.5">
                           <Icon className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
@@ -354,7 +354,7 @@ export const FinancialVoiceSearchPanel: React.FC<FinancialVoiceSearchPanelProps>
                             </span>
                           </div>
                           <div className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
-                            <span className="font-medium text-indigo-600 dark:text-indigo-400">
+                            <span className="font-medium text-teal-600 dark:text-teal-400">
                               {item.domainLabel}
                             </span>
                             <span aria-hidden="true">·</span>
