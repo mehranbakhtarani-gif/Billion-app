@@ -4534,6 +4534,52 @@ export function planInvoiceCancellation(input: {
     throw new Error('مُهر اصالت فاکتور وجود ندارد یا معتبر نیست؛ پیش از ابطال باید محتوای تجاری/مالی با سند مبدا تطبیق داده شود.');
   }
 
+  const settlementPrefix = 'settle_' + invoice.id + '_';
+  const settlementVouchers = vouchers
+    .filter((voucher) => Boolean(voucher.referenceId?.startsWith(settlementPrefix)))
+    .sort((a, b) => a.voucherNumber - b.voucherNumber);
+  for (const settlement of settlementVouchers) {
+    if (
+      settlement.status !== 'permanent' ||
+      !settlement.integrityHash ||
+      !verifyVoucherIntegrityHash(settlement) ||
+      settlement.totalDebit !== settlement.totalCredit
+    ) {
+      throw new Error('یکی از اسناد تسویه مرتبط با فاکتور قطعی یا دارای مُهر اصالت معتبر نیست؛ ابطال متوقف شد.');
+    }
+  }
+
+  const isReceiptInvoice = invoice.invoiceType === 'sale' || invoice.invoiceType === 'purchase_return';
+  const initialPaidBig = origVoucher.lines.reduce((sum, line) => {
+    const code = String(line.accountCode || '');
+    const isPaymentAccount = isReceiptInvoice
+      ? code.startsWith('101') || code.startsWith('102') || code.startsWith('103')
+      : code.startsWith('101') || code.startsWith('102') || code.startsWith('302');
+    if (!isPaymentAccount) return sum;
+    const amount = isReceiptInvoice ? line.debit : line.credit;
+    return sum + BigInt(assertStrictIntegerIrr(amount, 'تسویه اولیه در سند مبدا', false));
+  }, 0n);
+  const settlementTotalBig = settlementVouchers.reduce(
+    (sum, settlement) => sum + BigInt(assertStrictIntegerIrr(settlement.totalDebit, 'جمع سند تسویه', false)),
+    0n
+  );
+  const invoicePaidBig =
+    BigInt(assertStrictIntegerIrr(invoice.paidCash, 'دریافت نقدی فاکتور در ابطال', false)) +
+    BigInt(assertStrictIntegerIrr(invoice.paidBank, 'دریافت بانکی فاکتور در ابطال', false)) +
+    BigInt(assertStrictIntegerIrr(invoice.paidCheque, 'دریافت چکی فاکتور در ابطال', false));
+  const expectedSettlementBig =
+    BigInt(assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل فاکتور در ابطال', false)) -
+    initialPaidBig -
+    BigInt(assertStrictIntegerIrr(invoice.creditAmount, 'مانده نسیه فاکتور در ابطال', false));
+  if (
+    expectedSettlementBig < 0n ||
+    expectedSettlementBig !== settlementTotalBig ||
+    invoicePaidBig !== initialPaidBig + settlementTotalBig
+  ) {
+    throw new Error('مانده و مبالغ پرداختی فاکتور با اسناد خزانه تسویه تطابق ندارد؛ پیش از ابطال باید مغایرت‌گیری شود.');
+  }
+  const sourceVouchers = [origVoucher, ...settlementVouchers];
+
   const productMap = new Map(products.map((p) => [p.id, p]));
   const aggByProd = new Map<
     string,
@@ -4735,41 +4781,61 @@ export function planInvoiceCancellation(input: {
   }
 
   let reversalVoucher: Voucher | undefined;
-  if (origVoucher && origVoucher.lines.length >= 2) {
-    const revLines: VoucherLine[] = origVoucher.lines.map((l) => ({
-      ...l,
-      description: `ابطال و معکوس: ${l.description || origVoucher.description}`,
-      debit: assertStrictIntegerIrr(l.credit, 'مبلغ بستانکار سند مبدا در معکوس‌سازی', false),
-      credit: assertStrictIntegerIrr(l.debit, 'مبلغ بدهکار سند مبدا در معکوس‌سازی', false),
-    }));
-    const totalDebitBig = revLines.reduce((s, l) => s + BigInt(l.debit), 0n);
-    const totalCreditBig = revLines.reduce((s, l) => s + BigInt(l.credit), 0n);
+  if (sourceVouchers.length > 0) {
+    const revLines: VoucherLine[] = sourceVouchers.flatMap((source) =>
+      source.lines.map((line) => ({
+        ...line,
+        description: 'ابطال و معکوس سند #' + source.voucherNumber + ': ' + (line.description || source.description),
+        debit: assertStrictIntegerIrr(line.credit, 'مبلغ بستانکار سند مبدا در معکوس‌سازی', false),
+        credit: assertStrictIntegerIrr(line.debit, 'مبلغ بدهکار سند مبدا در معکوس‌سازی', false),
+        foreignDebit: line.foreignCredit,
+        foreignCredit: line.foreignDebit,
+      }))
+    );
+    const totalDebitBig = revLines.reduce((sum, line) => sum + BigInt(line.debit), 0n);
+    const totalCreditBig = revLines.reduce((sum, line) => sum + BigInt(line.credit), 0n);
     assertSafeIrrBigInt(totalDebitBig, 'جمع بدهکار سند معکوس ابطال فاکتور');
     assertSafeIrrBigInt(totalCreditBig, 'جمع بستانکار سند معکوس ابطال فاکتور');
     if (totalDebitBig !== totalCreditBig || totalDebitBig <= 0n) {
-      throw new Error('خطا در تراز سند معکوس ابطال فاکتور.');
+      throw new Error('خطا در تراز سند معکوس یکپارچه ابطال فاکتور و اسناد تسویه.');
     }
     const totalDebit = assertSafeIrrNumber(totalDebitBig, 'جمع بدهکار سند معکوس ابطال فاکتور');
     const totalCredit = assertSafeIrrNumber(totalCreditBig, 'جمع بستانکار سند معکوس ابطال فاکتور');
+    const sourceCurrency = origVoucher.currencyCode || 'IRR';
+    const sourceRate = origVoucher.exchangeRate;
+    const hasOneCurrencySnapshot = sourceVouchers.every(
+      (source) => (source.currencyCode || 'IRR') === sourceCurrency && source.exchangeRate === sourceRate
+    );
+    const foreignTotalDebit = hasOneCurrencySnapshot
+      ? roundCurrency(sourceVouchers.reduce((sum, source) => sum + (source.foreignTotalCredit || 0), 0), 4)
+      : undefined;
+    const foreignTotalCredit = hasOneCurrencySnapshot
+      ? roundCurrency(sourceVouchers.reduce((sum, source) => sum + (source.foreignTotalDebit || 0), 0), 4)
+      : undefined;
     const baseRev: Voucher = {
       id: reversalVoucherId,
       ownerId,
       voucherNumber: nextVoucherNumber,
       date: cancellationDate,
       fiscalYear: cancelFy,
-      description: `سند ابطال و معکوس فاکتور ${invoice.invoiceNumber} — ${invoice.partyName} (عطف به سند #${origVoucher.voucherNumber})`,
-      voucherType: origVoucher.voucherType,
+      description:
+        'سند برگشت یکپارچه فاکتور ' + invoice.invoiceNumber + ' — ' + invoice.partyName +
+        '؛ شامل سند اصلی #' + origVoucher.voucherNumber +
+        (settlementVouchers.length > 0 ? ' و ' + settlementVouchers.length + ' سند تسویه' : ''),
+      voucherType: 'adjustment',
       status: 'permanent',
       totalDebit,
       totalCredit,
-      ...(origVoucher.currencyCode && origVoucher.currencyCode !== 'IRR' && origVoucher.exchangeRate
-        ? {
-            currencyCode: origVoucher.currencyCode,
-            exchangeRate: origVoucher.exchangeRate,
-          }
+      currencyCode: hasOneCurrencySnapshot ? origVoucher.currencyCode : 'IRR',
+      ...(hasOneCurrencySnapshot && origVoucher.exchangeRate
+        ? { exchangeRate: origVoucher.exchangeRate }
+        : {}),
+      ...(hasOneCurrencySnapshot && sourceCurrency !== 'IRR'
+        ? { foreignTotalDebit, foreignTotalCredit }
         : {}),
       referenceId: invoice.id,
       reversalOfVoucherId: origVoucher.id,
+      reversesVoucherIds: sourceVouchers.map((source) => source.id),
       lines: revLines,
       _version: 1,
       updatedByDevice: deviceId,
