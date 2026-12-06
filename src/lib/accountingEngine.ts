@@ -1305,6 +1305,32 @@ export function computeAuditReport(input: {
     targetModule: 'vouchers',
   });
 
+  // 14b. Posted invoice commercial/tax content seal.
+  const unsealedInvoices = scopedInvoices.filter(
+    (invoice) => invoice.invoiceType !== 'proforma' && !verifyInvoiceIntegrityHash(invoice)
+  );
+  checks.push({
+    id: 'invoice-integrity-seal',
+    title: 'کنترل مُهر اصالت محتوای تجاری و مالی فاکتورها',
+    category: 'فاکتور و مالیات',
+    status: unsealedInvoices.length === 0 ? 'pass' : 'error',
+    severity: unsealedInvoices.length === 0 ? 'info' : 'critical',
+    summary: unsealedInvoices.length === 0
+      ? 'تمامی فاکتورهای قطعی دارای مُهر اصالت معتبر هستند.'
+      : unsealedInvoices.length + ' فاکتور قطعی فاقد مُهر اصالت یا دارای محتوای دستکاری‌شده است.',
+    details: unsealedInvoices.map((invoice) =>
+      'فاکتور ' + invoice.invoiceNumber + ' (' + invoice.id + ') فاقد مُهر معتبر محتوای تجاری/مالی است.'
+    ),
+    relatedRefs: unsealedInvoices.map((invoice) => invoice.id),
+    probableCause: unsealedInvoices.length > 0
+      ? 'فاکتور قدیمی قبل از فعال‌شدن مُهر اصالت ایجاد شده یا داده‌های اقلام، مالیات، نرخ ارز یا مرجع سند تغییر کرده است.'
+      : undefined,
+    suggestedFix: unsealedInvoices.length > 0
+      ? 'فاکتور را با نسخه پشتیبان و سند حسابداری مرتبط تطبیق دهید؛ برای داده قدیمی بدون مُهر، پس از تأیید حسابرس عملیات reseal کنترل‌شده انجام شود.'
+      : undefined,
+    targetModule: 'invoices',
+  });
+
   // 15. Permanent Voucher Tamper-Seal Integrity Check
   const tamperedIssues: string[] = [];
   const tamperedRefs: string[] = [];
