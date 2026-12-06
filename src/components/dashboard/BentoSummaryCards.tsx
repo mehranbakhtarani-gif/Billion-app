@@ -92,14 +92,14 @@ const TONE_CONFIG: Record<
   }
 > = {
   emerald: {
-    stroke: '#10B981',
-    glow: 'rgba(16, 185, 129, 0.36)',
-    trendText: 'text-emerald-600 dark:text-emerald-400',
+    stroke: '#14B8A6',
+    glow: 'rgba(20, 184, 166, 0.38)',
+    trendText: 'text-teal-700 dark:text-teal-300',
   },
   indigo: {
-    stroke: '#6366F1',
-    glow: 'rgba(99, 102, 241, 0.36)',
-    trendText: 'text-indigo-600 dark:text-[#818CF8]',
+    stroke: '#38BDF8',
+    glow: 'rgba(56, 189, 248, 0.34)',
+    trendText: 'text-sky-700 dark:text-sky-300',
   },
   coral: {
     stroke: '#EF4444',
@@ -246,9 +246,9 @@ const KpiCardSurface: React.FC<KpiCardContentProps> = ({
   const cfg = TONE_CONFIG[card.tone];
   const amountColor =
     card.amountAccent === 'indigo'
-      ? 'text-indigo-600 dark:text-[#818CF8]'
+      ? 'text-sky-700 dark:text-sky-300'
       : card.amountAccent === 'emerald'
-        ? 'text-emerald-600 dark:text-emerald-400'
+        ? 'text-teal-700 dark:text-teal-300'
         : card.amountAccent === 'coral'
           ? 'text-rose-600 dark:text-rose-400'
           : 'text-[#0F172A] dark:text-white';
@@ -269,7 +269,7 @@ const KpiCardSurface: React.FC<KpiCardContentProps> = ({
         }
       }}
       data-hover-elevate={isDragging || isOverlay || isCustomizing ? 'off' : 'on'}
-      className={`group relative h-full apex-bento-glass ${balanceGlowClass} rounded-2xl p-5 pb-3.5 flex flex-col justify-between text-right overflow-hidden ${
+      className={`apex-kpi-card group relative h-full apex-bento-glass ${balanceGlowClass} rounded-[1.4rem] p-5 sm:p-6 pb-4 flex flex-col justify-between text-right overflow-hidden ${
         isOverlay
           ? 'border-indigo-500 shadow-2xl cursor-grabbing ring-2 ring-indigo-500/25'
           : isDragging
@@ -427,6 +427,7 @@ const SortableKpiCard: React.FC<{
       style={style}
       variants={itemVariants}
       data-bento-slot="true"
+      data-kpi-id={card.id}
       data-hover-elevate={isDragging || isAnyDragging || isCustomizing ? 'off' : undefined}
       className={`min-w-0 apex-bento-motion-item ${isDragging ? 'z-30' : 'z-0 hover:z-20 focus-within:z-20'}`}
     >
@@ -538,7 +539,7 @@ export const BentoSummaryCards: React.FC<{
         <SortableContext items={itemIds} strategy={rectSortingStrategy}>
           <section
             aria-label="شاخص‌های کلیدی مالی قابل جابه‌جایی"
-            className="grid grid-cols-1 md:grid-cols-3 gap-4"
+            className="apex-kpi-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch"
           >
             {cards.map((card) => (
               <SortableKpiCard
