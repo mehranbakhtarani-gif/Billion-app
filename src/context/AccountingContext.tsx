@@ -1082,7 +1082,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const foreignTotalCredit = isFx
         ? roundCurrency(
             cleanLines.reduce((s, l) => s + (Number(l.foreignCredit) || 0), 0),
-            2
+            fxDecimals
           )
         : undefined;
 
