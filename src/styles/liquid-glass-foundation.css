@@ -349,3 +349,61 @@ html.theme-paper {
     outline-offset: 3px;
   }
 }
+
+
+/* High-visibility Liquid Glass treatment for the primary dashboard KPI bento cards. */
+.apex-kpi-card.apex-bento-glass {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid rgba(45, 212, 191, 0.30);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(45, 212, 191, 0.20), transparent 42%),
+    linear-gradient(138deg, rgba(255,255,255,0.70), rgba(226,245,245,0.46) 58%, rgba(211,239,237,0.40));
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
+  box-shadow:
+    0 22px 54px -34px rgba(8, 47, 73, 0.48),
+    0 1px 0 rgba(255,255,255,0.92) inset,
+    0 0 0 1px rgba(255,255,255,0.18) inset;
+}
+.apex-kpi-card.apex-bento-glass::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(128deg, rgba(255,255,255,0.28), transparent 38%, rgba(45,212,191,0.07));
+  pointer-events: none;
+  z-index: -1;
+}
+.dark .apex-kpi-card.apex-bento-glass {
+  border-color: rgba(94, 234, 212, 0.30);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(45,212,191,0.22), transparent 42%),
+    linear-gradient(138deg, rgba(24,49,67,0.76), rgba(9,30,46,0.64) 58%, rgba(7,48,53,0.58));
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  box-shadow:
+    0 24px 58px -34px rgba(0,0,0,0.78),
+    0 1px 0 rgba(255,255,255,0.13) inset,
+    0 0 0 1px rgba(94,234,212,0.08) inset;
+}
+.theme-paper .apex-kpi-card.apex-bento-glass {
+  border-color: rgba(120,98,61,0.26);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(15,118,110,0.14), transparent 42%),
+    linear-gradient(138deg, rgba(255,253,247,0.86), rgba(242,236,220,0.68) 58%, rgba(229,237,222,0.60));
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .apex-kpi-card.apex-bento-glass {
+    background: var(--apex-surface, #fff);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .apex-kpi-card.apex-bento-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--apex-surface, #fff);
+  }
+}
