@@ -31,22 +31,6 @@ const out = (d, s = 200, o = '', allowed = new Set(DEFAULT_ORIGINS)) =>
 
 const AUTH_RATE_WINDOW_MS = 3 * 60 * 1000;
 const AUTH_RATE_MAX = 10;
-const authAttempts = new Map();
-const checkAuthRateLimit = (key) => {
-  const now = Date.now();
-  const rec = authAttempts.get(key);
-  if (!rec || now > rec.resetAt) {
-    authAttempts.set(key, { count: 1, resetAt: now + AUTH_RATE_WINDOW_MS });
-    if (authAttempts.size > 500) {
-      const first = authAttempts.keys().next().value;
-      if (first) authAttempts.delete(first);
-    }
-    return true;
-  }
-  if (rec.count >= AUTH_RATE_MAX) return false;
-  rec.count += 1;
-  return true;
-};
 
 const validWid = (v) => typeof v === 'string' && /^[a-zA-Z0-9_-]{3,48}$/.test(v);
 const sbHeaders = (cfg, extra = {}) => {
@@ -54,26 +38,30 @@ const sbHeaders = (cfg, extra = {}) => {
   if (!cfg.key.startsWith('sb_secret_')) h.authorization = 'Bearer ' + cfg.key;
   return h;
 };
+/**
+ * Returns true/false when the shared database limiter gives an authoritative decision,
+ * or null when it is unavailable. Never fall back to isolate-local counters: requests
+ * can land on different Worker isolates and bypass a local-only brute-force limit.
+ */
 const checkPersistentAuthRateLimit = async (cfg, key) => {
-  if (cfg) {
-    try {
-      const r = await fetch(cfg.base + '/rest/v1/rpc/holoo_check_and_increment_rate_limit', {
-        method: 'POST',
-        headers: sbHeaders(cfg),
-        body: JSON.stringify({
-          p_rate_key: key,
-          p_max_attempts: AUTH_RATE_MAX,
-          p_window_seconds: Math.floor(AUTH_RATE_WINDOW_MS / 1000),
-        }),
-        signal: AbortSignal.timeout(4000),
-      });
-      if (r.ok) {
-        const d = await r.json().catch(() => null);
-        if (d && typeof d.allowed === 'boolean') return d.allowed;
-      }
-    } catch {}
+  if (!cfg) return null;
+  try {
+    const r = await fetch(cfg.base + '/rest/v1/rpc/holoo_check_and_increment_rate_limit', {
+      method: 'POST',
+      headers: sbHeaders(cfg),
+      body: JSON.stringify({
+        p_rate_key: key,
+        p_max_attempts: AUTH_RATE_MAX,
+        p_window_seconds: Math.floor(AUTH_RATE_WINDOW_MS / 1000),
+      }),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) return null;
+    const d = await r.json().catch(() => null);
+    return d && typeof d.allowed === 'boolean' ? d.allowed : null;
+  } catch {
+    return null;
   }
-  return checkAuthRateLimit(key);
 };
 
 const safeStrEq = (a, b) => {
@@ -1033,6 +1021,12 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
     if (!cfg) return reply({ error: 'Supabase در تنظیمات Worker پیکربندی نشده است.', code: 'NOT_CONFIGURED' }, 503);
     const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || 'unknown';
     const rateAllowed = await checkPersistentAuthRateLimit(cfg, `device-login:${ip}:${wid}:${label}`);
+    if (rateAllowed === null) {
+      return reply(
+        { error: 'سرویس محدودسازی تلاش‌های ورود در دسترس نیست؛ برای جلوگیری از دور زدن کنترل امنیتی، ورود موقتاً مسدود شد.', code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE' },
+        503
+      );
+    }
     if (!rateAllowed) {
       await writeSecurityAudit(cfg, 'sbw_' + wid, rawDeviceInstanceId, label, 'device_login', 'rate_limited', 'Rate limit exceeded from ' + ip);
       return reply({ error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۳ دقیقه دیگر تلاش کنید.', code: 'RATE_LIMITED' }, 429);
