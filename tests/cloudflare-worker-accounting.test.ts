@@ -37,6 +37,7 @@ const deviceSessions = new Map<string, {
   revoked_at: string | null;
 }>();
 let forceTrustedDeviceStoreError = false;
+let forceRateLimitStoreError = false;
 const originalFetch = globalThis.fetch;
 
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -47,6 +48,12 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   calls.push({ url, method, body });
 
   if (url.includes('/rpc/holoo_check_and_increment_rate_limit')) {
+    if (forceRateLimitStoreError) {
+      return new Response(JSON.stringify({ message: 'rate limit store unavailable' }), {
+        status: 503,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
     return new Response(JSON.stringify({ allowed: true, attempts: 1, retryAfterSeconds: 0 }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
@@ -593,6 +600,21 @@ try {
   }), envWithoutEnroll, context);
   assert.equal(missingGrantResp.status, 403);
   assert.equal(((await missingGrantResp.json()) as { code?: string }).code, 'ENROLLMENT_GRANT_REQUIRED');
+
+  // Persistent rate-limit outage must fail closed; an isolate-local fallback is bypassable.
+  forceRateLimitStoreError = true;
+  try {
+    const rateLimitUnavailableResp = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
+      workspaceId: 'atlasris_main',
+      deviceLabel: 'مهران',
+      deviceInstanceId: 'dev_test_0001',
+      deviceSecret: secret1,
+    }), env, context);
+    assert.equal(rateLimitUnavailableResp.status, 503);
+    assert.equal(((await rateLimitUnavailableResp.json()) as { code?: string }).code, 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE');
+  } finally {
+    forceRateLimitStoreError = false;
+  }
 
   forceTrustedDeviceStoreError = true;
   try {
