@@ -2879,41 +2879,92 @@ export function sha256HexSync(input: string): string {
 
 function buildCanonicalVoucherLines(lines: VoucherLine[]): string {
   return lines
-    .map(
-      (l) =>
-        `${String(l.accountCode).trim()}|${String(l.partyId || '').trim()}|${String(l.costCenterId || '').trim()}|${Math.round(Number(l.debit) || 0)}|${Math.round(Number(l.credit) || 0)}`
-    )
+    .map((l) => [
+      String(l.accountCode).trim(),
+      String(l.partyId || '').trim(),
+      String(l.costCenterId || '').trim(),
+      String(Math.round(Number(l.debit) || 0)),
+      String(Math.round(Number(l.credit) || 0)),
+    ].join('|'))
     .join(';');
 }
 
-/**
- * Cryptographic SHA-256 integrity seal over a voucher's immutable financial contents.
- * Intentionally decoupled from `voucherNumber` so chronological renumbering in both
- * online and offline modes never causes false-positive tamper alerts.
- */
-export function computeVoucherIntegrityHash(
-  v: Pick<Voucher, 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines'>
-): string {
-  const canonicalLines = buildCanonicalVoucherLines(v.lines);
-  const payload = `v2|${String(v.date).trim()}|${v.voucherType}|${Math.round(v.totalDebit)}|${Math.round(v.totalCredit)}|${canonicalLines}`;
-  return `vseal2_${sha256HexSync(payload)}`;
+function canonicalOptionalDecimal(value: number | undefined, fieldLabel: string): string | null {
+  if (value === undefined || value === null) return null;
+  if (!Number.isFinite(value)) throw new Error('مقدار ' + fieldLabel + ' برای مُهر اصالت سند نامعتبر است.');
+  return String(value);
+}
+
+function buildCanonicalVoucherLinesV3(lines: VoucherLine[]): unknown[] {
+  return lines.map((line) => ({
+    accountCode: String(line.accountCode || '').trim(),
+    partyId: line.partyId ? String(line.partyId).trim() : null,
+    partyName: line.partyName ? String(line.partyName).trim() : null,
+    costCenterId: line.costCenterId ? String(line.costCenterId).trim() : null,
+    description: String(line.description || '').trim(),
+    debit: assertStrictIntegerIrr(line.debit, 'بدهکار در مُهر اصالت', false),
+    credit: assertStrictIntegerIrr(line.credit, 'بستانکار در مُهر اصالت', false),
+    foreignDebit: canonicalOptionalDecimal(line.foreignDebit, 'بدهکار ارزی'),
+    foreignCredit: canonicalOptionalDecimal(line.foreignCredit, 'بستانکار ارزی'),
+    fxCurrencyCode: line.fxCurrencyCode ? String(line.fxCurrencyCode).trim().toUpperCase() : null,
+  }));
 }
 
 /**
- * Verifies both v2 SHA-256 seals (`vseal2_...`) and legacy v1 FNV-1a seals (`vseal_...`)
- * for seamless backward compatibility with previously archived vouchers.
+ * v3 SHA-256 seal covers the full posted financial record, including FX metadata,
+ * foreign line amounts, references, reversal lineage and descriptions. Voucher number
+ * remains excluded so authorized chronological renumbering does not alter financial integrity.
+ */
+export function computeVoucherIntegrityHash(
+  v: Pick<Voucher, 'date' | 'voucherType' | 'status' | 'totalDebit' | 'totalCredit' | 'lines'> &
+    Partial<Pick<Voucher, 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId'>>
+): string {
+  const payload = JSON.stringify({
+    version: 3,
+    date: String(v.date).trim(),
+    fiscalYear: v.fiscalYear || null,
+    status: v.status,
+    voucherType: v.voucherType,
+    description: String(v.description || '').trim(),
+    totalDebit: assertStrictIntegerIrr(v.totalDebit, 'جمع بدهکار در مُهر اصالت', false),
+    totalCredit: assertStrictIntegerIrr(v.totalCredit, 'جمع بستانکار در مُهر اصالت', false),
+    currencyCode: v.currencyCode ? String(v.currencyCode).trim().toUpperCase() : 'IRR',
+    exchangeRate: canonicalOptionalDecimal(v.exchangeRate, 'نرخ ارز'),
+    foreignTotalDebit: canonicalOptionalDecimal(v.foreignTotalDebit, 'جمع بدهکار ارزی'),
+    foreignTotalCredit: canonicalOptionalDecimal(v.foreignTotalCredit, 'جمع بستانکار ارزی'),
+    referenceId: v.referenceId || null,
+    reversalOfVoucherId: v.reversalOfVoucherId || null,
+    lines: buildCanonicalVoucherLinesV3(v.lines),
+  });
+  return 'vseal3_' + sha256HexSync(payload);
+}
+
+/**
+ * Verifies v3 seals and retains verification support for v2 SHA-256 and legacy v1 FNV-1a seals.
+ * Missing seals are handled by the audit engine as an explicit control failure.
  */
 export function verifyVoucherIntegrityHash(
-  v: Pick<Voucher, 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines' | 'integrityHash'>
+  v: Pick<Voucher, 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines' | 'integrityHash'> &
+    Partial<Pick<Voucher, 'status' | 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId'>>
 ): boolean {
   if (!v.integrityHash) return true;
+  if (v.integrityHash.startsWith('vseal3_')) {
+    if (!v.status) return false;
+    return computeVoucherIntegrityHash({ ...v, status: v.status }) === v.integrityHash;
+  }
   if (v.integrityHash.startsWith('vseal2_')) {
-    return computeVoucherIntegrityHash(v) === v.integrityHash;
+    const canonicalLines = buildCanonicalVoucherLines(v.lines);
+    const legacyPayload = 'v2|' + String(v.date).trim() + '|' + v.voucherType + '|' +
+      Math.round(v.totalDebit) + '|' + Math.round(v.totalCredit) + '|' + canonicalLines;
+    return 'vseal2_' + sha256HexSync(legacyPayload) === v.integrityHash;
   }
   if (v.integrityHash.startsWith('vseal_')) {
     const canonicalLines = buildCanonicalVoucherLines(v.lines);
-    const legacyPayload = `${v.voucherNumber}|${String(v.date).trim()}|${v.voucherType}|${Math.round(v.totalDebit)}|${Math.round(v.totalCredit)}|${canonicalLines}`;
-    const expectedLegacy = `vseal_${fnv1aHex(legacyPayload, 0x811c9dc5)}${fnv1aHex(legacyPayload.split('').reverse().join(''), 0x9e3779b9)}`;
+    const legacyPayload = v.voucherNumber + '|' + String(v.date).trim() + '|' + v.voucherType + '|' +
+      Math.round(v.totalDebit) + '|' + Math.round(v.totalCredit) + '|' + canonicalLines;
+    const expectedLegacy = 'vseal_' +
+      fnv1aHex(legacyPayload, 0x811c9dc5) +
+      fnv1aHex(legacyPayload.split('').reverse().join(''), 0x9e3779b9);
     return expectedLegacy === v.integrityHash;
   }
   return false;
