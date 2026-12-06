@@ -1958,6 +1958,10 @@ header.apex-glass-bar[data-bar-glass="classic"] {
 }
 
 @media (max-width: 767px) {
+  :root {
+    --billion-glass-blur: 16px;
+  }
+
   .billion-glass-stack {
     margin-inline: 0.5rem;
     border-radius: 1rem;
@@ -1967,6 +1971,11 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     padding-inline: 0.75rem;
     padding-block-start: 0.875rem;
     padding-block-end: max(5.5rem, env(safe-area-inset-bottom));
+  }
+
+  .billion-main-viewport .apex-bento-glass {
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    backdrop-filter: blur(14px) saturate(135%);
   }
 }
 
