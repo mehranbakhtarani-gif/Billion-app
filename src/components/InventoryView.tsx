@@ -1384,9 +1384,18 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                     <MoneyInput
                       value={buyPrice}
                       onValueChange={(n) => setBuyPrice(n)}
+                      disabled={!!editingProduct && (
+                        Math.abs(Number(editingProduct.stock) || 0) > 0.0001 ||
+                        Math.abs(Number(editingProduct.inventoryValueIrr) || 0) > 0 ||
+                        (editingProduct.costLayers ?? []).some((layer) => Number(layer.remainingQty) > 0.0001)
+                      )}
                       placeholder="ورود قیمت خرید واحد"
                       unitLabel="ریال"
-                      hint="مبنای محاسبه سود و موجودی"
+                      hint={editingProduct && (
+                        Math.abs(Number(editingProduct.stock) || 0) > 0.0001 ||
+                        Math.abs(Number(editingProduct.inventoryValueIrr) || 0) > 0 ||
+                        (editingProduct.costLayers ?? []).some((layer) => Number(layer.remainingQty) > 0.0001)
+                      ) ? 'برای کالای دارای موجودی، بهای واقعی از اسناد خرید و لایه‌های FIFO/میانگین تأمین می‌شود.' : 'بهای مرجع کالای بدون موجودی؛ ارزش موجودی از لایه‌های بهای تمام‌شده محاسبه می‌شود.'}
                       className="py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                     />
                   </div>
