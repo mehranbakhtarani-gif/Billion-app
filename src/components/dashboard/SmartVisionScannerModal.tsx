@@ -30,7 +30,7 @@ interface SmartVisionScannerModalProps {
 }
 
 const DOC_HINT_OPTIONS = [
-  { id: 'auto', label: 'تشخیص خودکار' },
+  { id: 'auto', label: 'انتخاب نوع' },
   { id: 'receipt', label: 'فیش بانکی / کارتخوان' },
   { id: 'invoice', label: 'فاکتور خرید / فروش' },
   { id: 'cheque', label: 'چک صیادی' },
@@ -322,7 +322,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-xs no-print"
       role="dialog"
       aria-modal="true"
-      aria-label="اسکنر هوشمند اسناد مالی (Vision OCR)"
+      aria-label="ورود سند از تصویر (پیش‌نمایش محلی)"
     >
       <div className="w-full max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.08] shadow-2xl">
         {/* Modal Header */}
@@ -356,7 +356,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
               role="tablist"
-              aria-label="نوع سند برای اسکن دقیق‌تر"
+              aria-label="نوع سند برای تکمیل فرم"
               className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
             >
               {DOC_HINT_OPTIONS.map((opt) => {
@@ -438,7 +438,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
                   className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                  <span>{scanning ? 'در حال تحلیل تصویر...' : previewUrl ? 'تغییر تصویر' : 'انتخاب تصویر'}</span>
+                  <span>{scanning ? 'در حال آماده‌سازی تصویر...' : previewUrl ? 'تغییر تصویر' : 'انتخاب تصویر'}</span>
                 </button>
                 <button
                   type="button"
@@ -457,7 +457,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                    نوع سند تشخیص‌داده‌شده
+                    نوع سند
                   </label>
                   <select
                     value={docType}
@@ -610,7 +610,7 @@ export const SmartVisionScannerModal: React.FC<SmartVisionScannerModalProps> = (
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="توضیحات استخراج‌شده از تصویر..."
+                  placeholder="توضیحات سند..."
                   className="w-full h-9 px-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
                 />
               </div>
