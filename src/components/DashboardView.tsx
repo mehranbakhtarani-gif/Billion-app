@@ -357,6 +357,10 @@ export const DashboardView: React.FC<{
     []
   );
 
+  const handleExpandKpiCard = useCallback((kpiId: DashboardKpiCardId) => {
+    setExpandedCardId(`kpi:${kpiId}`);
+  }, []);
+
   const handleReorderKpiCards = useCallback(
     (activeId: DashboardKpiCardId, overId: DashboardKpiCardId) => {
       updateDashboardLayout((prev) => ({
@@ -1598,7 +1602,7 @@ export const DashboardView: React.FC<{
             showPeriodComparison={showPeriodComparison}
             itemVariants={bentoMotionVariants.item}
             onReorder={handleReorderKpiCards}
-            onExpand={(kpiId) => setExpandedCardId(`kpi:${kpiId}`)}
+            onExpand={handleExpandKpiCard}
           />
 
           {/* Zone 1.15: Pinned Account Watchlist with Live Balances & One-Click Ledger Jump */}
