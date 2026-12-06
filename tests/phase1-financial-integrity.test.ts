@@ -217,10 +217,17 @@ test('audit report fails when a permanent voucher has no integrity seal', () => 
   const seed = createHolooSeedData('owner_phase1');
   const unsealed = makeVoucher({ ownerId: 'owner_phase1', integrityHash: undefined });
   const trialBalance = computeTrialBalance(seed.accounts, [unsealed], { fiscalYear: '1405' });
+  const auditProduct = makeProduct(seed.products[0]);
+  const auditParty = seed.parties.find((p) => p.partyType === 'customer') || seed.parties[0];
+  const unsealedInvoice = {
+    id: 'inv_unsealed',
+    ownerId: 'owner_phase1',
+    ...makeInvoicePayload(auditProduct, auditParty),
+  } as Invoice;
   const report = computeAuditReport({
     accounts: seed.accounts,
     vouchers: [unsealed],
-    invoices: [],
+    invoices: [unsealedInvoice],
     parties: seed.parties,
     products: seed.products,
     cheques: seed.cheques,
@@ -230,6 +237,7 @@ test('audit report fails when a permanent voucher has no integrity seal', () => 
     fiscalYear: '1405',
   });
   assert.equal(report.checks.find((check) => check.id === 'permanent-voucher-seal')?.status, 'error');
+  assert.equal(report.checks.find((check) => check.id === 'invoice-integrity-seal')?.status, 'error');
 });
 
 test('invoice planner rejects orphaned product references before inventory changes', () => {
