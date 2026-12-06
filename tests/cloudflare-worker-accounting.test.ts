@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import crypto from 'node:crypto';
 import worker from '../worker/index.js';
+
+const workerSource = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
+const persistentLimiterStart = workerSource.indexOf('const checkPersistentAuthRateLimit');
+const persistentLimiterEnd = workerSource.indexOf('\nconst ', persistentLimiterStart + 1);
+const persistentLimiterSource = workerSource.slice(
+  persistentLimiterStart,
+  persistentLimiterEnd > persistentLimiterStart ? persistentLimiterEnd : undefined
+);
+assert.ok(persistentLimiterStart >= 0, 'Worker must use the shared persistent login rate limiter');
+assert.doesNotMatch(
+  workerSource,
+  /authAttempts\\s*=\\s*new Map/,
+  'Worker must never use isolate-local authentication rate-limit counters'
+);
+assert.match(persistentLimiterSource, /if \\(!cfg\\) return null;/);
+assert.match(persistentLimiterSource, /if \\(!r\\.ok\\) return null;/);
+assert.match(persistentLimiterSource, /catch \\{\\s*return null;\\s*\\}/);
 
 const origin = 'https://mehranbakhtarani-gif.github.io';
 const env = {
