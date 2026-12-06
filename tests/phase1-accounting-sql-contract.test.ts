@@ -15,6 +15,8 @@ assert.match(migration, /holoo_validate_posted_invoice_links/);
 assert.match(migration, /INVOICE_SETTLEMENT_VOUCHER_DOES_NOT_MATCH_PAYMENT_DELTA/);
 assert.match(migration, /CANCELLED_INVOICE_REQUIRES_PERMANENT_REVERSAL_VOUCHER/);
 assert.match(migration, /9007199254740991/);
+assert.match(migration, /vseal3_/);
+assert.match(migration, /iseal1_/);
 assert.match(migration, /holoo\.allow_permanent_voucher_reset/);
 assert.match(migration, /deferrable initially deferred/i);
 assert.doesNotMatch(migration, /as \$\s*declare/i, 'PL/pgSQL function bodies must use paired dollar delimiters');
