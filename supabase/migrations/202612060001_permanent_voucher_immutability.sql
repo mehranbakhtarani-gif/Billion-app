@@ -194,6 +194,236 @@ create trigger holoo_apex_records_permanent_voucher_immutable
   for each row
   execute function public.holoo_guard_permanent_voucher_mutation();
 
+-- Posted invoices are also accounting records. Their commercial/tax payload is immutable;
+-- settlement is represented by a separate permanent treasury voucher, and cancellation
+-- is represented by a permanent reversal voucher. Proformas remain editable until conversion.
+create or replace function public.holoo_guard_posted_invoice_mutation()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+declare
+  v_paid_delta numeric;
+  v_credit_delta numeric;
+  v_mutable_keys text[] := array[
+    'status', 'paidCash', 'paidBank', 'paidCheque', 'creditAmount',
+    'lastSettlementVoucherId', '_version', 'updatedByDevice'
+  ];
+begin
+  if tg_op = 'DELETE' then
+    if current_setting('holoo.allow_permanent_voucher_reset', true) is distinct from 'on' then
+      raise exception 'INVOICE_RECORDS_ARE_IMMUTABLE_USE_CANCELLATION'
+        using errcode = '42501';
+    end if;
+    return old;
+  end if;
+
+  if new.collection_name <> 'invoices' then
+    return new;
+  end if;
+
+  if current_setting('holoo.allow_permanent_voucher_reset', true) = 'on' then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.payload ->> 'invoiceType' <> 'proforma'
+       and (coalesce(new.payload ->> 'integrityHash', '') = ''
+            or coalesce(new.payload ->> 'voucherId', '') = '') then
+      raise exception 'POSTED_INVOICE_REQUIRES_INTEGRITY_SEAL_AND_VOUCHER'
+        using errcode = '23514';
+    end if;
+    return new;
+  end if;
+
+  if new.deleted_at is distinct from old.deleted_at
+     or new.created_at is distinct from old.created_at then
+    raise exception 'INVOICE_RECORD_CANNOT_BE_DELETED_OR_RESTORED'
+      using errcode = '42501';
+  end if;
+
+  -- Draft/proforma documents may be edited until they are converted into a posted invoice.
+  if old.payload ->> 'invoiceType' = 'proforma' then
+    if new.payload ->> 'invoiceType' <> 'proforma'
+       and (coalesce(new.payload ->> 'integrityHash', '') = ''
+            or coalesce(new.payload ->> 'voucherId', '') = '') then
+      raise exception 'PROFORMA_CONVERSION_REQUIRES_SEALED_INVOICE_AND_VOUCHER'
+        using errcode = '23514';
+    end if;
+    return new;
+  end if;
+
+  if old.payload ->> 'status' = 'cancelled' then
+    raise exception 'CANCELLED_INVOICE_IS_IMMUTABLE'
+      using errcode = '42501';
+  end if;
+
+  if new.record_version <> old.record_version + 1
+     or new.payload ->> 'invoiceType' is distinct from old.payload ->> 'invoiceType'
+     or new.payload ->> 'integrityHash' is distinct from old.payload ->> 'integrityHash'
+     or (old.payload - v_mutable_keys) is distinct from (new.payload - v_mutable_keys) then
+    raise exception 'POSTED_INVOICE_COMMERCIAL_CONTENT_IMMUTABLE'
+      using errcode = '42501';
+  end if;
+
+  v_paid_delta :=
+    coalesce((new.payload ->> 'paidCash')::numeric, 0)
+    + coalesce((new.payload ->> 'paidBank')::numeric, 0)
+    + coalesce((new.payload ->> 'paidCheque')::numeric, 0)
+    - coalesce((old.payload ->> 'paidCash')::numeric, 0)
+    - coalesce((old.payload ->> 'paidBank')::numeric, 0)
+    - coalesce((old.payload ->> 'paidCheque')::numeric, 0);
+  v_credit_delta :=
+    coalesce((old.payload ->> 'creditAmount')::numeric, 0)
+    - coalesce((new.payload ->> 'creditAmount')::numeric, 0);
+
+  if v_paid_delta <> 0 or v_credit_delta <> 0 then
+    if v_paid_delta <= 0
+       or v_paid_delta <> v_credit_delta
+       or coalesce(new.payload ->> 'lastSettlementVoucherId', '') = ''
+       or new.payload ->> 'lastSettlementVoucherId' is not distinct from old.payload ->> 'lastSettlementVoucherId' then
+      raise exception 'INVOICE_SETTLEMENT_REQUIRES_MATCHING_TREASURY_VOUCHER'
+        using errcode = '23514';
+    end if;
+  elsif new.payload ->> 'lastSettlementVoucherId' is distinct from old.payload ->> 'lastSettlementVoucherId' then
+    raise exception 'INVOICE_SETTLEMENT_LINK_WITHOUT_PAYMENT_DELTA'
+      using errcode = '23514';
+  end if;
+
+  if new.payload ->> 'status' not in ('issued', 'settled', 'cancelled')
+     or (new.payload ->> 'status' = 'settled' and coalesce((new.payload ->> 'creditAmount')::numeric, 0) <> 0)
+     or (old.payload ->> 'status' = 'settled' and new.payload ->> 'status' = 'issued')
+     or (new.payload ->> 'status' = 'cancelled' and v_paid_delta <> 0) then
+    raise exception 'INVALID_POSTED_INVOICE_STATUS_TRANSITION'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function public.holoo_guard_posted_invoice_mutation()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists holoo_apex_records_posted_invoice_immutable
+  on public.holoo_apex_records;
+
+create trigger holoo_apex_records_posted_invoice_immutable
+  before insert or update or delete on public.holoo_apex_records
+  for each row
+  when (old.collection_name = 'invoices' or new.collection_name = 'invoices')
+  execute function public.holoo_guard_posted_invoice_mutation();
+
+create or replace function public.holoo_validate_posted_invoice_links()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+declare
+  v_invoice_type text;
+  v_invoice_status text;
+  v_voucher_id text;
+  v_voucher_payload jsonb;
+  v_reversal_found boolean;
+  v_paid_delta numeric;
+  v_settlement_payload jsonb;
+  v_settlement_id text;
+  v_reference_prefix text;
+begin
+  if new.collection_name <> 'invoices' or new.deleted_at is not null then
+    return new;
+  end if;
+
+  v_invoice_type := new.payload ->> 'invoiceType';
+  v_invoice_status := new.payload ->> 'status';
+  if v_invoice_type = 'proforma' then
+    return new;
+  end if;
+
+  v_voucher_id := new.payload ->> 'voucherId';
+  if v_voucher_id is null or coalesce(new.payload ->> 'integrityHash', '') = '' then
+    raise exception 'POSTED_INVOICE_MISSING_VOUCHER_OR_SEAL'
+      using errcode = '23514';
+  end if;
+
+  select payload into v_voucher_payload
+  from public.holoo_apex_records
+  where workspace_id = new.workspace_id
+    and collection_name = 'vouchers'
+    and record_id = v_voucher_id
+    and deleted_at is null;
+
+  if not found
+     or v_voucher_payload ->> 'status' <> 'permanent'
+     or v_voucher_payload ->> 'referenceId' <> new.record_id then
+    raise exception 'POSTED_INVOICE_VOUCHER_LINK_INVALID'
+      using errcode = '23514';
+  end if;
+
+  if v_invoice_status = 'cancelled' then
+    select exists (
+      select 1
+      from public.holoo_apex_records reversal
+      where reversal.workspace_id = new.workspace_id
+        and reversal.collection_name = 'vouchers'
+        and reversal.deleted_at is null
+        and reversal.payload ->> 'status' = 'permanent'
+        and reversal.payload ->> 'referenceId' = new.record_id
+        and reversal.payload ->> 'reversalOfVoucherId' = v_voucher_id
+    ) into v_reversal_found;
+
+    if not v_reversal_found then
+      raise exception 'CANCELLED_INVOICE_REQUIRES_PERMANENT_REVERSAL_VOUCHER'
+        using errcode = '23514';
+    end if;
+  end if;
+
+  if tg_op = 'UPDATE'
+     and new.payload ->> 'lastSettlementVoucherId' is distinct from old.payload ->> 'lastSettlementVoucherId' then
+    v_paid_delta :=
+      coalesce((new.payload ->> 'paidCash')::numeric, 0)
+      + coalesce((new.payload ->> 'paidBank')::numeric, 0)
+      + coalesce((new.payload ->> 'paidCheque')::numeric, 0)
+      - coalesce((old.payload ->> 'paidCash')::numeric, 0)
+      - coalesce((old.payload ->> 'paidBank')::numeric, 0)
+      - coalesce((old.payload ->> 'paidCheque')::numeric, 0);
+    v_settlement_id := new.payload ->> 'lastSettlementVoucherId';
+    v_reference_prefix := 'settle_' || new.record_id || '_';
+
+    select payload into v_settlement_payload
+    from public.holoo_apex_records
+    where workspace_id = new.workspace_id
+      and collection_name = 'vouchers'
+      and record_id = v_settlement_id
+      and deleted_at is null;
+
+    if not found
+       or v_settlement_payload ->> 'status' <> 'permanent'
+       or left(coalesce(v_settlement_payload ->> 'referenceId', ''), length(v_reference_prefix)) <> v_reference_prefix
+       or coalesce((v_settlement_payload ->> 'totalDebit')::numeric, 0) <> v_paid_delta
+       or coalesce((v_settlement_payload ->> 'totalCredit')::numeric, 0) <> v_paid_delta then
+      raise exception 'INVOICE_SETTLEMENT_VOUCHER_DOES_NOT_MATCH_PAYMENT_DELTA'
+        using errcode = '23514';
+    end if;
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function public.holoo_validate_posted_invoice_links()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists holoo_apex_records_posted_invoice_links
+  on public.holoo_apex_records;
+
+create constraint trigger holoo_apex_records_posted_invoice_links
+  after insert or update on public.holoo_apex_records
+  deferrable initially deferred
+  for each row
+  when (new.collection_name = 'invoices')
+  execute function public.holoo_validate_posted_invoice_links();
+
 -- Safe reset is intentionally retained, but only its service_role-only RPC can
 -- activate the transaction-local bypass; ordinary record mutations cannot.
 create or replace function public.holoo_safe_reset_workspace(
