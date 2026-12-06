@@ -25,6 +25,12 @@ assert.ok(server.includes('holoo_check_and_increment_rate_limit'), 'Express must
 assert.ok(server.includes('Promise<boolean | null>'), 'Express persistent limiter must distinguish deny from unavailable');
 assert.ok(server.includes("code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE'"), 'Express login must fail closed when persistent rate limiting is unavailable');
 assert.ok(!server.includes('expressAuthRateMap'), 'Express must not fall back to process-local authentication counters');
+const expressLoginStart = server.indexOf("app.post('/api/supabase/auth/device/login'");
+const expressLoginEnd = server.indexOf("app.post('/api/supabase/auth/device/enrollment-grant'", expressLoginStart);
+const expressLoginSource = server.slice(expressLoginStart, expressLoginEnd);
+assert.ok(expressLoginSource.includes('req.ip'), 'Express auth rate limiting must use proxy-aware resolved client IP');
+assert.ok(!expressLoginSource.includes("req.headers['x-forwarded-for']"), 'Express auth rate limiting must not trust raw caller-supplied X-Forwarded-For');
+
 
 
 assert.ok(worker.includes('async function authRoutes(req, u, env, allow, allowedSet, reply)'), 'Worker auth routes must receive the request-scoped reply helper');
