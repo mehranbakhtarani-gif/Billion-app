@@ -1384,6 +1384,13 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const renumberVouchersChronologically = useCallback(async () => {
     if (!assertPermission('canFinalizeVoucher')) return;
+    const unverifiedPermanent = vouchers.filter(
+      (voucher) => voucher.status === 'permanent' && !verifyVoucherIntegrityHash(voucher)
+    );
+    if (unverifiedPermanent.length > 0) {
+      showToast('شماره‌گذاری متوقف شد: حداقل یک سند قطعی مُهر معتبر ندارد؛ ابتدا مغایرت آن باید بررسی شود.', 'error');
+      return;
+    }
     const rank = (t: VoucherType) => (t === 'opening' ? 0 : t === 'closing' ? 2 : 1);
     const closedSet = new Set(profile.closedFiscalYears || []);
     const byYear = new Map<string, Voucher[]>();
@@ -1415,9 +1422,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const nextNum = numMap.get(v.id) ?? v.voucherNumber;
         if (nextNum === v.voucherNumber) return v;
         const updated = { ...v, voucherNumber: nextNum };
-        // Legacy vseal_ seals hashed voucherNumber; upgrade/preserve seal consistently
-        if (updated.status === 'permanent' && updated.integrityHash?.startsWith('vseal_')) {
-          return { ...updated, integrityHash: computeVoucherIntegrityHash(updated) };
+        // A valid legacy seal is upgraded to identity-bound v3 only as part of an audited renumber.
+        if (updated.status === 'permanent' && updated.integrityHash && !updated.integrityHash.startsWith('vseal3_')) {
+          const resealBase = { ...updated, integrityHash: undefined };
+          return { ...resealBase, integrityHash: computeVoucherIntegrityHash(resealBase) };
         }
         return updated;
       })
