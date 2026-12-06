@@ -379,7 +379,8 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
 
   const isFxMode = isForeignCurrency(currencyCode);
   const fxDecimals = activeCurrencyDef?.decimalPlaces ?? 2;
-  const statutoryParams = getStatutoryParamsForYear(profile.fiscalYear, profile.statutoryParamsByYear);
+  const invoiceFiscalYear = String(date || profile.fiscalYear).slice(0, 4) || profile.fiscalYear;
+  const statutoryParams = getStatutoryParamsForYear(invoiceFiscalYear, profile.statutoryParamsByYear);
   const vatRate = statutoryParams.vatRate;
   const vatRatePercentLabel = toPersianDigits(String(Number((vatRate * 100).toFixed(2))));
 
@@ -2495,6 +2496,11 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                     محاسبه مالیات ارزش افزوده (${vatRatePercentLabel}٪)
                   </label>
                 )}
+                {invoiceType !== 'waste' && statutoryParams.requiresUserVerification && (
+                  <span className="text-[11px] text-amber-700 dark:text-amber-300">
+                    نرخ قانونی سال {toPersianDigits(invoiceFiscalYear)} هنوز در تنظیمات تأیید نشده است.
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() =>
@@ -4206,7 +4212,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                         ['showSku', 'کد کالا'],
                         ['showLotAndOrigin', 'شماره لات'],
                         ['showDiscountColumn', 'ستون تخفیف'],
-                        ['showVatColumn', 'ستون مالیات ۱۰٪'],
+                        ['showVatColumn', 'ستون مالیات ارزش افزوده'],
                         ['showPartyBalance', 'مانده قبلی و جدید مشتری'],
                         ['showAmountInWords', 'مبلغ به حروف فارسی'],
                         ['showSignatures', 'کادر مهر و امضا'],
