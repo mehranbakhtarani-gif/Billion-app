@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
-import { Button, Glass, SegmentedControl, TabBar } from 'glisse';
+import { Button, Glass, SegmentedControl, TabBar, Toolbar } from 'glisse';
 import {
   Activity,
   ArrowDownToLine,
@@ -1663,17 +1663,31 @@ export default function App() {
               </div>
             )}
 
-            {/* Optional Pinned Action Palette Trigger (Alt+P) */}
-            {topBarPrefs.showActionPalette && (
-              <button
-                type="button"
-                onClick={() => setShowActionPalette(true)}
-                title="پالت دستورات فوری حسابداری (Alt+P)"
-                aria-label="پالت دستورات فوری حسابداری"
-                className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
-              >
-                <Command className="w-[17px] h-[17px] text-indigo-600 dark:text-indigo-400" />
-              </button>
+            {/* Glisse toolbar groups the two frequent desktop actions on one glass surface. */}
+            {(topBarPrefs.showActionPalette || topBarPrefs.showCalculator) && (
+              <Toolbar
+                aria-label="دستورات سریع"
+                className="hidden sm:flex shrink-0"
+                items={[
+                  [
+                    ...(topBarPrefs.showActionPalette
+                      ? [{
+                          label: 'پالت دستورات فوری حسابداری',
+                          icon: <Command className="w-[17px] h-[17px] text-indigo-600 dark:text-indigo-400" />,
+                          onSelect: () => setShowActionPalette(true),
+                        }]
+                      : []),
+                    ...(topBarPrefs.showCalculator
+                      ? [{
+                          label: 'ماشین‌حساب حسابداری شناور',
+                          icon: <Calculator className="w-[17px] h-[17px]" />,
+                          onSelect: () => setShowCalculator((prev) => !prev),
+                          pressed: showCalculator,
+                        }]
+                      : []),
+                  ],
+                ]}
+              />
             )}
 
             {/* Optional Pinned Table Density Toggle (Alt+D) */}
@@ -1683,22 +1697,7 @@ export default function App() {
               </div>
             )}
 
-            {/* Floating Paper-Tape Calculator Toggle (Alt+C) */}
-            {topBarPrefs.showCalculator && (
-              <button
-                type="button"
-                onClick={() => setShowCalculator((prev) => !prev)}
-                title="ماشین‌حساب حسابداری شناور با نوار کاغذی و تزریق به فیلد مبلغ (Alt+C)"
-                aria-label="باز کردن ماشین‌حساب حسابداری"
-                className={`hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer shrink-0 ${
-                  showCalculator
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08]'
-                }`}
-              >
-                <Calculator className="w-[17px] h-[17px]" />
-              </button>
-            )}
+
 
             {/* Single Unified Smart Financial Alerts & Activity Bell */}
             {topBarPrefs.showAlerts && (
