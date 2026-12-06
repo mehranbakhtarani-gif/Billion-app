@@ -276,6 +276,7 @@ export interface Invoice {
   vatAmount: number;
   vatApplied?: boolean;
   vatRateApplied?: number;
+  fxDecimalsApplied?: number;
   grandTotal: number;
   paidCash: number;
   paidBank: number;
