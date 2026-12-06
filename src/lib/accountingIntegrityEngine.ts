@@ -30,6 +30,7 @@ import {
   computePartyBalances,
   computeTrialBalance,
   verifyVoucherIntegrityHash,
+  verifyInvoiceIntegrityHash,
   extractFiscalYearFromDate,
   isValidShamsiDate,
 } from './accountingEngine';
@@ -716,21 +717,34 @@ export function runIndependentAuditMode(input: IndependentAuditInput): Independe
   const tamperBreaches = permanentFyVouchers.filter(
     (v) => !v.integrityHash || !verifyVoucherIntegrityHash(v)
   );
+  const invoiceSealBreaches = invoices.filter(
+    (invoice) =>
+      invoice.invoiceType !== 'proforma' &&
+      extractFiscalYearFromDate(invoice.date) === fiscalYear &&
+      !verifyInvoiceIntegrityHash(invoice)
+  );
   const brokenReversals = permanentFyVouchers.filter(
     (v) => v.reversalOfVoucherId && !voucherById.has(v.reversalOfVoucherId)
   );
-  if (tamperBreaches.length > 0) {
+  if (tamperBreaches.length > 0 || invoiceSealBreaches.length > 0) {
     addFinding({
       codeKey: 'TAMPER',
       controlArea: 'correcting_vouchers',
-      errorType: 'فقدان یا نقض مُهر یکپارچگی سند قطعی',
+      errorType: 'فقدان یا نقض مُهر اصالت سند قطعی یا فاکتور ثبت‌شده',
       severity: 'critical',
-      discrepancyAmount: sumIrr(tamperBreaches.map((v) => v.totalDebit)),
-      relatedDocuments: tamperBreaches.map((v) => `سند قطعی #${v.voucherNumber} (${v.id})`),
-      probableCause: 'فقدان مُهر اصالت، یا تغییر مستقیم رکورد سند قطعی در حافظه/فایل پشتیبان خارج از فرآیند سند معکوس',
-      suggestedFix: 'مقایسه سند با نسخه پشتیبان قبلی، بررسی Audit Trail و گزارش به مدیر مالی',
+      discrepancyAmount: sumIrr([
+        ...tamperBreaches.map((v) => v.totalDebit),
+        ...invoiceSealBreaches.map((invoice) => invoice.grandTotal),
+      ]),
+      relatedDocuments: [
+        ...tamperBreaches.map((v) => `سند قطعی #${v.voucherNumber} (${v.id})`),
+        ...invoiceSealBreaches.map((invoice) => `فاکتور ثبت‌شده ${invoice.invoiceNumber} (${invoice.id})`),
+      ],
+      probableCause: 'فقدان مُهر اصالت، یا تغییر مستقیم محتوای سند/فاکتور در حافظه یا فایل پشتیبان خارج از فرآیند اصلاح کنترل‌شده',
+      suggestedFix: 'مقایسه با نسخه پشتیبان، تطبیق فاکتور و سند قطعی، بررسی Audit Trail و reseal کنترل‌شده پس از تأیید حسابرس',
     });
-  } else if (brokenReversals.length > 0) {
+  }
+  if (brokenReversals.length > 0) {
     addFinding({
       codeKey: 'REVLINK',
       controlArea: 'correcting_vouchers',
@@ -741,11 +755,12 @@ export function runIndependentAuditMode(input: IndependentAuditInput): Independe
       probableCause: 'حذف سند اصلی پس از صدور سند معکوس',
       suggestedFix: 'بررسی زنجیره اصلاحی و مستندسازی دلیل در پرونده حسابرسی',
     });
-  } else {
+  }
+  if (tamperBreaches.length === 0 && invoiceSealBreaches.length === 0 && brokenReversals.length === 0) {
     verifiedItems.push({
       controlId: 'ctrl_12_reversals',
-      title: 'کنترل اسناد اصلاحی/معکوس و مهر یکپارچگی اسناد قطعی',
-      details: 'هیچ نقض مهر تمامیت یا سند اصلاحی گسسته مشاهده نشد.',
+      title: 'کنترل اسناد اصلاحی/معکوس و مُهر اصالت اسناد و فاکتورها',
+      details: 'هیچ فقدان مُهر، نقض تمامیت یا سند اصلاحی گسسته مشاهده نشد.',
     });
   }
 
