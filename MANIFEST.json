@@ -141,7 +141,7 @@
     {
       "path": "docs/LOCAL_AI_ARCHITECTURE.md",
       "bytes": 1913,
-      "sha256": "fb1bd3407e364975868d6b01bbf224d00385ab3993102e11410fec8fa16dbbe3"
+      "sha256": "7e21d3f5f231fc06a0a36d9b4f3171f6a2d03c3e5b61df4d948a8bae18047d8c"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -1101,7 +1101,7 @@
     {
       "path": "src/lib/localLlmShared.ts",
       "bytes": 1176,
-      "sha256": "db0c05802c2baf6cab3538b2127d0b148ee5d0c81b49d6b851121ff2e3b31e4a"
+      "sha256": "7e44092239035b8ddca3dee16fe17b25d9561cb77037cbc245a2142c02e2219e"
     },
     {
       "path": "src/lib/localSmallLlm.ts",
