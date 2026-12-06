@@ -53,6 +53,7 @@ import {
   sha256HexSync,
   validateVoucherPayload,
   verifyInvoiceIntegrityHash,
+  verifyVoucherIntegrityHash,
 } from '../lib/accountingEngine';
 import {
   exportAllBankReconciliationSessions,
@@ -65,7 +66,7 @@ import {
 import { generateSafeId, getTodayShamsi } from '../lib/format';
 import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { getStatutoryParamsForYear } from '../lib/iranStatutoryParams';
-import { addCurrency, mulQtyByIrr, percentOfIrr } from '../lib/moneyMath';
+import { addCurrency as addCurrencyAmount, mulQtyByIrr, percentOfIrr } from '../lib/moneyMath';
 import {
   annotateVoucherLinesWithCurrency,
   BASE_CURRENCY_CODE,
@@ -2391,11 +2392,11 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           ...plan.voucher,
           lines: annotatedLines,
           foreignTotalDebit: annotatedLines.reduce(
-            (sum, line) => addCurrency(sum, line.foreignDebit || 0, fxDecimals),
+            (sum, line) => addCurrencyAmount(sum, line.foreignDebit || 0, fxDecimals),
             0
           ),
           foreignTotalCredit: annotatedLines.reduce(
-            (sum, line) => addCurrency(sum, line.foreignCredit || 0, fxDecimals),
+            (sum, line) => addCurrencyAmount(sum, line.foreignCredit || 0, fxDecimals),
             0
           ),
           integrityHash: undefined,
