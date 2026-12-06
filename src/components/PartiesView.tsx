@@ -332,7 +332,10 @@ export const PartiesView: React.FC<{ initialIntent?: string; clearIntent?: () =>
       return;
     }
 
-    const nextCode = String(1000 + parties.length + 1);
+    const usedPartyCodes = new Set(parties.map((party) => String(party.code)));
+    let nextPartyNumber = 1001;
+    while (usedPartyCodes.has(String(nextPartyNumber))) nextPartyNumber += 1;
+    const nextCode = String(nextPartyNumber);
     await addParty({
       code: nextCode,
       name: name.trim(),
@@ -859,7 +862,9 @@ export const PartiesView: React.FC<{ initialIntent?: string; clearIntent?: () =>
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteParty(p.id)}
+                        onClick={() => {
+                          if (window.confirm(`طرف‌حساب «${p.name}» حذف شود؟ سوابق مالی مانع حذف خواهند شد.`)) void deleteParty(p.id);
+                        }}
                         title="حذف"
                         className="p-1 rounded text-slate-500 hover:text-rose-700 cursor-pointer"
                       >
@@ -1069,7 +1074,9 @@ export const PartiesView: React.FC<{ initialIntent?: string; clearIntent?: () =>
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => deleteParty(p.id)}
+                          onClick={() => {
+                            if (window.confirm(`طرف‌حساب «${p.name}» حذف شود؟ سوابق مالی مانع حذف خواهند شد.`)) void deleteParty(p.id);
+                          }}
                           title="حذف"
                           className="p-1 rounded text-slate-500 hover:text-rose-700"
                         >

@@ -52,6 +52,8 @@ export interface BankLoan {
   title: string;
   bankName: string;
   bankAccountCode: string; // e.g. 10201
+  liabilityAccountCode?: string; // loan principal liability account in the chart of accounts
+  openingVoucherId?: string;
   loanNumber: string;
   startDate: string;
   principalIrr: number;

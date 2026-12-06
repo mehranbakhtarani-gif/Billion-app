@@ -69,6 +69,7 @@ import {
   toPersianDigits,
 } from '../lib/format';
 import { fuzzyFilterAndRank, normalizeFuzzyText } from '../lib/fuzzySearch';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { mulQtyByIrr, parseUiIrrDraftOrZero, percentOfIrr } from '../lib/moneyMath';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useVirtualList } from '../hooks/useVirtualList';
@@ -676,6 +677,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   };
 
   const handleDeleteReservedInvoice = (id: string) => {
+    if (!window.confirm('فاکتور رزروشده حذف شود؟ این نسخه موقت دیگر قابل بازیابی نخواهد بود.')) return;
     const remaining = reservedInvoices.filter((x) => x.id !== id);
     setReservedInvoicesSynced(remaining);
   };
@@ -1360,6 +1362,10 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
 
   const handleSaveInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidJalaliDate(date)) {
+      showToast('تاریخ سند باید یک تاریخ شمسی معتبر باشد.');
+      return;
+    }
     if (computedItems.length === 0) {
       showToast('حداقل یک قلم نخ به فاکتور اضافه کنید.');
       return;
@@ -1383,7 +1389,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
       showToast('جمع دریافتی نقد، بانک و چک نمی‌تواند بیشتر از مبلغ کل فاکتور باشد.');
       return;
     }
-    const party = parties.find((p) => p.id === partyId) ?? parties[0];
+    const party = parties.find((p) => p.id === partyId);
     if (!party) {
       showToast('لطفاً طرف‌حساب را انتخاب کنید.');
       return;
@@ -1524,6 +1530,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   };
 
   const handleCancelInvoiceWithMoadian = async (inv: Invoice) => {
+    if (!window.confirm(`فاکتور ${inv.invoiceNumber} ابطال شود؟ در صورت قطعی بودن، اثر حسابداری آن با سند اصلاحی/معکوس مدیریت می‌شود.`)) return;
     await cancelInvoice(inv.id);
     const existingTaxId =
       moadianLinks[inv.id]?.taxId22 ||

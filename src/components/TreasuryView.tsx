@@ -3,20 +3,17 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Calculator,
-  Camera,
   CheckCircle2,
   CheckSquare,
   Edit3,
   FileSpreadsheet,
   Landmark,
   LayoutGrid,
-  Loader2,
   MessageSquare,
   Pin,
   Plus,
   Printer,
   RotateCcw,
-  Sparkles,
   Send,
   Square,
   Table2,
@@ -30,6 +27,7 @@ import {
   formatMoney,
   getTodayShamsi,
   toPersianDigits,
+  normalizeDigitsToAscii,
 } from '../lib/format';
 import { diffShamsiDays, useChequeAlertPreferences } from '../lib/chequeAlerts';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
@@ -43,7 +41,6 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { MessengerShareActions } from './MessengerShareActions';
 import { SmartSearchCombobox, SmartSearchOption } from './SmartSearchCombobox';
 import { FuzzyTableOption, FuzzyTableSearch } from './FuzzyTableSearch';
-import { localScanDocument } from '../lib/localSmallLlm';
 import {
   FILTER_PILL_SPRING,
   ROW_LAYOUT_TRANSITION,
@@ -63,6 +60,7 @@ import {
   SavedReconciliationDecision,
 } from '../lib/bankReconciliationEngine';
 import { MoneyInput } from './ui/MoneyInput';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { ChequeCashflowCalendar } from './ChequeCashflowCalendar';
 import { PartyLedgerDrawer } from './PartyLedgerDrawer';
 import { TableDensityToggle } from './TableDensityToggle';
@@ -125,6 +123,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     'cheques' | 'calendar' | 'quick' | 'transfer' | 'rasgiri' | 'reconciliation' | 'cheque-print'
   >('cheques');
   const [showAddCheque, setShowAddCheque] = useState(false);
+  const [savingCheque, setSavingCheque] = useState(false);
+  const [savingQuickTx, setSavingQuickTx] = useState(false);
+  const [savingTransfer, setSavingTransfer] = useState(false);
+  const [savingTransition, setSavingTransition] = useState(false);
   const [chequeViewMode, setChequeViewMode] = useState<'table' | 'cards'>(() => {
     try {
       return localStorage.getItem('apex_cheques_view_v1') === 'cards' ? 'cards' : 'table';
@@ -158,6 +160,7 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     () => loadBankReconciliationSession('10201')
   );
   const [reconCandidateSelection, setReconCandidateSelection] = useState<Record<string, string>>({});
+  const [postingReconRowId, setPostingReconRowId] = useState<string | null>(null);
 
   useEffect(() => {
     setReconDecisions(loadBankReconciliationSession(reconBankCode));
@@ -291,68 +294,6 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
   const [issueDate, setIssueDate] = useState(getTodayShamsi());
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
-  const [scanningChequeOcr, setScanningChequeOcr] = useState(false);
-  const [scanningSlipOcr, setScanningSlipOcr] = useState(false);
-
-  const matchPartyByName = (hint?: string) => {
-    if (!hint || !hint.trim()) return '';
-    const ranked = fuzzyFilterAndRank(parties, hint, (p) => [
-      { text: p.name, weight: 1.4 },
-      { text: p.code, weight: 1.2 },
-      { text: p.nationalId, weight: 1.0 },
-    ]);
-    return ranked[0]?.item.id || '';
-  };
-
-  const handleOcrScanCheque = (file: File) => {
-    setScanningChequeOcr(true);
-    try {
-      const data = localScanDocument({
-        documentType: 'cheque',
-        fileName: file.name,
-        currencyUnit: unit,
-      });
-      if (data.sayadiId) setSayadiId(String(data.sayadiId));
-      if (data.serialNumber) setSerial(String(data.serialNumber));
-      if (data.bankName) setBankName(String(data.bankName));
-      if (data.branchName) setBranch(String(data.branchName));
-      if (Number(data.amountIrr) > 0) setAmount(Math.round(Number(data.amountIrr)));
-      if (data.dueDate) setDueDate(String(data.dueDate));
-      if (data.issueDate) setIssueDate(String(data.issueDate));
-      if (data.description) setNotes(String(data.description));
-      const matchedParty = matchPartyByName(data.partyName);
-      if (matchedParty) setPartyId(matchedParty);
-      showToast('چک صیادی به صورت ۱۰۰٪ محلی تحلیل شد (بدون ارسال تصویر به سرویس ابری).');
-    } catch {
-      showToast('خطا در خواندن محلی فایل چک.');
-    } finally {
-      setScanningChequeOcr(false);
-    }
-  };
-
-  const handleOcrScanBankSlip = (file: File) => {
-    setScanningSlipOcr(true);
-    try {
-      const data = localScanDocument({
-        documentType: 'bank_slip',
-        fileName: file.name,
-        currencyUnit: unit,
-      });
-      if (Number(data.amountIrr) > 0) setTxAmount(Math.round(Number(data.amountIrr)));
-      if (data.issueDate || data.dueDate) setTxDate(String(data.issueDate || data.dueDate));
-      const refPart = data.trackingCode ? ` (رهگیری ${data.trackingCode})` : '';
-      if (data.description || data.bankName) {
-        setTxDesc(`${data.description || `حواله ${data.bankName || 'بانکی'}`}${refPart}`);
-      }
-      const matchedParty = matchPartyByName(data.partyName);
-      if (matchedParty) setTxPartyId(matchedParty);
-      showToast('فیش واریزی به صورت ۱۰۰٪ محلی تحلیل شد (بدون خروج داده از دستگاه).');
-    } catch {
-      showToast('خطا در خواندن محلی فایل فیش بانکی.');
-    } finally {
-      setScanningSlipOcr(false);
-    }
-  };
 
   // Edit Cheque modal
   const [editingCheque, setEditingCheque] = useState<Cheque | null>(null);
@@ -366,21 +307,21 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
     cheque: Cheque;
     targetStatus: ChequeStatus;
   } | null>(null);
-  const [transitionBankCode, setTransitionBankCode] = useState('10201');
+  const [transitionBankCode, setTransitionBankCode] = useState(bankAccounts[0]?.code ?? '');
   const [transitionEndorsePartyId, setTransitionEndorsePartyId] = useState(parties[0]?.id ?? '');
 
   // Quick Receipt / Payment state
   const [txDir, setTxDir] = useState<'receipt' | 'payment'>('receipt');
-  const [txAccountCode, setTxAccountCode] = useState(treasuryAccounts[0]?.code ?? '10201');
+  const [txAccountCode, setTxAccountCode] = useState(treasuryAccounts[0]?.code ?? '');
   const [txPartyId, setTxPartyId] = useState(parties[0]?.id ?? '');
   const [txAmount, setTxAmount] = useState(0);
   const [txDate, setTxDate] = useState(getTodayShamsi());
   const [txDesc, setTxDesc] = useState('');
 
   // Bank/Cash Transfer state
-  const [fromAccountCode, setFromAccountCode] = useState(treasuryAccounts[0]?.code ?? '10101');
+  const [fromAccountCode, setFromAccountCode] = useState(treasuryAccounts[0]?.code ?? '');
   const [toAccountCode, setToAccountCode] = useState(
-    treasuryAccounts[1]?.code ?? treasuryAccounts[0]?.code ?? '10201'
+    treasuryAccounts[1]?.code ?? ''
   );
   const [transferAmount, setTransferAmount] = useState(0);
   const [transferDate, setTransferDate] = useState(getTodayShamsi());
@@ -477,61 +418,58 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
   };
 
   const handlePostBankAdjustment = async (row: ReconciledBankRow) => {
-    const bankAcc = accounts.find((a) => a.code === reconBankCode);
-    const bankTitle = bankAcc?.title || 'حساب بانکی شرکت';
-    const { date, description: desc, depositIrr: deposit, withdrawalIrr: withdrawal } =
-      row.statementLine;
-    let createdVoucherId: string | undefined;
-    if (withdrawal > 0) {
-      const created = await createVoucher({
-        date,
-        description: `سند مغایرت‌گیری بانکی (کارمزد/برداشت): ${desc}`,
-        voucherType: 'treasury',
-        status: 'permanent',
-        lines: [
-          {
-            accountCode: '80901',
-            accountTitle: 'زیان تسعیر ارز و کارمزد خدمات بانکی',
-            description: desc,
-            debit: withdrawal,
-            credit: 0,
-          },
-          {
-            accountCode: reconBankCode,
-            accountTitle: bankTitle,
-            description: `برداشت بانکی — ${desc}`,
-            debit: 0,
-            credit: withdrawal,
-          },
-        ],
-      });
-      createdVoucherId = created?.id;
-    } else if (deposit > 0) {
-      const created = await createVoucher({
-        date,
-        description: `سند مغایرت‌گیری بانکی (سود/واریزی): ${desc}`,
-        voucherType: 'treasury',
-        status: 'permanent',
-        lines: [
-          {
-            accountCode: reconBankCode,
-            accountTitle: bankTitle,
-            description: desc,
-            debit: deposit,
-            credit: 0,
-          },
-          {
-            accountCode: '60301',
-            accountTitle: 'اضافی انبارگردانی و درآمدهای متفرقه',
-            description: `درآمد بانکی — ${desc}`,
-            debit: 0,
-            credit: deposit,
-          },
-        ],
-      });
-      createdVoucherId = created?.id;
+    if (postingReconRowId || row.reviewStatus !== 'pending_review' || row.isDuplicateInStatement) {
+      showToast(row.isDuplicateInStatement ? 'این ردیف در صورت‌حساب تکراری است و قابل ثبت سند نیست.' : 'این ردیف قبلاً بررسی یا در حال ثبت است؛ از صدور سند تکراری جلوگیری شد.');
+      return;
     }
-    handleReconDecision(row, 'adjusted', createdVoucherId, undefined, 'ثبت سند مغایرت بانکی');
+    const bankAcc = accounts.find((account) => account.code === reconBankCode && account.level !== 'group' && account.level !== 'kol');
+    const { date, description: desc, depositIrr: deposit, withdrawalIrr: withdrawal } = row.statementLine;
+    if (!bankAcc || !bankAcc.code.startsWith('102')) {
+      showToast('حساب بانکی معتبر را برای مغایرت‌گیری انتخاب کنید.', 'error');
+      return;
+    }
+    if (!isValidJalaliDate(date)) {
+      showToast('تاریخ ردیف صورت‌حساب بانکی معتبر نیست.', 'error');
+      return;
+    }
+    if (!Number.isSafeInteger(deposit) || !Number.isSafeInteger(withdrawal) || deposit < 0 || withdrawal < 0 || (deposit > 0) === (withdrawal > 0)) {
+      showToast('مبلغ واریز/برداشت ردیف بانکی معتبر یا یکتا نیست.', 'error');
+      return;
+    }
+    const adjustmentAcc = withdrawal > 0
+      ? accounts.find((account) => account.code === '80901' && account.category === 'expense' && account.level !== 'group' && account.level !== 'kol')
+      : accounts.find((account) => account.code === '60301' && account.category === 'revenue' && account.level !== 'group' && account.level !== 'kol');
+    if (!adjustmentAcc) {
+      showToast(withdrawal > 0 ? 'حساب هزینه کارمزد بانکی 80901 در کدینگ تعریف نشده است.' : 'حساب درآمد متفرقه بانکی 60301 در کدینگ تعریف نشده است.', 'error');
+      return;
+    }
+    if (!window.confirm('سند دائمی مغایرت بانکی برای ردیف «' + desc + '» صادر شود؟ این سند در دفتر روزنامه ثبت خواهد شد.')) return;
+    setPostingReconRowId(row.statementLine.id);
+    try {
+      const created = await createVoucher({
+        date,
+        description: withdrawal > 0
+          ? `سند مغایرت‌گیری بانکی (کارمزد/برداشت): ${desc}`
+          : `سند مغایرت‌گیری بانکی (سود/واریزی): ${desc}`,
+        voucherType: 'treasury',
+        status: 'permanent',
+        referenceId: `bank-recon-${reconBankCode}-${row.statementLine.id}`,
+        lines: withdrawal > 0
+          ? [
+              { accountCode: adjustmentAcc.code, accountTitle: adjustmentAcc.title, description: desc, debit: withdrawal, credit: 0 },
+              { accountCode: bankAcc.code, accountTitle: bankAcc.title, description: `برداشت بانکی — ${desc}`, debit: 0, credit: withdrawal },
+            ]
+          : [
+              { accountCode: bankAcc.code, accountTitle: bankAcc.title, description: desc, debit: deposit, credit: 0 },
+              { accountCode: adjustmentAcc.code, accountTitle: adjustmentAcc.title, description: `درآمد بانکی — ${desc}`, debit: 0, credit: deposit },
+            ],
+      });
+      handleReconDecision(row, 'adjusted', created.id, created.voucherNumber, 'ثبت سند مغایرت بانکی');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'صدور سند مغایرت بانکی ناموفق بود.');
+    } finally {
+      setPostingReconRowId(null);
+    }
   };
 
   const selectedPrintCheque = useMemo(() => {
@@ -645,8 +583,19 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
 
   const handleCreateCheque = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (sayadiId.trim().length < 6 || !serial.trim() || amount <= 0) {
-      showToast('شناسه صیادی، شماره سریال و مبلغ معتبر چک را وارد کنید.');
+    if (savingCheque) return;
+    const cleanSayadiId = normalizeDigitsToAscii(sayadiId).replace(/\s/g, '');
+    const cleanSerial = normalizeDigitsToAscii(serial).trim();
+    if (!/^\d{16}$/.test(cleanSayadiId) || !cleanSerial || !Number.isSafeInteger(amount) || amount <= 0) {
+      showToast('شناسه صیادی باید دقیقاً ۱۶ رقم باشد و شماره سریال و مبلغ معتبر وارد شوند.');
+      return;
+    }
+    if (cheques.some((item) => normalizeDigitsToAscii(item.sayadiId || '').replace(/\s/g, '') === cleanSayadiId)) {
+      showToast('این شناسه صیادی قبلاً در خزانه ثبت شده است.');
+      return;
+    }
+    if (!isValidJalaliDate(issueDate) || !isValidJalaliDate(dueDate)) {
+      showToast('تاریخ صدور و سررسید چک باید تاریخ شمسی معتبر باشند.');
       return;
     }
     const p = parties.find((x) => x.id === partyId);
@@ -654,9 +603,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       showToast('لطفاً طرف‌حساب را انتخاب کنید.');
       return;
     }
-    await addCheque({
-      sayadiId: sayadiId.trim(),
-      serial: serial.trim(),
+    setSavingCheque(true);
+    try {
+      await addCheque({
+      sayadiId: cleanSayadiId,
+      serial: cleanSerial,
       direction,
       partyId: p.id,
       partyName: p.name,
@@ -667,7 +618,13 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       dueDate,
       status: 'in_box',
       notes: notes.trim() || undefined,
-    });
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت چک ناموفق بود.');
+      return;
+    } finally {
+      setSavingCheque(false);
+    }
     setSayadiId('');
     setSerial('');
     setNotes('');
@@ -685,6 +642,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
   const handleSaveChequeEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCheque) return;
+    if (editDueDate.trim() && !isValidJalaliDate(editDueDate)) {
+      showToast('تاریخ سررسید چک معتبر نیست.');
+      return;
+    }
+    try {
     await updateCheque(editingCheque.id, {
       bankName: editBankName.trim() || editingCheque.bankName,
       branch: editBranch.trim() || undefined,
@@ -692,6 +654,9 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       notes: editNotes.trim() || undefined,
     });
     setEditingCheque(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ویرایش چک ناموفق بود.');
+    }
   };
 
   const handleStatusSelectChange = async (ch: Cheque, nextStatus: ChequeStatus) => {
@@ -706,39 +671,63 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       return;
     }
     if (nextStatus === 'cleared' || (ch.status === 'cleared' && nextStatus === 'in_box')) {
-      setTransitionBankCode(bankAccounts[0]?.code ?? '10201');
+      setTransitionBankCode(bankAccounts[0]?.code ?? '');
       setPendingTransition({ cheque: ch, targetStatus: nextStatus });
       return;
     }
-    await updateChequeStatus(ch.id, nextStatus);
+    try {
+      await updateChequeStatus(ch.id, nextStatus);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'تغییر وضعیت چک ناموفق بود.');
+    }
   };
 
   const confirmPendingTransition = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pendingTransition) return;
+    if (!pendingTransition || savingTransition) return;
     const { cheque, targetStatus } = pendingTransition;
-    if (targetStatus === 'endorsed') {
-      if (!transitionEndorsePartyId) {
-        showToast('طرف‌حساب دریافت‌کننده چک خرج‌شده را انتخاب کنید.');
+    if (targetStatus === 'endorsed' && !transitionEndorsePartyId) {
+      showToast('طرف‌حساب دریافت‌کننده چک خرج‌شده را انتخاب کنید.');
+      return;
+    }
+    if (targetStatus !== 'endorsed' && !bankAccounts.some((account) => account.code === transitionBankCode)) {
+      showToast('برای ثبت وصول/برگشت به صندوق، حساب بانکی معتبر انتخاب کنید.');
+      return;
+    }
+    setSavingTransition(true);
+    try {
+      const updated = targetStatus === 'endorsed'
+        ? await updateChequeStatus(cheque.id, 'endorsed', { endorsePartyId: transitionEndorsePartyId })
+        : await updateChequeStatus(cheque.id, targetStatus, { bankAccountCode: transitionBankCode });
+      if (!updated) {
+        showToast('وضعیت چک تغییر نکرد؛ ممکن است رکورد حذف شده یا وضعیت آن قبلاً تغییر کرده باشد.', 'error');
         return;
       }
-      await updateChequeStatus(cheque.id, 'endorsed', {
-        endorsePartyId: transitionEndorsePartyId,
-      });
-    } else {
-      await updateChequeStatus(cheque.id, targetStatus, {
-        bankAccountCode: transitionBankCode,
-      });
+      setPendingTransition(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'تغییر وضعیت چک ثبت نشد.');
+    } finally {
+      setSavingTransition(false);
     }
-    setPendingTransition(null);
   };
 
   const handleQuickTx = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (txAmount <= 0 || !txDesc.trim() || !txAccountCode) {
-      showToast('حساب خزانه، مبلغ و شرح دریافت/پرداخت را وارد کنید.');
+    if (savingQuickTx) return;
+    if (!Number.isSafeInteger(txAmount) || txAmount <= 0 || !txDesc.trim() || !treasuryAccounts.some((a) => a.code === txAccountCode)) {
+      showToast('حساب خزانه معتبر، مبلغ مثبت و شرح دریافت/پرداخت را وارد کنید.');
       return;
     }
+    if (!parties.some((party) => party.id === txPartyId)) {
+      showToast('برای ثبت دریافت/پرداخت، طرف‌حساب معتبر انتخاب کنید.');
+      return;
+    }
+    if (!isValidJalaliDate(txDate)) {
+      showToast('تاریخ تراکنش معتبر نیست.');
+      return;
+    }
+    setSavingQuickTx(true);
+    try {
     await recordQuickTreasury({
       direction: txDir,
       accountCode: txAccountCode,
@@ -748,18 +737,30 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       description: txDesc.trim(),
     });
     setTxDesc('');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت دریافت/پرداخت ناموفق بود.');
+    } finally {
+      setSavingQuickTx(false);
+    }
   };
 
   const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fromAccountCode || !toAccountCode || fromAccountCode === toAccountCode) {
+    if (savingTransfer) return;
+    if (!treasuryAccounts.some((a) => a.code === fromAccountCode) || !treasuryAccounts.some((a) => a.code === toAccountCode) || fromAccountCode === toAccountCode) {
       showToast('حساب مبدأ و مقصد انتقال باید متفاوت باشند.');
       return;
     }
-    if (transferAmount <= 0) {
-      showToast('مبلغ انتقال باید بزرگ‌تر از صفر باشد.');
+    if (!Number.isSafeInteger(transferAmount) || transferAmount <= 0) {
+      showToast('مبلغ انتقال باید عدد صحیح و بزرگ‌تر از صفر باشد.');
       return;
     }
+    if (!isValidJalaliDate(transferDate)) {
+      showToast('تاریخ انتقال معتبر نیست.');
+      return;
+    }
+    setSavingTransfer(true);
+    try {
     await recordBankTransfer({
       fromAccountCode,
       toAccountCode,
@@ -768,6 +769,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       description: transferDesc.trim() || 'انتقال وجه بین حساب‌های خزانه',
     });
     setTransferDesc('');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت انتقال وجه ناموفق بود.');
+    } finally {
+      setSavingTransfer(false);
+    }
   };
 
   const receivableTotal = cheques
@@ -1050,32 +1056,9 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   ثبت چک صیادی با صدور سند دوبل اتوماتیک
                 </h2>
-                <div className="flex items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-300 font-semibold cursor-pointer hover:bg-teal-100">
-                    {scanningChequeOcr ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Camera className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {scanningChequeOcr ? 'در حال خواندن چک...' : 'اسکن چک صیادی با دوربین (AI OCR)'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      disabled={scanningChequeOcr}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleOcrScanCheque(f);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  <button type="button" onClick={() => setShowAddCheque(false)}>
-                    <X className="w-4 h-4 text-slate-500" />
-                  </button>
-                </div>
+                <button type="button" onClick={() => setShowAddCheque(false)}>
+                  <X className="w-4 h-4 text-slate-500" />
+                </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 <div>
@@ -1179,9 +1162,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                  disabled={savingCheque}
+                  className="px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
                 >
-                  ثبت چک و صدور سند خزانه
+                  {savingCheque ? 'در حال ثبت چک...' : 'ثبت چک و صدور سند خزانه'}
                 </button>
               </div>
             </form>
@@ -1835,27 +1819,6 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               عملیات دریافت و پرداخت سریع صندوق، تنخواه و بانک‌ها
             </h2>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-300 font-semibold cursor-pointer hover:bg-teal-100">
-              {scanningSlipOcr ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="w-3.5 h-3.5" />
-              )}
-              <span>
-                {scanningSlipOcr ? 'در حال خواندن فیش...' : 'اسکن فیش بانکی (AI OCR)'}
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                disabled={scanningSlipOcr}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleOcrScanBankSlip(f);
-                  e.target.value = '';
-                }}
-              />
-            </label>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -1921,10 +1884,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+              disabled={savingQuickTx}
+              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
             >
               <Send className="w-4 h-4" />
-              <span>ثبت در خزانه و صدور سند دوبل</span>
+              <span>{savingQuickTx ? 'در حال ثبت...' : 'ثبت در خزانه و صدور سند دوبل'}</span>
             </button>
           </div>
         </form>
@@ -1994,10 +1958,11 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+              disabled={savingTransfer}
+              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
             >
               <ArrowLeftRight className="w-4 h-4" />
-              <span>ثبت انتقال وجه و صدور سند حسابداری</span>
+              <span>{savingTransfer ? 'در حال ثبت انتقال...' : 'ثبت انتقال وجه و صدور سند حسابداری'}</span>
             </button>
           </div>
         </form>
@@ -2395,13 +2360,14 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
                                 رد
                               </button>
                             )}
-                            {row.confidence === 'unmatched' && row.reviewStatus !== 'adjusted' && (
+                            {row.confidence === 'unmatched' && row.reviewStatus === 'pending_review' && (
                               <button
                                 type="button"
-                                onClick={() => handlePostBankAdjustment(row)}
-                                className="px-2.5 py-1 rounded bg-teal-700 hover:bg-teal-800 text-white font-semibold"
+                                disabled={postingReconRowId === row.statementLine.id}
+                                onClick={() => void handlePostBankAdjustment(row)}
+                                className="px-2.5 py-1 rounded bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-semibold"
                               >
-                                ثبت سند مغایرت
+                                {postingReconRowId === row.statementLine.id ? 'در حال ثبت...' : 'ثبت سند مغایرت'}
                               </button>
                             )}
                           </div>
@@ -2694,9 +2660,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                disabled={savingTransition}
+                className="px-5 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
               >
-                تایید و صدور سند حسابداری
+                {savingTransition ? 'در حال ثبت وضعیت...' : 'تایید و صدور سند حسابداری'}
               </button>
             </div>
           </form>

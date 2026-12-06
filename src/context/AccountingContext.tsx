@@ -62,6 +62,7 @@ import {
   normalizeProductCostState,
 } from '../lib/inventoryCostingEngine';
 import { generateSafeId, getTodayShamsi } from '../lib/format';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import {
   annotateVoucherLinesWithCurrency,
   BASE_CURRENCY_CODE,
@@ -261,7 +262,7 @@ interface AccountingContextValue {
     chequeId: string,
     newStatus: ChequeStatus,
     options?: { bankAccountCode?: string; endorsePartyId?: string }
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   recordQuickTreasury: (payload: {
     direction: 'receipt' | 'payment';
     accountCode: string;
@@ -882,12 +883,23 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const addAccount = useCallback(
     async (acc: Omit<Account, 'id' | 'ownerId'>) => {
       if (!assertPermission('canCreateVoucher')) return;
+      const cleanCode = String(acc.code || '').replace(/\D/g, '');
+      if (!/^\d{1,12}$/.test(cleanCode) || accounts.some((account) => account.code === cleanCode)) {
+        showToast('کد حساب باید ۲ تا ۱۲ رقم و در کدینگ یکتا باشد.', 'error');
+        return;
+      }
+      const requiredParentLevel = acc.level === 'kol' ? 'group' : acc.level === 'moein' ? 'kol' : acc.level === 'tafsili' ? 'moein' : null;
+      const parent = acc.parentCode ? accounts.find((account) => account.code === acc.parentCode) : undefined;
+      if ((requiredParentLevel && (!parent || parent.level !== requiredParentLevel)) || (!requiredParentLevel && acc.parentCode)) {
+        showToast('سطح حساب والد با سطح حساب جدید سازگار نیست.', 'error');
+        return;
+      }
       const id = generateSafeId('acc');
-      const full: Account = { ...acc, id, ownerId };
+      const full: Account = { ...acc, code: cleanCode, id, ownerId };
       setAccounts((prev) => [...prev, full]);
       showToast(`حساب «${acc.title}» با کد ${acc.code} در کدینگ ثبت شد.`);
     },
-    [ownerId, showToast, assertPermission]
+    [accounts, ownerId, showToast, assertPermission]
   );
 
   const updateAccount = useCallback(
@@ -898,6 +910,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!assertPermission('canCreateVoucher')) return;
       const existing = accounts.find((a) => a.id === accountId);
       if (!existing) return;
+      if (patch.parentCode !== undefined) {
+        const requiredParentLevel = existing.level === 'kol' ? 'group' : existing.level === 'moein' ? 'kol' : existing.level === 'tafsili' ? 'moein' : null;
+        const parent = patch.parentCode ? accounts.find((account) => account.code === patch.parentCode) : undefined;
+        if ((requiredParentLevel && (!parent || parent.level !== requiredParentLevel)) || (!requiredParentLevel && patch.parentCode)) {
+          showToast('سطح حساب والد با سطح حساب موجود سازگار نیست.', 'error');
+          return;
+        }
+      }
 
       setAccounts((prev) =>
         prev.map((a) => (a.id === accountId ? { ...a, ...patch } : a))
@@ -919,8 +939,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const hasLines = vouchers.some((v) => v.lines.some((l) => l.accountCode === acc.code));
       const usedByParty = parties.some((p) => p.accountCode === acc.code);
       const usedInImport = importDossiers.some((d) => d.costs.some((c) => c.accountCode === acc.code));
-      if (hasLines || usedByParty || usedInImport) {
-        showToast('این حساب دارای سابقه گردش در اسناد، طرف‌حساب‌ها یا پرونده‌های واردات است و جهت حفظ یکپارچگی دفاتر قابل حذف نیست.', 'error');
+      const hasChildren = accounts.some((child) => child.parentCode === acc.code);
+      if (hasLines || usedByParty || usedInImport || hasChildren) {
+        showToast('این حساب دارای سابقه گردش، وابستگی طرف‌حساب/پرونده واردات یا حساب فرزند است و جهت حفظ یکپارچگی کدینگ قابل حذف نیست.', 'error');
         return false;
       }
       setAccounts((prev) => prev.filter((a) => a.id !== accountId));
@@ -934,12 +955,20 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const addParty = useCallback(
     async (party: Omit<Party, 'id' | 'ownerId'>) => {
       if (!assertAnyPermission(['canCreateVoucher', 'canIssueInvoice', 'canManageTreasury'])) return;
+      if (!party.name.trim() || !party.code.trim() || parties.some((existing) => existing.code === party.code)) {
+        showToast('نام و کد یکتای طرف‌حساب الزامی است.', 'error');
+        return;
+      }
+      if (party.accountCode && !accounts.some((account) => account.code === party.accountCode)) {
+        showToast('حساب معین طرف‌حساب در کدینگ وجود ندارد؛ ابتدا حساب معتبر تعریف کنید.', 'error');
+        return;
+      }
       const id = generateSafeId('pty');
       const full: Party = { ...party, id, ownerId };
       setParties((prev) => [full, ...prev]);
       showToast(`طرف‌حساب «${party.name}» با موفقیت تعریف شد.`);
     },
-    [ownerId, showToast, assertAnyPermission]
+    [accounts, parties, ownerId, showToast, assertAnyPermission]
   );
 
   const updateParty = useCallback(
@@ -947,6 +976,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!assertAnyPermission(['canCreateVoucher', 'canIssueInvoice', 'canManageTreasury'])) return;
       const existing = parties.find((p) => p.id === partyId);
       if (!existing) return;
+      if (patch.accountCode && !accounts.some((account) => account.code === patch.accountCode)) {
+        showToast('حساب معین جدید طرف‌حساب در کدینگ وجود ندارد.', 'error');
+        return;
+      }
       const expectedVersion = existing._version ?? 1;
       setParties((prev) =>
         prev.map((p) =>
@@ -957,7 +990,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       );
       showToast(`اطلاعات طرف‌حساب «${patch.name ?? existing.name}» به‌روزرسانی شد.`);
     },
-    [parties, deviceId, showToast, assertAnyPermission]
+    [accounts, parties, deviceId, showToast, assertAnyPermission]
   );
 
   const deleteParty = useCallback(
@@ -1774,10 +1807,21 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const addCheque = useCallback(
     async (payload: Omit<Cheque, 'id' | 'ownerId'>, skipVoucher = false) => {
       if (!assertPermission('canManageTreasury', skipVoucher)) return;
+      const cleanSayadiId = String(payload.sayadiId || '')
+        .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+        .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+        .replace(/\s/g, '');
+      if (!/^\d{16}$/.test(cleanSayadiId)) {
+        throw new Error('شناسه صیادی باید دقیقاً ۱۶ رقم باشد.');
+      }
+      if (cheques.some((cheque) => String(cheque.sayadiId || '').replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660)).replace(/\s/g, '') === cleanSayadiId)) {
+        throw new Error('این شناسه صیادی قبلاً ثبت شده است.');
+      }
+      if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
+        throw new Error('مبلغ چک باید عدد صحیح و بزرگ‌تر از صفر باشد.');
+      }
       const id = generateSafeId('chq');
-      const full: Cheque = { ...payload, id, ownerId };
-
-      setCheques((prev) => [full, ...prev]);
+      const full: Cheque = { ...payload, sayadiId: cleanSayadiId, id, ownerId };
 
       if (!skipVoucher) {
         const lines: VoucherLine[] =
@@ -1833,8 +1877,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           internalSystemCall: true,
         });
       }
+
+      // Commit the cheque record only after its accounting voucher has been accepted.
+      // A rejected/closed-period voucher must never leave an unposted cheque in treasury.
+      setCheques((prev) => [full, ...prev]);
     },
-    [ownerId, createVoucher, assertPermission]
+    [cheques, ownerId, createVoucher, assertPermission]
   );
 
   const updateCheque = useCallback(
@@ -1855,9 +1903,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       newStatus: ChequeStatus,
       options?: { bankAccountCode?: string; endorsePartyId?: string }
     ) => {
-      if (!assertPermission('canManageTreasury')) return;
+      if (!assertPermission('canManageTreasury')) return false;
       const chq = cheques.find((c) => c.id === chequeId);
-      if (!chq || chq.status === newStatus) return;
+      if (!chq || chq.status === newStatus) return false;
 
       const plan = planChequeStatusTransition({
         cheque: chq,
@@ -1869,7 +1917,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       });
       if (!plan.ok) {
         showToast(plan.error || 'تغییر وضعیت درخواستی برای این چک مجاز نیست.', 'error');
-        return;
+        return false;
       }
 
       // Atomic order: post & validate GL voucher FIRST (checks closed fiscal year & balance)
@@ -1894,6 +1942,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (plan.lines.length < 2) {
         showToast(plan.description || 'وضعیت چک صیادی به‌روزرسانی شد.');
       }
+      return true;
     },
     [cheques, accounts, parties, createVoucher, showToast, assertPermission]
   );
@@ -1909,13 +1958,20 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }) => {
       if (!assertPermission('canManageTreasury')) return;
       const party = parties.find((p) => p.id === payload.partyId);
-      if (!party) return;
+      if (!party) throw new Error('طرف‌حساب دریافت/پرداخت معتبر نیست.');
+      if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
+        throw new Error('مبلغ دریافت/پرداخت باید عدد صحیح و بزرگ‌تر از صفر باشد.');
+      }
       const cashAcc = accounts.find((a) => a.code === payload.accountCode);
-      const cashCode = cashAcc?.code || '10201';
-      const cashTitle = cashAcc?.title || 'بانک ملت — حساب جاری شرکتی';
+      if (!cashAcc || !(cashAcc.code.startsWith('101') || cashAcc.code.startsWith('102'))) {
+        throw new Error('حساب خزانه انتخاب‌شده در کدینگ وجود ندارد یا حساب نقد/بانک نیست.');
+      }
       const partyCode = party.accountCode || (party.partyType === 'vendor' ? '30101' : '10401');
-      const partyTitle =
-        partyCode === '30101' ? 'بستانکاران و تأمین‌کنندگان' : 'بدهکاران تجاری و مشتریان';
+      const partyAcc = accounts.find((a) => a.code === partyCode);
+      if (!partyAcc) throw new Error('حساب معین طرف‌حساب در کدینگ پیدا نشد؛ ابتدا کدینگ طرف‌حساب را اصلاح کنید.');
+      const cashCode = cashAcc.code;
+      const cashTitle = cashAcc.title;
+      const partyTitle = partyAcc.title;
 
       const lines: VoucherLine[] =
         payload.direction === 'receipt'
@@ -1990,40 +2046,51 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         showToast('مانده نسیه این فاکتور قبلاً صفر و تسویه شده است.');
         return false;
       }
+      if (!isValidJalaliDate(payload.date)) {
+        showToast('تاریخ تسویه معتبر نیست.', 'error');
+        return false;
+      }
       const fy = extractFiscalYearFromDate(payload.date);
       if (fy && profile.closedFiscalYears?.includes(fy)) {
         showToast(`سال مالی ${fy} بسته شده است و ثبت سند تسویه در آن مجاز نیست.`, 'error');
         return false;
       }
-      const safeAmount = Math.min(inv.creditAmount, Math.max(0, Math.round(Number(payload.amount) || 0)));
-      if (safeAmount <= 0) {
-        showToast('مبلغ تسویه باید بزرگ‌تر از صفر باشد.', 'warning');
+      if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0 || !Number.isSafeInteger(inv.creditAmount)) {
+        showToast('مبلغ تسویه و مانده فاکتور باید عدد صحیح و در محدوده امن مالی باشند.', 'error');
         return false;
       }
-
+      if (payload.amount > inv.creditAmount) {
+        showToast('مبلغ تسویه نمی‌تواند از مانده نسیه فاکتور بیشتر باشد.', 'warning');
+        return false;
+      }
+      const safeAmount = payload.amount;
       const isReceipt = inv.invoiceType === 'sale' || inv.invoiceType === 'purchase_return';
-      const cashCode =
-        payload.method === 'cheque'
-          ? isReceipt
-            ? '10401'
-            : '30201'
-          : accounts.find((a) => a.code === payload.accountCode)?.code ||
-            (payload.method === 'cash' ? '10101' : '10201');
-      const cashTitle =
-        accounts.find((a) => a.code === cashCode)?.title ||
-        (payload.method === 'cash'
-          ? 'صندوق مرکزی شرکت'
-          : payload.method === 'cheque'
-            ? isReceipt
-              ? 'اسناد دریافتنی (چک‌های نزد صندوق)'
-              : 'اسناد پرداختنی (چک‌های صادره)'
-            : 'بانک ملت — حساب جاری شرکتی');
-
+      const cashCode = payload.method === 'cheque'
+        ? isReceipt ? '10301' : '30201'
+        : payload.accountCode;
+      const cashAcc = accounts.find((account) => account.code === cashCode);
+      const expectedCashPrefix = payload.method === 'cash' ? '101' : payload.method === 'bank' ? '102' : null;
+      if (!cashAcc || !['moein', 'tafsili'].includes(cashAcc.level) || (expectedCashPrefix && !cashAcc.code.startsWith(expectedCashPrefix))) {
+        showToast(payload.method === 'cheque'
+          ? 'حساب اسناد دریافتنی/پرداختنی چک در کدینگ تعریف نشده است.'
+          : payload.method === 'cash'
+            ? 'برای تسویه نقدی، حساب صندوق معتبر انتخاب کنید.'
+            : 'برای تسویه بانکی، حساب بانکی معتبر انتخاب کنید.', 'error');
+        return false;
+      }
       const party = parties.find((p) => p.id === inv.partyId);
-      const partyCode = party?.accountCode || (isReceipt ? '10301' : '30101');
-      const partyTitle =
-        accounts.find((a) => a.code === partyCode)?.title ||
-        (partyCode.startsWith('301') ? 'بستانکاران و تأمین‌کنندگان' : 'بدهکاران تجاری و مشتریان');
+      if (!party) {
+        showToast('طرف‌حساب فاکتور در فهرست اشخاص پیدا نشد؛ تسویه انجام نشد.', 'error');
+        return false;
+      }
+      const partyCode = party.accountCode;
+      const partyAcc = accounts.find((account) => account.code === partyCode);
+      if (!partyAcc || !['moein', 'tafsili'].includes(partyAcc.level)) {
+        showToast('حساب معین طرف‌حساب در کدینگ پیدا نشد؛ ابتدا اطلاعات طرف‌حساب را اصلاح کنید.', 'error');
+        return false;
+      }
+      const cashTitle = cashAcc.title;
+      const partyTitle = partyAcc.title;
 
       const methodLabel =
         payload.method === 'cash' ? 'نقدی صندوق' : payload.method === 'cheque' ? 'چک صیادی' : 'واریز بانکی / POS';
@@ -2074,7 +2141,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         description: voucherDesc,
         voucherType: 'treasury',
         status: 'permanent',
-        referenceId: inv.id,
+        referenceId: `settle_${inv.id}_${generateSafeId('payment')}`,
+        allowDuplicate: true,
         lines,
       });
 
@@ -2138,7 +2206,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
       const fromAcc = accounts.find((a) => a.code === payload.fromAccountCode);
       const toAcc = accounts.find((a) => a.code === payload.toAccountCode);
-      if (!fromAcc || !toAcc || payload.amount <= 0) return;
+      if (!fromAcc || !toAcc ||
+        !(fromAcc.code.startsWith('101') || fromAcc.code.startsWith('102')) ||
+        !(toAcc.code.startsWith('101') || toAcc.code.startsWith('102'))) {
+        throw new Error('حساب مبدأ و مقصد باید حساب نقد یا بانک معتبر در کدینگ باشند.');
+      }
+      if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
+        throw new Error('مبلغ انتقال باید عدد صحیح و بزرگ‌تر از صفر باشد.');
+      }
 
       await createVoucher({
         date: payload.date,

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Edit3, Plus, Trash2, X } from 'lucide-react';
 import { useAccounting } from '../context/AccountingContext';
 import { Account, AccountCategory, AccountLevel, AccountNature } from '../types/accounting';
-import { formatMoney, toPersianDigits } from '../lib/format';
+import { formatMoney, toPersianDigits, normalizeDigitsToAscii } from '../lib/format';
 import { computeAccountLedger } from '../lib/accountingEngine';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
@@ -67,6 +67,8 @@ export const AccountsView: React.FC<{ initialIntent?: string; clearIntent?: () =
   const [parentCode, setParentCode] = useState('');
   const [category, setCategory] = useState<AccountCategory>('asset');
   const [nature, setNature] = useState<AccountNature>('debit');
+  const requiredParentLevel: AccountLevel | null = level === 'kol' ? 'group' : level === 'moein' ? 'kol' : level === 'tafsili' ? 'moein' : null;
+  const parentOptions = requiredParentLevel ? accounts.filter((account) => account.level === requiredParentLevel) : [];
 
   useEffect(() => {
     if (!initialIntent) return;
@@ -179,10 +181,26 @@ export const AccountsView: React.FC<{ initialIntent?: string; clearIntent?: () =
       return;
     }
 
+    const cleanParentCode = normalizeDigitsToAscii(parentCode).replace(/\D/g, '');
+    if (requiredParentLevel) {
+      const parent = accounts.find((account) => account.code === cleanParentCode);
+      if (!parent || parent.level !== requiredParentLevel) {
+        showToast(`برای سطح ${LEVEL_LABELS[level]} باید یک حساب والد از سطح ${LEVEL_LABELS[requiredParentLevel]} انتخاب کنید.`);
+        return;
+      }
+    } else if (cleanParentCode) {
+      showToast('حساب گروه نباید حساب والد داشته باشد.');
+      return;
+    }
+
     if (editingAccount) {
+      if (cleanParentCode === editingAccount.code) {
+        showToast('یک حساب نمی‌تواند والد خودش باشد.');
+        return;
+      }
       await updateAccount(editingAccount.id, {
         title: title.trim(),
-        parentCode: parentCode.trim() || undefined,
+        parentCode: cleanParentCode || undefined,
         category,
         nature,
       });
@@ -191,8 +209,8 @@ export const AccountsView: React.FC<{ initialIntent?: string; clearIntent?: () =
       return;
     }
 
-    const cleanCode = code.replace(/\D/g, '');
-    if (!cleanCode) {
+    const cleanCode = normalizeDigitsToAscii(code).replace(/\D/g, '');
+    if (!/^\d{1,12}$/.test(cleanCode)) {
       showToast('کد عددی حساب را وارد کنید.');
       return;
     }
@@ -204,7 +222,7 @@ export const AccountsView: React.FC<{ initialIntent?: string; clearIntent?: () =
       code: cleanCode,
       title: title.trim(),
       level,
-      parentCode: parentCode.trim() || undefined,
+      parentCode: cleanParentCode || undefined,
       category,
       nature,
       isSystem: false,
@@ -346,13 +364,19 @@ export const AccountsView: React.FC<{ initialIntent?: string; clearIntent?: () =
           </div>
           <div className="flex items-center justify-between pt-2">
             <div className="flex items-center gap-2 text-xs">
-              <label className="text-slate-500">کد حساب والد:</label>
-              <input
+              <label className="text-slate-500" htmlFor="account-parent-code">حساب والد:</label>
+              <select
+                id="account-parent-code"
                 value={parentCode}
+                disabled={!requiredParentLevel}
                 onChange={(e) => setParentCode(e.target.value)}
-                placeholder="کد کل / معین والد"
-                className="w-36 px-2.5 py-1.5 font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-              />
+                className="w-52 max-w-full px-2.5 py-1.5 font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 disabled:opacity-60"
+              >
+                <option value="">{requiredParentLevel ? 'انتخاب حساب والد' : 'بدون والد (حساب گروه)'}</option>
+                {parentOptions.map((parent) => (
+                  <option key={parent.code} value={parent.code}>{parent.code} — {parent.title}</option>
+                ))}
+              </select>
             </div>
             <button
               type="submit"
@@ -480,7 +504,9 @@ export const AccountsView: React.FC<{ initialIntent?: string; clearIntent?: () =
                           </button>
                           {!a.isSystem && (
                             <button
-                              onClick={() => deleteAccount(a.id)}
+                              onClick={() => {
+                                if (window.confirm(`حساب «${a.title}» حذف شود؟ سابقه گردش و حساب‌های فرزند مانع حذف خواهند شد.`)) void deleteAccount(a.id);
+                              }}
                               title="حذف حساب"
                               className="p-1 rounded text-slate-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                             >

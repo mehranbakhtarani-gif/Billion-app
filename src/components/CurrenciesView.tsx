@@ -38,6 +38,7 @@ import {
 } from '../lib/currency';
 import { computeFxRevaluationReport } from '../lib/enterpriseAccounting';
 import { MoneyInput } from './ui/MoneyInput';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 
 type CurrenciesTab = 'rates' | 'definitions' | 'converter' | 'revaluation';
 
@@ -180,12 +181,16 @@ export const CurrenciesView: React.FC<{
   const handleSaveDailyRate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rateCurrencyCode) return;
-    if (rateValueIrr <= 0) {
+    if (!Number.isSafeInteger(rateValueIrr) || rateValueIrr <= 0) {
       showToast('نرخ برابری ارز باید عددی بزرگ‌تر از صفر (به ریال) باشد.');
       return;
     }
-    if (!/^\d{4}\/\d{2}\/\d{2}$/.test(rateDate.trim())) {
-      showToast('فرمت تاریخ شمسی باید به شکل YYYY/MM/DD (مثلاً ۱۴۰۵/۰۸/۳۰) باشد.');
+    if (!isValidJalaliDate(rateDate)) {
+      showToast('تاریخ نرخ معتبر نیست؛ تاریخ شمسی را با روز و ماه واقعی وارد کنید.');
+      return;
+    }
+    if (!currencies.some((currency) => normalizeCurrencyCode(currency.code) === normalizeCurrencyCode(rateCurrencyCode) && currency.active)) {
+      showToast('ارز انتخاب‌شده غیرفعال یا نامعتبر است.');
       return;
     }
     await upsertExchangeRate({
@@ -221,8 +226,18 @@ export const CurrenciesView: React.FC<{
 
   const handleSaveCurrency = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!curName.trim() || !curCode.trim()) {
-      showToast('کد ارز و نام ارز الزامی است.');
+    const cleanCode = curCode.trim().toUpperCase();
+    const defaultRate = Number(curDefaultRate);
+    if (!curName.trim() || !/^[A-Z0-9_-]{2,10}$/.test(cleanCode)) {
+      showToast('نام ارز و کد معتبر ۲ تا ۱۰ کاراکتری لاتین الزامی است.');
+      return;
+    }
+    if (!Number.isSafeInteger(defaultRate) || defaultRate <= 0) {
+      showToast('نرخ پیش‌فرض ارز باید عدد صحیح و بزرگ‌تر از صفر (ریال) باشد.');
+      return;
+    }
+    if (!Number.isInteger(curDecimals) || curDecimals < 0 || curDecimals > 4) {
+      showToast('تعداد اعشار ارز باید عددی بین صفر تا چهار باشد.');
       return;
     }
     if (editingCurrencyId) {
@@ -236,7 +251,7 @@ export const CurrenciesView: React.FC<{
       resetCurrencyForm();
     } else {
       const ok = await addCurrency({
-        code: curCode.trim().toUpperCase(),
+        code: cleanCode,
         name: curName.trim(),
         symbol: curSymbol.trim() || curCode.trim().toUpperCase(),
         decimalPlaces: curDecimals,
@@ -262,6 +277,7 @@ export const CurrenciesView: React.FC<{
 
   // Converter Computation
   const converterResult = useMemo(() => {
+    if (!isValidJalaliDate(convDate)) return null;
     const fromRate = getEffectiveExchangeRate(convFrom, convDate, exchangeRates, currencies);
     const toRate = getEffectiveExchangeRate(convTo, convDate, exchangeRates, currencies);
     const toDef = currencies.find((c) => normalizeCurrencyCode(c.code) === normalizeCurrencyCode(convTo));
@@ -288,7 +304,7 @@ export const CurrenciesView: React.FC<{
   );
 
   const revaluationRows = useMemo(
-    () => computeFxRevaluationReport(vouchers, exchangeRates, currencies, revalDate),
+    () => isValidJalaliDate(revalDate) ? computeFxRevaluationReport(vouchers, exchangeRates, currencies, revalDate) : [],
     [vouchers, exchangeRates, currencies, revalDate]
   );
 
@@ -860,7 +876,9 @@ export const CurrenciesView: React.FC<{
                             </button>
                             <button
                               type="button"
-                              onClick={() => deleteExchangeRate(row.id)}
+                              onClick={() => {
+                                if (window.confirm(`نرخ ثبت‌شده ${row.currencyCode} در تاریخ ${row.date} حذف شود؟`)) void deleteExchangeRate(row.id);
+                              }}
                               className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
                               title="حذف رکورد"
                             >
@@ -1112,7 +1130,9 @@ export const CurrenciesView: React.FC<{
                             </button>
                             <button
                               type="button"
-                              onClick={() => deleteCurrency(c.id)}
+                              onClick={() => {
+          if (window.confirm(`ارز ${c.code} حذف شود؟ اگر در اسناد استفاده شده باشد، سیستم از حذف آن جلوگیری می‌کند.`)) void deleteCurrency(c.id);
+        }}
                               className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
                               title="حذف ارز"
                             >
@@ -1219,6 +1239,10 @@ export const CurrenciesView: React.FC<{
           </div>
 
           <div className="mt-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+            {!converterResult ? (
+              <div className="text-xs font-medium text-rose-700 dark:text-rose-300">تاریخ ملاک نامعتبر است؛ نتیجه تبدیل تا انتخاب تاریخ شمسی معتبر نمایش داده نمی‌شود.</div>
+            ) : (
+              <>
             <div className="text-xs text-slate-500 dark:text-slate-400">نتیجه تبدیل:</div>
             <div className="text-2xl font-extrabold text-teal-800 dark:text-teal-300 font-code tabular-nums">
               {convTo === BASE_CURRENCY_CODE
@@ -1242,6 +1266,8 @@ export const CurrenciesView: React.FC<{
                 </span>
               )}
             </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1270,10 +1296,18 @@ export const CurrenciesView: React.FC<{
                     onChange={(e) => setRevalDate(e.target.value)}
                     className="w-28 px-2.5 py-1.5 text-xs font-code rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
+
+              {!isValidJalaliDate(revalDate) && <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">تاریخ تسعیر معتبر نیست؛ گزارش تا اصلاح تاریخ محاسبه نمی‌شود.</p>}
                 </div>
                 <button
                   type="button"
-                  onClick={() => postFxRevaluationVoucher(revaluationRows, revalDate)}
+                  onClick={() => {
+                if (!isValidJalaliDate(revalDate)) {
+                  showToast('تاریخ تسعیر پایان دوره معتبر نیست.');
+                  return;
+                }
+                void postFxRevaluationVoucher(revaluationRows, revalDate);
+              }}
                   disabled={revaluationRows.every((r) => Math.abs(r.revaluationDiffIrr) < 1)}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 transition-colors"
                 >

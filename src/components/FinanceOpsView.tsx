@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
   ArrowRightLeft,
   CalendarClock,
-  Camera,
   CheckCircle2,
   Coins,
   Landmark,
@@ -28,11 +27,12 @@ import {
   formatMoney,
   generateSafeId,
   getTodayShamsi,
+  normalizeDigitsToAscii,
   toPersianDigits,
 } from '../lib/format';
 import { VoucherLine } from '../types/accounting';
-import { localScanDocument } from '../lib/localSmallLlm';
 import { MoneyInput } from './ui/MoneyInput';
+import { isValidJalaliDate } from '../lib/jalaliCalendar';
 
 type FinanceOpsTab = 'petty-cash' | 'recurring' | 'loans' | 'fiscal-rollover';
 
@@ -100,6 +100,11 @@ export const FinanceOpsView: React.FC<{
     [accounts]
   );
 
+  const loanLiabilityAccounts = useMemo(
+    () => accounts.filter((a) => (a.level === 'moein' || a.level === 'tafsili') && a.category === 'liability'),
+    [accounts]
+  );
+
   const leafAccounts = useMemo(
     () => accounts.filter((a) => a.level === 'moein' || a.level === 'tafsili'),
     [accounts]
@@ -120,9 +125,7 @@ export const FinanceOpsView: React.FC<{
   const [pcBankAccount, setPcBankAccount] = useState(
     bankCashAccounts.find((a) => a.code.startsWith('102'))?.code || bankCashAccounts[0]?.code || '10201'
   );
-  const [ocrLoading, setOcrLoading] = useState(false);
   const [settlingPc, setSettlingPc] = useState(false);
-  const ocrFileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setPcCeilingInput(String(Math.round(pettyCashCeilingIrr / displayFactor)));
@@ -142,55 +145,28 @@ export const FinanceOpsView: React.FC<{
       ? Math.min(100, Math.round((pendingPettyTotal / pettyCashCeilingIrr) * 100))
       : 0;
 
-  const handleScanPettyReceipt = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-    setOcrLoading(true);
-    try {
-      const json = localScanDocument({
-        documentType: 'expense_bill',
-        fileName: file.name,
-        currencyUnit: unit,
-      });
-
-      if (json.description) setPcTitle(json.description);
-      if (json.amountIrr > 0) {
-        setPcAmountDisplay(String(Math.round(json.amountIrr / displayFactor)));
-      }
-      if (json.issueDate && /^\d{4}\/\d{2}\/\d{2}$/.test(json.issueDate)) {
-        setPcDate(json.issueDate);
-      }
-      if (json.partyNameHint) setPcVendor(json.partyNameHint);
-      if (json.trackingNumber) setPcReceiptNo(json.trackingNumber);
-      if (
-        json.suggestedAccountCode &&
-        expenseAccounts.some((a) => a.code === json.suggestedAccountCode)
-      ) {
-        setPcCategoryCode(json.suggestedAccountCode);
-      }
-      showToast('اطلاعات رسید هزینه به صورت ۱۰۰٪ محلی بررسی شد (بدون ارسال تصویر به ابر).');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در خواندن محلی رسید هزینه.');
-    } finally {
-      setOcrLoading(false);
-    }
-  };
-
   const handleAddPettyCashItem = (e: React.FormEvent) => {
     e.preventDefault();
     const amtIrr = Math.round((Number(pcAmountDisplay) || 0) * displayFactor);
-    if (!pcTitle.trim() || amtIrr <= 0) {
+    if (!pcTitle.trim() || !Number.isSafeInteger(amtIrr) || amtIrr <= 0) {
       showToast('شرح هزینه و مبلغ معتبر را وارد کنید.');
       return;
     }
+    if (!isValidJalaliDate(pcDate)) {
+      showToast('تاریخ هزینه معتبر نیست؛ تاریخ شمسی را به شکل صحیح وارد کنید.');
+      return;
+    }
     const acc = expenseAccounts.find((a) => a.code === pcCategoryCode);
+    if (!acc) {
+      showToast('برای ثبت هزینه، یک سرفصل هزینه معتبر از کدینگ انتخاب کنید.');
+      return;
+    }
     const newItem: PettyCashItem = {
       id: generateSafeId('pc'),
       date: pcDate || getTodayShamsi(),
       title: pcTitle.trim(),
-      categoryAccountCode: acc?.code || pcCategoryCode || '80105',
-      categoryTitle: acc?.title || 'سایر هزینه‌های اداری و عمومی',
+      categoryAccountCode: acc.code,
+      categoryTitle: acc.title,
       amountIrr: amtIrr,
       vendorName: pcVendor.trim() || undefined,
       receiptNo: pcReceiptNo.trim() || undefined,
@@ -212,9 +188,23 @@ export const FinanceOpsView: React.FC<{
       showToast('هزینه تسویه‌نشده‌ای در تنخواه وجود ندارد.');
       return;
     }
+    if (!Number.isSafeInteger(pendingPettyTotal) || pendingPettyTotal <= 0) {
+      showToast('جمع هزینه‌های معوق از محدوده امن محاسبات مالی خارج است؛ مبالغ را بررسی کنید.');
+      return;
+    }
+    const bankAcc = bankCashAccounts.find((a) => a.code === pcBankAccount);
+    if (!bankAcc) {
+      showToast('برای تسویه تنخواه، ابتدا یک حساب بانکی یا صندوق معتبر در کدینگ تعریف و انتخاب کنید.');
+      return;
+    }
+    if (!window.confirm('هزینه‌های معوق تنخواه به مبلغ ' + formatMoney(pendingPettyTotal, 'IRR') + ' از حساب «' + bankAcc.title + '» تسویه و سند دائم صادر شود؟')) return;
+    const invalidExpense = pendingPettyItems.find((item) => !expenseAccounts.some((a) => a.code === item.categoryAccountCode));
+    if (invalidExpense) {
+      showToast(`سرفصل هزینه «${invalidExpense.title}» دیگر در کدینگ وجود ندارد؛ پیش از تسویه آن را اصلاح کنید.`);
+      return;
+    }
     setSettlingPc(true);
     try {
-      const bankAcc = accounts.find((a) => a.code === pcBankAccount);
       const lines: VoucherLine[] = pendingPettyItems.map((it) => ({
         accountCode: it.categoryAccountCode,
         accountTitle: it.categoryTitle,
@@ -223,8 +213,8 @@ export const FinanceOpsView: React.FC<{
         credit: 0,
       }));
       lines.push({
-        accountCode: bankAcc?.code || '10201',
-        accountTitle: bankAcc?.title || 'بانک ملت — جاری ریالی',
+        accountCode: bankAcc.code,
+        accountTitle: bankAcc.title,
         description: `شارژ مجدد و تسویه ${toPersianDigits(pendingPettyItems.length)} فقره هزینه تنخواه`,
         debit: 0,
         credit: pendingPettyTotal,
@@ -248,6 +238,8 @@ export const FinanceOpsView: React.FC<{
         ),
       }));
       showToast(`سند تسویه تنخواه به شماره #${toPersianDigits(voucher.voucherNumber)} با موفقیت صادر شد.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'صدور سند تسویه تنخواه ناموفق بود؛ وضعیت هزینه‌ها تغییر نکرد.');
     } finally {
       setSettlingPc(false);
     }
@@ -268,16 +260,25 @@ export const FinanceOpsView: React.FC<{
   const handleAddRecurringTemplate = (e: React.FormEvent) => {
     e.preventDefault();
     const amtIrr = Math.round((Number(recAmountDisplay) || 0) * displayFactor);
-    if (!recTitle.trim() || amtIrr <= 0) {
+    const day = Number(normalizeDigitsToAscii(recDay));
+    if (!recTitle.trim() || !Number.isSafeInteger(amtIrr) || amtIrr <= 0) {
       showToast('عنوان و مبلغ معتبر برای سند تکرارشونده وارد کنید.');
       return;
     }
-    const dAcc = leafAccounts.find((a) => a.code === recDebitCode);
-    const cAcc = leafAccounts.find((a) => a.code === recCreditCode);
+    if (!Number.isInteger(day) || day < 1 || day > 30) {
+      showToast('روز سررسید باید عددی بین ۱ تا ۳۰ باشد.');
+      return;
+    }
+    const dAcc = expenseAccounts.find((a) => a.code === recDebitCode);
+    const cAcc = bankCashAccounts.find((a) => a.code === recCreditCode);
+    if (!dAcc || !cAcc || dAcc.code === cAcc.code) {
+      showToast('حساب بدهکار باید سرفصل هزینه و حساب بستانکار باید حساب بانکی/صندوق معتبر و متفاوت باشد.');
+      return;
+    }
     const tpl: RecurringVoucherTemplate = {
       id: generateSafeId('rec'),
       title: recTitle.trim(),
-      dayOfMonth: Math.max(1, Math.min(30, parseInt(recDay, 10) || 1)),
+      dayOfMonth: day,
       description: `سند دوره‌ای: ${recTitle.trim()}`,
       active: true,
       lines: [
@@ -307,6 +308,20 @@ export const FinanceOpsView: React.FC<{
   };
 
   const handleIssueRecurring = async (tpl: RecurringVoucherTemplate) => {
+    if (!tpl.active) {
+      showToast('این الگوی سند غیرفعال است.');
+      return;
+    }
+    if (tpl.lastIssuedPeriod === currentPeriod) {
+      showToast('این الگو قبلاً در دوره جاری صادر شده است. برای جلوگیری از ثبت سند تکراری، صدور مجدد مسدود شد.');
+      return;
+    }
+    const totalDebit = tpl.lines.reduce((sum, line) => sum + line.debit, 0);
+    const totalCredit = tpl.lines.reduce((sum, line) => sum + line.credit, 0);
+    if (!tpl.lines.length || totalDebit <= 0 || totalDebit !== totalCredit || tpl.lines.some((line) => !leafAccounts.some((a) => a.code === line.accountCode))) {
+      showToast('الگوی سند نامعتبر یا نامتوازن است، یا یکی از حساب‌های آن در کدینگ وجود ندارد.');
+      return;
+    }
     setIssuingRecId(tpl.id);
     try {
       const today = getTodayShamsi();
@@ -334,6 +349,8 @@ export const FinanceOpsView: React.FC<{
       showToast(
         `سند دوره‌ای «${tpl.title}» با شماره #${toPersianDigits(voucher.voucherNumber)} در کارتابل ثبت شد.`
       );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'صدور سند دوره‌ای ناموفق بود.');
     } finally {
       setIssuingRecId(null);
     }
@@ -343,8 +360,12 @@ export const FinanceOpsView: React.FC<{
   const [loanTitle, setLoanTitle] = useState('');
   const [loanBankName, setLoanBankName] = useState('');
   const [loanBankCode, setLoanBankCode] = useState(
-    bankCashAccounts.find((a) => a.code.startsWith('102'))?.code || '10201'
+    bankCashAccounts.find((a) => a.code.startsWith('102'))?.code || ''
   );
+  const [loanLiabilityCode, setLoanLiabilityCode] = useState(
+    loanLiabilityAccounts.find((a) => a.code.startsWith('301') || a.code.startsWith('401'))?.code || loanLiabilityAccounts[0]?.code || ''
+  );
+  const [creatingLoan, setCreatingLoan] = useState(false);
   const [loanNumber, setLoanNumber] = useState('');
   const [loanPrincipalDisplay, setLoanPrincipalDisplay] = useState('');
   const [loanInterestPct, setLoanInterestPct] = useState('');
@@ -353,13 +374,31 @@ export const FinanceOpsView: React.FC<{
   const [expandedLoanId, setExpandedLoanId] = useState<string | null>(null);
   const [payingInstallmentKey, setPayingInstallmentKey] = useState<string | null>(null);
 
-  const handleCreateLoan = (e: React.FormEvent) => {
+  const handleCreateLoan = async (e: React.FormEvent) => {
     e.preventDefault();
     const principalIrr = Math.round((Number(loanPrincipalDisplay) || 0) * displayFactor);
-    const months = Math.max(1, Math.min(120, parseInt(loanMonths, 10) || 12));
-    const rate = Math.max(0, Number(loanInterestPct) || 0);
-    if (!loanTitle.trim() || principalIrr <= 0) {
-      showToast('عنوان تسهیلات و اصل مبلغ وام را وارد کنید.');
+    const months = Number(normalizeDigitsToAscii(loanMonths));
+    const rate = loanInterestPct.trim() === '' ? 0 : Number(normalizeDigitsToAscii(loanInterestPct));
+    if (!loanTitle.trim() || !Number.isSafeInteger(principalIrr) || principalIrr <= 0) {
+      showToast('عنوان تسهیلات و اصل مبلغ معتبر و مثبت وام را وارد کنید.');
+      return;
+    }
+    if (!Number.isInteger(months) || months < 1 || months > 120) {
+      showToast('تعداد اقساط باید عدد صحیحی بین ۱ تا ۱۲۰ باشد.');
+      return;
+    }
+    if (!Number.isFinite(rate) || rate < 0 || rate > 1000) {
+      showToast('نرخ سود سالانه باید عددی بین صفر تا ۱۰۰۰ درصد باشد.');
+      return;
+    }
+    if (!isValidJalaliDate(loanStartDate)) {
+      showToast('تاریخ شروع تسهیلات معتبر نیست.');
+      return;
+    }
+    const bankAcc = bankCashAccounts.find((a) => a.code === loanBankCode);
+    const liabilityAcc = loanLiabilityAccounts.find((a) => a.code === loanLiabilityCode);
+    if (!bankAcc || !liabilityAcc) {
+      showToast('برای ثبت وام، حساب بانکی و حساب بدهی تسهیلات را از کدینگ انتخاب کنید.');
       return;
     }
     const schedule = buildBankLoanSchedule({
@@ -368,27 +407,63 @@ export const FinanceOpsView: React.FC<{
       installmentCount: months,
       startDate: loanStartDate || getTodayShamsi(),
     });
-    const loan: BankLoan = {
-      id: generateSafeId('loan'),
-      title: loanTitle.trim(),
-      bankName: loanBankName.trim() || 'بانک',
-      bankAccountCode: loanBankCode,
-      loanNumber: loanNumber.trim() || `LN-${Date.now().toString().slice(-5)}`,
-      startDate: loanStartDate || getTodayShamsi(),
-      principalIrr,
-      annualInterestPct: rate,
-      installmentCount: months,
-      installments: schedule,
-    };
-    updateExtensions((prev) => ({
-      ...prev,
-      bankLoans: [loan, ...prev.bankLoans],
-    }));
-    setExpandedLoanId(loan.id);
-    setLoanTitle('');
-    setLoanNumber('');
-    setLoanPrincipalDisplay('');
-    showToast('قرارداد تسهیلات و جدول اقساط اصل و سود با موفقیت ایجاد شد.');
+    if (schedule.some((installment) => !Number.isSafeInteger(installment.principalIrr) || !Number.isSafeInteger(installment.interestIrr) || !Number.isSafeInteger(installment.totalIrr))) {
+      showToast('مبالغ اقساط از محدوده امن محاسبات مالی خارج شده‌اند؛ مبلغ وام یا نرخ سود را کاهش دهید.');
+      return;
+    }
+    if (!window.confirm('وام «' + loanTitle.trim() + '» به مبلغ ' + formatMoney(principalIrr, 'IRR') + ' ثبت و سند دائم دریافت اصل تسهیلات از «' + bankAcc.title + '» به حساب بدهی «' + liabilityAcc.title + '» صادر شود؟')) return;
+    setCreatingLoan(true);
+    try {
+      const openingVoucher = await createVoucher({
+        date: loanStartDate,
+        description: `دریافت اصل تسهیلات «${loanTitle.trim()}» از ${loanBankName.trim() || bankAcc.title}`,
+        voucherType: 'treasury',
+        status: 'permanent',
+        lines: [
+          {
+            accountCode: bankAcc.code,
+            accountTitle: bankAcc.title,
+            description: `واریز اصل تسهیلات ${loanTitle.trim()}`,
+            debit: principalIrr,
+            credit: 0,
+          },
+          {
+            accountCode: liabilityAcc.code,
+            accountTitle: liabilityAcc.title,
+            description: `شناسایی بدهی اصل تسهیلات ${loanTitle.trim()}`,
+            debit: 0,
+            credit: principalIrr,
+          },
+        ],
+      });
+      const loan: BankLoan = {
+        id: generateSafeId('loan'),
+        title: loanTitle.trim(),
+        bankName: loanBankName.trim() || bankAcc.title.split('—')[0].trim(),
+        bankAccountCode: bankAcc.code,
+        liabilityAccountCode: liabilityAcc.code,
+        openingVoucherId: openingVoucher.id,
+        loanNumber: loanNumber.trim() || `LN-${Date.now().toString().slice(-5)}`,
+        startDate: loanStartDate,
+        principalIrr,
+        annualInterestPct: rate,
+        installmentCount: months,
+        installments: schedule,
+      };
+      updateExtensions((prev) => ({
+        ...prev,
+        bankLoans: [loan, ...prev.bankLoans],
+      }));
+      setExpandedLoanId(loan.id);
+      setLoanTitle('');
+      setLoanNumber('');
+      setLoanPrincipalDisplay('');
+      showToast(`قرارداد وام ثبت و سند دریافت اصل تسهیلات #${toPersianDigits(openingVoucher.voucherNumber)} صادر شد.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت وام و سند دریافت اصل تسهیلات ناموفق بود. وام به فهرست اضافه نشد.');
+    } finally {
+      setCreatingLoan(false);
+    }
   };
 
   const handlePayLoanInstallment = async (loan: BankLoan, instIndex: number) => {
@@ -397,19 +472,19 @@ export const FinanceOpsView: React.FC<{
     const key = `${loan.id}-${instIndex}`;
     setPayingInstallmentKey(key);
     try {
-      const loanLiabilityAcc =
-        accounts.find((a) => a.code.startsWith('401')) ||
-        accounts.find((a) => a.code.startsWith('301')) ||
-        accounts[0];
-      const interestExpAcc =
-        accounts.find((a) => a.code.startsWith('802') || a.title.includes('مالی')) ||
-        expenseAccounts[0] ||
-        accounts[0];
-      const bankAcc =
-        accounts.find((a) => a.code === loan.bankAccountCode) || bankCashAccounts[0] || accounts[0];
+      const loanLiabilityAcc = loan.liabilityAccountCode
+        ? accounts.find((a) => a.code === loan.liabilityAccountCode && a.category === 'liability')
+        : loanLiabilityAccounts.find((a) => a.code.startsWith('301') || a.code.startsWith('401')) || loanLiabilityAccounts[0];
+      const interestExpAcc = expenseAccounts.find((a) => a.code.startsWith('802') || a.title.includes('مالی')) || expenseAccounts[0];
+      const bankAcc = bankCashAccounts.find((a) => a.code === loan.bankAccountCode);
+      if ((inst.principalIrr > 0 && !loanLiabilityAcc) || (inst.interestIrr > 0 && !interestExpAcc) || !bankAcc) {
+        showToast('حساب بدهی تسهیلات، هزینه مالی یا حساب بانکی معتبر در کدینگ پیدا نشد؛ سند قسط صادر نشد.');
+        return;
+      }
+      if (!window.confirm('پرداخت قسط ' + toPersianDigits(inst.index) + ' و صدور سند دائم به مبلغ ' + formatMoney(inst.totalIrr, 'IRR') + ' از حساب «' + bankAcc.title + '» انجام شود؟')) return;
 
       const lines: VoucherLine[] = [];
-      if (inst.principalIrr > 0) {
+      if (inst.principalIrr > 0 && loanLiabilityAcc) {
         lines.push({
           accountCode: loanLiabilityAcc.code,
           accountTitle: loanLiabilityAcc.title,
@@ -418,7 +493,7 @@ export const FinanceOpsView: React.FC<{
           credit: 0,
         });
       }
-      if (inst.interestIrr > 0) {
+      if (inst.interestIrr > 0 && interestExpAcc) {
         lines.push({
           accountCode: interestExpAcc.code,
           accountTitle: interestExpAcc.title,
@@ -466,6 +541,8 @@ export const FinanceOpsView: React.FC<{
       showToast(
         `سند پرداخت قسط #${toPersianDigits(inst.index)} به شماره سند ${toPersianDigits(voucher.voucherNumber)} ثبت شد.`
       );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ثبت سند پرداخت قسط ناموفق بود.');
     } finally {
       setPayingInstallmentKey(null);
     }
@@ -474,6 +551,7 @@ export const FinanceOpsView: React.FC<{
   // ---------------- TAB 4: FISCAL YEAR ROLLOVER & ARCHIVE ----------------
   const suggestedNextYear = String((parseInt(profile.fiscalYear, 10) || 1405) + 1);
   const [nextYearInput, setNextYearInput] = useState(suggestedNextYear);
+  useEffect(() => setNextYearInput(suggestedNextYear), [suggestedNextYear]);
   const [createOpeningVoucherFlag, setCreateOpeningVoucherFlag] = useState(true);
   const [rollingOver, setRollingOver] = useState(false);
 
@@ -489,10 +567,20 @@ export const FinanceOpsView: React.FC<{
 
   const handleExecuteFiscalRollover = async () => {
     const cleanNext = nextYearInput.trim();
-    if (!/^\d{4}$/.test(cleanNext) || cleanNext === profile.fiscalYear) {
-      showToast('سال مالی جدید باید عدد ۴ رقمی متفاوت از سال جاری (مثلاً 1406) باشد.');
+    const currentYear = Number(profile.fiscalYear);
+    if (!/^\d{4}$/.test(cleanNext) || !Number.isInteger(currentYear) || Number(cleanNext) !== currentYear + 1) {
+      showToast('سال مالی جدید باید دقیقاً سال بعد از سال مالی جاری باشد.');
       return;
     }
+    if (fiscalArchives.some((archive) => archive.fiscalYear === profile.fiscalYear)) {
+      showToast('برای سال مالی جاری قبلاً آرشیو ثبت شده است؛ از ایجاد آرشیو یا سند افتتاحیه تکراری جلوگیری شد.');
+      return;
+    }
+    if (createOpeningVoucherFlag && permanentAccountBalances.length === 0) {
+      showToast('مانده حساب دائمی برای صدور سند افتتاحیه پیدا نشد؛ ابتدا تراز آزمایشی را بررسی کنید.');
+      return;
+    }
+    if (typeof window !== 'undefined' && !window.confirm(`آرشیو سال ${profile.fiscalYear} و انتقال به سال ${cleanNext} انجام شود؟ این عملیات اسناد افتتاحیه و اطلاعات سال مالی را تغییر می‌دهد.`)) return;
     setRollingOver(true);
     try {
       let openingVoucherNumber: number | undefined;
@@ -509,10 +597,11 @@ export const FinanceOpsView: React.FC<{
         const totalD = lines.reduce((s, l) => s + l.debit, 0);
         const totalC = lines.reduce((s, l) => s + l.credit, 0);
         if (totalD !== totalC) {
-          const retainedAcc =
-            accounts.find((a) => a.code.startsWith('503') || a.code.startsWith('501')) ||
-            accounts.find((a) => a.category === 'equity') ||
-            accounts[0];
+          const retainedAcc = accounts.find((a) => a.category === 'equity' && (a.code.startsWith('503') || a.code.startsWith('501'))) || accounts.find((a) => a.category === 'equity');
+          if (!retainedAcc) {
+            showToast('برای تراز کردن سند افتتاحیه، حساب سود و زیان انباشته از نوع سرمایه/حقوق مالکانه در کدینگ تعریف نشده است.');
+            return;
+          }
           lines.push({
             accountCode: retainedAcc.code,
             accountTitle: retainedAcc.title,
@@ -547,15 +636,16 @@ export const FinanceOpsView: React.FC<{
         nextFiscalYear: cleanNext,
       };
 
+      await updateCompanyProfile({ fiscalYear: cleanNext });
       updateExtensions((prev) => ({
         ...prev,
         fiscalArchives: [archive, ...prev.fiscalArchives],
       }));
-
-      await updateCompanyProfile({ fiscalYear: cleanNext });
       showToast(
         `سال مالی ${toPersianDigits(profile.fiscalYear)} آرشیو و سال مالی فعال به ${toPersianDigits(cleanNext)} منتقل شد.`
       );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'انتقال سال مالی کامل نشد؛ وضعیت اسناد و سال مالی را کنترل کنید.');
     } finally {
       setRollingOver(false);
     }
@@ -570,7 +660,7 @@ export const FinanceOpsView: React.FC<{
             مرکز عملیات مالی پیشرفته هلو اپکس ۹.۶
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            تنخواه‌گردان هوشمند با اسکن قبض، اسناد تکرارشونده دوره‌ای، مدیریت تسهیلات بانکی و انتقال دوره سال مالی — همگام‌سازی زنده بین ۳ دستگاه
+            مدیریت تنخواه‌گردان، اسناد تکرارشونده دوره‌ای، تسهیلات بانکی و انتقال سال مالی
           </p>
         </div>
       </div>
@@ -625,7 +715,12 @@ export const FinanceOpsView: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    const nextIrr = Math.max(0, Math.round((Number(pcCeilingInput) || 0) * displayFactor));
+                    const enteredCeiling = Number(normalizeDigitsToAscii(pcCeilingInput));
+                    const nextIrr = Math.round(enteredCeiling * displayFactor);
+                    if (pcCeilingInput.trim() === '' || !Number.isFinite(enteredCeiling) || enteredCeiling < 0 || !Number.isSafeInteger(nextIrr)) {
+                      showToast('سقف تنخواه باید عددی معتبر، غیرمنفی و در محدوده امن مالی باشد.', 'error');
+                      return;
+                    }
                     updateExtensions((prev) => ({ ...prev, pettyCashCeilingIrr: nextIrr }));
                     showToast('سقف تنخواه‌گردان به‌روزرسانی شد.');
                   }}
@@ -681,7 +776,7 @@ export const FinanceOpsView: React.FC<{
             </div>
           </div>
 
-          {/* Add Expense Form + AI Receipt OCR */}
+          {/* Add Expense Form */}
           <form
             onSubmit={handleAddPettyCashItem}
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 text-xs"
@@ -690,29 +785,6 @@ export const FinanceOpsView: React.FC<{
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 ثبت هزینه جدید تنخواه‌گردان
               </h2>
-              <div>
-                <input
-                  ref={ocrFileRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleScanPettyReceipt}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  disabled={ocrLoading}
-                  onClick={() => ocrFileRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
-                >
-                  {ocrLoading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Camera className="w-3.5 h-3.5" />
-                  )}
-                  <span>{ocrLoading ? 'در حال خواندن تصویر قبض...' : 'اسکن هوشمند عکس قبض هزینه (AI OCR)'}</span>
-                </button>
-              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
@@ -887,7 +959,7 @@ export const FinanceOpsView: React.FC<{
                   onChange={(e) => setRecCreditCode(e.target.value)}
                   className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                 >
-                  {leafAccounts.map((a) => (
+                  {bankCashAccounts.map((a) => (
                     <option key={a.code} value={a.code}>
                       {a.code} — {a.title}
                     </option>
@@ -910,6 +982,7 @@ export const FinanceOpsView: React.FC<{
                     onValueChange={(n, raw) => setRecDay(raw ? String(Math.max(1, Math.min(30, Math.round(n)))) : '')}
                     placeholder="روز"
                     unitLabel="ماه"
+                    allowFormula={false}
                     wrapperClassName="w-24 shrink-0"
                     className="py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
@@ -989,7 +1062,7 @@ export const FinanceOpsView: React.FC<{
                     </span>
                     <button
                       type="button"
-                      disabled={issuingRecId === tpl.id}
+                      disabled={issuingRecId === tpl.id || issuedThisMonth || !tpl.active}
                       onClick={() => handleIssueRecurring(tpl)}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap ${
                         issuedThisMonth
@@ -1003,7 +1076,7 @@ export const FinanceOpsView: React.FC<{
                         <Play className="w-3.5 h-3.5" />
                       )}
                       <span>
-                        {issuedThisMonth ? 'صادرشده (صدور مجدد)' : `صدور سند دوره ${toPersianDigits(currentPeriod)}`}
+                        {issuedThisMonth ? 'قبلاً در این دوره صادر شده' : !tpl.active ? 'الگوی غیرفعال' : `صدور سند دوره ${toPersianDigits(currentPeriod)}`}
                       </span>
                     </button>
                   </div>
@@ -1053,6 +1126,18 @@ export const FinanceOpsView: React.FC<{
                 </select>
               </div>
               <div>
+                <label className="block text-slate-500 mb-1">حساب بدهی تسهیلات</label>
+                <select
+                  value={loanLiabilityCode}
+                  onChange={(e) => setLoanLiabilityCode(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                >
+                  {loanLiabilityAccounts.map((a) => (
+                    <option key={a.code} value={a.code}>{a.code} — {a.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label className="block text-slate-500 mb-1">اصل مبلغ تسهیلات ({unitName})</label>
                 <MoneyInput
                   value={loanPrincipalDisplay}
@@ -1082,6 +1167,7 @@ export const FinanceOpsView: React.FC<{
                     onValueChange={(n, raw) => setLoanMonths(raw ? String(Math.max(1, Math.min(120, Math.round(n)))) : '')}
                     placeholder="تعداد ماه"
                     unitLabel="قسط"
+                    allowFormula={false}
                     className="py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
                 </div>
@@ -1104,10 +1190,11 @@ export const FinanceOpsView: React.FC<{
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                disabled={creatingLoan}
+                className="inline-flex items-center gap-1.5 px-4 py-2 font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
               >
                 <Coins className="w-4 h-4" />
-                <span>محاسبه جدول اقساط و ثبت وام</span>
+                <span>{creatingLoan ? 'در حال ثبت و صدور سند...' : 'ثبت وام و صدور سند دریافت اصل تسهیلات'}</span>
               </button>
             </div>
           </form>

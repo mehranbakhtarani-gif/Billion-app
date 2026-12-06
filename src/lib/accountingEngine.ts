@@ -827,7 +827,7 @@ export function computeAuditReport(input: {
         seenRefMap.set(v.referenceId, v);
       }
     }
-    if (!v.reversalOfVoucherId && v.voucherType !== 'opening' && v.voucherType !== 'closing') {
+    if (!v.reversalOfVoucherId && !v.referenceId?.startsWith('settle_') && v.voucherType !== 'opening' && v.voucherType !== 'closing') {
       const fp = computeVoucherFingerprint({
         date: v.date,
         voucherType: v.voucherType,
