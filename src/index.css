@@ -20,12 +20,12 @@
     --apex-ink-muted: #64748b;
 
     /* Semantic Financial Module Accents */
-    --apex-primary: #6366f1;      /* Primary Indigo — Charts & Branding */
-    --apex-treasury: #818cf8;     /* Periwinkle Indigo — Expenses & Secondary */
+    --apex-primary: #0f9f9a;      /* Turquoise — Billion primary action and focus */
+    --apex-treasury: #0f5260;     /* Deep teal — secondary finance surfaces */
     --apex-income: #10b981;       /* Vivid Emerald — Positive Trends, In-Stock & Revenue */
     --apex-alert: #ef4444;        /* Coral Red — Critical & Out of Stock */
     --apex-warning: #f59e0b;      /* Warm Amber — Low Stock & Due Alerts */
-    --apex-analytics: #6366f1;    /* Indigo — Reports & Intelligence */
+    --apex-analytics: #0e7490;    /* Deep cyan — reports and intelligence */
   }
 
   .dark {
