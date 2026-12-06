@@ -14,7 +14,7 @@ import {
   verifyVoucherIntegrityHash,
 } from '../src/lib/accountingEngine';
 import { convertForeignToIrr, convertIrrToForeign, roundCurrency } from '../src/lib/currency';
-import { IrrBoundaryError } from '../src/lib/moneyMath';
+import { addCurrency, IrrBoundaryError, mulQtyByCurrency, subCurrency } from '../src/lib/moneyMath';
 import { Invoice, InvoiceItem, Party, Product, Voucher } from '../src/types/accounting';
 
 const tests: { name: string; fn: () => void }[] = [];
@@ -117,6 +117,14 @@ test('FX conversion preserves sub-Rial exchange-rate precision', () => {
   assert.equal(convertForeignToIrr(1000, 0.005), 5);
   assert.equal(convertForeignToIrr(1000, 1.234567), 1235);
   assert.equal(convertIrrToForeign(100, 0.5, 2), 200);
+});
+
+test('foreign-currency quantity multiplication and addition use fixed-point arithmetic', () => {
+  assert.equal(mulQtyByCurrency(1.25, 1.005, 3), 1.256);
+  assert.equal(mulQtyByCurrency(1000, 0.005, 3), 5);
+  assert.equal(addCurrency(0.1, 0.2, 2), 0.3);
+  assert.equal(subCurrency(0.3, 0.1, 2), 0.2);
+  assert.throws(() => mulQtyByCurrency(-1, 10, 2), IrrBoundaryError);
 });
 
 test('currency rounding is symmetric for positive and negative midpoint values', () => {
