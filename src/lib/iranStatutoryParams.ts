@@ -93,6 +93,51 @@ export function getStatutoryParamsForYear(
   };
 }
 
+/**
+ * Validates progressive payroll-tax bands. A missing or misplaced unlimited top band
+ * silently under-calculates tax, so the calculator and settings validator share this guard.
+ */
+function validatePayrollTaxBrackets(
+  exemptionIrr: number,
+  brackets: IranTaxBracket[] | undefined
+): string[] {
+  const errors: string[] = [];
+  if (!Array.isArray(brackets) || brackets.length === 0) {
+    return ['حداقل یک پله مالیاتی باید تعریف شده باشد.'];
+  }
+
+  let previousBound = exemptionIrr;
+  let previousRate = -Infinity;
+  for (let i = 0; i < brackets.length; i++) {
+    const bracket = brackets[i];
+    if (!Number.isFinite(bracket?.rate) || bracket.rate < 0 || bracket.rate > 0.6) {
+      errors.push(`نرخ پله مالیاتی ردیف ${i + 1} نامعتبر است.`);
+    } else {
+      if (bracket.rate < previousRate) {
+        errors.push(`نرخ پله مالیاتی ردیف ${i + 1} نباید از نرخ پله قبلی کمتر باشد.`);
+      }
+      previousRate = bracket.rate;
+    }
+
+    if (bracket?.upToMonthlyIrr === null) {
+      if (i !== brackets.length - 1) {
+        errors.push('پله مالیاتی بدون سقف باید آخرین پله باشد.');
+      }
+      continue;
+    }
+    if (!Number.isSafeInteger(bracket?.upToMonthlyIrr) || bracket.upToMonthlyIrr <= previousBound) {
+      errors.push(`سقف پله مالیاتی ردیف ${i + 1} باید عدد صحیح ریالی امن و بزرگ‌تر از پله قبلی باشد.`);
+    } else {
+      previousBound = bracket.upToMonthlyIrr;
+    }
+  }
+
+  if (brackets[brackets.length - 1]?.upToMonthlyIrr !== null) {
+    errors.push('آخرین پله مالیاتی باید سقف نامحدود داشته باشد تا درآمد مشمول مالیات بدون نرخ باقی نماند.');
+  }
+  return errors;
+}
+
 export function validateStatutoryParams(params: IranFiscalYearStatutoryParams): string[] {
   const errors: string[] = [];
   if (!/^\d{4}$/.test(String(params.fiscalYear || '').trim())) {
@@ -101,8 +146,8 @@ export function validateStatutoryParams(params: IranFiscalYearStatutoryParams): 
   if (!Number.isFinite(params.vatRate) || params.vatRate < 0 || params.vatRate > 0.5) {
     errors.push('نرخ مالیات بر ارزش افزوده باید عددی بین ۰ تا ۵۰ درصد باشد.');
   }
-  if (!Number.isFinite(params.monthlyTaxExemptionIrr) || params.monthlyTaxExemptionIrr < 0) {
-    errors.push('سقف معافیت مالیات حقوق نمی‌تواند منفی باشد.');
+  if (!Number.isSafeInteger(params.monthlyTaxExemptionIrr) || params.monthlyTaxExemptionIrr < 0) {
+    errors.push('سقف معافیت مالیات حقوق باید عدد صحیح ریالی امن و غیرمنفی باشد.');
   }
   if (
     !Number.isFinite(params.employeeInsuranceRate) ||
@@ -121,23 +166,7 @@ export function validateStatutoryParams(params: IranFiscalYearStatutoryParams): 
   if (!Number.isFinite(params.insurableWageCeilingIrr) || params.insurableWageCeilingIrr <= 0) {
     errors.push('سقف دستمزد مشمول بیمه باید بزرگ‌تر از صفر باشد.');
   }
-  if (!Array.isArray(params.monthlyTaxBrackets) || params.monthlyTaxBrackets.length === 0) {
-    errors.push('حداقل یک پله مالیاتی باید تعریف شده باشد.');
-  } else {
-    let prevBound = params.monthlyTaxExemptionIrr;
-    for (let i = 0; i < params.monthlyTaxBrackets.length; i++) {
-      const b = params.monthlyTaxBrackets[i];
-      if (!Number.isFinite(b.rate) || b.rate < 0 || b.rate > 0.6) {
-        errors.push(`نرخ پله مالیاتی ردیف ${i + 1} نامعتبر است.`);
-      }
-      if (b.upToMonthlyIrr !== null) {
-        if (!Number.isFinite(b.upToMonthlyIrr) || b.upToMonthlyIrr <= prevBound) {
-          errors.push(`سقف پله مالیاتی ردیف ${i + 1} باید اکیداً بزرگ‌تر از پله قبلی باشد.`);
-        }
-        prevBound = b.upToMonthlyIrr;
-      }
-    }
-  }
+  errors.push(...validatePayrollTaxBrackets(params.monthlyTaxExemptionIrr, params.monthlyTaxBrackets));
   return errors;
 }
 
@@ -153,6 +182,10 @@ export function calculateIranMonthlyPayrollTax(
 ): number {
   const income = Math.max(0, toExactIrr(grossTaxableIncomeIrr));
   const exempt = Math.max(0, toExactIrr(exemptionIrr));
+  const bracketErrors = validatePayrollTaxBrackets(exempt, brackets);
+  if (bracketErrors.length > 0) {
+    throw new Error(`جدول پلکانی مالیات حقوق نامعتبر است: ${bracketErrors.join(' ')}`);
+  }
   if (income <= exempt) return 0;
 
   let taxIrr = 0;
