@@ -32,9 +32,9 @@
 - Create: `tests/glass-ui-shell.test.ts`
 - Modify: `package.json`
 
-- [ ] Assert the shell, sidebar, navigation stack, and main viewport expose scoped presentation classes.
-- [ ] Assert CSS provides light/dark/paper tokens, responsive rules, and reduced-motion handling.
-- [ ] Run the test before implementation and verify it fails because the new classes/tokens are absent.
+- [x] Assert the shell, sidebar, navigation stack, and main viewport expose scoped presentation classes.
+- [x] Assert CSS provides light/dark/paper tokens, responsive rules, and reduced-motion handling.
+- [x] Run the test before implementation and verify it fails because the new classes/tokens are absent.
 
 ### Task 2: Implement the presentation layer
 
@@ -42,16 +42,25 @@
 - Modify: `src/App.tsx`
 - Modify: `src/index.css`
 
-- [ ] Add scoped classes only to the outer shell, sidebar, sticky navigation stack, and main viewport.
-- [ ] Add shared Liquid Glass tokens and restrained material treatments with opaque fallbacks.
-- [ ] Preserve light/dark/paper variants, responsive sizing, focus visibility, and reduced-motion behavior.
-- [ ] Do not change data flow, callbacks, module routing, or financial calculations.
+- [x] Add scoped classes only to the outer shell, sidebar, sticky navigation stack, and main viewport.
+- [x] Add shared Liquid Glass tokens and restrained material treatments with opaque fallbacks.
+- [x] Preserve light/dark/paper variants, responsive sizing, focus visibility, and reduced-motion behavior.
+- [x] Do not change data flow, callbacks, module routing, or financial calculations.
 
 ### Task 3: Verify
 
-- [ ] Run `npm run lint`.
-- [ ] Run `npm run lint:eslint`.
-- [ ] Run `npm test`.
-- [ ] Run `npm run build`.
-- [ ] Review the complete diff and confirm only the planned presentation/test files changed.
-- [ ] Open a draft PR for CI and preview review; do not merge or deploy production.
+- [x] Run `npm run lint`.
+- [x] Run `npm run lint:eslint`.
+- [x] Run `npm test`.
+- [x] Run `npm run build`.
+- [x] Review the complete diff and confirm only the planned presentation/test files changed.
+- [x] Open a draft PR for CI; do not merge or deploy production.
+- [ ] Complete a browser-based responsive visual review using a separate preview host.
+
+
+## Verification Record
+
+- CI run: [47638395736](https://github.com/mehranbakhtarani-gif/Billion-app/actions/runs/47638395736) — success on implementation commit `1e31e7a8198b693b641a874b179e5d53b7fc36a9`.
+- TypeScript, ESLint, full test suite (including all 6 new glass-shell checks), production build, and delivery manifest/checksum verification passed.
+- Dependency audit reported zero vulnerabilities.
+- The current GitHub Pages workflow deploys only `main`; no separate preview host is configured. The feature branch has not been deployed, and production was not changed. Browser-based visual inspection remains pending a safe preview environment.
