@@ -64,13 +64,14 @@ export function filterVouchersForReport(
 ): Voucher[] {
   const includeDrafts = options?.includeDrafts === true;
   const excludeClosing = options?.excludeClosing === true;
-  const fyPrefix = options?.fiscalYear ? `${String(options.fiscalYear).trim()}/` : '';
+  const requestedFiscalYear = options?.fiscalYear ? String(options.fiscalYear).trim() : '';
 
   return vouchers.filter((v) => {
     if (!includeDrafts && v.status === 'draft') return false;
     if (excludeClosing && v.voucherType === 'closing') return false;
-    if (fyPrefix && typeof v.date === 'string' && v.date.length >= 5) {
-      if (!v.date.startsWith(fyPrefix)) return false;
+    if (requestedFiscalYear) {
+      const voucherFiscalYear = String(v.fiscalYear || extractFiscalYearFromDate(v.date) || '').trim();
+      if (voucherFiscalYear !== requestedFiscalYear) return false;
     }
     return true;
   });
@@ -669,9 +670,9 @@ export function computeAuditReport(input: {
     pendingOutboxCount,
   } = input;
   const checks: AuditCheckItem[] = [];
-  const fyPrefix = fiscalYear ? `${String(fiscalYear).trim()}/` : '';
-  const scopedVouchers = fiscalYear
-    ? vouchers.filter((v) => !v.date || v.date.startsWith(fyPrefix))
+  const requestedFiscalYear = fiscalYear ? String(fiscalYear).trim() : '';
+  const scopedVouchers = requestedFiscalYear
+    ? vouchers.filter((v) => String(v.fiscalYear || extractFiscalYearFromDate(v.date) || '').trim() === requestedFiscalYear)
     : vouchers;
   const scopedInvoices = fiscalYear
     ? invoices.filter((i) => !i.date || i.date.startsWith(fyPrefix))
@@ -1308,13 +1309,15 @@ export function computeAuditReport(input: {
   const tamperedIssues: string[] = [];
   const tamperedRefs: string[] = [];
   for (const v of scopedVouchers) {
-    if (v.status === 'permanent' && v.integrityHash) {
-      if (!verifyVoucherIntegrityHash(v)) {
-        tamperedIssues.push(
-          `مُهر اصالت سند دائم #${v.voucherNumber} (${v.date}) با محتوای فعلی آرتیکل‌ها مطابقت ندارد!`
-        );
-        tamperedRefs.push(v.id);
-      }
+    if (v.status !== 'permanent') continue;
+    if (!v.integrityHash) {
+      tamperedIssues.push(`سند دائم #${v.voucherNumber} (${v.date}) فاقد مُهر اصالت است.`);
+      tamperedRefs.push(v.id);
+      continue;
+    }
+    if (!verifyVoucherIntegrityHash(v)) {
+      tamperedIssues.push(`مُهر اصالت سند دائم #${v.voucherNumber} (${v.date}) با محتوای فعلی سند مطابقت ندارد.`);
+      tamperedRefs.push(v.id);
     }
   }
   checks.push({
@@ -1325,8 +1328,8 @@ export function computeAuditReport(input: {
     severity: tamperedIssues.length === 0 ? 'info' : 'critical',
     summary:
       tamperedIssues.length === 0
-        ? 'تمامی اسناد دائم مُهرشده بدون هیچ‌گونه تغییر یا دستکاری پس از قطعی‌سازی هستند.'
-        : `${tamperedIssues.length} سند دائم دارای مغایرت مُهر اصالت شناسایی شد!`,
+        ? 'تمامی اسناد دائم دارای مُهر اصالت معتبر و بدون مغایرت هستند.'
+        : `${tamperedIssues.length} سند دائم فاقد مُهر اصالت یا دارای مغایرت مُهر شناسایی شد!`,
     details: tamperedIssues,
     relatedRefs: tamperedRefs,
     probableCause:
