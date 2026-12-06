@@ -235,7 +235,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
             ? Math.min(100, Math.round((summary.pendingInvoicesCount / totalPending) * 100))
             : 100,
         progressColor:
-          summary.pendingInvoicesCount > 0 ? 'bg-indigo-500' : 'bg-emerald-500',
+          summary.pendingInvoicesCount > 0 ? 'bg-teal-500' : 'bg-emerald-500',
         icon: FileText,
       },
       {
@@ -275,7 +275,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
             ? Math.min(100, Math.round((summary.pendingOperationsCount / totalPending) * 100))
             : 100,
         progressColor:
-          summary.pendingOperationsCount > 0 ? 'bg-indigo-500' : 'bg-emerald-500',
+          summary.pendingOperationsCount > 0 ? 'bg-teal-500' : 'bg-emerald-500',
         icon: Scale,
       },
     ];
@@ -412,7 +412,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                 summary.urgencyLevel === 'action_required'
                   ? 'text-amber-700 dark:text-amber-400'
                   : summary.urgencyLevel === 'attention'
-                    ? 'text-indigo-700 dark:text-indigo-400'
+                    ? 'text-teal-700 dark:text-teal-400'
                     : 'text-emerald-700 dark:text-emerald-400'
               }`}
             >
@@ -460,7 +460,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
             <button
               type="button"
               onClick={onOpenVisionScanner}
-              className="h-9 px-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="h-9 px-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <ScanLine className="w-3.5 h-3.5 shrink-0" />
               <span>اسکن هوشمند (OCR)</span>
@@ -512,9 +512,9 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
             type="button"
             aria-expanded={isViewerOpen}
             onClick={() => setIsViewerOpen((prev) => !prev)}
-            className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151A24] text-slate-700 dark:text-slate-200 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151A24] text-slate-700 dark:text-slate-200 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
-            <Filter className="w-3.5 h-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+            <Filter className="w-3.5 h-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
             <span>{isViewerOpen ? 'بستن نمایشگر تعاملی' : 'باز کردن نمایشگر تعاملی'}</span>
             {isViewerOpen ? (
               <ChevronUp className="w-3.5 h-3.5 shrink-0" />
@@ -529,7 +529,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
               onClick={onExpand}
               title="نمایش جدول کامل اسناد در انتظار تأیید"
               aria-label="نمایش جدول کامل اسناد در انتظار تأیید"
-              className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151A24] text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151A24] text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-300 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Maximize2 className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">نمای کامل</span>
@@ -539,7 +539,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
           <button
             type="button"
             onClick={() => onNavigate('vouchers', 'cartable', 'voucher-cartable')}
-            className="h-9 px-3 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="h-9 px-3 rounded-xl text-xs font-semibold text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/40 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <span>کارتابل اسناد</span>
             <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
@@ -558,7 +558,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
               : card.statusTone === 'amber'
                 ? 'text-amber-700 dark:text-amber-400'
                 : card.statusTone === 'indigo'
-                  ? 'text-indigo-600 dark:text-indigo-400'
+                  ? 'text-teal-600 dark:text-teal-400'
                   : 'text-emerald-600 dark:text-emerald-400';
 
           const countColorClass =
@@ -568,7 +568,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                 ? 'text-rose-600 dark:text-rose-400'
                 : card.statusTone === 'amber'
                   ? 'text-amber-700 dark:text-amber-400'
-                  : 'text-indigo-600 dark:text-[#818CF8]';
+                  : 'text-teal-600 dark:text-[#5eead4]';
 
           return (
             <button
@@ -576,10 +576,10 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
               type="button"
               aria-pressed={isSelected}
               onClick={() => handleSummaryCardClick(card.key)}
-              className={`group text-right bg-white dark:bg-[#151A24] rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+              className={`group text-right bg-white dark:bg-[#151A24] rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40 ${
                 isSelected
-                  ? 'border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/15 shadow-[0_6px_20px_-8px_rgba(79,70,229,0.22)]'
-                  : 'border-slate-200/80 dark:border-white/[0.07] hover:border-indigo-300/80 dark:hover:border-white/[0.16] shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)] dark:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.6)]'
+                  ? 'border-teal-500 dark:border-teal-400 ring-2 ring-teal-500/15 shadow-[0_6px_20px_-8px_rgba(79,70,229,0.22)]'
+                  : 'border-slate-200/80 dark:border-white/[0.07] hover:border-teal-300/80 dark:hover:border-white/[0.16] shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)] dark:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.6)]'
               }`}
             >
               <div className="flex items-start justify-between gap-2 w-full">
@@ -594,8 +594,8 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                 <div
                   className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                     isSelected
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100/90 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-300'
+                      ? 'bg-teal-600 text-white'
+                      : 'bg-slate-100/90 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 group-hover:text-teal-600 dark:group-hover:text-teal-300'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -643,7 +643,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                       style={{ width: `${Math.max(card.count > 0 ? 12 : 100, card.progressPct)}%` }}
                     />
                   </div>
-                  <span className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 whitespace-nowrap shrink-0 transition-colors">
+                  <span className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500 group-hover:text-teal-600 dark:group-hover:text-teal-400 whitespace-nowrap shrink-0 transition-colors">
                     {isSelected ? 'فیلتر فعال' : 'فیلتر کارت‌ها'}
                   </span>
                 </div>
@@ -690,7 +690,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                       <span
                         className={`font-code tabular-nums text-[11px] ${
                           active
-                            ? 'text-indigo-600 dark:text-indigo-400 font-bold'
+                            ? 'text-teal-600 dark:text-teal-400 font-bold'
                             : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
@@ -709,7 +709,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                     value={viewerSearch}
                     onChange={(e) => setViewerSearch(e.target.value)}
                     placeholder="جستجو در اسناد در انتظار تأیید..."
-                    className="w-full h-9 pr-9 pl-8 rounded-xl bg-white dark:bg-[#151A24] border border-slate-200/90 dark:border-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full h-9 pr-9 pl-8 rounded-xl bg-white dark:bg-[#151A24] border border-slate-200/90 dark:border-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
                   />
                   {viewerSearch && (
                     <button
@@ -803,7 +803,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                         ? onNavigate('invoices', 'new-proforma', 'inv-proforma')
                         : onNavigate('vouchers', 'new-voucher', 'voucher-new')
                     }
-                    className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    className="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5 shrink-0" />
                     <span>{docTypeFilter === 'invoice' ? 'صدور پیش‌فاکتور' : 'ثبت سند جدید'}</span>
@@ -825,7 +825,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                           ? 'text-rose-600 dark:text-rose-400'
                           : item.statusTone === 'amber'
                             ? 'text-amber-700 dark:text-amber-400'
-                            : 'text-indigo-600 dark:text-indigo-400';
+                            : 'text-teal-600 dark:text-teal-400';
 
                       return (
                         <motion.article
@@ -835,7 +835,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.96 }}
                           transition={snappyTransition}
-                          className="bg-white dark:bg-[#151A24] rounded-2xl border border-slate-200/80 dark:border-white/[0.07] hover:border-indigo-300/80 dark:hover:border-white/[0.15] shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] p-4 flex flex-col justify-between gap-3.5 transition-colors"
+                          className="bg-white dark:bg-[#151A24] rounded-2xl border border-slate-200/80 dark:border-white/[0.07] hover:border-teal-300/80 dark:hover:border-white/[0.15] shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] p-4 flex flex-col justify-between gap-3.5 transition-colors"
                         >
                           {/* Top Row: Clean Unboxed Metadata Kicker & Explicit Status */}
                           <div className="space-y-2.5">
@@ -963,7 +963,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                                     item.targetSubKey
                                   )
                                 }
-                                className="flex-1 h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                                className="flex-1 h-9 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                               >
                                 <span>{item.quickApproveLabel}</span>
                                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
@@ -991,7 +991,7 @@ export const PendingApprovalSummaryCards: React.FC<PendingApprovalSummaryCardsPr
                     <button
                       type="button"
                       onClick={onExpand}
-                      className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151A24] hover:border-indigo-300 dark:hover:border-indigo-700 text-xs font-semibold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                      className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151A24] hover:border-teal-300 dark:hover:border-teal-700 text-xs font-semibold text-teal-600 dark:text-teal-400 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                     >
                       <span>
                         مشاهده همه {toPersianDigits(filteredItems.length)} سند در پنجره کامل
