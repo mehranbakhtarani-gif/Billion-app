@@ -376,7 +376,9 @@ async function main() {
 
     const workerSrc = fs.readFileSync(path.resolve('worker/index.js'), 'utf8');
     assert.equal(workerSrc.includes('holoo-apex-dev-fallback-secret-change-me'), false, 'Worker must not fall back to hardcoded session secret');
-    assert.equal(workerSrc.includes('checkAuthRateLimit'), true, 'Worker must enforce auth rate limiting');
+    assert.equal(workerSrc.includes('checkPersistentAuthRateLimit'), true, 'Worker must enforce shared persistent auth rate limiting');
+    assert.equal(workerSrc.includes('AUTH_RATE_LIMIT_STORE_UNAVAILABLE'), true, 'Worker must fail closed when shared auth rate limiting is unavailable');
+    assert.equal(workerSrc.includes('authAttempts'), false, 'Worker must not fall back to isolate-local auth counters');
     assert.equal(workerSrc.includes('CSRF_DENIED'), true, 'Worker must enforce CSRF protection on mutating routes');
 
     const serverSrc = fs.readFileSync(path.resolve('server.ts'), 'utf8');
