@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T15:39:10.066Z",
+  "generatedAt": "2026-12-06T15:42:26.588Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -275,8 +275,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 184473,
-      "sha256": "bf8bdb4ad1cc073082a363b80457da032519e4d6ef164d116eb5d619887bb307"
+      "bytes": 184461,
+      "sha256": "96e329a67a5a584bc90049983096a8a1268c29e424be3b0e34b9bca2aabc9353"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -395,8 +395,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 99607,
-      "sha256": "bac7bb5b08d9cf9c159e8ae9140c07cf2416dfd24025ac8ac224e1e212428fc4"
+      "bytes": 99622,
+      "sha256": "82e4f9aedcfd93117ea0ab05db3951d3357e60fbd1a99171a4054168fdf96ec0"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -1275,8 +1275,8 @@
     },
     {
       "path": "src/styles/liquid-glass-foundation.css",
-      "bytes": 3488,
-      "sha256": "71de31c33d2c7b0b3e534b5ed3c93c8fe125223f8defbb7b97b6ed779365bd05"
+      "bytes": 6094,
+      "sha256": "1625129cddda0c9b57533d54ee7d88ada5b484cb4c6fe412932221aa0c94fba0"
     },
     {
       "path": "src/types/accounting.ts",
