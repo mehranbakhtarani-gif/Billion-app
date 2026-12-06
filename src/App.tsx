@@ -790,7 +790,7 @@ export default function App() {
                     onClick={() => navigate(sub.module, sub.intent, sub.key)}
                     className={`flex-1 min-w-0 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] transition-colors text-right cursor-pointer ${
                       isSubActive
-                        ? 'bg-indigo-500/15 text-indigo-700 dark:text-[#818CF8] font-semibold'
+                        ? 'bg-teal-500/15 text-teal-800 dark:text-teal-200 font-semibold'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.05]'
                     }`}
                   >
@@ -837,13 +837,13 @@ export default function App() {
                 <motion.div
                   layoutId="desktopActiveNav"
                   transition={{ type: 'spring', stiffness: 260, damping: 28, mass: 0.9 }}
-                  className="absolute inset-0 rounded-xl bg-indigo-50/90 dark:bg-white/[0.10] border border-indigo-200/70 dark:border-white/[0.09]"
+                  className="absolute inset-0 rounded-xl bg-teal-50/90 dark:bg-teal-500/[0.12] border border-teal-200/80 dark:border-teal-300/[0.14]"
                 />
               )}
               <span className="flex items-center gap-3 min-w-0 relative z-10">
                 <Icon
                   className={`w-[18px] h-[18px] shrink-0 ${
-                    isActive ? 'text-indigo-600 dark:text-white' : 'text-slate-500 dark:text-slate-400'
+                    isActive ? 'text-teal-700 dark:text-teal-100' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 />
                 <span className="truncate">{group.label}</span>
@@ -889,14 +889,14 @@ export default function App() {
                 <motion.div
                   layoutId="desktopActiveNav"
                   transition={{ type: 'spring', stiffness: 260, damping: 28, mass: 0.9 }}
-                  className="absolute inset-0 rounded-xl bg-indigo-50/90 dark:bg-white/[0.10] border border-indigo-200/70 dark:border-white/[0.09]"
+                  className="absolute inset-0 rounded-xl bg-teal-50/90 dark:bg-teal-500/[0.12] border border-teal-200/80 dark:border-teal-300/[0.14]"
                 />
               )}
               <span className="flex items-center gap-3 min-w-0 relative z-10">
                 <Icon
                   className={`w-[18px] h-[18px] shrink-0 ${
                     groupHasActive
-                      ? 'text-indigo-600 dark:text-white'
+                      ? 'text-teal-700 dark:text-teal-100'
                       : 'text-slate-500 dark:text-slate-400'
                   }`}
                 />
@@ -935,7 +935,7 @@ export default function App() {
                         onClick={() => navigate(sub.module, sub.intent, sub.key)}
                         className={`flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] transition-colors text-right cursor-pointer ${
                           isSubActive
-                            ? 'bg-indigo-500/15 text-indigo-700 dark:text-[#818CF8] font-semibold'
+                            ? 'bg-teal-500/15 text-teal-800 dark:text-teal-200 font-semibold'
                             : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-white/[0.05] hover:text-[#0F172A] dark:hover:text-white'
                         }`}
                       >
@@ -1000,7 +1000,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={appearancePrefs.reducedMotion ? 'always' : 'user'}>
-    <div className="h-dvh min-h-0 overflow-hidden flex bg-[#F8FAFC] dark:bg-[#0B0F17] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.08),transparent_45%)] text-[#0F172A] dark:text-slate-100 transition-colors">
+    <div className="h-dvh min-h-0 overflow-hidden flex bg-[#F8FAFC] dark:bg-[#0B0F17] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(13,148,136,0.13),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.08),transparent_45%)] text-[#0F172A] dark:text-slate-100 transition-colors">
       <a
         href="#main-accounting-viewport"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-indigo-600 focus:text-white focus:text-xs focus:font-semibold"
