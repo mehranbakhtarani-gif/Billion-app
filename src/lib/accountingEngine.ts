@@ -37,6 +37,7 @@ import {
   isStrictSafeIntegerIrr,
   mulDivRoundIrr,
   mulQtyByIrr,
+  percentOfIrr,
   subIrr,
   sumIrrBigInt,
   toExactIrr,
@@ -2347,6 +2348,7 @@ export interface AtomicInvoicePlanInput {
   existingVouchers?: Voucher[];
   closedFiscalYears?: string[];
   fxDecimals?: number;
+  vatRate?: number;
   deviceLabel?: string;
   offlineDeviceQuotaByProductId?: Record<
     string,
@@ -2418,11 +2420,22 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
       throw new Error(`کالای ردیف «${item.productName || 'بدون نام'}» در فهرست کالاها وجود ندارد؛ ثبت فاکتور متوقف شد.`);
     }
   }
+  const statutoryVatRate = input.vatRate;
+  if (statutoryVatRate !== undefined && (!Number.isFinite(statutoryVatRate) || statutoryVatRate < 0 || statutoryVatRate > 1)) {
+    throw new Error('نرخ قانونی مالیات ارزش افزوده خارج از بازه معتبر است.');
+  }
+  if (payload.vatRateApplied !== undefined && statutoryVatRate !== undefined && payload.vatRateApplied !== statutoryVatRate) {
+    throw new Error('نرخ مالیات ذخیره‌شده در فاکتور با نرخ قانونی سال مالی تطابق ندارد.');
+  }
+  const vatApplied = payload.vatApplied ?? true;
   const fxCurrencyCode = String(payload.currencyCode || 'IRR').trim().toUpperCase();
   const isFxInvoice = fxCurrencyCode !== 'IRR';
   const fxRate = Number(payload.exchangeRate);
   if (isFxInvoice && (!Number.isFinite(fxRate) || fxRate <= 0)) {
     throw new Error(`برای فاکتور ارزی ${fxCurrencyCode} ثبت نرخ تبدیل معتبر و بزرگ‌تر از صفر الزامی است.`);
+  }
+  if (payload.invoiceType !== 'waste' && !vatApplied && payload.items.some((item) => !productMap.get(item.productId)?.vatExempt)) {
+    throw new Error('برای کالاهای مشمول مالیات، غیرفعال‌کردن مالیات مجاز نیست؛ معافیت باید در شناسنامه کالا ثبت شده باشد.');
   }
   if (['sale', 'purchase', 'sale_return', 'purchase_return'].includes(payload.invoiceType)) {
     if (!payload.partyId || !party || party.id !== payload.partyId) {
@@ -2505,6 +2518,11 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     const discount = assertStrictIntegerIrr(item.discount ?? 0, `تخفیف ردیف (${item.productName})`);
     const vat = assertStrictIntegerIrr(item.vatAmount ?? 0, `مالیات ردیف (${item.productName})`);
     const lineTotal = assertStrictIntegerIrr(item.lineTotal, `جمع ردیف (${item.productName})`);
+    const product = productMap.get(item.productId)!;
+    if (item.vatExemptSnapshot !== undefined && item.vatExemptSnapshot !== product.vatExempt) {
+      throw new Error(`وضعیت معافیت مالیاتی ردیف «${item.productName}» با شناسنامه فعلی کالا تطابق ندارد.`);
+    }
+    const itemVatExempt = item.vatExemptSnapshot ?? product.vatExempt;
     let grossIrr: number;
     let expectedLineTotal: number;
     if (isFxInvoice) {
@@ -2529,7 +2547,14 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
       const expectedUnitIrr = convertForeignToIrr(foreignUnit, fxRate);
       grossIrr = convertForeignToIrr(foreignGross, fxRate);
       const expectedDiscountIrr = Math.min(grossIrr, convertForeignToIrr(foreignDiscount, fxRate));
-      const expectedVatIrr = convertForeignToIrr(foreignVat, fxRate);
+      const expectedForeignVat =
+        payload.invoiceType === 'waste' || !vatApplied || itemVatExempt || statutoryVatRate === undefined
+          ? foreignVat
+          : roundCurrency(foreignNet * statutoryVatRate, fxDecimals);
+      if (statutoryVatRate !== undefined && foreignVat !== expectedForeignVat) {
+        throw new Error(`مالیات ارزی ردیف «${item.productName}» با نرخ قانونی سال مالی تطابق ندارد.`);
+      }
+      const expectedVatIrr = convertForeignToIrr(expectedForeignVat, fxRate);
       expectedLineTotal = grossIrr - expectedDiscountIrr + expectedVatIrr;
       if (unitPriceIrr !== expectedUnitIrr || discount !== expectedDiscountIrr || vat !== expectedVatIrr) {
         throw new Error(`مبالغ ریالی ردیف «${item.productName}» با نرخ تبدیل و مقادیر ارزی آن سازگار نیست.`);
@@ -2537,7 +2562,14 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
     } else {
       grossIrr = mulQtyByIrr(qty, unitPriceIrr);
       if (discount > grossIrr) throw new Error(`تخفیف ردیف «${item.productName}» از مبلغ ناخالص بیشتر است.`);
-      expectedLineTotal = grossIrr - discount + vat;
+      const expectedVat =
+        payload.invoiceType === 'waste' || !vatApplied || itemVatExempt || statutoryVatRate === undefined
+          ? vat
+          : percentOfIrr(grossIrr - discount, statutoryVatRate, true);
+      if (statutoryVatRate !== undefined && vat !== expectedVat) {
+        throw new Error(`مالیات ریالی ردیف «${item.productName}» با نرخ قانونی سال مالی تطابق ندارد.`);
+      }
+      expectedLineTotal = grossIrr - discount + expectedVat;
     }
     if (lineTotal !== expectedLineTotal) {
       throw new Error(`جمع ردیف «${item.productName}» با مبلغ ناخالص، تخفیف و مالیات تطابق ندارد.`);
@@ -2936,7 +2968,12 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
   const invoiceBase: Invoice = {
     ...payload,
     status: payload.invoiceType === 'waste' ? 'settled' : payload.status,
-    items: reconciledItems,
+    vatApplied,
+    vatRateApplied: statutoryVatRate ?? payload.vatRateApplied,
+    items: reconciledItems.map((item) => ({
+      ...item,
+      vatExemptSnapshot: productMap.get(item.productId)?.vatExempt ?? false,
+    })),
     id: invoiceId,
     ownerId,
     voucherId: voucher?.id,
@@ -3186,6 +3223,8 @@ export function computeInvoiceIntegrityHash(invoice: Invoice): string {
     subtotal: assertStrictIntegerIrr(invoice.subtotal, 'جمع جزء در مُهر فاکتور', false),
     discount: assertStrictIntegerIrr(invoice.discount, 'تخفیف در مُهر فاکتور', false),
     vatAmount: assertStrictIntegerIrr(invoice.vatAmount, 'مالیات در مُهر فاکتور', false),
+    vatApplied: invoice.vatApplied ?? true,
+    vatRateApplied: canonicalOptionalDecimal(invoice.vatRateApplied, 'نرخ مالیات اعمال‌شده'),
     grandTotal: assertStrictIntegerIrr(invoice.grandTotal, 'جمع کل در مُهر فاکتور', false),
     voucherId: invoice.voucherId || null,
     items: invoice.items.map((item) => ({
@@ -3205,6 +3244,7 @@ export function computeInvoiceIntegrityHash(invoice: Invoice): string {
       totalCostIrr: item.totalCostIrr === undefined ? null : assertStrictIntegerIrr(item.totalCostIrr, 'بهای تمام‌شده ردیف در مُهر فاکتور', false),
       discount: assertStrictIntegerIrr(item.discount, 'تخفیف ردیف در مُهر فاکتور', false),
       vatAmount: assertStrictIntegerIrr(item.vatAmount, 'مالیات ردیف در مُهر فاکتور', false),
+      vatExemptSnapshot: item.vatExemptSnapshot ?? null,
       lineTotal: assertStrictIntegerIrr(item.lineTotal, 'جمع ردیف در مُهر فاکتور', false),
       foreignUnitPrice: canonicalOptionalDecimal(item.foreignUnitPrice, 'فی ارزی'),
       foreignDiscount: canonicalOptionalDecimal(item.foreignDiscount, 'تخفیف ارزی ردیف'),
