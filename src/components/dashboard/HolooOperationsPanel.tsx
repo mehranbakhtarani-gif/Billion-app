@@ -97,14 +97,14 @@ export const HolooOperationsPanel: React.FC<HolooOperationsPanelProps> = ({
                   <motion.div
                     layoutId="holooOpsSubTab"
                     transition={snappySpring}
-                    className="absolute inset-0 bg-indigo-600 rounded-xl shadow-sm"
+                    className="absolute inset-0 bg-teal-600 rounded-xl shadow-sm"
                   />
                 )}
                 <Icon className="w-3.5 h-3.5 shrink-0 relative z-10" />
                 <span className="relative z-10">{tab.label}</span>
                 <span
                   className={`hidden md:inline text-[10.5px] relative z-10 ${
-                    active ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+                    active ? 'text-teal-100' : 'text-slate-400 dark:text-slate-500'
                   }`}
                 >
                   · {tab.sublabel}
@@ -138,7 +138,7 @@ export const HolooOperationsPanel: React.FC<HolooOperationsPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('settings', 'local-backup', 'tool-local-backup')}
-                className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors font-code tabular-nums cursor-pointer"
+                className="hover:text-teal-600 dark:hover:text-teal-400 transition-colors font-code tabular-nums cursor-pointer"
               >
                 پشتیبان داخلی: {toPersianDigits(lastLocalBackupAt)}
               </button>
@@ -173,7 +173,7 @@ export const HolooOperationsPanel: React.FC<HolooOperationsPanelProps> = ({
                       key={lk.label}
                       type="button"
                       onClick={lk.action}
-                      className="w-full text-right px-2.5 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                      className="w-full text-right px-2.5 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-700 dark:hover:text-teal-300 transition-colors flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="truncate">{lk.label}</span>
                       <span className="text-slate-400 text-[10px]">←</span>
@@ -203,7 +203,7 @@ export const HolooOperationsPanel: React.FC<HolooOperationsPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeViewMode('integrated')}
-                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                className="text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
               >
                 مشاهده همه عملیات برای پین کردن
               </button>

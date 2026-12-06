@@ -1614,7 +1614,7 @@ export const VouchersView: React.FC<{
                       perfectlyBalanced
                         ? 'bg-emerald-500'
                         : hasValues
-                          ? 'bg-indigo-500'
+                          ? 'bg-teal-500'
                           : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                     style={{ width: `${debitShare}%` }}
@@ -1861,7 +1861,7 @@ export const VouchersView: React.FC<{
                 if (headerSuggestions.length === 0) return null;
                 return (
                   <div className="col-span-2 sm:col-span-4 lg:col-span-12 flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800">
-                    <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-indigo-700 dark:text-indigo-300 ml-1">
+                    <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-teal-700 dark:text-teal-300 ml-1">
                       <Sparkles className="w-3 h-3 shrink-0" />
                       <span>پیشنهاد آفلاین حساب معین:</span>
                     </span>
@@ -1901,7 +1901,7 @@ export const VouchersView: React.FC<{
                             ];
                           });
                         }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/90 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/80 text-[11px] font-medium text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-50/90 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800/80 text-[11px] font-medium text-teal-900 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors cursor-pointer"
                       >
                         <span className="font-code font-bold apex-privacy-unblur">
                           {toPersianDigits(sug.accountCode)}
@@ -2134,7 +2134,7 @@ export const VouchersView: React.FC<{
                                     )
                                   )
                                 }
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/80 text-[10px] font-medium text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-teal-50/90 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800/80 text-[10px] font-medium text-teal-800 dark:text-teal-200 hover:bg-teal-100 cursor-pointer"
                               >
                                 <Sparkles className="w-2.5 h-2.5 shrink-0" />
                                 <span className="truncate max-w-[140px]">
@@ -2459,7 +2459,7 @@ export const VouchersView: React.FC<{
             </div>
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
               <div className="text-xs text-slate-500">حواله‌ها و سفارش‌های فروش باز</div>
-              <div className="text-2xl font-bold font-code tabular-nums text-indigo-700 dark:text-indigo-400 mt-1">
+              <div className="text-2xl font-bold font-code tabular-nums text-teal-700 dark:text-teal-400 mt-1">
                 {toPersianDigits(pendingDispatches.length)} حواله
               </div>
               <div className="text-[11px] text-slate-500 mt-1">در انتظار توزین باسکول یا صدور فاکتور</div>

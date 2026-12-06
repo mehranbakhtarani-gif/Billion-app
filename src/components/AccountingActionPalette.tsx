@@ -279,7 +279,7 @@ export const AccountingActionPalette: React.FC<AccountingActionPaletteProps> = (
           >
             {/* Input Bar */}
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
-              <Command className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <Command className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -330,7 +330,7 @@ export const AccountingActionPalette: React.FC<AccountingActionPaletteProps> = (
                           onClick={() => runCommand(cmd)}
                           className={`w-full px-3 py-2 rounded-xl flex items-center justify-between gap-3 text-right transition-colors cursor-pointer ${
                             isSelected
-                              ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-950 dark:text-indigo-100'
+                              ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-950 dark:text-teal-100'
                               : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                           }`}
                         >
@@ -338,7 +338,7 @@ export const AccountingActionPalette: React.FC<AccountingActionPaletteProps> = (
                             <div
                               className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                                 isSelected
-                                  ? 'bg-indigo-600 text-white'
+                                  ? 'bg-teal-600 text-white'
                                   : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                               }`}
                             >

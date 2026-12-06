@@ -1992,19 +1992,19 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
 
             {/* Moadian Corrective Invoice Reference Banner */}
             {correctiveRefInvoice && (
-              <div className="p-3 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-xs flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-bold text-indigo-900 dark:text-indigo-200">
+                  <span className="font-bold text-teal-900 dark:text-teal-200">
                     صدور صورتحساب اصلاحی سامانه مودیان
                   </span>{' '}
-                  <span className="text-indigo-700 dark:text-indigo-300">
+                  <span className="text-teal-700 dark:text-teal-300">
                     متصل به فاکتور مرجع <strong className="font-code">{correctiveRefInvoice.invoiceNumber}</strong>
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCorrectiveRefInvoice(null)}
-                  className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
+                  className="text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:underline"
                 >
                   لغو ارتباط اصلاحی
                 </button>
@@ -3305,15 +3305,15 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                 onClick={() => setShowCompareModal(true)}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium whitespace-nowrap cursor-pointer"
               >
-                <GitCompareArrows className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <GitCompareArrows className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                 <span>مقایسه دو فاکتور</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowPrintPreviewModal(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-indigo-400 dark:hover:border-indigo-600 text-xs font-medium whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-teal-400 dark:hover:border-teal-600 text-xs font-medium whitespace-nowrap cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <Printer className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                 <span>پیش‌نمایش چاپ (A4/A5)</span>
               </button>
 
@@ -3946,7 +3946,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                                     type="button"
                                     onClick={() => openCorrectiveComposer(inv)}
                                     title="صدور صورتحساب اصلاحی سامانه مودیان متصل به این فاکتور"
-                                    className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-400 hover:underline font-medium cursor-pointer"
+                                    className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 hover:underline font-medium cursor-pointer"
                                   >
                                     <FileEdit className="w-3.5 h-3.5" />
                                     <span>اصلاحی</span>
@@ -4066,7 +4066,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                     <button
                       type="button"
                       onClick={() => openCorrectiveComposer(printInvoice)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40"
                     >
                       <FileEdit className="w-3.5 h-3.5" />
                       <span>اصلاحی مودیان</span>

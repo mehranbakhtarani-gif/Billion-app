@@ -189,7 +189,7 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({ onNavigate }) 
   }, [accounts]);
 
   // Aggregate daily revenue & expenses across accounting vouchers, invoices & open petty-cash expenses
-  const { allDailyPoints, recentExpenses } = useMemo(() => {
+  const { allDailyPoints, allRecentExpenses } = useMemo(() => {
     const dayBuckets = new Map<
       string,
       {
@@ -365,9 +365,14 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({ onNavigate }) 
 
     return {
       allDailyPoints: withMovingAvg,
-      recentExpenses: isExpanded ? expenseEntries.slice(0, 30) : expenseEntries.slice(0, 6),
+      allRecentExpenses: expenseEntries,
     };
-  }, [vouchers, invoices, accounts, accountMap, pettyCashItems, includeCogs, millionDivisor, isExpanded]);
+  }, [vouchers, invoices, accounts, accountMap, pettyCashItems, includeCogs, millionDivisor]);
+
+  const recentExpenses = useMemo(
+    () => allRecentExpenses.slice(0, isExpanded ? 30 : 6),
+    [allRecentExpenses, isExpanded]
+  );
 
   // Apply selected range window
   const visibleData = useMemo(() => {
@@ -575,7 +580,7 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({ onNavigate }) 
             onClick={() => setIsExpanded((prev) => !prev)}
             title={isExpanded ? 'بستن نمایش کامل (Esc)' : 'نمایش در ابعاد کامل'}
             aria-label={isExpanded ? 'بستن نمایش کامل' : 'نمایش در ابعاد کامل روند درآمد و هزینه'}
-            className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:border-indigo-300 dark:hover:border-indigo-700 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-300 hover:border-teal-300 dark:hover:border-teal-700 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
             {isExpanded ? (
               <Minimize2 className="w-3.5 h-3.5 shrink-0" />

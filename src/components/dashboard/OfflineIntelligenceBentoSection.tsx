@@ -114,7 +114,7 @@ export const MorningSmartBriefingBar: React.FC<MorningSmartBriefingBarProps> = (
                 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                 : balanceGlowLevel === 'warning'
                   ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                  : 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400'
+                  : 'bg-teal-500/12 text-teal-600 dark:text-teal-400'
             }`}
           >
             {balanceGlowLevel === 'danger' ? (
@@ -161,7 +161,7 @@ export const MorningSmartBriefingBar: React.FC<MorningSmartBriefingBarProps> = (
           <button
             type="button"
             onClick={() => onNavigate('treasury', 'cheques', 'tr-cheques')}
-            className="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-950/45 border border-slate-200/75 dark:border-slate-800/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-right transition-colors flex items-center justify-between gap-2.5 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-950/45 border border-slate-200/75 dark:border-slate-800/80 hover:border-teal-300 dark:hover:border-teal-700 text-right transition-colors flex items-center justify-between gap-2.5 cursor-pointer"
           >
             <div className="flex items-center gap-2 min-w-0">
               <Landmark
@@ -189,7 +189,7 @@ export const MorningSmartBriefingBar: React.FC<MorningSmartBriefingBarProps> = (
           <button
             type="button"
             onClick={() => onNavigate('inventory', 'reorder-alerts', 'inv-products')}
-            className="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-950/45 border border-slate-200/75 dark:border-slate-800/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-right transition-colors flex items-center justify-between gap-2.5 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-950/45 border border-slate-200/75 dark:border-slate-800/80 hover:border-teal-300 dark:hover:border-teal-700 text-right transition-colors flex items-center justify-between gap-2.5 cursor-pointer"
           >
             <div className="flex items-center gap-2 min-w-0">
               <Package
@@ -216,10 +216,10 @@ export const MorningSmartBriefingBar: React.FC<MorningSmartBriefingBarProps> = (
           <button
             type="button"
             onClick={() => onNavigate('invoices')}
-            className="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-950/45 border border-slate-200/75 dark:border-slate-800/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-right transition-colors flex items-center justify-between gap-2.5 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-950/45 border border-slate-200/75 dark:border-slate-800/80 hover:border-teal-300 dark:hover:border-teal-700 text-right transition-colors flex items-center justify-between gap-2.5 cursor-pointer"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <Clock className="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+              <Clock className="w-4 h-4 shrink-0 text-teal-600 dark:text-teal-400" />
               <div className="min-w-0">
                 <div className="text-[10.5px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                   فاکتورهای باز / نسیه
@@ -399,7 +399,7 @@ export const OfflineIntelligenceBentoGrid: React.FC<OfflineIntelligenceBentoGrid
           <button
             type="button"
             onClick={() => onNavigate('treasury', 'cheques', 'tr-cheques')}
-            className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>مدیریت خزانه</span>
             <ChevronLeft className="w-3.5 h-3.5" />
@@ -438,7 +438,7 @@ export const OfflineIntelligenceBentoGrid: React.FC<OfflineIntelligenceBentoGrid
               className={`font-code tabular-nums font-bold mt-0.5 truncate ${
                 forecast.endingLiquidityIrr < 0
                   ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-indigo-700 dark:text-indigo-300'
+                  : 'text-teal-700 dark:text-teal-300'
               }`}
             >
               {formatCompactMoney(forecast.endingLiquidityIrr, unit)}
@@ -552,7 +552,7 @@ export const OfflineIntelligenceBentoGrid: React.FC<OfflineIntelligenceBentoGrid
         <div className="relative z-10 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-indigo-500/12 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 inline-flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-teal-500/12 dark:bg-teal-500/20 text-teal-600 dark:text-teal-300 inline-flex items-center justify-center shrink-0">
                 <Brain className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -564,7 +564,7 @@ export const OfflineIntelligenceBentoGrid: React.FC<OfflineIntelligenceBentoGrid
                 </p>
               </div>
             </div>
-            <Sparkles className="w-4 h-4 text-indigo-500/70 shrink-0" />
+            <Sparkles className="w-4 h-4 text-teal-500/70 shrink-0" />
           </div>
 
           {/* Query Input Form */}
@@ -576,12 +576,12 @@ export const OfflineIntelligenceBentoGrid: React.FC<OfflineIntelligenceBentoGrid
                 value={qaInput}
                 onChange={(e) => setQaInput(e.target.value)}
                 placeholder="مثلاً: بیشترین بدهکار کیه؟ یا فروش این ماه..."
-                className="w-full h-9 pr-8 pl-3 rounded-xl text-xs bg-white/85 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full h-9 pr-8 pl-3 rounded-xl text-xs bg-white/85 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
               />
             </div>
             <button
               type="submit"
-              className="h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+              className="h-9 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
               <span>بپرس</span>
@@ -602,8 +602,8 @@ export const OfflineIntelligenceBentoGrid: React.FC<OfflineIntelligenceBentoGrid
                   }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'bg-white/75 dark:bg-slate-950/55 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-300 dark:hover:border-indigo-700'
+                      ? 'bg-teal-600 text-white shadow-2xs'
+                      : 'bg-white/75 dark:bg-slate-950/55 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-300 dark:hover:border-teal-700'
                   }`}
                 >
                   {sample}
@@ -624,7 +624,7 @@ export const OfflineIntelligenceBentoGrid: React.FC<OfflineIntelligenceBentoGrid
                 </p>
               </div>
               {qaResult.primaryMetric && (
-                <div className="font-code tabular-nums text-xs sm:text-sm font-extrabold text-indigo-700 dark:text-indigo-300 whitespace-nowrap shrink-0">
+                <div className="font-code tabular-nums text-xs sm:text-sm font-extrabold text-teal-700 dark:text-teal-300 whitespace-nowrap shrink-0">
                   {qaResult.primaryMetric}
                 </div>
               )}
@@ -682,7 +682,7 @@ export const OfflineIntelligenceBentoGrid: React.FC<OfflineIntelligenceBentoGrid
                   qaResult.navigateTo!.subKey
                 )
               }
-              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
             >
               <span>{qaResult.navigateTo.label}</span>
               <ChevronLeft className="w-3.5 h-3.5" />

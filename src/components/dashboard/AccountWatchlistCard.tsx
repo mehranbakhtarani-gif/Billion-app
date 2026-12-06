@@ -107,11 +107,11 @@ export const AccountWatchlistCard: React.FC<AccountWatchlistCardProps> = ({ onNa
   return (
     <section
       aria-label="دیده‌بان حساب‌های کلیدی"
-      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+      className="apex-account-watchlist rounded-[1.35rem] p-4 sm:p-5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Bookmark className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <Bookmark className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
           <h3 className="text-xs font-bold text-slate-900 dark:text-white whitespace-nowrap">
             دیده‌بان حساب‌های کلیدی (سنجاق‌شده)
           </h3>
@@ -126,7 +126,7 @@ export const AccountWatchlistCard: React.FC<AccountWatchlistCardProps> = ({ onNa
             type="button"
             onClick={() => setPickerOpen((v) => !v)}
             disabled={pinnedCodes.length >= 6}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            className="apex-watchlist-add inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>افزودن حساب ({toPersianDigits(watchedItems.length)}/۶)</span>
@@ -157,12 +157,12 @@ export const AccountWatchlistCard: React.FC<AccountWatchlistCardProps> = ({ onNa
                       key={acc.code}
                       type="button"
                       onClick={() => handlePin(acc.code)}
-                      className="w-full text-right px-2 py-1.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center justify-between gap-2 text-[11px] cursor-pointer"
+                      className="w-full text-right px-2 py-1.5 hover:bg-teal-50 dark:hover:bg-teal-950/40 flex items-center justify-between gap-2 text-[11px] cursor-pointer"
                     >
                       <span className="truncate font-medium text-slate-800 dark:text-slate-200">
                         {acc.title}
                       </span>
-                      <span className="font-code text-indigo-700 dark:text-indigo-400 font-bold shrink-0">
+                      <span className="font-code text-teal-700 dark:text-teal-300 font-bold shrink-0">
                         {toPersianDigits(acc.code)}
                       </span>
                     </button>
@@ -192,11 +192,11 @@ export const AccountWatchlistCard: React.FC<AccountWatchlistCardProps> = ({ onNa
                   onNavigate('reports', `ledger:${item.code}`);
                 }
               }}
-              className="group relative rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 hover:border-indigo-400 dark:hover:border-indigo-600 px-3.5 py-2.5 transition-colors cursor-pointer space-y-2"
+              className="apex-watchlist-item group relative rounded-xl px-3.5 py-3 transition-colors cursor-pointer space-y-2"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[10.5px] font-code text-indigo-700 dark:text-indigo-400 font-bold">
+                  <div className="text-[10.5px] font-code text-teal-700 dark:text-teal-300 font-bold">
                     {toPersianDigits(item.code)}
                   </div>
                   <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
@@ -235,7 +235,7 @@ export const AccountWatchlistCard: React.FC<AccountWatchlistCardProps> = ({ onNa
                 <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
                   <div
                     style={{ width: `${item.debitPct}%` }}
-                    className="h-full bg-indigo-500/80"
+                    className="h-full bg-teal-500/85"
                     title="نسبت گردش بدهکار"
                   />
                   <div
@@ -246,7 +246,7 @@ export const AccountWatchlistCard: React.FC<AccountWatchlistCardProps> = ({ onNa
                 </div>
                 <div className="flex items-center justify-between text-[10px] text-slate-400">
                   <span>بد {toPersianDigits(item.debitPct)}٪ · بس {toPersianDigits(100 - item.debitPct)}٪</span>
-                  <span className="inline-flex items-center gap-0.5 text-indigo-600 dark:text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="inline-flex items-center gap-0.5 text-teal-700 dark:text-teal-300 opacity-0 group-hover:opacity-100 transition-opacity">
                     <span>دفتر</span>
                     <ExternalLink className="w-2.5 h-2.5" />
                   </span>

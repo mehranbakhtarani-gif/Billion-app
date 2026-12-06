@@ -826,7 +826,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
           <button
             type="button"
             onClick={() => setShowCloseChecklist(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 hover:bg-indigo-100/70 dark:hover:bg-indigo-950/70 transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-teal-200 dark:border-teal-800/70 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-950/70 transition-colors whitespace-nowrap cursor-pointer"
           >
             <ClipboardCheck className="w-4 h-4" />
             <span>چک‌لیست بستن دوره</span>
@@ -842,9 +842,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
           <button
             type="button"
             onClick={() => setShowAuditPrintPreview(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-600 transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-teal-400 dark:hover:border-teal-600 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <Printer className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <Printer className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             <span>پیش‌نمایش چاپ / بسته حسابرسی</span>
           </button>
           <button
@@ -1390,7 +1390,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                 </div>
               ))}
 
-            <div className="py-3 flex justify-between font-bold text-indigo-800 dark:text-indigo-300 bg-indigo-50/50 dark:bg-indigo-950/30 px-3 rounded">
+            <div className="py-3 flex justify-between font-bold text-teal-800 dark:text-teal-300 bg-teal-50/50 dark:bg-teal-950/30 px-3 rounded">
               <span>سود (زیان) عملیاتی دوره</span>
               <span className="font-code tabular-nums">
                 {formatMoney(incomeStatement.operatingProfit, unit)}
@@ -1753,7 +1753,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                       onClick={() => setSplitVoucherNum(isSplitActive ? null : row.voucherNumber)}
                       className={`cursor-pointer transition-colors ${
                         isSplitActive
-                          ? 'bg-indigo-50/75 dark:bg-indigo-950/40'
+                          ? 'bg-teal-50/75 dark:bg-teal-950/40'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                       }`}
                     >
@@ -1829,11 +1829,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
 
         {/* Instant Split-Pane Side Voucher Preview */}
         {splitVoucher && (
-          <aside className="xl:col-span-5 bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-indigo-900/70 rounded-xl overflow-hidden shadow-md sticky top-4 no-print">
-            <div className="px-4 py-3 bg-indigo-50/80 dark:bg-indigo-950/50 border-b border-indigo-200/80 dark:border-indigo-900/60 flex items-center justify-between gap-2">
+          <aside className="xl:col-span-5 bg-white dark:bg-slate-900 border-2 border-teal-200 dark:border-teal-900/70 rounded-xl overflow-hidden shadow-md sticky top-4 no-print">
+            <div className="px-4 py-3 bg-teal-50/80 dark:bg-teal-950/50 border-b border-teal-200/80 dark:border-teal-900/60 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="font-code font-extrabold text-indigo-800 dark:text-indigo-300">
+                  <span className="font-code font-extrabold text-teal-800 dark:text-teal-300">
                     سند #{toPersianDigits(splitVoucher.voucherNumber)}
                   </span>
                   <span className="text-slate-400">·</span>
@@ -1859,7 +1859,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                 <button
                   type="button"
                   onClick={() => openVoucherByNumber(splitVoucher.voucherNumber)}
-                  className="px-2 py-1 rounded-md text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer whitespace-nowrap"
+                  className="px-2 py-1 rounded-md text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 cursor-pointer whitespace-nowrap"
                 >
                   نمای کامل
                 </button>

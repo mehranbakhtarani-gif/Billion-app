@@ -390,7 +390,7 @@ export const DashboardChequeAlerts: React.FC<DashboardChequeAlertsProps> = ({ on
                   ? 'ارسال فوری یادآوری بومی چک‌های ضروری به سیستم‌عامل'
                   : 'فعال‌سازی اعلان بومی یادآوری سررسید چک (Notifications API)'
               }
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/90 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-teal-200 dark:border-teal-800/70 bg-teal-50/90 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               {notifPerm === 'granted' ? (
                 <>

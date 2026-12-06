@@ -73,7 +73,7 @@ export const ExecutiveBriefingStrip: React.FC<ExecutiveBriefingStripProps> = ({
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <Sparkles className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
           <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
             خلاصه اجرایی هوشمند امروز
           </h2>
@@ -91,15 +91,15 @@ export const ExecutiveBriefingStrip: React.FC<ExecutiveBriefingStripProps> = ({
           <button
             type="button"
             onClick={onOpenVisionScanner}
-            className="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            className="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
           >
-            <ScanLine className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <ScanLine className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
             <span>اسکن هوشمند سند (OCR)</span>
           </button>
           <button
             type="button"
             onClick={onOpenIntelligenceTab}
-            className="h-8 px-3 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-semibold text-indigo-700 dark:text-indigo-300 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            className="h-8 px-3 rounded-lg bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-xs font-semibold text-teal-700 dark:text-teal-300 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
           >
             <Sliders className="w-3.5 h-3.5 shrink-0" />
             <span>شبیه‌ساز و موتور قوانین</span>
@@ -139,7 +139,7 @@ export const ExecutiveBriefingStrip: React.FC<ExecutiveBriefingStripProps> = ({
               <button
                 type="button"
                 onClick={() => handlePriorityAction(item)}
-                className="text-[11.5px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 w-fit cursor-pointer"
+                className="text-[11.5px] font-semibold text-teal-600 dark:text-teal-400 hover:underline inline-flex items-center gap-1 w-fit cursor-pointer"
               >
                 <span>{item.actionLabel}</span>
                 <ArrowLeft className="w-3 h-3" />
@@ -334,7 +334,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
             <button
               type="button"
               onClick={onOpenVisionScanner}
-              className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <ScanLine className="w-3.5 h-3.5" />
               <span>اسکن هوشمند سند (OCR)</span>
@@ -350,7 +350,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
                 <label htmlFor="sim-fx-slider" className="font-semibold text-slate-700 dark:text-slate-200">
                   تغییر نرخ ارز (واردات باز)
                 </label>
-                <span className="font-code tabular-nums font-bold text-indigo-600 dark:text-indigo-400">
+                <span className="font-code tabular-nums font-bold text-teal-600 dark:text-teal-400">
                   {scenario.fxChangePct > 0 ? '+' : ''}
                   {toPersianDigits(scenario.fxChangePct)}٪
                 </span>
@@ -363,7 +363,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
                 step={5}
                 value={scenario.fxChangePct}
                 onChange={(e) => setScenario((s) => ({ ...s, fxChangePct: Number(e.target.value) }))}
-                className="w-full accent-indigo-600 cursor-pointer"
+                className="w-full accent-teal-600 cursor-pointer"
               />
             </div>
 
@@ -513,7 +513,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
                     ]}
                   />
                   <Bar dataKey="فعلی" fill="#94a3b8" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="شبیه‌سازی" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="شبیه‌سازی" fill="#0f766e" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -535,7 +535,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
                 بر اساس قوانین فعال شما و داده‌های لحظه‌ای دفاتر، اقدامات زیر آماده اجرای یک‌کلیکه هستند
               </p>
             </div>
-            <span className="text-xs font-code tabular-nums font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+            <span className="text-xs font-code tabular-nums font-bold text-teal-600 dark:text-teal-400 shrink-0">
               {toPersianDigits(triggers.length)} مورد فعال
             </span>
           </div>
@@ -559,7 +559,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
                     ? 'text-rose-600 dark:text-rose-400'
                     : trig.severity === 'warning'
                       ? 'text-amber-700 dark:text-amber-400'
-                      : 'text-indigo-600 dark:text-indigo-400';
+                      : 'text-teal-600 dark:text-teal-400';
 
                 return (
                   <div
@@ -645,7 +645,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
                     <button
                       type="button"
                       onClick={() => void handleCopyText(rem.partyId, rem.messageText)}
-                      className="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      className="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-teal-400 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                     >
                       {copiedId === rem.partyId ? (
                         <>
@@ -680,7 +680,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
             <button
               type="button"
               onClick={() => setShowAddRuleForm((p) => !p)}
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs font-semibold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1 cursor-pointer transition-colors"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-teal-400 text-xs font-semibold text-teal-600 dark:text-teal-400 inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>قانون جدید</span>
@@ -690,7 +690,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
           {showAddRuleForm && (
             <form
               onSubmit={handleCreateCustomRule}
-              className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/25 p-3.5 space-y-2.5"
+              className="rounded-xl border border-teal-200/80 dark:border-teal-800/70 bg-teal-50/40 dark:bg-teal-950/25 p-3.5 space-y-2.5"
             >
               <input
                 type="text"
@@ -730,7 +730,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
                 </button>
                 <button
                   type="submit"
-                  className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+                  className="h-8 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer"
                 >
                   افزودن قانون
                 </button>
@@ -771,7 +771,7 @@ export const SmartIntelligenceHubPanel: React.FC<SmartIntelligenceHubPanelProps>
                       aria-checked={rule.enabled}
                       onClick={() => onToggleRule(rule.id)}
                       className={`h-6 w-11 rounded-full p-0.5 transition-colors cursor-pointer ${
-                        rule.enabled ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
+                        rule.enabled ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-700'
                       }`}
                     >
                       <span
