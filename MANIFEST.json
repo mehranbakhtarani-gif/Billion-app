@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T15:34:16.077Z",
+  "generatedAt": "2026-12-06T15:36:25.944Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -275,8 +275,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 182512,
-      "sha256": "c4217cbc1436112ae5689aab1ad9d77b1eb985d6abe515bbb4b889b95f909bdf"
+      "bytes": 183482,
+      "sha256": "691a659ac10c35cbd5f11e066c2930fb7e4b1fb46bf4bac361eaf59fd8b92c5d"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -930,8 +930,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 63248,
-      "sha256": "cf14a35f5ce0b0f5add3257ae342f12155a3f904724b29c978abbf3967f8776a"
+      "bytes": 65175,
+      "sha256": "d67e90dff6d2bf211a570282891beef55e4ac84793d01199125dcf962d9fd9e9"
     },
     {
       "path": "src/lib/accountingEngine.ts",
