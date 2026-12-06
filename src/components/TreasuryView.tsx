@@ -699,7 +699,10 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
       const updated = targetStatus === 'endorsed'
         ? await updateChequeStatus(cheque.id, 'endorsed', { endorsePartyId: transitionEndorsePartyId })
         : await updateChequeStatus(cheque.id, targetStatus, { bankAccountCode: transitionBankCode });
-      if (!updated) return;
+      if (!updated) {
+        showToast('وضعیت چک تغییر نکرد؛ ممکن است رکورد حذف شده یا وضعیت آن قبلاً تغییر کرده باشد.', 'error');
+        return;
+      }
       setPendingTransition(null);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'تغییر وضعیت چک ثبت نشد.');
