@@ -1536,7 +1536,7 @@ export default function App() {
         {/* Floating Deep-Frosted Glass Top Utility Bar (Customizable 3-Zone Contract) */}
         <header
           data-bar-glass={topBarPrefs.glassStyle}
-          className={`relative z-10 mt-0 ${
+          className={`apex-billion-topbar relative z-10 mt-0 ${
             topBarPrefs.compactBar ? 'h-11' : 'h-12'
           } px-3 sm:px-4 ${
             topBarPrefs.showTabsBar || topBarPrefs.showBreadcrumbBar
@@ -1547,9 +1547,9 @@ export default function App() {
           {isModuleTransitionPending && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 bottom-0 h-[2.5px] overflow-hidden rounded-full bg-indigo-500/15"
+              className="pointer-events-none absolute inset-x-3 bottom-0 h-[2.5px] overflow-hidden rounded-full bg-teal-500/15"
             >
-              <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-indigo-500 via-teal-500 to-indigo-500 apex-top-progress" />
+              <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-teal-500 via-cyan-400 to-teal-500 apex-top-progress" />
             </div>
           )}
 
@@ -1577,7 +1577,7 @@ export default function App() {
               className="hidden lg:flex flex-1 max-w-[340px] min-w-[180px] h-9 items-center justify-between gap-3 px-3 text-xs text-slate-600 dark:text-slate-300 bg-white/45 dark:bg-white/[0.06] hover:bg-white/70 dark:hover:bg-white/[0.1] backdrop-blur-md rounded-xl border border-white/60 dark:border-white/12 transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2 min-w-0 truncate">
-                <Search className="w-3.5 h-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                <Search className="w-3.5 h-3.5 shrink-0 text-teal-600 dark:text-teal-300" />
                 <span className="truncate">جستجو در منوها، اسناد و حساب‌ها...</span>
               </span>
               <kbd className="font-code text-[10px] px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/12 text-slate-500 dark:text-slate-300 shrink-0">
@@ -1615,7 +1615,7 @@ export default function App() {
                   title="ثبت سریع فاکتور، سند حسابداری یا چک جدید"
                   aria-label="ثبت سریع سند یا فاکتور جدید"
                   aria-expanded={showQuickCreateMenu}
-                  className="h-9 px-2.5 inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600/90 hover:bg-indigo-600 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="apex-quick-create h-9 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl text-white text-xs font-semibold shadow-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden md:inline">جدید</span>
