@@ -2772,6 +2772,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       products,
       parties,
       vouchers,
+      currencies,
       profile,
       ownerId,
       deviceId,
