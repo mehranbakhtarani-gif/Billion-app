@@ -38,6 +38,8 @@ for (const key of ['inv-sale', 'inv-purchase', 'inv-list', 'inv-reserved', 'inv-
 
 // Remove controls that claimed to perform image OCR but only parsed the filename.
 assert.ok(!finance.includes('localScanDocument') && !finance.includes('AI Receipt OCR') && !finance.includes('ocrFileRef'));
+assert.ok(!finance.includes('با اسکن قبض') && !finance.includes('همگام‌سازی زنده بین ۳ دستگاه'));
+assert.ok(finance.includes('Number.isSafeInteger(nextIrr)') && finance.includes('enteredCeiling < 0'));
 assert.ok(!treasury.includes('localScanDocument') && !treasury.includes('اسکن چک صیادی با دوربین (AI OCR)') && !treasury.includes('اسکن فیش بانکی (AI OCR)'));
 assert.ok(!localSlm.includes('localScanDocument') && !localSlm.includes('LocalScannedDocumentResult'));
 
@@ -92,7 +94,7 @@ assert.ok(treasury.includes('bankAccounts.some((account) => account.code === tra
 assert.ok(treasury.includes('ثبت انتقال وجه ناموفق بود'));
 assert.ok(treasury.includes('row.isDuplicateInStatement') && treasury.includes("row.reviewStatus === 'pending_review'"));
 assert.ok(treasury.includes('disabled={postingReconRowId === row.statementLine.id}'));
-assert.ok(treasury.includes('if (!updated) return;'));
+assert.ok(treasury.includes("وضعیت چک تغییر نکرد؛ ممکن است رکورد حذف شده یا وضعیت آن قبلاً تغییر کرده باشد."));
 assert.ok(batchCheques.includes('if (!updated) throw new Error'));
 assert.ok(batchCheques.includes('disabled={submitting || eligibleCheques.length === 0 || !bankAccounts.some'));
 assert.ok(!batchCheques.includes("bankAccounts[0]?.code || '10201'"));
