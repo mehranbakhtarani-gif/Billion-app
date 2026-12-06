@@ -1003,7 +1003,7 @@ export default function App() {
     <div className="h-dvh min-h-0 overflow-hidden flex bg-[#F8FAFC] dark:bg-[#0B0F17] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(13,148,136,0.13),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.08),transparent_45%)] text-[#0F172A] dark:text-slate-100 transition-colors">
       <a
         href="#main-accounting-viewport"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-indigo-600 focus:text-white focus:text-xs focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-teal-600 focus:text-white focus:text-xs focus:font-semibold"
       >
         پرش به محتوای اصلی
       </a>
@@ -1051,7 +1051,7 @@ export default function App() {
             title="داشبورد Holo Accounting"
             className="flex items-center gap-3 min-w-0 text-right cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-base shadow-lg shadow-indigo-500/30 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 via-teal-600 to-cyan-600 flex items-center justify-center text-white font-black text-base shadow-lg shadow-teal-500/30 shrink-0">
               هـ
             </div>
             {!sidebarCollapsed && (
@@ -1129,7 +1129,7 @@ export default function App() {
                       aria-label={group.label}
                       className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                         isActive
-                          ? 'bg-indigo-50 dark:bg-white/[0.12] text-indigo-600 dark:text-white border border-indigo-200/80 dark:border-white/[0.12]'
+                          ? 'bg-teal-50 dark:bg-white/[0.12] text-teal-600 dark:text-white border border-teal-200/80 dark:border-white/[0.12]'
                           : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -1161,7 +1161,7 @@ export default function App() {
                                   }}
                                   className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] transition-colors cursor-pointer ${
                                     isSubActive
-                                      ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold'
+                                      ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold'
                                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                                   }`}
                                 >
@@ -1205,7 +1205,7 @@ export default function App() {
               type="button"
               onClick={() => setShowCopilot(true)}
               title="دستیار هوشمند مالی (Ctrl+J)"
-              className="w-10 h-9 rounded-xl flex items-center justify-center border border-indigo-200/80 dark:border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-[#818CF8] hover:bg-indigo-500/15 cursor-pointer"
+              className="w-10 h-9 rounded-xl flex items-center justify-center border border-teal-200/80 dark:border-teal-500/25 bg-teal-500/10 text-teal-700 dark:text-[#5eead4] hover:bg-teal-500/15 cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
             </button>
@@ -1241,7 +1241,7 @@ export default function App() {
               type="button"
               onClick={() => setShowCopilot(true)}
               title="دستیار هوشمند مالی (Ctrl+J)"
-              className="inline-flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] font-semibold rounded-xl border border-indigo-200/80 dark:border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-[#818CF8] hover:bg-indigo-500/15 transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] font-semibold rounded-xl border border-teal-200/80 dark:border-teal-500/25 bg-teal-500/10 text-teal-700 dark:text-[#5eead4] hover:bg-teal-500/15 transition-colors whitespace-nowrap cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>دستیار AI</span>
@@ -1295,7 +1295,7 @@ export default function App() {
               type="button"
               onClick={() => setShowOnboardingTour(true)}
               title="شروع تور راهنمای تعاملی گام‌به‌گام"
-              className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-1.5 text-[10.5px] font-medium rounded-lg text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-1.5 text-[10.5px] font-medium rounded-lg text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition-colors cursor-pointer"
             >
               <Compass className="w-3.5 h-3.5 shrink-0" />
               <span>تور</span>
@@ -1648,7 +1648,7 @@ export default function App() {
                         {
                           label: 'سند حسابداری جدید',
                           icon: BookOpen,
-                          accent: 'text-indigo-600 dark:text-indigo-400',
+                          accent: 'text-teal-600 dark:text-teal-400',
                           onClick: () => navigate('vouchers', 'new-voucher', 'voucher-new'),
                         },
                         {
@@ -1689,7 +1689,7 @@ export default function App() {
                 aria-label="پالت دستورات فوری حسابداری"
                 className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
               >
-                <Command className="w-[17px] h-[17px] text-indigo-600 dark:text-indigo-400" />
+                <Command className="w-[17px] h-[17px] text-teal-600 dark:text-teal-400" />
               </button>
             )}
 
@@ -2447,7 +2447,7 @@ export default function App() {
                 aria-expanded={showToolsMenu}
                 className={`relative h-9 w-9 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer shrink-0 ${
                   showToolsMenu
-                    ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/40'
+                    ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-400/40'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-white/55 dark:hover:bg-white/[0.08]'
                 }`}
               >
@@ -2482,7 +2482,7 @@ export default function App() {
                           onClick={() => setToolsPopoverTab('customize')}
                           className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
                             toolsPopoverTab === 'customize'
-                              ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
                               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                           }`}
                         >
@@ -2513,7 +2513,7 @@ export default function App() {
                             className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                           >
                             <span className="inline-flex items-center gap-2">
-                              <Search className="w-4 h-4 text-indigo-500 shrink-0" />
+                              <Search className="w-4 h-4 text-teal-500 shrink-0" />
                               <span>جستجوی هوشمند سراسری</span>
                             </span>
                             <kbd className="font-code text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400">
@@ -2532,7 +2532,7 @@ export default function App() {
                           className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                         >
                           <span className="inline-flex items-center gap-2">
-                            <Command className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                            <Command className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                             <span>پالت دستورات فوری حسابداری</span>
                           </span>
                           <kbd className="font-code text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400">
@@ -2600,7 +2600,7 @@ export default function App() {
                               <Wallet className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                               <span>واحد پول نمایش برنامه</span>
                             </span>
-                            <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                            <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400">
                               {profile.currencyUnit === 'IRT' ? 'تومان' : 'ریال'}
                             </span>
                         </button>
@@ -2618,7 +2618,7 @@ export default function App() {
                               ) : themeMode === 'paper' ? (
                                 <BookOpen className="w-4 h-4 text-amber-700 shrink-0" />
                               ) : (
-                                <Moon className="w-4 h-4 text-indigo-500 shrink-0" />
+                                <Moon className="w-4 h-4 text-teal-500 shrink-0" />
                               )}
                               <span>تغییر پوسته نمایش</span>
                             </span>
@@ -2747,7 +2747,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => void nativeNotifications.requestPermission()}
-                                className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer whitespace-nowrap"
+                                className="px-2 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold cursor-pointer whitespace-nowrap"
                               >
                                 فعال‌سازی
                               </button>
@@ -2804,7 +2804,7 @@ export default function App() {
                                     resetTopBarPrefs();
                                     showToast('چیدمان نوار بالا به حالت پیش‌فرض بازنشانی شد.');
                                   }}
-                                  className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-500 hover:text-teal-600 dark:hover:text-teal-400 cursor-pointer"
                                 >
                                   <RotateCcw className="w-3 h-3" />
                                   <span>بازنشانی</span>
@@ -2823,8 +2823,8 @@ export default function App() {
                                       }}
                                       className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                                         isSelected
-                                          ? 'border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                                          : 'border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.04] hover:border-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-200'
+                                          ? 'border-teal-500 bg-teal-500/15 text-teal-700 dark:text-teal-300'
+                                          : 'border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.04] hover:border-teal-400 hover:text-teal-700 dark:hover:text-teal-300 text-slate-700 dark:text-slate-200'
                                       }`}
                                     >
                                       {TOPBAR_PRESETS[presetId].label}
@@ -2849,7 +2849,7 @@ export default function App() {
                                       onClick={() => updateTopBarPrefs({ glassStyle: opt.id })}
                                       className={`py-1 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
                                         active
-                                          ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                                          ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
                                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                                       }`}
                                     >
@@ -2896,7 +2896,7 @@ export default function App() {
                                       <span
                                         className={`w-8 h-4.5 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
                                           enabled
-                                            ? 'bg-indigo-600 justify-start'
+                                            ? 'bg-teal-600 justify-start'
                                             : 'bg-slate-300 dark:bg-slate-700 justify-end'
                                         }`}
                                       >
@@ -3003,7 +3003,7 @@ export default function App() {
                       className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-white/15"
                     />
                   ) : (
-                    <span className="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[11px] font-bold">
+                    <span className="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center text-[11px] font-bold">
                       {(profile.displayName || activeOperator.fullName).slice(0, 1)}
                     </span>
                   )}
@@ -3091,7 +3091,7 @@ export default function App() {
                             setShowAccountMenu(false);
                             navigate('settings', 'cloud', 'tool-cloud');
                           }}
-                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/35 transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/35 transition-colors cursor-pointer"
                         >
                           <LogIn className="w-4 h-4 shrink-0" />
                           <span>اتصال به فضای ابری Supabase</span>
@@ -3311,7 +3311,7 @@ export default function App() {
                 aria-current={tab.isActive ? 'page' : undefined}
                 className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
                   tab.isActive
-                    ? 'apex-mobile-dock-item--active text-indigo-700 dark:text-white'
+                    ? 'apex-mobile-dock-item--active text-teal-700 dark:text-white'
                     : 'text-slate-700 dark:text-slate-200 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05]'
                 }`}
               >
