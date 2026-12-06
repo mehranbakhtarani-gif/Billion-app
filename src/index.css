@@ -10,21 +10,6 @@
     --apex-backdrop-blur-strip: 21px;
     --apex-backdrop-blur-popover: 22px;
     --apex-backdrop-blur-card: 16px;
-    /* Liquid Glass tokens for the mobile navigation only. */
-    --lg-fill: var(--apex-primary);
-    --lg-on: var(--apex-income);
-    --lg-off: rgba(100, 116, 139, 0.34);
-    --lg-destructive: var(--apex-alert);
-    --lg-foreground: var(--apex-ink);
-    --lg-glass: rgba(255, 255, 255, 0.18);
-    --lg-blur: 20px;
-    --lg-glass-depth: 0.55;
-    --lg-glass-bend: 1.7;
-    --lg-glass-dispersion: 1.4;
-    --lg-glass-zoom: 1.29;
-    --lg-rim-shine: 0.78;
-    --lg-corner-shape: squircle;
-    --lg-press-stretch: none;
 
     /* Dual-Theme Bento Financial Palette (Crisp Light Mode) */
     --apex-canvas: #f8fafc;
@@ -50,9 +35,6 @@
     --apex-border: rgba(255, 255, 255, 0.07);
     --apex-ink: #f8fafc;
     --apex-ink-muted: #94a3b8;
-    --lg-glass: rgba(18, 26, 40, 0.46);
-    --lg-blur: 22px;
-    --lg-rim-shine: 0.68;
   }
 
   /* Warm Accounting Paper Theme (کاغذ حسابداری کم‌فشار برای کار طولانی) */
@@ -64,9 +46,6 @@
     --apex-ink: #241e16;
     --apex-ink-muted: #6c6151;
     --apex-primary: #0f766e;
-    --lg-glass: rgba(253, 250, 242, 0.76);
-    --lg-blur: 16px;
-    --lg-rim-shine: 0.5;
   }
 
   .theme-paper body {
@@ -1889,32 +1868,5 @@ header.apex-glass-bar[data-bar-glass="classic"] {
   .dark .apex-glass-bar[data-bar-glass="classic"],
   .dark .apex-glass-strip[data-bar-glass="classic"] {
     background: rgba(16, 22, 34, 0.96);
-  }
-}
-
-
-/* Glisse mobile dock: layout-only wrapper; TabBar and Button own their glass surfaces. */
-.apex-glisse-mobile-dock {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem;
-  pointer-events: none;
-}
-.apex-glisse-mobile-dock > * { pointer-events: auto; }
-.apex-glisse-mobile-dock__tabs {
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-}
-.apex-glisse-mobile-dock__menu { flex: 0 0 48px; }
-@media (max-width: 380px) {
-  .apex-glisse-mobile-dock { gap: 0.35rem; padding-inline: 0; }
-}
-@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .apex-glisse-mobile-dock {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
