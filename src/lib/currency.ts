@@ -6,6 +6,7 @@ import {
   VoucherLine,
 } from '../types/accounting';
 import { formatMoney, toPersianDigits } from './format';
+import { assertSafeIrrNumber, IrrBoundaryError, toExactIrrBigInt } from './moneyMath';
 
 export const BASE_CURRENCY_CODE = 'IRR';
 
@@ -25,23 +26,59 @@ export function isForeignCurrency(code?: string): boolean {
   return normalizeCurrencyCode(code) !== BASE_CURRENCY_CODE;
 }
 
+function roundDivideHalfAwayFromZero(numerator: bigint, denominator: bigint): bigint {
+  if (denominator <= 0n) throw new IrrBoundaryError('مخرج محاسباتی باید بزرگ‌تر از صفر باشد.');
+  const sign = numerator < 0n ? -1n : 1n;
+  const absolute = numerator < 0n ? -numerator : numerator;
+  const quotient = absolute / denominator;
+  const remainder = absolute % denominator;
+  return sign * (quotient + (remainder * 2n >= denominator ? 1n : 0n));
+}
+
+/** Converts a finite JS decimal to a fixed-point integer without binary-float multiplication. */
+function decimalToScaledBigInt(value: number, scaleDigits: number, fieldLabel: string): bigint {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new IrrBoundaryError(`مقدار «${fieldLabel}» باید عدد متناهی باشد.`);
+  }
+  const match = /^([+-]?)(\\d+)(?:\\.(\\d*))?(?:e([+-]?\\d+))?$/i.exec(String(value));
+  if (!match) throw new IrrBoundaryError(`قالب مقدار «${fieldLabel}» معتبر نیست.`);
+  const sign = match[1] === '-' ? -1n : 1n;
+  const fraction = match[3] || '';
+  const exponent = Number(match[4] || 0) - fraction.length + scaleDigits;
+  let scaled = BigInt(`${match[2]}${fraction}`);
+  if (exponent >= 0) scaled *= 10n ** BigInt(exponent);
+  else scaled = roundDivideHalfAwayFromZero(scaled, 10n ** BigInt(-exponent));
+  return sign * scaled;
+}
+
+function resolveCurrencyDecimals(decimalPlaces: number): number {
+  if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > 4) {
+    throw new IrrBoundaryError('تعداد رقم اعشار ارز باید عدد صحیحی بین صفر تا چهار باشد.');
+  }
+  return decimalPlaces;
+}
+
 export function roundCurrency(amount: number, decimalPlaces = 2): number {
-  const factor = Math.pow(10, Math.max(0, Math.min(4, decimalPlaces)));
-  return Math.round((Number(amount) || 0) * factor) / factor;
+  const decimals = resolveCurrencyDecimals(decimalPlaces);
+  const scaled = decimalToScaledBigInt(amount, decimals, 'مبلغ ارزی');
+  return assertSafeIrrNumber(scaled, 'مبلغ ارزی پس از گردکردن') / 10 ** decimals;
 }
 
 export function convertForeignToIrr(foreignAmount: number, rateToIrr: number): number {
-  const f = Number(foreignAmount) || 0;
-  const r = Number(rateToIrr) || 0;
-  if (!Number.isFinite(f) || !Number.isFinite(r) || f === 0 || r <= 0) return 0;
-  // Exact fixed-point BigInt math: scale foreign amount by 10^4 (4 decimals) and rate by 10^2 (2 decimals)
-  const sign = f < 0 ? -1n : 1n;
-  const scaledForeign = BigInt(Math.round(Math.abs(f) * 10000));
-  const scaledRate = BigInt(Math.round(r * 100));
-  const denom = 1_000_000n;
-  const product = scaledForeign * scaledRate;
-  const rounded = (product + denom / 2n) / denom;
-  return Number(sign * rounded);
+  if (!Number.isFinite(foreignAmount)) {
+    throw new IrrBoundaryError('مبلغ ارز خارجی باید عدد متناهی باشد.');
+  }
+  if (!Number.isFinite(rateToIrr) || rateToIrr <= 0) {
+    throw new IrrBoundaryError('نرخ تبدیل ارز باید عدد متناهی و بزرگ‌تر از صفر باشد.');
+  }
+  if (foreignAmount === 0) return 0;
+
+  // Six decimal places on both operands; multiplication and final Rial rounding stay in BigInt.
+  const amountScaled = decimalToScaledBigInt(foreignAmount, 6, 'مبلغ ارز خارجی');
+  const rateScaled = decimalToScaledBigInt(rateToIrr, 6, 'نرخ تبدیل ارز');
+  if (rateScaled <= 0n) throw new IrrBoundaryError('نرخ تبدیل ارز پس از نرمال‌سازی باید بزرگ‌تر از صفر باشد.');
+  const rialBig = roundDivideHalfAwayFromZero(amountScaled * rateScaled, 1_000_000_000_000n);
+  return assertSafeIrrNumber(rialBig, 'حاصل تبدیل ارز به ریال');
 }
 
 export function convertIrrToForeign(
@@ -49,10 +86,19 @@ export function convertIrrToForeign(
   rateToIrr: number,
   decimalPlaces = 2
 ): number {
-  const irr = Number(irrAmount) || 0;
-  const r = Number(rateToIrr) || 0;
-  if (irr === 0 || r <= 0) return 0;
-  return roundCurrency(irr / r, decimalPlaces);
+  const decimals = resolveCurrencyDecimals(decimalPlaces);
+  const irrBig = toExactIrrBigInt(irrAmount);
+  if (!Number.isFinite(rateToIrr) || rateToIrr <= 0) {
+    throw new IrrBoundaryError('نرخ تبدیل ارز باید عدد متناهی و بزرگ‌تر از صفر باشد.');
+  }
+  if (irrBig === 0n) return 0;
+  const rateScaled = decimalToScaledBigInt(rateToIrr, 6, 'نرخ تبدیل ارز');
+  if (rateScaled <= 0n) throw new IrrBoundaryError('نرخ تبدیل ارز پس از نرمال‌سازی باید بزرگ‌تر از صفر باشد.');
+  const foreignScaled = roundDivideHalfAwayFromZero(
+    irrBig * (10n ** BigInt(decimals)) * 1_000_000n,
+    rateScaled
+  );
+  return assertSafeIrrNumber(foreignScaled, 'مبلغ ارز خارجی پس از تبدیل') / 10 ** decimals;
 }
 
 export interface EffectiveExchangeRateResult {
