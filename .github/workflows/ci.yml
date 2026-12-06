@@ -10,8 +10,6 @@ on:
       - "audit/fix-holo-1.12"
       - "fix/full-accounting-remediation"
       - "fix/profile-photo-on-main"
-      - "experiment/glisse-liquid-glass"
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -122,14 +120,13 @@ jobs:
       - name: Production build
         run: npm run build
       - name: Refresh delivery manifest and SHA-256 checksums for pull requests
-        if: github.event_name == 'pull_request' || github.ref_name == 'experiment/glisse-liquid-glass'
+        if: github.event_name == 'pull_request'
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           for attempt in 1 2 3 4 5; do
-            git fetch origin "$BRANCH"
+            git fetch origin "$GITHUB_HEAD_REF"
             git reset --hard FETCH_HEAD
             node scripts/refresh-delivery-manifest.mjs
             git add MANIFEST.json SHA256SUMS.txt
@@ -138,7 +135,7 @@ jobs:
               exit 0
             fi
             git commit -m "chore: refresh delivery manifest and checksums"
-            if git push origin "HEAD:refs/heads/$BRANCH"; then
+            if git push origin "HEAD:refs/heads/$GITHUB_HEAD_REF"; then
               exit 0
             fi
             echo "Branch advanced during checksum update; retrying (attempt $attempt)."
