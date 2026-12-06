@@ -40,7 +40,7 @@ function decimalToScaledBigInt(value: number, scaleDigits: number, fieldLabel: s
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new IrrBoundaryError(`مقدار «${fieldLabel}» باید عدد متناهی باشد.`);
   }
-  const match = /^([+-]?)(\\d+)(?:\\.(\\d*))?(?:e([+-]?\\d+))?$/i.exec(String(value));
+  const match = /^([+-]?)(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(String(value));
   if (!match) throw new IrrBoundaryError(`قالب مقدار «${fieldLabel}» معتبر نیست.`);
   const sign = match[1] === '-' ? -1n : 1n;
   const fraction = match[3] || '';
