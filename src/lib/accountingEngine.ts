@@ -1203,6 +1203,8 @@ export function computeAuditReport(input: {
     : glInventoryBig < BigInt(Number.MIN_SAFE_INTEGER)
       ? Number.MIN_SAFE_INTEGER
       : Number(glInventoryBig);
+  const glInventory = glInventoryDisplay;
+  const subInventory = subInventoryDisplay;
   checks.push({
     id: 'inventory-gl-reconcile',
     title: 'تطبیق ارزش ریالی انبار (کاردکس/لایه‌های بهای تمام‌شده) با معین ۱۰۵۰۱',
@@ -1260,6 +1262,13 @@ export function computeAuditReport(input: {
   const cogsDiff = cogsDiffBig > BigInt(Number.MAX_SAFE_INTEGER)
     ? Number.MAX_SAFE_INTEGER
     : Number(cogsDiffBig);
+  const safeSignedCogs = (value: bigint) => value > BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number.MAX_SAFE_INTEGER
+    : value < BigInt(Number.MIN_SAFE_INTEGER)
+      ? Number.MIN_SAFE_INTEGER
+      : Number(value);
+  const glCogs = safeSignedCogs(glCogsBig);
+  const invCogs = safeSignedCogs(invoiceCogsBig);
   const cogsMatched = cogsAmountsValid && missingCogsSnapshots.length === 0 && cogsDiffBig === 0n;
   const cogsHasIncomplete = missingCogsSnapshots.length > 0;
   checks.push({
