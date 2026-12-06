@@ -490,6 +490,10 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
     const prevIsFx = isFxMode;
     const prevRate = prevIsFx ? exchangeRate : 1;
     const nextIsFx = isForeignCurrency(norm);
+    if (prevIsFx && (!Number.isFinite(prevRate) || prevRate <= 0)) {
+      showToast(`نرخ ارز فعلی ${currencyCode} معتبر نیست؛ ابتدا نرخ آن را اصلاح کنید.`, 'error');
+      return;
+    }
     const eff = nextIsFx
       ? getEffectiveExchangeRate(norm, date, exchangeRates, currencies)
       : { rateToIrr: 1, rateDate: date };
@@ -507,8 +511,8 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
     // Convert existing draft unit prices & discounts smoothly to the newly selected currency
     setDraftItems((prev) =>
       prev.map((row) => {
-        const irrUnit = prevIsFx ? row.unitPrice * prevRate : row.unitPrice;
-        const irrDisc = prevIsFx ? row.discount * prevRate : row.discount;
+        const irrUnit = prevIsFx ? convertForeignToIrr(row.unitPrice, prevRate) : row.unitPrice;
+        const irrDisc = prevIsFx ? convertForeignToIrr(row.discount, prevRate) : row.discount;
         return {
           ...row,
           unitPrice: nextIsFx ? convertIrrToForeign(irrUnit, nextRate, nextDec) : Math.round(irrUnit),
