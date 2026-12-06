@@ -5082,10 +5082,10 @@ export function planInvoiceCancellation(input: {
       (source) => (source.currencyCode || 'IRR') === sourceCurrency && source.exchangeRate === sourceRate
     );
     const foreignTotalDebit = hasOneCurrencySnapshot
-      ? roundCurrency(sourceVouchers.reduce((sum, source) => sum + (source.foreignTotalCredit || 0), 0), 4)
+      ? roundCurrency(sourceVouchers.reduce((sum, source) => sum + (source.foreignTotalCredit || 0), 0), 6)
       : undefined;
     const foreignTotalCredit = hasOneCurrencySnapshot
-      ? roundCurrency(sourceVouchers.reduce((sum, source) => sum + (source.foreignTotalDebit || 0), 0), 4)
+      ? roundCurrency(sourceVouchers.reduce((sum, source) => sum + (source.foreignTotalDebit || 0), 0), 6)
       : undefined;
     const baseRev: Voucher = {
       id: reversalVoucherId,
