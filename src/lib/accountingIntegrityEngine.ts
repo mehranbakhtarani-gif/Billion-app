@@ -714,7 +714,7 @@ export function runIndependentAuditMode(input: IndependentAuditInput): Independe
 
   // ---- Control 12: Correcting / Reversing Vouchers & Tamper Seal ----
   const tamperBreaches = permanentFyVouchers.filter(
-    (v) => v.integrityHash && !verifyVoucherIntegrityHash(v)
+    (v) => !v.integrityHash || !verifyVoucherIntegrityHash(v)
   );
   const brokenReversals = permanentFyVouchers.filter(
     (v) => v.reversalOfVoucherId && !voucherById.has(v.reversalOfVoucherId)
@@ -723,11 +723,11 @@ export function runIndependentAuditMode(input: IndependentAuditInput): Independe
     addFinding({
       codeKey: 'TAMPER',
       controlArea: 'correcting_vouchers',
-      errorType: 'نقض مهر یکپارچگی (دستکاری احتمالی) سند قطعی',
+      errorType: 'فقدان یا نقض مُهر یکپارچگی سند قطعی',
       severity: 'critical',
       discrepancyAmount: sumIrr(tamperBreaches.map((v) => v.totalDebit)),
       relatedDocuments: tamperBreaches.map((v) => `سند قطعی #${v.voucherNumber} (${v.id})`),
-      probableCause: 'تغییر مستقیم رکورد سند قطعی در حافظه یا فایل پشتیبان خارج از فرآیند سند معکوس',
+      probableCause: 'فقدان مُهر اصالت، یا تغییر مستقیم رکورد سند قطعی در حافظه/فایل پشتیبان خارج از فرآیند سند معکوس',
       suggestedFix: 'مقایسه سند با نسخه پشتیبان قبلی، بررسی Audit Trail و گزارش به مدیر مالی',
     });
   } else if (brokenReversals.length > 0) {
