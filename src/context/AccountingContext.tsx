@@ -65,7 +65,7 @@ import {
 import { generateSafeId, getTodayShamsi } from '../lib/format';
 import { isValidJalaliDate } from '../lib/jalaliCalendar';
 import { getStatutoryParamsForYear } from '../lib/iranStatutoryParams';
-import { mulQtyByIrr, percentOfIrr } from '../lib/moneyMath';
+import { addCurrency, mulQtyByIrr, percentOfIrr } from '../lib/moneyMath';
 import {
   annotateVoucherLinesWithCurrency,
   BASE_CURRENCY_CODE,
@@ -2648,6 +2648,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           chequeId: `chq_inv_${inv.id}`,
           deviceId,
           partyBalances,
+          fxDecimals: currencies.find((cur) => normalizeCurrencyCode(cur.code) === normalizeCurrencyCode(inv.currencyCode))?.decimalPlaces ?? 2,
+          vatRate: getStatutoryParamsForYear(extractFiscalYearFromDate(conversionDate) || profile.fiscalYear, profile.statutoryParamsByYear).vatRate,
         });
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'خطا در تبدیل پیش‌فاکتور به فاکتور فروش.', 'error');
@@ -2657,20 +2659,21 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const isFx = isForeignCurrency(inv.currencyCode) && Number(inv.exchangeRate) > 0;
       const fxRate = isFx ? Number(inv.exchangeRate) : undefined;
       const fxCode = isFx ? normalizeCurrencyCode(inv.currencyCode) : undefined;
+      const fxDecimals = currencies.find((cur) => normalizeCurrencyCode(cur.code) === fxCode)?.decimalPlaces ?? 2;
 
       const buildConversionVoucher = (vNum: number): Voucher | null => {
         if (!plan.voucher) return null;
         const vLines =
           isFx && fxRate
-            ? annotateVoucherLinesWithCurrency(plan.voucher.lines, fxRate, 2)
+            ? annotateVoucherLinesWithCurrency(plan.voucher.lines, fxRate, fxDecimals)
             : plan.voucher.lines;
         const foreignTotalDebit =
           isFx && fxRate
-            ? roundCurrency(vLines.reduce((s, l) => s + (Number(l.foreignDebit) || 0), 0), 2)
+            ? vLines.reduce((sum, line) => addCurrency(sum, line.foreignDebit || 0, fxDecimals), 0)
             : undefined;
         const foreignTotalCredit =
           isFx && fxRate
-            ? roundCurrency(vLines.reduce((s, l) => s + (Number(l.foreignCredit) || 0), 0), 2)
+            ? vLines.reduce((sum, line) => addCurrency(sum, line.foreignCredit || 0, fxDecimals), 0)
             : undefined;
         const base: Voucher = {
           ...plan.voucher,
