@@ -8,6 +8,7 @@ import '@fontsource/vazirmatn/700.css';
 import '@fontsource/vazirmatn/800.css';
 import App from './App.tsx';
 import './index.css';
+import './styles/liquid-glass-foundation.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AccountingProvider } from './context/AccountingContext';
 import { WorkspaceExtensionsProvider } from './context/WorkspaceExtensionsContext';
