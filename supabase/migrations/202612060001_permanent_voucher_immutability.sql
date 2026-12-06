@@ -4,7 +4,7 @@ create or replace function public.holoo_enforce_balanced_voucher_record()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $fn$
 declare
   v_lines jsonb;
   v_line jsonb;
@@ -91,8 +91,7 @@ begin
 
   return new;
 end;
-$;
-
+$fn$;
 -- ============================================================================
 -- Migration 0017: Database-enforced immutability for permanent vouchers.
 -- Draft vouchers remain editable/deletable. A permanent voucher may only be
@@ -201,7 +200,7 @@ create or replace function public.holoo_guard_posted_invoice_mutation()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $fn$
 declare
   v_paid_delta numeric;
   v_credit_delta numeric;
@@ -234,6 +233,18 @@ begin
       raise exception 'POSTED_INVOICE_REQUIRES_INTEGRITY_SEAL_AND_VOUCHER'
         using errcode = '23514';
     end if;
+    return new;
+  end if;
+
+  if old.collection_name <> 'invoices' and new.collection_name = 'invoices' then
+    raise exception 'RECORD_CANNOT_BE_MOVED_INTO_INVOICE_COLLECTION'
+      using errcode = '42501';
+  end if;
+  if old.collection_name = 'invoices' and new.collection_name <> 'invoices' then
+    raise exception 'INVOICE_COLLECTION_CANNOT_BE_CHANGED'
+      using errcode = '42501';
+  end if;
+  if new.collection_name <> 'invoices' then
     return new;
   end if;
 
@@ -301,8 +312,7 @@ begin
 
   return new;
 end;
-$;
-
+$fn$;
 revoke all on function public.holoo_guard_posted_invoice_mutation()
   from public, anon, authenticated, service_role;
 
@@ -318,7 +328,7 @@ create or replace function public.holoo_validate_posted_invoice_links()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $fn$
 declare
   v_invoice_type text;
   v_invoice_status text;
@@ -409,8 +419,7 @@ begin
 
   return new;
 end;
-$;
-
+$fn$;
 revoke all on function public.holoo_validate_posted_invoice_links()
   from public, anon, authenticated, service_role;
 
