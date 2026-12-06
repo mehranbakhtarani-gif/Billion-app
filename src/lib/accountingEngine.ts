@@ -1881,14 +1881,16 @@ export function buildInvoiceVoucherLines(
     const paidChequeIrr = assertStrictIntegerIrr(invoice.paidCheque, 'استرداد چکی برگشت فروش', false);
     const cogsIrr = assertStrictIntegerIrr(cogsTotal, 'بهای تمام‌شده برگشت از فروش', false);
     const netRet = subIrr(grandTotalIrr, vatAmountIrr);
-    lines.push({
-      accountCode: '60201',
-      accountTitle: 'برگشت از فروش کالا',
-      costCenterId: invoice.costCenterId,
-      description: `برگشت از فروش ${invoice.invoiceNumber}`,
-      debit: netRet,
-      credit: 0,
-    });
+    if (netRet > 0) {
+      lines.push({
+        accountCode: '60201',
+        accountTitle: 'برگشت از فروش کالا',
+        costCenterId: invoice.costCenterId,
+        description: `برگشت از فروش ${invoice.invoiceNumber}`,
+        debit: netRet,
+        credit: 0,
+      });
+    }
     if (vatAmountIrr > 0) {
       lines.push({
         accountCode: '30301',
