@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-05T23:57:05.309Z",
+  "generatedAt": "2026-12-06T00:00:32.350Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -465,8 +465,8 @@
     },
     {
       "path": "src/components/InventoryView.tsx",
-      "bytes": 137755,
-      "sha256": "ffd71ecf5d8601f3df0e59defca25f2380ace12d4f7432c87c91a6053e54471a"
+      "bytes": 139741,
+      "sha256": "d64607b3b27549870bbbcd302aa77d781f32fbee0813870e98ffac1400229ab7"
     },
     {
       "path": "src/components/InvoiceInspectorDrawer.tsx",
@@ -860,8 +860,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 200406,
-      "sha256": "25ff7bdfe6ceadaae0ec639f2e8cd7e1ec0ca45ff6b89b7a7b7bbc77bb91fbeb"
+      "bytes": 200449,
+      "sha256": "869b84c2d6abcbecda8a2575f87b8ab2fe1c77307aeda0423423f8413bdd1f8b"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -925,8 +925,8 @@
     },
     {
       "path": "src/lib/accountingEngine.ts",
-      "bytes": 196234,
-      "sha256": "5b09df329867675ee1ba5fb09f405678ef6b6e90624ec34bfd06009eb323483c"
+      "bytes": 197301,
+      "sha256": "b5c29660aa017bfb4ba6c4dfbed442d17667ccce85d631683a696176d3f54ccf"
     },
     {
       "path": "src/lib/accountingIntegrityEngine.ts",
@@ -1530,8 +1530,8 @@
     },
     {
       "path": "tests/qa-stress-security-inventory.test.ts",
-      "bytes": 35906,
-      "sha256": "c851fd65bf6827e638454b6053a0009035ecbe6256a56042335ea67298d50449"
+      "bytes": 38617,
+      "sha256": "eaa9fb5277f540b854388b5afa4bd02dcf587a7a63983b91dc1650c9c270c48d"
     },
     {
       "path": "tests/report-pdf-print-columns.test.ts",
