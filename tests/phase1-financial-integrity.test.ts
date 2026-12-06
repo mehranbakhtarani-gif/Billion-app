@@ -3,12 +3,14 @@ import { createHolooSeedData } from '../src/data/holooSeed';
 import {
   computeAuditReport,
   computeBalanceSheet,
+  computeInvoiceIntegrityHash,
   computePartyBalances,
   computeTrialBalance,
   computeVoucherIntegrityHash,
   filterVouchersForReport,
   planAtomicInvoiceCommit,
   planInvoiceCancellation,
+  verifyInvoiceIntegrityHash,
   verifyVoucherIntegrityHash,
 } from '../src/lib/accountingEngine';
 import { convertForeignToIrr, convertIrrToForeign, roundCurrency } from '../src/lib/currency';
@@ -144,6 +146,54 @@ test('v3 voucher seal detects FX rate, foreign amount and narrative tampering', 
   );
   assert.equal(verifyVoucherIntegrityHash({ ...sealed, description: 'شرح دستکاری‌شده' }), false);
   assert.equal(verifyVoucherIntegrityHash({ ...sealed, voucherNumber: 99 }), true);
+});
+
+test('invoice seal covers immutable tax, FX and item content but not settlement state', () => {
+  const seed = createHolooSeedData('owner_phase1');
+  const product = makeProduct(seed.products[0]);
+  const party = seed.parties.find((p) => p.partyType === 'customer') || seed.parties[0];
+  const payload = makeInvoicePayload(product, party);
+  const invoice = {
+    id: 'inv_sealed_1',
+    ownerId: 'owner_phase1',
+    ...payload,
+    voucherId: 'vch_sealed_1',
+  } as Invoice;
+  const integrityHash = computeInvoiceIntegrityHash(invoice);
+  const sealed = { ...invoice, integrityHash };
+  assert.match(integrityHash, /^iseal1_/);
+  assert.equal(verifyInvoiceIntegrityHash(sealed), true);
+  assert.equal(verifyInvoiceIntegrityHash({
+    ...sealed,
+    items: sealed.items.map((item) => ({ ...item, lineTotal: item.lineTotal + 1 })),
+  }), false);
+  assert.equal(verifyInvoiceIntegrityHash({ ...sealed, vatAmount: 1 }), false);
+  assert.equal(verifyInvoiceIntegrityHash({
+    ...sealed,
+    paidCash: sealed.paidCash + 1,
+    creditAmount: sealed.creditAmount - 1,
+    status: 'settled',
+    lastSettlementVoucherId: 'vch_settlement_1',
+  }), true);
+});
+
+test('atomic invoice planner returns a verifiable seal for a posted sale', () => {
+  const seed = createHolooSeedData('owner_phase1');
+  const product = makeProduct(seed.products[0]);
+  const party = seed.parties.find((p) => p.partyType === 'customer') || seed.parties[0];
+  const plan = planAtomicInvoiceCommit({
+    invoiceId: 'inv_valid_sale',
+    voucherId: 'vch_valid_sale',
+    nextVoucherNumber: 1,
+    ownerId: 'owner_phase1',
+    deviceId: 'device_phase1',
+    payload: makeInvoicePayload(product, party),
+    products: [product],
+    party,
+  });
+  assert.ok(plan.voucher);
+  assert.ok(plan.invoice.integrityHash);
+  assert.equal(verifyInvoiceIntegrityHash(plan.invoice), true);
 });
 
 test('fiscal-year reports use explicit voucher fiscalYear rather than date prefix alone', () => {
