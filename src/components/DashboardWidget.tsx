@@ -189,7 +189,7 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({ onNavigate }) 
   }, [accounts]);
 
   // Aggregate daily revenue & expenses across accounting vouchers, invoices & open petty-cash expenses
-  const { allDailyPoints, recentExpenses } = useMemo(() => {
+  const { allDailyPoints, allRecentExpenses } = useMemo(() => {
     const dayBuckets = new Map<
       string,
       {
@@ -365,9 +365,14 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({ onNavigate }) 
 
     return {
       allDailyPoints: withMovingAvg,
-      recentExpenses: isExpanded ? expenseEntries.slice(0, 30) : expenseEntries.slice(0, 6),
+      allRecentExpenses: expenseEntries,
     };
-  }, [vouchers, invoices, accounts, accountMap, pettyCashItems, includeCogs, millionDivisor, isExpanded]);
+  }, [vouchers, invoices, accounts, accountMap, pettyCashItems, includeCogs, millionDivisor]);
+
+  const recentExpenses = useMemo(
+    () => allRecentExpenses.slice(0, isExpanded ? 30 : 6),
+    [allRecentExpenses, isExpanded]
+  );
 
   // Apply selected range window
   const visibleData = useMemo(() => {
