@@ -1369,6 +1369,10 @@ export default function App() {
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         >
           <motion.div
+            id="mobile-navigation-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="منوی بیشتر"
             className="w-72 max-w-[84vw] bg-white/95 dark:bg-[#161B26]/95 backdrop-blur-2xl h-full border-l border-slate-200 dark:border-white/10 flex flex-col"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
@@ -3325,10 +3329,24 @@ export default function App() {
             type="button"
             whileTap={{ scale: 0.94 }}
             onClick={() => setMobileMenuOpen(true)}
-            className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+            aria-haspopup="dialog"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation-drawer"
+            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
+              mobileMenuOpen || !['dashboard', 'invoices', 'vouchers', 'inventory', 'treasury'].includes(activeModule)
+                ? 'apex-mobile-dock-item--active text-teal-800 dark:text-teal-100'
+                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05]'
+            }`}
           >
-            <Menu className="w-4 h-4" />
-            <span>منوها</span>
+            {(mobileMenuOpen || !['dashboard', 'invoices', 'vouchers', 'inventory', 'treasury'].includes(activeModule)) && (
+              <motion.div
+                layoutId="mobileActiveNav"
+                transition={{ type: 'spring', stiffness: 260, damping: 28, mass: 0.9 }}
+                className="apex-mobile-dock-item__active-glass absolute inset-0 rounded-xl"
+              />
+            )}
+            <Menu className="w-4 h-4 relative z-10" />
+            <span className="relative z-10">بیشتر</span>
           </motion.button>
         </div>
       </nav>
