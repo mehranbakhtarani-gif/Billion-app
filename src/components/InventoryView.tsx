@@ -1703,7 +1703,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                           type="button"
                           onClick={() => setBarcodeProduct(p)}
                           title="چاپ لیبل بارکد کالا"
-                          className="p-1 rounded text-slate-500 hover:text-indigo-700 dark:hover:text-indigo-400 cursor-pointer"
+                          className="p-1 rounded text-slate-500 hover:text-teal-700 dark:hover:text-teal-400 cursor-pointer"
                         >
                           <Barcode className="w-3.5 h-3.5" />
                         </button>
@@ -2004,7 +2004,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
                           <button
                             onClick={() => setBarcodeProduct(p)}
                             title="چاپ لیبل بارکد کالا"
-                            className="p-1 rounded text-slate-500 hover:text-indigo-700 dark:hover:text-indigo-400"
+                            className="p-1 rounded text-slate-500 hover:text-teal-700 dark:hover:text-teal-400"
                           >
                             <Barcode className="w-3.5 h-3.5" />
                           </button>
