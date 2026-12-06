@@ -279,6 +279,8 @@ export interface Invoice {
   creditAmount: number;
   status: InvoiceStatus;
   voucherId?: string;
+  integrityHash?: string; // Seal over immutable commercial/tax content; excludes settlement state.
+  lastSettlementVoucherId?: string; // Latest permanent treasury voucher that settled this invoice.
   items: InvoiceItem[];
   _version?: number;
   updatedByDevice?: string;
