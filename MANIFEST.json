@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T10:26:43.464Z",
+  "generatedAt": "2026-12-06T10:30:38.989Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -150,8 +150,8 @@
     },
     {
       "path": "docs/superpowers/plans/2026-12-06-glass-balanced-ui.md",
-      "bytes": 3041,
-      "sha256": "707a3b3bd424a01b112cd576ac6ebafc70ba9c55abfdc630c4d7b81c363d3863"
+      "bytes": 3765,
+      "sha256": "fa6ab20fb24ab8cf497afbc3f3f45f2df48d24f7a40229216875aadb72375b77"
     },
     {
       "path": "eslint.config.mjs",
@@ -925,8 +925,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 66897,
-      "sha256": "58f2669fcaa634227c317da39ea006929ed79541bc980248bec3162580e2cea3"
+      "bytes": 67098,
+      "sha256": "488677f21f6b04cc8d3cde34e4c18a5f55c32e73224115b0d3d5dc8a40f68d2a"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1480,8 +1480,8 @@
     },
     {
       "path": "tests/glass-ui-shell.test.ts",
-      "bytes": 1516,
-      "sha256": "eb59789e8b125d6996c6829e684f44a7f0040eb00c87c19bdbbd0823648b1dee"
+      "bytes": 1734,
+      "sha256": "12e2a25eb4352acc176c4f812ec837e6e69b8f351b896a377186cac537ba0aaf"
     },
     {
       "path": "tests/independent-supabase-pwa.test.ts",
