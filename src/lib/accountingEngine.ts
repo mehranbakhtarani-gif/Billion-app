@@ -1542,9 +1542,6 @@ export function computeAuditReport(input: {
       tamperedRefs.push(v.id);
       continue;
     }
-    const hasFxMetadata =
-      (v.currencyCode && v.currencyCode !== 'IRR') ||
-      v.lines.some((line) => Boolean(line.fxCurrencyCode) || line.foreignDebit !== undefined || line.foreignCredit !== undefined);
     if (!verifyVoucherIntegrityHash(v) || !v.integrityHash.startsWith('vseal3_')) {
       tamperedIssues.push(`سند قطعی #${v.voucherNumber} (${v.date}) فاقد مُهر اصالت نسل سوم معتبر است یا تمامیت محتوای آن تأیید نمی‌شود.`);
       tamperedRefs.push(v.id);
