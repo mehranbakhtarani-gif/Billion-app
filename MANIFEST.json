@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T10:38:17.642Z",
+  "generatedAt": "2026-12-06T11:14:18.662Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -170,13 +170,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 353999,
-      "sha256": "ccba3e20de8c62c1c0ad456d37463142aa24ee5249aca4b3259244a14eb2cd0d"
+      "bytes": 354275,
+      "sha256": "8cfd1a4e53c3f0f8801379bc5ca7b1429707383b040d4c183f0ce877bb35ddab"
     },
     {
       "path": "package.json",
-      "bytes": 3513,
-      "sha256": "451e7790e4bd9d84de2dc7160311796d662d9ea44ad20d6c103eab056a683352"
+      "bytes": 3536,
+      "sha256": "2a120e4201fdea4eda4b5528159e9e5a4e4676e88c40c70381de142de2bb19b9"
     },
     {
       "path": "public/_redirects",
@@ -270,8 +270,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 181697,
-      "sha256": "3cb2a4252dc4adf31f4d4ae01bf28e646cea9e34df6fc0af8832d89f95d34346"
+      "bytes": 181757,
+      "sha256": "d167e80f988cc6885c71427df4da7b89c1d44f9d90933a676c8a0bab4ea9191e"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -390,8 +390,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 99314,
-      "sha256": "fc5b6b591669f0a22ec809de3649a98d31b402ec7ee0d66953cb96b69993a45b"
+      "bytes": 98128,
+      "sha256": "18a73eb55a82c1cc8c7227c00e49236e3d37bfc607131584109a8a8943ee8432"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -800,8 +800,8 @@
     },
     {
       "path": "src/components/dashboard/BentoSummaryCards.tsx",
-      "bytes": 18876,
-      "sha256": "2de9d72c0113948fe3ec811a46f9e4853400a92ead4ce3abdc442f5551ba73f9"
+      "bytes": 19010,
+      "sha256": "ddd7c3277be027262c66af308e8ecd5ffb2e3d7706a47cd0f9be92bc2e1b4297"
     },
     {
       "path": "src/components/dashboard/DashboardCardExpandModal.tsx",
@@ -835,13 +835,13 @@
     },
     {
       "path": "src/components/dashboard/QuickActionsAndAlertsBentoCard.tsx",
-      "bytes": 6436,
-      "sha256": "ba0d4bbc5588b23c57d44b57827ce3f4f2d4f09de1809f4562798f43301ce7ac"
+      "bytes": 6579,
+      "sha256": "73778903c73e3b221a37cddce2d6d6d1408b30dfd959f2400229a1b1ad201186"
     },
     {
       "path": "src/components/dashboard/RecentInvoicesBentoCard.tsx",
-      "bytes": 12785,
-      "sha256": "9cd7d7fc1206f11cc61b2a7db63dd92328fafec9971aeb3f525933c1187568a6"
+      "bytes": 12928,
+      "sha256": "81ea824193f4b3712379aa33f1ed89e11f4b62df6bbaf1b712e982307d1ee2da"
     },
     {
       "path": "src/components/dashboard/SmartIntelligenceHubPanel.tsx",
@@ -925,8 +925,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 67098,
-      "sha256": "488677f21f6b04cc8d3cde34e4c18a5f55c32e73224115b0d3d5dc8a40f68d2a"
+      "bytes": 68723,
+      "sha256": "4eef8c3cda10c1c58aaf0c1fdda5302b8438b9260d0a8796db8b2908f2a6cf46"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1480,8 +1480,8 @@
     },
     {
       "path": "tests/glass-ui-shell.test.ts",
-      "bytes": 2012,
-      "sha256": "91a504474b7c1177d5e9ddfedc2c5d850fdd28f4b8d7fe2596196dcd2541e671"
+      "bytes": 3436,
+      "sha256": "ab8ce1bee4439e6b791e0f022f1c76bc6bfc8dfd30a3460d235f7daee8727b44"
     },
     {
       "path": "tests/independent-supabase-pwa.test.ts",
