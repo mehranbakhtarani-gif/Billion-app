@@ -1,0 +1,39 @@
+# Billion Liquid Glass Redesign — Implementation Plan
+
+## Approved direction
+
+- Visual language: Glisse Liquid Glass, balanced intensity (option B).
+- Palette: navy and turquoise.
+- Navigation: desktop sidebar plus mobile bottom navigation and a secondary More menu.
+- Motion: expressive transitions and interaction feedback, with reduced-motion support.
+- Themes: light, dark, and Paper.
+- Scope: full UI redesign, delivered incrementally.
+
+## Non-negotiable invariants
+
+1. Do not change accounting calculations, persistence schemas, sync protocols, backup/restore behavior, authentication, or audit semantics as part of visual work.
+2. Keep RTL and Persian typography correct.
+3. Keep transaction tables, ledger rows, monetary values, and data-entry forms opaque/high-contrast. Glass is reserved for navigation, floating controls, overlays, and selected summary surfaces.
+4. Every glass surface must have a graceful opaque fallback. Mark the content behind refraction with `data-glisse-backdrop`; keep marked backdrops decorative and same-origin/CORS-safe.
+5. Respect reduced motion, reduced transparency, and increased contrast.
+6. Keep the existing light/dark/Paper theme model; map Glisse's theme and `--lg-*` tokens to the app theme without replacing the app's theme persistence.
+
+## Delivery sequence
+
+1. **Foundation and compatibility:** inspect current React/Vite/theme architecture, add isolated design tokens and fallback CSS, and verify dependency-lock strategy.
+2. **Dashboard proof of concept:** convert a small, reversible set of dashboard summary surfaces and a navigation prototype; preserve the existing data and handlers.
+3. **Cross-browser validation:** Chrome/Edge, Firefox, Safari/iOS, and Chrome/Android. Verify fallback rendering, keyboard focus, touch targets, RTL, scroll behavior, and reduced motion.
+4. **Page-by-page conversion:** navigation and overlays first, then dashboard, then operational views. Keep dense tables and financial forms on the existing accessible controls unless a Glisse component is a clear fit.
+5. **Regression and release:** run typecheck, lint, test suite, build, PWA/offline checks, and compare screenshots before proposing merge.
+
+## Current repository observations
+
+- The project uses React 19, Vite 8, Tailwind CSS 4, Framer Motion, and a substantial existing theme system.
+- The current app already has light, dark, and Paper theme tokens and reduced-motion handling.
+- The package lock is committed and CI uses `npm ci`; adding Glisse must update `package-lock.json` in the same change. Do not edit only `package.json`.
+- Glisse documents React 18+ support. It provides glass controls, but does not provide a table, textarea, tooltip, popover, accordion, or date picker. Keep existing controls for those cases.
+- Glisse's cross-browser refraction requires the backdrop to be marked with `data-glisse-backdrop`. Without a marked backdrop, other browsers retain frost/rim treatment but do not bend the live page.
+
+## First implementation commit
+
+This commit adds only the isolated Liquid Glass token/fallback layer and this plan. It does not install Glisse or change the live UI. The next code change should be the dashboard proof of concept after dependency installation can be performed reproducibly and the current component contracts are inspected.
