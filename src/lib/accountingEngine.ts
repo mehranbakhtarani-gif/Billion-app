@@ -4938,7 +4938,7 @@ export function planInvoiceCancellation(input: {
         'سند برگشت یکپارچه فاکتور ' + invoice.invoiceNumber + ' — ' + invoice.partyName +
         '؛ شامل سند اصلی #' + origVoucher.voucherNumber +
         (settlementVouchers.length > 0 ? ' و ' + settlementVouchers.length + ' سند تسویه' : ''),
-      voucherType: 'adjustment',
+      voucherType: 'general',
       status: 'permanent',
       totalDebit,
       totalCredit,
