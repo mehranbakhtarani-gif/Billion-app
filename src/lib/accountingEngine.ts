@@ -2938,11 +2938,13 @@ function buildCanonicalVoucherLinesV3(lines: VoucherLine[]): unknown[] {
  * remains excluded so authorized chronological renumbering does not alter financial integrity.
  */
 export function computeVoucherIntegrityHash(
-  v: Pick<Voucher, 'date' | 'voucherType' | 'status' | 'totalDebit' | 'totalCredit' | 'lines'> &
+  v: Pick<Voucher, 'id' | 'ownerId' | 'date' | 'voucherType' | 'status' | 'totalDebit' | 'totalCredit' | 'lines'> &
     Partial<Pick<Voucher, 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId'>>
 ): string {
   const payload = JSON.stringify({
     version: 3,
+    voucherId: v.id,
+    ownerId: v.ownerId,
     date: String(v.date).trim(),
     fiscalYear: v.fiscalYear || null,
     status: v.status,
@@ -2966,7 +2968,7 @@ export function computeVoucherIntegrityHash(
  * Missing seals are handled by the audit engine as an explicit control failure.
  */
 export function verifyVoucherIntegrityHash(
-  v: Pick<Voucher, 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines' | 'integrityHash'> &
+  v: Pick<Voucher, 'id' | 'ownerId' | 'voucherNumber' | 'date' | 'voucherType' | 'totalDebit' | 'totalCredit' | 'lines' | 'integrityHash'> &
     Partial<Pick<Voucher, 'status' | 'fiscalYear' | 'description' | 'currencyCode' | 'exchangeRate' | 'foreignTotalDebit' | 'foreignTotalCredit' | 'referenceId' | 'reversalOfVoucherId'>>
 ): boolean {
   if (!v.integrityHash) return true;
