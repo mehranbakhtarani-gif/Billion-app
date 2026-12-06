@@ -1,3 +1,98 @@
+-- Keep PostgreSQL's numeric range aligned with the JavaScript safe-integer Rial contract.
+-- The prior bigint-only guard accepted values that JavaScript cannot represent exactly.
+create or replace function public.holoo_enforce_balanced_voucher_record()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+declare
+  v_lines jsonb;
+  v_line jsonb;
+  v_debit numeric;
+  v_credit numeric;
+  v_total_debit numeric := 0;
+  v_total_credit numeric := 0;
+  v_header_debit numeric;
+  v_header_credit numeric;
+  v_line_count integer := 0;
+  v_max_safe_rial constant numeric := 9007199254740991;
+begin
+  if new.collection_name <> 'vouchers' or new.deleted_at is not null then
+    return new;
+  end if;
+
+  v_lines := new.payload -> 'lines';
+  if v_lines is null or jsonb_typeof(v_lines) <> 'array' or jsonb_array_length(v_lines) < 2 then
+    raise exception 'Double-entry balance lock: voucher must contain at least 2 lines'
+      using errcode = '22023';
+  end if;
+
+  v_header_debit := coalesce((new.payload ->> 'totalDebit')::numeric, 0);
+  v_header_credit := coalesce((new.payload ->> 'totalCredit')::numeric, 0);
+  if v_header_debit < 0 or v_header_credit < 0
+     or v_header_debit <> trunc(v_header_debit)
+     or v_header_credit <> trunc(v_header_credit)
+     or v_header_debit > v_max_safe_rial
+     or v_header_credit > v_max_safe_rial then
+    raise exception 'Double-entry balance lock: voucher header outside safe integer Rial range'
+      using errcode = '22023';
+  end if;
+
+  for v_line in select value from jsonb_array_elements(v_lines)
+  loop
+    v_line_count := v_line_count + 1;
+    v_debit := coalesce((v_line ->> 'debit')::numeric, 0);
+    v_credit := coalesce((v_line ->> 'credit')::numeric, 0);
+
+    if v_debit::text in ('NaN', 'Infinity', '-Infinity')
+       or v_credit::text in ('NaN', 'Infinity', '-Infinity')
+       or v_debit < 0 or v_credit < 0 then
+      raise exception 'Double-entry balance lock: invalid or negative debit/credit'
+        using errcode = '22023';
+    end if;
+
+    if v_debit <> trunc(v_debit) or v_credit <> trunc(v_credit) then
+      raise exception 'Double-entry balance lock: non-integer Rial debit/credit not allowed'
+        using errcode = '22023';
+    end if;
+
+    if v_debit > v_max_safe_rial or v_credit > v_max_safe_rial then
+      raise exception 'Double-entry balance lock: line outside safe integer Rial range'
+        using errcode = '22003';
+    end if;
+
+    if v_debit = 0 and v_credit = 0 then
+      raise exception 'Double-entry balance lock: zero-amount voucher line not allowed'
+        using errcode = '22023';
+    end if;
+
+    if v_debit > 0 and v_credit > 0 then
+      raise exception 'Double-entry balance lock: dual-sided debit and credit line not allowed'
+        using errcode = '22023';
+    end if;
+
+    v_total_debit := v_total_debit + v_debit;
+    v_total_credit := v_total_credit + v_credit;
+    if v_total_debit > v_max_safe_rial or v_total_credit > v_max_safe_rial then
+      raise exception 'Double-entry balance lock: voucher total outside safe integer Rial range'
+        using errcode = '22003';
+    end if;
+  end loop;
+
+  if v_line_count < 2
+     or v_total_debit <= 0
+     or v_total_debit <> v_total_credit
+     or v_header_debit <> v_total_debit
+     or v_header_credit <> v_total_credit then
+    raise exception 'Double-entry balance lock: header/line totals are not exactly balanced (debit=% vs credit=%)',
+      v_total_debit, v_total_credit
+      using errcode = '22023';
+  end if;
+
+  return new;
+end;
+$;
+
 -- ============================================================================
 -- Migration 0017: Database-enforced immutability for permanent vouchers.
 -- Draft vouchers remain editable/deletable. A permanent voucher may only be
@@ -30,7 +125,6 @@ begin
 
   if tg_op = 'DELETE' then
     if old.collection_name = 'vouchers'
-       and old.deleted_at is null
        and old.payload ->> 'status' = 'permanent'
        and current_setting('holoo.allow_permanent_voucher_reset', true) is distinct from 'on' then
       raise exception 'PERMANENT_VOUCHER_IMMUTABLE_USE_REVERSAL'
@@ -40,7 +134,6 @@ begin
   end if;
 
   if old.collection_name = 'vouchers'
-     and old.deleted_at is null
      and old.payload ->> 'status' = 'permanent'
      and current_setting('holoo.allow_permanent_voucher_reset', true) is distinct from 'on' then
 
