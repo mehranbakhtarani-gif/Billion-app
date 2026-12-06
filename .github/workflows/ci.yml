@@ -10,6 +10,8 @@ on:
       - "audit/fix-holo-1.12"
       - "fix/full-accounting-remediation"
       - "fix/profile-photo-on-main"
+      - "experiment/glisse-liquid-glass"
+  workflow_dispatch:
 
 permissions:
   contents: write
