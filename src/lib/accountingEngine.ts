@@ -1230,36 +1230,66 @@ export function computeAuditReport(input: {
     targetModule: 'inventory',
   });
 
-  // 12. COGS Reconciliation (Invoices vs GL 70101)
+  // 12. COGS Reconciliation (sealed invoice cost snapshots vs GL 70101)
   const glCogsRow = trialBalance.find((r) => r.accountCode === '70101');
-  const glCogs = glCogsRow ? glCogsRow.balanceDebit - glCogsRow.balanceCredit : 0;
-  const prodProfit = computeProductProfitability(scopedInvoices, products, fiscalYear);
-  const invCogs = prodProfit.reduce((s, r) => s + r.estimatedCogs, 0);
-  const cogsDiff = Math.abs(glCogs - invCogs);
-  const cogsMatched = cogsDiff <= 10_000;
+  let glCogsBig = 0n;
+  let invoiceCogsBig = 0n;
+  let cogsAmountsValid = true;
+  const missingCogsSnapshots: string[] = [];
+  try {
+    glCogsBig =
+      BigInt(assertStrictIntegerIrr(glCogsRow?.balanceDebit ?? 0, 'بدهکار بهای تمام‌شده دفتر کل', false)) -
+      BigInt(assertStrictIntegerIrr(glCogsRow?.balanceCredit ?? 0, 'بستانکار بهای تمام‌شده دفتر کل', false));
+    for (const invoice of scopedInvoices) {
+      if (invoice.invoiceType !== 'sale' && invoice.invoiceType !== 'sale_return') continue;
+      for (const item of invoice.items) {
+        if (item.totalCostIrr === undefined) {
+          missingCogsSnapshots.push(`فاکتور ${invoice.invoiceNumber} — ${item.productName}`);
+          continue;
+        }
+        const cost = BigInt(assertStrictIntegerIrr(item.totalCostIrr, 'بهای تمام‌شده ردیف فاکتور', false));
+        invoiceCogsBig += invoice.invoiceType === 'sale' ? cost : -cost;
+      }
+    }
+  } catch {
+    cogsAmountsValid = false;
+  }
+  const cogsDiffBig = glCogsBig >= invoiceCogsBig
+    ? glCogsBig - invoiceCogsBig
+    : invoiceCogsBig - glCogsBig;
+  const cogsDiff = cogsDiffBig > BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number.MAX_SAFE_INTEGER
+    : Number(cogsDiffBig);
+  const cogsMatched = cogsAmountsValid && missingCogsSnapshots.length === 0 && cogsDiffBig === 0n;
+  const cogsHasIncomplete = missingCogsSnapshots.length > 0;
   checks.push({
     id: 'cogs-gl-reconcile',
     title: 'تطبیق بهای تمام‌شده فاکتورهای فروش با حساب ۷۰۱۰۱',
     category: 'حسابرسی انبار و بهای تمام‌شده',
-    status: cogsMatched ? 'pass' : 'warning',
-    severity: cogsMatched ? 'info' : 'warning',
+    status: cogsMatched ? 'pass' : cogsHasIncomplete && cogsDiffBig === 0n ? 'warning' : 'error',
+    severity: cogsMatched ? 'info' : cogsHasIncomplete && cogsDiffBig === 0n ? 'warning' : 'critical',
     summary: cogsMatched
-      ? 'جمع بهای تمام‌شده فاکتورهای فروش و برگشت فروش با مانده حساب ۷۰۱۰۱ منطبق است.'
-      : `اختلاف ${cogsDiff.toLocaleString('en-US')} ریال بین بهای تمام‌شده فاکتورها و مانده حساب ۷۰۱۰۱ مشاهده شد.`,
-    details: cogsMatched
-      ? []
-      : [
-          `بهای تمام‌شده محاسبه‌شده فاکتورها: ${invCogs.toLocaleString('en-US')} ریال`,
-          `مانده حساب معین ۷۰۱۰۱: ${glCogs.toLocaleString('en-US')} ریال`,
-        ],
+      ? 'جمع بهای تمام‌شده قطعی فاکتورهای فروش و برگشت فروش با مانده حساب ۷۰۱۰۱ دقیقاً برابر است.'
+      : !cogsAmountsValid
+        ? 'مبالغ بهای تمام‌شده یا مانده دفتر کل خارج از محدوده عدد صحیح امن است.'
+        : cogsHasIncomplete && cogsDiffBig === 0n
+          ? `${missingCogsSnapshots.length} ردیف فاقد snapshot بهای تمام‌شده است؛ تطبیق کامل ممکن نیست.`
+          : `اختلاف ${cogsDiff.toLocaleString('en-US')} ریال بین snapshot بهای تمام‌شده فاکتورها و مانده حساب ۷۰۱۰۱ وجود دارد.`,
+    details: [
+      ...missingCogsSnapshots.slice(0, 12),
+      ...(cogsDiffBig > 0n ? [
+        `بهای تمام‌شده فاکتورها: ${invoiceCogsBig.toString()} ریال`,
+        `مانده حساب ۷۰۱۰۱: ${glCogsBig.toString()} ریال`,
+      ] : []),
+    ],
     discrepancyAmount: cogsDiff,
     probableCause: !cogsMatched
-      ? 'وجود سند تعدیل بهای تمام‌شده، انحراف قیمت برگشت خرید، یا فاکتور فاقد snapshot بهای خرید.'
+      ? 'حذف snapshot بهای تمام‌شده از فاکتور، تغییر مستقیم کاردکس یا ثبت دستی روی حساب ۷۰۱۰۱.'
       : undefined,
     suggestedFix: !cogsMatched
-      ? 'گزارش بهای تمام‌شده را با گردش حساب ۷۰۱۰۱ تطبیق دهید.'
+      ? 'snapshot لایه‌های FIFO/میانگین هر فاکتور را با گردش انبار و آرتیکل‌های ۷۰۱۰۱ تطبیق دهید؛ آستانه تلورانس مالی اعمال نکنید.'
       : undefined,
-    targetModule: 'reports',
+    targetModule: 'inventory',
   });
 
   // 13. VAT Reconciliation (Invoices vs GL 30301 & 30302)
