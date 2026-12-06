@@ -1889,41 +1889,28 @@ async function startServer() {
     }
   });
 
-  const expressAuthRateMap = new Map<string, { count: number; resetAt: number }>();
-
   async function checkExpressPersistentRateLimit(
     cfg: ValidatedSupabaseConfig | null,
     key: string
-  ): Promise<boolean> {
-    if (cfg) {
-      try {
-        const resp = await fetch(`${cfg.baseUrl}/rest/v1/rpc/holoo_check_and_increment_rate_limit`, {
-          method: 'POST',
-          headers: buildSupabaseHeaders(cfg),
-          body: JSON.stringify({
-            p_rate_key: key,
-            p_max_attempts: 10,
-            p_window_seconds: 180,
-          }),
-          signal: AbortSignal.timeout(4000),
-        });
-        if (resp.ok) {
-          const data = (await resp.json().catch(() => null)) as { allowed?: boolean } | null;
-          if (data && typeof data.allowed === 'boolean') return data.allowed;
-        }
-      } catch {
-        // Fallback to local memory rate limit on transient network error
-      }
+  ): Promise<boolean | null> {
+    if (!cfg) return null;
+    try {
+      const resp = await fetch(`${cfg.baseUrl}/rest/v1/rpc/holoo_check_and_increment_rate_limit`, {
+        method: 'POST',
+        headers: buildSupabaseHeaders(cfg),
+        body: JSON.stringify({
+          p_rate_key: key,
+          p_max_attempts: 10,
+          p_window_seconds: 180,
+        }),
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!resp.ok) return null;
+      const data = (await resp.json().catch(() => null)) as { allowed?: boolean } | null;
+      return data && typeof data.allowed === 'boolean' ? data.allowed : null;
+    } catch {
+      return null;
     }
-    const now = Date.now();
-    const rec = expressAuthRateMap.get(key);
-    if (!rec || now > rec.resetAt) {
-      expressAuthRateMap.set(key, { count: 1, resetAt: now + 3 * 60 * 1000 });
-      return true;
-    }
-    if (rec.count >= 10) return false;
-    rec.count += 1;
-    return true;
   }
 
   async function writeExpressSecurityAudit(
@@ -2184,13 +2171,20 @@ async function startServer() {
       });
       return;
     }
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
-      .split(',')[0]
-      .trim();
+    // Use Express's proxy-aware client IP resolution; never trust a caller-supplied
+    // first X-Forwarded-For value directly for an authentication security control.
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown').trim();
     const allowed = await checkExpressPersistentRateLimit(
       cfg,
       `device-login:${ip}:${workspaceId}:${deviceLabel}`
     );
+    if (allowed === null) {
+      res.status(503).json({
+        error: 'سرویس محدودسازی تلاش‌های ورود در دسترس نیست؛ برای جلوگیری از دور زدن کنترل امنیتی، ورود موقتاً مسدود شد.',
+        code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE',
+      });
+      return;
+    }
     if (!allowed) {
       await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_login', 'rate_limited', `Rate limited from ${ip}`);
       res.status(429).json({

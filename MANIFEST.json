@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T00:16:52.186Z",
+  "generatedAt": "2026-12-06T00:48:37.797Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -55,8 +55,8 @@
     },
     {
       "path": "DATABASE_AUDIT.md",
-      "bytes": 7182,
-      "sha256": "3162ee7fda109daaf917a558a42b93bb701ce88968ebae763c20376d1c0f55e1"
+      "bytes": 7902,
+      "sha256": "65e8842337699e9a3ab35c876e5afa795d2f2107512b2ef3cc43308af9868732"
     },
     {
       "path": "DEEP_ERP_AUDIT_REPORT.md",
@@ -70,8 +70,8 @@
     },
     {
       "path": "MIGRATION_FIREBASE_TO_SUPABASE.md",
-      "bytes": 9960,
-      "sha256": "c2f02cb113d851525a646f0ca98ec18acd86285b6e3fc9bc3fd5af953f8985fd"
+      "bytes": 12799,
+      "sha256": "8d89163b7d2178f070678f4ef907d95594f1ef089f1a5136c7c07ba3c2536500"
     },
     {
       "path": "MULTI_DEVICE_TEST_REPORT.md",
@@ -100,8 +100,8 @@
     },
     {
       "path": "RELEASE_READINESS.md",
-      "bytes": 9280,
-      "sha256": "2f704f0564cfc3362435a05f5064d1fff91b6c9f927d7c1fb65fdd515fe4c3e3"
+      "bytes": 9898,
+      "sha256": "f5c78d2ba4b1c1083f7f4fe8492f884bc1fc512d3aeb15e28a9c6aaa87b8a26e"
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
@@ -260,8 +260,8 @@
     },
     {
       "path": "server.ts",
-      "bytes": 206645,
-      "sha256": "e58c76809fa24253428e89dedd6d3491ebd5cda61907b8d4ac78e12baac49ed6"
+      "bytes": 206663,
+      "sha256": "9f516884d9ecfa527d3836cfd7d5d5f0fe978a0981bfc21c49523ae1a6352966"
     },
     {
       "path": "src/App.tsx",
@@ -1070,8 +1070,8 @@
     },
     {
       "path": "src/lib/iranStatutoryParams.ts",
-      "bytes": 9899,
-      "sha256": "344731c743c1dfd9c93616285df8a8257768b6b6226616f126f3a67240163086"
+      "bytes": 11265,
+      "sha256": "d24de9bad6862171c492d8679be0d634449f3b1e4ee04d83b9ad3b1a2653b05f"
     },
     {
       "path": "src/lib/jalaliCalendar.ts",
@@ -1385,8 +1385,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 51875,
-      "sha256": "2d326a2484bf5595a64f36af9cf4b405d9b7b73e295c4d66153c010dd5b5f03d"
+      "bytes": 52973,
+      "sha256": "952c938be2b4bb79ac11dfbcc6e6d33024652a3265ee70cbfab85278bbf2bc2b"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
@@ -1405,8 +1405,8 @@
     },
     {
       "path": "tests/audit-21-remediation.test.ts",
-      "bytes": 21657,
-      "sha256": "177a3ddd17675055ad71079d22ecc4013d7440bfe2ba385560e3a2807d938bf0"
+      "bytes": 21960,
+      "sha256": "22bfaac9698642afe31d4f0108a460578e1900bed01395da227ee69be6d7f57a"
     },
     {
       "path": "tests/autonomous-deep-erp-audit-regression.test.ts",
@@ -1420,8 +1420,8 @@
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
-      "bytes": 31745,
-      "sha256": "8c6a18107964fd918f36cf4beca12bd5f475eaa2fd1f7ccdeff686a36fd381e8"
+      "bytes": 32646,
+      "sha256": "17aed1cc3dd7cee1c24a0d396ecb1b8cff46b41dfbae240f3c5639576c134ef2"
     },
     {
       "path": "tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts",
@@ -1445,8 +1445,8 @@
     },
     {
       "path": "tests/device-auth-contract.test.ts",
-      "bytes": 9745,
-      "sha256": "78e739b632fd03cc1f4527b5f1de040f2b2f28b5d85e265f83852949fabee996"
+      "bytes": 10702,
+      "sha256": "eefca57bc22d538c521e7f6edc0f1190d256fbcf2bf8dde952b6f820f03fbe23"
     },
     {
       "path": "tests/enterprise-mesh-atomicity-audit.test.ts",
@@ -1600,8 +1600,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 140087,
-      "sha256": "c19931f16c101decff6dc7df4ebedfda136d7ecc4771895606d058e3f5960e7a"
+      "bytes": 140168,
+      "sha256": "edac1c21e01678a2b7e40c3d2db0060a644e3c42b82ea9db97db8451e5aaf067"
     },
     {
       "path": "worker/wrangler.toml",

@@ -23,7 +23,7 @@ import {
   planWarehouseTransfer,
   recalculateInventoryLedger,
 } from '../src/lib/inventoryCostingEngine';
-import { getStatutoryParamsForYear, validateStatutoryParams } from '../src/lib/iranStatutoryParams';
+import { calculateIranMonthlyPayrollTax, getStatutoryParamsForYear, validateStatutoryParams } from '../src/lib/iranStatutoryParams';
 import { convertForeignLinesToBalancedIrr } from '../src/lib/currency';
 import {
   LOCAL_SLM_INFO,
@@ -1233,6 +1233,40 @@ test('Iran Statutory Payroll Engine: Applies 1404 vs 1405 Budget Law progressive
   const p1405 = getStatutoryParamsForYear('1405');
   assert.equal(validateStatutoryParams(p1405).length, 0);
   assert.equal(validateStatutoryParams({ ...p1405, vatRate: 0.9 }).length > 0, true);
+
+  // A finite final band used to leave income above its ceiling completely untaxed.
+  const incompleteBands = [{ upToMonthlyIrr: 1_000, rate: 0.1 }];
+  assert.equal(
+    validateStatutoryParams({ ...p1405, monthlyTaxBrackets: incompleteBands }).some((e) => e.includes('نامحدود')),
+    true
+  );
+  assert.throws(
+    () => calculateIranMonthlyPayrollTax(2_000, 0, incompleteBands),
+    /نامعتبر است/
+  );
+
+  // The unlimited band must be last, and marginal rates must not decrease.
+  assert.throws(
+    () => calculateIranMonthlyPayrollTax(2_000, 0, [
+      { upToMonthlyIrr: null, rate: 0.1 },
+      { upToMonthlyIrr: 1_000, rate: 0.2 },
+    ]),
+    /نامعتبر است/
+  );
+  assert.throws(
+    () => calculateIranMonthlyPayrollTax(2_000, 0, [
+      { upToMonthlyIrr: 1_000, rate: 0.2 },
+      { upToMonthlyIrr: null, rate: 0.1 },
+    ]),
+    /نامعتبر است/
+  );
+  assert.equal(
+    calculateIranMonthlyPayrollTax(2_000, 0, [
+      { upToMonthlyIrr: 1_000, rate: 0.1 },
+      { upToMonthlyIrr: null, rate: 0.2 },
+    ]),
+    300
+  );
 });
 
 test('Smart Audit Engine: Detects permanent voucher tamper-seal breach without mutating original records', () => {
