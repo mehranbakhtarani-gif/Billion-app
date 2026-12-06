@@ -545,3 +545,76 @@ html.theme-paper {
   .apex-billion-sidebar,
   .apex-glass-bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+
+/* Performance pass: keep the glass identity while reducing expensive compositing. */
+.apex-billion-topbar {
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(125%);
+}
+.apex-kpi-card.apex-bento-glass {
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
+  backdrop-filter: blur(10px) saturate(125%);
+}
+.dark .apex-kpi-card.apex-bento-glass {
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+}
+.theme-paper .apex-kpi-card.apex-bento-glass {
+  -webkit-backdrop-filter: blur(8px) saturate(115%);
+  backdrop-filter: blur(8px) saturate(115%);
+}
+@media (max-width: 1023px) {
+  /* Mobile/tablet GPUs struggle most with large, continuously recomposited blur layers. */
+  .billion-app-shell { background-attachment: scroll; }
+  .billion-app-shell::before { content: none; }
+  .apex-billion-topbar,
+  .apex-kpi-card.apex-bento-glass,
+  .dark .apex-kpi-card.apex-bento-glass,
+  .theme-paper .apex-kpi-card.apex-bento-glass,
+  .apex-glass-bar {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .apex-billion-topbar {
+    background: rgba(248,252,253,.94);
+  }
+  .dark .apex-billion-topbar { background: rgba(10,28,43,.96); }
+  .theme-paper .apex-billion-topbar { background: rgba(247,242,231,.96); }
+  .apex-kpi-card.apex-bento-glass {
+    background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(226,245,245,.92));
+    box-shadow: 0 8px 22px -18px rgba(8,47,73,.34), 0 1px 0 rgba(255,255,255,.8) inset;
+  }
+  .dark .apex-kpi-card.apex-bento-glass {
+    background: linear-gradient(145deg, rgba(20,43,59,.98), rgba(9,30,46,.96));
+    box-shadow: 0 8px 22px -18px rgba(0,0,0,.52), 0 1px 0 rgba(255,255,255,.08) inset;
+  }
+  .theme-paper .apex-kpi-card.apex-bento-glass {
+    background: linear-gradient(145deg, rgba(255,253,247,.98), rgba(242,236,220,.96));
+    box-shadow: 0 7px 18px -16px rgba(92,74,46,.28);
+  }
+  .apex-kpi-card.apex-bento-glass::before,
+  .apex-kpi-card.apex-bento-glass::after { display: none; }
+  .apex-kpi-card.apex-bento-glass {
+    transition: border-color 160ms ease;
+  }
+}
+@media (max-width: 640px) {
+  .billion-glass-stage { padding: .2rem; }
+  .billion-dashboard-heading {
+    min-height: 0;
+    padding: 1rem;
+    box-shadow: 0 8px 20px -18px rgba(8,47,73,.32);
+  }
+  .apex-kpi-card.apex-bento-glass {
+    min-height: 0;
+    border-radius: 1.1rem;
+  }
+  .apex-mobile-dock-item__active-glass { box-shadow: none; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .apex-kpi-card.apex-bento-glass:hover {
+    transform: none;
+    box-shadow: inherit;
+  }
+}
