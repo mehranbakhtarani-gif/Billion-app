@@ -115,7 +115,7 @@ begin
     if new.collection_name = 'vouchers'
        and new.deleted_at is null
        and new.payload ->> 'status' = 'permanent'
-       and coalesce(new.payload ->> 'integrityHash', '') = '' then
+       and left(coalesce(new.payload ->> 'integrityHash', ''), 7) <> 'vseal3_' then
       raise exception 'PERMANENT_VOUCHER_REQUIRES_INTEGRITY_SEAL'
         using errcode = '23514';
     end if;
@@ -173,7 +173,7 @@ begin
   if new.collection_name = 'vouchers'
      and new.deleted_at is null
      and new.payload ->> 'status' = 'permanent'
-     and coalesce(new.payload ->> 'integrityHash', '') = '' then
+     and (coalesce(new.payload ->> 'integrityHash', '') = '' or (tg_op = 'UPDATE' and old.payload ->> 'status' is distinct from 'permanent' and left(coalesce(new.payload ->> 'integrityHash', ''), 7) <> 'vseal3_')) then
     raise exception 'PERMANENT_VOUCHER_REQUIRES_INTEGRITY_SEAL'
       using errcode = '23514';
   end if;
@@ -228,7 +228,7 @@ begin
       return new;
     end if;
     if coalesce(new.payload ->> 'invoiceType', '') <> 'proforma'
-       and (coalesce(new.payload ->> 'integrityHash', '') = ''
+       and (left(coalesce(new.payload ->> 'integrityHash', ''), 7) <> 'iseal1_'
             or coalesce(new.payload ->> 'voucherId', '') = ''
             or coalesce(new.payload ->> 'status', '') not in ('issued', 'settled')) then
       raise exception 'POSTED_INVOICE_REQUIRES_INTEGRITY_SEAL_AND_VOUCHER'
@@ -258,7 +258,7 @@ begin
   -- Draft/proforma documents may be edited until they are converted into a posted invoice.
   if old.payload ->> 'invoiceType' = 'proforma' then
     if coalesce(new.payload ->> 'invoiceType', '') <> 'proforma'
-       and (coalesce(new.payload ->> 'integrityHash', '') = ''
+       and (left(coalesce(new.payload ->> 'integrityHash', ''), 7) <> 'iseal1_'
             or coalesce(new.payload ->> 'voucherId', '') = ''
             or coalesce(new.payload ->> 'status', '') not in ('issued', 'settled')) then
       raise exception 'PROFORMA_CONVERSION_REQUIRES_SEALED_INVOICE_AND_VOUCHER'
@@ -355,7 +355,7 @@ begin
   end if;
 
   v_voucher_id := new.payload ->> 'voucherId';
-  if v_voucher_id is null or coalesce(new.payload ->> 'integrityHash', '') = '' then
+  if v_voucher_id is null or left(coalesce(new.payload ->> 'integrityHash', ''), 7) <> 'iseal1_' then
     raise exception 'POSTED_INVOICE_MISSING_VOUCHER_OR_SEAL'
       using errcode = '23514';
   end if;
@@ -369,6 +369,7 @@ begin
 
   if not found
      or v_voucher_payload ->> 'status' is distinct from 'permanent'
+     or left(coalesce(v_voucher_payload ->> 'integrityHash', ''), 7) <> 'vseal3_'
      or v_voucher_payload ->> 'referenceId' is distinct from new.record_id then
     raise exception 'POSTED_INVOICE_VOUCHER_LINK_INVALID'
       using errcode = '23514';
@@ -383,6 +384,7 @@ begin
         and reversal.collection_name = 'vouchers'
         and reversal.deleted_at is null
         and reversal.payload ->> 'status' = 'permanent'
+        and left(coalesce(reversal.payload ->> 'integrityHash', ''), 7) = 'vseal3_'
         and reversal.payload ->> 'referenceId' = new.record_id
         and reversal.payload ->> 'reversalOfVoucherId' = v_voucher_id
         and coalesce(reversal.payload -> 'reversesVoucherIds', '[]'::jsonb) ? v_voucher_id
@@ -424,6 +426,7 @@ begin
 
     if not found
        or v_settlement_payload ->> 'status' is distinct from 'permanent'
+       or left(coalesce(v_settlement_payload ->> 'integrityHash', ''), 7) <> 'vseal3_'
        or left(coalesce(v_settlement_payload ->> 'referenceId', ''), length(v_reference_prefix)) <> v_reference_prefix
        or coalesce((v_settlement_payload ->> 'totalDebit')::numeric, 0) <> v_paid_delta
        or coalesce((v_settlement_payload ->> 'totalCredit')::numeric, 0) <> v_paid_delta then
