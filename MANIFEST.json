@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T12:52:34.731Z",
+  "generatedAt": "2026-12-06T12:53:20.240Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 322,
+  "fileCount": 321,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -27,11 +27,6 @@
       "path": ".github/workflows/ci.yml",
       "bytes": 5819,
       "sha256": "72f890afb013a7c50a82f9d9bf3bbe7fc1cfcb247903869df109e9fd34dc4983"
-    },
-    {
-      "path": ".github/workflows/glisse-preview.yml",
-      "bytes": 2762,
-      "sha256": "bf5979433c405ab917c8d80dba618225a90831f4a034102861f9e81c71f3175c"
     },
     {
       "path": ".github/workflows/migration-ci.yml",
