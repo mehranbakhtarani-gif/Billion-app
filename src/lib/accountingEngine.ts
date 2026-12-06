@@ -36,8 +36,10 @@ import {
   assertStrictIntegerIrr,
   isStrictSafeIntegerIrr,
   mulDivRoundIrr,
+  mulQtyByCurrency,
   mulQtyByIrr,
   percentOfIrr,
+  subCurrency,
   subIrr,
   sumIrrBigInt,
   toExactIrr,
@@ -2535,11 +2537,11 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
         throw new Error(`اطلاعات ارزی ردیف «${item.productName}» ناقص یا نامعتبر است.`);
       }
       const foreignUnit = roundCurrency(item.foreignUnitPrice!, fxDecimals);
-      const foreignGross = roundCurrency(qty * foreignUnit, fxDecimals);
+      const foreignGross = mulQtyByCurrency(qty, foreignUnit, fxDecimals);
       const foreignDiscount = roundCurrency(item.foreignDiscount!, fxDecimals);
       const foreignVat = roundCurrency(item.foreignVatAmount!, fxDecimals);
       if (foreignDiscount > foreignGross) throw new Error(`تخفیف ارزی ردیف «${item.productName}» از مبلغ ناخالص بیشتر است.`);
-      const foreignNet = roundCurrency(foreignGross - foreignDiscount, fxDecimals);
+      const foreignNet = subCurrency(foreignGross, foreignDiscount, fxDecimals);
       const expectedForeignTotal = roundCurrency(foreignNet + foreignVat, fxDecimals);
       if (roundCurrency(item.foreignLineTotal!, fxDecimals) !== expectedForeignTotal) {
         throw new Error(`جمع ارزی ردیف «${item.productName}» با مبلغ ناخالص، تخفیف و مالیات تطابق ندارد.`);
@@ -2553,7 +2555,7 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
           ? 0
           : statutoryVatRate === undefined
             ? foreignVat
-            : roundCurrency(foreignNet * statutoryVatRate, fxDecimals);
+            : mulQtyByCurrency(foreignNet, statutoryVatRate, fxDecimals);
       if (mustValidateVat && foreignVat !== expectedForeignVat) {
         throw new Error(`مالیات ارزی ردیف «${item.productName}» با نرخ قانونی سال مالی تطابق ندارد.`);
       }
@@ -2650,7 +2652,7 @@ export function planAtomicInvoiceCommit(input: AtomicInvoicePlanInput): AtomicIn
       assertStrictIntegerIrr(item.lineTotal, `جمع ردیف (${item.productName})`);
     }
     const lineGrossIrr = isFxInvoice
-      ? convertForeignToIrr(roundCurrency(qty * roundCurrency(item.foreignUnitPrice!, fxDecimals), fxDecimals), fxRate)
+      ? convertForeignToIrr(mulQtyByCurrency(qty, roundCurrency(item.foreignUnitPrice!, fxDecimals), fxDecimals), fxRate)
       : mulQtyByIrr(qty, unitPriceIrr);
     if (itemDiscountIrr > lineGrossIrr) {
       throw new Error(`تخفیف ردیف «${item.productName}» نمی‌تواند از مبلغ ناخالص ردیف بیشتر باشد.`);
