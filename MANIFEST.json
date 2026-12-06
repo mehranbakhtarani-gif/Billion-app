@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-06T00:16:52.186Z",
+  "generatedAt": "2026-12-06T00:27:37.476Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1070,8 +1070,8 @@
     },
     {
       "path": "src/lib/iranStatutoryParams.ts",
-      "bytes": 9899,
-      "sha256": "344731c743c1dfd9c93616285df8a8257768b6b6226616f126f3a67240163086"
+      "bytes": 11265,
+      "sha256": "d24de9bad6862171c492d8679be0d634449f3b1e4ee04d83b9ad3b1a2653b05f"
     },
     {
       "path": "src/lib/jalaliCalendar.ts",
@@ -1385,8 +1385,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 51875,
-      "sha256": "2d326a2484bf5595a64f36af9cf4b405d9b7b73e295c4d66153c010dd5b5f03d"
+      "bytes": 52973,
+      "sha256": "952c938be2b4bb79ac11dfbcc6e6d33024652a3265ee70cbfab85278bbf2bc2b"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
