@@ -77,3 +77,26 @@ Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification a
 **Stage 1–2 status: partially complete; not production-ready.** No production Worker deployment, database DDL, migration, or accounting-data mutation was performed in this execution.
 
 - RLS policy audit: all 42 public tables have at least one policy (47 policies total); no permissive policy with an unconditional TRUE predicate was found. 37 policies target anon and 47 target authenticated; table-level RLS remains enabled across all 42 tables.
+
+
+## Stage 3 — Encryption and key-management hardening (2026-12-07)
+
+### Implemented on main
+
+- New encrypted backup exports now use **PBKDF2-HMAC-SHA-256 at 600,000 iterations** with a random 16-byte salt and **AES-256-GCM** with a random 12-byte IV. Existing v2 exports using 100,000 iterations remain accepted.
+- New encrypted backup creation requires a 12-character passphrase. Decryption continues to accept 6-character legacy passphrases so existing user archives are not locked out.
+- Encrypted backup input is capped at 25 MB; plaintext export is capped at 18 MB. Envelope parsing validates KDF/cipher identifiers, canonical Base64 fields, 16-byte salt, 12-byte IV, minimum GCM tag length, SHA-256 field format, and bounded PBKDF2 iterations before decryption.
+- SHA-256 operations now fail closed when WebCrypto is unavailable; the code no longer labels a non-cryptographic deterministic fingerprint as SHA-256.
+- Offline local-passcode verification now bounds the stored PBKDF2 iteration count (100,000–1,000,000) and validates auth scope, KDF label, salt length and hash format before invoking PBKDF2, preventing malformed local records from requesting unbounded KDF work.
+- Local auto-backup fingerprint documentation and UI error wording now distinguish accidental-corruption detection from cryptographic tamper resistance. The local synchronous fingerprint is not a MAC; encrypted AES-GCM export is the tamper-resistant portable backup.
+- Added regression coverage for stronger passphrases, KDF work factor, wrong password, ciphertext tampering, malformed IV, and malformed offline credential records.
+
+### Stage 3 validation still required
+
+- CI must pass on the final stage-3 source commit.
+- Measure PBKDF2 600,000-iteration latency on supported low-end Android devices before declaring mobile UX performance acceptable.
+- Browser E2E must verify encrypted export/import and wrong-password/tamper rejection on actual mobile browsers.
+- Review whether the automatic local IndexedDB snapshots should be encrypted at rest; they currently use a synchronous deterministic corruption fingerprint, not AES-GCM. Changing that requires a backward-compatible migration and a reliable close/visibility persistence design.
+- Review and remove or wire up the currently session-only `backupSession.ts` passphrase helper; it is not currently connected to the encrypted export UI.
+
+**Stage 3 status: code hardening committed; pending CI and real-device validation.**
