@@ -148,8 +148,12 @@ $function$;
 grant usage, create on schema public to billion_validation_executor;
 grant billion_validation_executor to postgres;
 alter function public.billion_validation_run(text) owner to billion_validation_executor;
+set role billion_validation_executor;
+revoke all privileges on function public.billion_validation_run(text) from public;
+revoke all privileges on function public.billion_validation_run(text) from anon;
+revoke all privileges on function public.billion_validation_run(text) from authenticated;
+revoke all privileges on function public.billion_validation_run(text) from service_role;
+grant execute on function public.billion_validation_run(text) to service_role;
+reset role;
 revoke billion_validation_executor from postgres;
 revoke create on schema public from billion_validation_executor;
-
-revoke all on function public.billion_validation_run(text) from public, anon, authenticated, service_role;
-grant execute on function public.billion_validation_run(text) to service_role;
