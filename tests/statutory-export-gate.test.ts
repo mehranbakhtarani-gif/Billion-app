@@ -177,13 +177,14 @@ assert.equal(maritalAllowancePayroll.employeeInsurance, 34_020_000);
 assert.equal(maritalAllowancePayroll.taxableIncome, 420_980_000, 'Marriage allowance remains taxable until an accountant confirms and configures a valid exemption.');
 assert.equal(maritalAllowancePayroll.incomeTax, 2_098_000);
 
-assert.equal(getIranPayrollTaxBenefitExemptionProration('فروردین ۱۴۰۵', '1405'), (() => {
-  assert.throws(
-    () => buildTtmsSalaryCsv([employee], profile, 'فروردین ۱۴۰۵', 30),
-    /قاعده تجمیعی ۱۱٫۷٪ بخشنامه قبلی/,
-  );
-  return 0;
-})());
+assert.throws(
+  () => getIranPayrollTaxBenefitExemptionProration('فروردین ۱۴۰۵', '1405'),
+  /قاعده تجمیعی ۱۱٫۷٪ بخشنامه قبلی/,
+);
+assert.throws(
+  () => buildTtmsSalaryCsv([employee], profile, 'فروردین ۱۴۰۵', 30),
+  /قاعده تجمیعی ۱۱٫۷٪ بخشنامه قبلی/,
+);
 assert.equal(getIranPayrollTaxBenefitExemptionProration('مهر ۱۴۰۵', '1405'), 4 / 30);
 assert.equal(getIranPayrollTaxBenefitExemptionProration('آبان ۱۴۰۵', '1405'), 1);
 assert.equal(getIranPayrollTaxBenefitExemptionProration('08/1405', '1405'), 1);
