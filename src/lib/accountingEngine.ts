@@ -267,17 +267,19 @@ export function computeBalanceSheet(trialRows: TrialBalanceRow[]): BalanceSheetS
     const netCredit = assertSafeIrrNumber(netCreditBig, `ترازنامه بستانکار حساب ${row.accountCode}`);
     if (row.category === 'asset' && netDebit !== 0) {
       assets.push({ code: row.accountCode, title: row.accountTitle, amount: netDebit });
-    } else if (row.category === 'liability' && netCredit !== 0) {
-      // Reclassify debit-balance VAT input credit (30302) as a Current Asset under Iranian accounting standards
-      if (row.accountCode === '30302' && netDebit > 0) {
-        assets.push({
-          code: row.accountCode,
-          title: `${row.accountTitle} (اعتبار قابل استرداد)`,
-          amount: netDebit,
-        });
-      } else {
-        liabilities.push({ code: row.accountCode, title: row.accountTitle, amount: netCredit });
-      }
+    } else if (row.category === 'liability' && netDebit > 0) {
+      // Debit balances in liability accounts represent advances/receivables, not negative liabilities.
+      // VAT input (30302) is the statutory recoverable-credit case; other debit balances
+      // (for example supplier advances) are also presented as current assets.
+      assets.push({
+        code: row.accountCode,
+        title: row.accountCode === '30302'
+          ? `${row.accountTitle} (اعتبار قابل استرداد)`
+          : `${row.accountTitle} (پیش‌پرداخت / مانده بدهکار)`,
+        amount: netDebit,
+      });
+    } else if (row.category === 'liability' && netCredit > 0) {
+      liabilities.push({ code: row.accountCode, title: row.accountTitle, amount: netCredit });
     } else if (row.category === 'equity' && netCredit !== 0) {
       equity.push({ code: row.accountCode, title: row.accountTitle, amount: netCredit });
     }
