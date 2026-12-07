@@ -198,26 +198,15 @@ export interface DevicePresenceRecord {
   lastSeenMs: number;
 }
 
-// ---------------- MOADIAN 22-CHAR TAX ID GENERATOR ----------------
+// ---------------- MOADIAN OFFICIAL TAX ID SAFETY GATE ----------------
 
-export function generateMoadianTaxId22(invoiceNumber: string, dateStr: string, economicCode?: string): string {
-  // Authentic 22-character structure: 6-char MemoryID + 5-char HexDate + 10-char HexSerial + 1 check char
-  const memRaw = (economicCode || 'A1B2C3').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  const memoryId = `A${memRaw}HOLOO`.slice(0, 6);
-  const dateDigits = dateStr.replace(/[^0-9]/g, '') || '14050101';
-  const dateHex = (parseInt(dateDigits, 10) % 0xfffff).toString(16).toUpperCase().padStart(5, '0');
-  let hash = 0;
-  const seed = `${invoiceNumber}-${dateStr}`;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  const serialHex = hash.toString(16).toUpperCase().padStart(10, '0').slice(0, 10);
-  const body = `${memoryId}${dateHex}${serialHex}`;
-  let sum = 0;
-  for (let i = 0; i < body.length; i++) {
-    sum = (sum + body.charCodeAt(i) * (i + 1)) % 10;
-  }
-  return `${body}${sum}`;
+/**
+ * @deprecated Official Moadian tax IDs are issued by the tax platform and cannot be
+ * derived from an invoice number, date or economic code. Kept as a fail-closed
+ * compatibility shim for any older caller; it deliberately returns no identifier.
+ */
+export function generateMoadianTaxId22(_invoiceNumber: string, _dateStr: string, _economicCode?: string): string {
+  return '';
 }
 
 // ---------------- AMORTIZATION & INSTALLMENT HELPERS ----------------
