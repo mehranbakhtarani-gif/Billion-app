@@ -101,6 +101,8 @@ test('device-key loss cannot silently rotate keys while either backup store cont
   assert.ok(cryptoSource.includes('async function hasExistingEncryptedBackupRecords'));
   assert.ok(cryptoSource.includes("containsEncryptedPayload('holoo_apex_local_backups_v1', 'snapshots')"));
   assert.ok(cryptoSource.includes("containsEncryptedPayload('holoo_apex_operational_db_v1', 'preUpdateBackups')"));
+  assert.ok(cryptoSource.includes("dbName === 'holoo_apex_local_backups_v1'"));
+  assert.ok(cryptoSource.includes("request.result.createObjectStore(storeName, { keyPath: 'id' })"));
   assert.ok(cryptoSource.includes('if (await hasExistingEncryptedBackupRecords())'));
   assert.ok(cryptoSource.includes('automatic key replacement is blocked'));
   assert.ok(cryptoSource.includes('key.extractable === false'));
