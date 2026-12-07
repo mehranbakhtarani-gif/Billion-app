@@ -339,6 +339,9 @@ async function main() {
 
   // 12 & 25. Offline Encrypted Export, Tamper Detection, Restore & Duplicate Guard
   await runCase('Scenarios 12 & 25: Offline AES-256-GCM encrypted backup export, integrity verify & restore', async () => {
+    const backupPanelSource = fs.readFileSync(path.join(ROOT, 'src/components/OfflineFirstControlPanel.tsx'), 'utf8');
+    assert.ok(backupPanelSource.includes('aria-label="رمز عبور برای ساخت پشتیبان رمزنگاری‌شده"'));
+    assert.ok(backupPanelSource.includes('aria-label="رمز عبور برای بازیابی پشتیبان رمزنگاری‌شده"'));
     const snap = JSON.stringify({
       profile: { companyName: 'شرکت ریسندگی آفلاین', fiscalYear: '1404' },
       vouchers: [{ id: 'v_bk_1', voucherNumber: 1, totalDebit: 25_000_000, totalCredit: 25_000_000 }],
