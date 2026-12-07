@@ -115,6 +115,15 @@ assert.equal(allowancePayroll.insurableBase, 431_000_000, 'Child allowance must 
 assert.equal(allowancePayroll.employeeInsurance, 30_170_000);
 assert.equal(allowancePayroll.taxableIncome, 369_830_000, 'Approved housing, food and child allowances must be excluded from taxable income within 1405 limits.');
 assert.equal(allowancePayroll.incomeTax, 0, 'Taxable base after statutory exclusions remains below the 1405 monthly exemption.');
+const allowanceEmployee = {
+  ...employee,
+  baseSalary: 400_000_000,
+  housingAllowance: 9_000_000,
+  foodAllowance: 22_000_000,
+};
+const allowanceTtms = buildTtmsSalaryCsv([allowanceEmployee], profile, 'فروردین ۱۴۰۵', 30);
+const allowanceTtmsRow = allowanceTtms.replace(/^\\uFEFF/, '').split('\\n')[1].split(',');
+assert.equal(allowanceTtmsRow[7], '369830000', 'TTMS export must use the same statutory taxable base as payroll calculation.');
 
 const childAllowanceOnly = calculateEmployeePayroll({
   ...employee,
