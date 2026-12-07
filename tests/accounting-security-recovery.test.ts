@@ -150,6 +150,25 @@ test('Accounting: Fiscal year isolation prevents prior-year vouchers from pollut
 
   const filtered1404 = filterVouchersForReport(combined, { fiscalYear: '1404' });
   assert.equal(filtered1404.length, 1, '1404 scope must include only 1404 vouchers');
+
+  const malformedDateVoucher: Voucher = {
+    ...prevYearVoucher,
+    id: 'vch_invalid_date',
+    date: '',
+  };
+  const shortDateVoucher: Voucher = {
+    ...prevYearVoucher,
+    id: 'vch_short_date',
+    date: '1405',
+  };
+  const strict1405 = filterVouchersForReport(
+    [...seed.vouchers, malformedDateVoucher, shortDateVoucher],
+    { fiscalYear: '1405' }
+  );
+  assert.equal(strict1405.some((v) => v.id === 'vch_invalid_date'), false,
+    'Missing voucher dates must not be included in a fiscal-year report');
+  assert.equal(strict1405.some((v) => v.id === 'vch_short_date'), false,
+    'A year token without the canonical date separator must not be included');
 });
 
 test('Accounting: Multi-currency exact integer-IRR conversion preserves zero rounding drift', () => {
