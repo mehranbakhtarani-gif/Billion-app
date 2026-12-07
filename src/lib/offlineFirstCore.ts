@@ -41,12 +41,12 @@ export function computeSnapshotDigest256Sync(rawJson: string): string {
 export async function computeSnapshotSha256Hex(rawJson: string): Promise<string> {
   const normalized = normalizeSnapshotForHashing(rawJson);
   const subtle = typeof globalThis !== 'undefined' ? globalThis.crypto?.subtle : undefined;
-  if (subtle && typeof TextEncoder !== 'undefined') {
-    const bytes = new TextEncoder().encode(normalized);
-    const digest = await subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  if (!subtle || typeof TextEncoder === 'undefined') {
+    throw new Error('رمزنگاری SHA-256 استاندارد در این محیط در دسترس نیست؛ عملیات حساس متوقف شد.');
   }
-  return computeDeterministicHash256(normalized);
+  const bytes = new TextEncoder().encode(normalized);
+  const digest = await subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 // ==================== 2. THREE OPERATING MODES (LOCAL / ONLINE / HYBRID) ====================
@@ -129,7 +129,10 @@ export function resolveEffectiveOperatingMode(
 
 export const ENCRYPTED_BACKUP_FORMAT = 'holoo-apex-encrypted-backup';
 export const ENCRYPTED_BACKUP_SCHEMA_VERSION = 2;
-const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_ITERATIONS = 100_000; // Offline profile unlock; retained for predictable mobile login latency.
+const BACKUP_PBKDF2_ITERATIONS = 600_000;
+const MIN_BACKUP_PBKDF2_ITERATIONS = 100_000; // Backward compatibility with existing v2 envelopes.
+const MAX_ENCRYPTED_BACKUP_BYTES = 25_000_000;
 const IMPORTED_BACKUP_DIGESTS_KEY = 'holoo_apex_imported_backup_digests_v1';
 
 export interface EncryptedBackupEnvelope {
@@ -220,7 +223,7 @@ export async function encryptBackupEnvelope(
   globalThis.crypto.getRandomValues(salt);
   globalThis.crypto.getRandomValues(iv);
 
-  const key = await deriveAesKeyFromPassphrase(cleanPass, salt, PBKDF2_ITERATIONS);
+  const key = await deriveAesKeyFromPassphrase(cleanPass, salt, BACKUP_PBKDF2_ITERATIONS);
   const plaintextSha256 = await computeSnapshotSha256Hex(snapshotJson);
   const plaintextBytes = new TextEncoder().encode(snapshotJson);
 
@@ -235,7 +238,7 @@ export async function encryptBackupEnvelope(
     schemaVersion: ENCRYPTED_BACKUP_SCHEMA_VERSION,
     createdAt: new Date().toISOString(),
     kdf: 'PBKDF2-SHA256',
-    iterations: PBKDF2_ITERATIONS,
+    iterations: BACKUP_PBKDF2_ITERATIONS,
     cipher: 'AES-256-GCM',
     saltB64: bytesToBase64(salt),
     ivB64: bytesToBase64(iv),
@@ -263,6 +266,12 @@ export async function decryptAndVerifyBackupEnvelope(
   rawEnvelopeJson: string,
   passphrase: string
 ): Promise<BackupVerificationResult> {
+  if (typeof rawEnvelopeJson !== 'string' || rawEnvelopeJson.length === 0 || rawEnvelopeJson.length > MAX_ENCRYPTED_BACKUP_BYTES) {
+    return { ok: false, error: 'حجم فایل پشتیبان رمزگذاری‌شده مجاز نیست.' };
+  }
+  if (typeof passphrase !== 'string' || passphrase.trim().length < 6) {
+    return { ok: false, error: 'رمز عبور فایل پشتیبان باید حداقل ۶ کاراکتر باشد.' };
+  }
   const parsed = safeParseJsonObject(rawEnvelopeJson);
   if (!parsed) {
     return { ok: false, error: 'فایل پشتیبان خراب است یا فرمت JSON معتبر ندارد.' };
@@ -278,22 +287,34 @@ export async function decryptAndVerifyBackupEnvelope(
     };
   }
   const iterations = Number(parsed.iterations);
-  if (!Number.isInteger(iterations) || iterations < 10_000 || iterations > 1_000_000) {
+  if (!Number.isInteger(iterations) || iterations < MIN_BACKUP_PBKDF2_ITERATIONS || iterations > 1_000_000) {
     return { ok: false, error: 'پارامترهای رمزنگاری فایل پشتیبان نامعتبر است.' };
   }
+  const isBase64 = (value: unknown): value is string =>
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length % 4 === 0 &&
+    /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value);
   if (
-    typeof parsed.saltB64 !== 'string' ||
-    typeof parsed.ivB64 !== 'string' ||
-    typeof parsed.ciphertextB64 !== 'string' ||
-    typeof parsed.plaintextSha256 !== 'string'
+    !isBase64(parsed.saltB64) ||
+    !isBase64(parsed.ivB64) ||
+    !isBase64(parsed.ciphertextB64) ||
+    typeof parsed.plaintextSha256 !== 'string' ||
+    !/^[a-f0-9]{64}$/i.test(parsed.plaintextSha256) ||
+    parsed.cipher !== 'AES-256-GCM' ||
+    parsed.kdf !== 'PBKDF2-SHA256' ||
+    parsed.ciphertextB64.length > MAX_ENCRYPTED_BACKUP_BYTES
   ) {
-    return { ok: false, error: 'فیلدهای امنیتی فایل پشتیبان ناقص است.' };
+    return { ok: false, error: 'فیلدهای امنیتی فایل پشتیبان ناقص یا نامعتبر است.' };
   }
 
   try {
     const salt = base64ToBytes(parsed.saltB64);
     const iv = base64ToBytes(parsed.ivB64);
     const ciphertext = base64ToBytes(parsed.ciphertextB64);
+    if (salt.byteLength !== 16 || iv.byteLength !== 12 || ciphertext.byteLength < 16) {
+      return { ok: false, error: 'طول Salt، IV یا داده رمزنگاری‌شده معتبر نیست.' };
+    }
     const key = await deriveAesKeyFromPassphrase(passphrase.trim(), salt, iterations);
     const plainBuf = await globalThis.crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: iv as BufferSource },
