@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "supabase/migration-history/**"
-      - "supabase/replay/bootstrap/**"
       - "scripts/reconstruct-supabase-migrations.mjs"
       - "tests/supabase-migration-archive.test.ts"
       - ".github/workflows/supabase-migration-replay.yml"
@@ -40,7 +39,6 @@ jobs:
           supabase init
           cd ..
           node scripts/reconstruct-supabase-migrations.mjs "$GITHUB_WORKSPACE/.migration-replay/supabase/migrations"
-          cp supabase/replay/bootstrap/00000000000000_live_rls_auto_enable_baseline.sql "$GITHUB_WORKSPACE/.migration-replay/supabase/migrations/00000000000000_live_rls_auto_enable_baseline.sql"
 
       - name: Start disposable local Supabase stack
         working-directory: .migration-replay
@@ -57,7 +55,7 @@ jobs:
           const output = fs.readFileSync('../migration-replay-list.txt', 'utf8');
           const versions = output.split(/\r?\n/).map((line) => line.match(/^\s*(\d{14})\s/)?.[1]).filter(Boolean);
           const archive = JSON.parse(fs.readFileSync('../supabase/migration-history/live-history-2026-12-07.json', 'utf8'));
-          const expected = new Set(['00000000000000', ...archive.entries.map((entry) => entry.version)]);
+          const expected = new Set(['20261123001512', ...archive.entries.map((entry) => entry.version)]);
           const missing = [...expected].filter((version) => !versions.includes(version));
           if (versions.length !== 64 || missing.length > 0) {
             process.stderr.write(output);
