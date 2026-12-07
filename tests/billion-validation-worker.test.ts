@@ -23,7 +23,7 @@ test('Supabase validation function uses strict one-time token auth without JWT g
     resolve(process.cwd(), 'supabase/functions/billion-validation/index.ts'),
     'utf8',
   );
-  assert.match(config, /\\[functions\\.billion-validation\\][\\s\\S]*verify_jwt = false/);
+  assert.match(config, /\[functions\.billion-validation\][\s\S]*verify_jwt = false/);
   assert.ok(edgeFunction.includes('token.length !== 64'));
   assert.ok(edgeFunction.includes('!/^[0-9a-f]{64}$/.test(token)'));
 });
