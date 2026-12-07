@@ -68,8 +68,10 @@ export function filterVouchersForReport(
   return vouchers.filter((v) => {
     if (!includeDrafts && v.status === 'draft') return false;
     if (excludeClosing && v.voucherType === 'closing') return false;
-    if (fyPrefix && typeof v.date === 'string' && v.date.length >= 5) {
-      if (!v.date.startsWith(fyPrefix)) return false;
+    // When a fiscal year is requested, malformed or missing dates must not leak
+    // into an official period report. Only a canonical year-prefixed date is included.
+    if (fyPrefix && (typeof v.date !== 'string' || !v.date.startsWith(fyPrefix))) {
+      return false;
     }
     return true;
   });
