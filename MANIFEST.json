@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T15:22:56.366Z",
+  "generatedAt": "2026-12-07T15:30:41.424Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 338,
+  "fileCount": 340,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -105,8 +105,8 @@
     },
     {
       "path": "RELEASE_READINESS.md",
-      "bytes": 25332,
-      "sha256": "3e97f4acac1cec0786fbafbe20ec3e99cd7f84a62168be2033543475604a162b"
+      "bytes": 26508,
+      "sha256": "7901a35cec6d544de02a37589f3582be3527173b81da48e39a8febaa99440975"
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
@@ -162,6 +162,11 @@
       "path": "docs/POST_MIGRATION_AUTH_AND_WORKER_PARITY_2026-12-07.md",
       "bytes": 22196,
       "sha256": "37d7efffb43f810c939852aad552b8f839f66b77e17c8e89d554dcc25cbfaaa5"
+    },
+    {
+      "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
+      "bytes": 6603,
+      "sha256": "a7107b15d22cf57965105362ffcc798469f6b95f41a32ffd1b80eb4eb650bb44"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -1429,6 +1434,11 @@
       "sha256": "58164657bdd09216ec9dae3fd8e63c37678c796c7443e5f5ae33d98deb877f02"
     },
     {
+      "path": "supabase/migrations/20261207152712_billion_validation_restore_event_fk_indexes.sql",
+      "bytes": 275,
+      "sha256": "d401d03d5acac4b14f93c5cb1886b3963e7f2281315a0c01953bd202febf7e1d"
+    },
+    {
       "path": "supabase/migrations/20261207170000_billion_validation_worker_rpc.sql",
       "bytes": 7686,
       "sha256": "62e6bdedb9dbf465a5778893302428bb711e0cf37f92d8d3c8bef8da52b8207e"
@@ -1495,8 +1505,8 @@
     },
     {
       "path": "tests/billion-validation-schema.test.ts",
-      "bytes": 2093,
-      "sha256": "f48b76c02d7c077fda3a36e5b636983bd7a80b258228f836f53d9f46ab4f5e11"
+      "bytes": 2457,
+      "sha256": "0dd059a133b3e9535977e7c3d26be201cd7e727ee0a7e2354489fd60760e8bfc"
     },
     {
       "path": "tests/billion-validation-worker.test.ts",
