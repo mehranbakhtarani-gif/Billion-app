@@ -67,10 +67,30 @@ test('safety backup inventory closes IndexedDB after successful and failed reads
   assert.ok(source.includes('finally {\n    db?.close();'));
 });
 
+test('new safety snapshots are encrypted at rest and legacy records remain readable', () => {
+  const saveStart = operationalDbSource.indexOf('export async function savePreUpdateSafetyBackup');
+  const listStart = operationalDbSource.indexOf('export async function listPreUpdateSafetyBackups', saveStart);
+  const listEnd = operationalDbSource.indexOf('/** Indexed cursor-based pagination query', listStart);
+  const saveSource = operationalDbSource.slice(saveStart, listStart);
+  const listSource = operationalDbSource.slice(listStart, listEnd);
+  assert.ok(saveSource.includes('getOrCreateLocalBackupDeviceKey()'));
+  assert.ok(saveSource.includes('encryptLocalBackupPayload('));
+  assert.ok(saveSource.includes('encryptedPayload'));
+  assert.ok(saveSource.includes('snapshotJson: _plaintext'));
+  assert.ok(!saveSource.includes('store.put(rec)'));
+  assert.ok(listSource.includes('getLocalBackupDeviceKey()'));
+  assert.ok(listSource.includes('decryptLocalBackupPayload('));
+  assert.ok(listSource.includes("encryptionStatus: 'legacy_plaintext'"));
+  assert.ok(listSource.includes("encryptionStatus: 'unavailable'"));
+  assert.ok(listSource.includes('Never create a replacement key while reading'));
+});
+
 test('safety backup inventory discloses that local safety snapshots are not application-encrypted', () => {
   const panelSource = fs.readFileSync(path.join(root, 'src/components/SafetyBackupManagerPanel.tsx'), 'utf8');
   assert.ok(panelSource.includes('هشدار حریم خصوصی'));
-  assert.ok(panelSource.includes('رمزنگاری مستقل برنامه ندارند'));
+  assert.ok(panelSource.includes('نسخه‌های قدیمی ممکن است هنوز رمزنگاری مستقل برنامه ندارند'));
+  assert.ok(panelSource.includes('رمزگذاری‌شده روی دستگاه'));
+  assert.ok(panelSource.includes('رمزگشایی در دسترس نیست'));
   assert.ok(panelSource.includes('role="note"'));
 });
 
