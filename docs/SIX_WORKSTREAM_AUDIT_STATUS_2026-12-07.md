@@ -93,4 +93,4 @@ Production remains **NOT PRODUCTION READY** until all of the following are evide
 7. Performance, accessibility, privacy/legal, support/SLA and rollback evidence is complete.
 8. Business owner and release owner explicitly authorize Production.
 
-No Production-readiness percentage is claimed while these gates remain open.
+No Production approval is claimed while these gates remain open.
