@@ -2735,10 +2735,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                 <FileCode2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                <span>خروجی صورتحساب الکترونیکی سامانه مودیان (JSON)</span>
+                <span>پیش‌نویس JSON صورتحساب مودیان</span>
               </div>
               <p className="text-slate-500 leading-relaxed">
-                تولید بسته استاندارد TPIS (نوع اول B2B شامل شماره منحصر‌به‌فرد مالیاتی، کد اقتصادی خریدار/فروشنده، اقلام وزنی و ارزش افزوده) آماده ارسال به شرکت معتمد.
+                پیش‌نویس داخلی برای بازبینی؛ قالب فعلی هنوز با آخرین مستندات فنی و محیط آزمایشی رسمی مودیان اعتبارسنجی نشده و برای ارسال به سامانه یا شرکت معتمد قابل استفاده نیست.
               </p>
               <div>
                 <label className="block text-slate-500 mb-1">انتخاب فاکتور فروش</label>
@@ -2779,7 +2779,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
               }}
               className="w-full py-2.5 px-4 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold disabled:opacity-40"
             >
-              دانلود JSON استاندارد سامانه مودیان
+              دریافت پیش‌نویس JSON (غیرقابل ارسال)
             </button>
           </div>
         </div>
