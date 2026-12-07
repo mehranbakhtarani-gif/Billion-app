@@ -360,3 +360,13 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Main subsequently advanced to `f1c228b215f6ddbe56fb025cf2973a4664149c04` through the automated delivery-manifest refresh.
 - Accounting core/architecture estimate adjusted from 80% to 82%; overall six-workstream estimate adjusted from 58% to 59% (41% remains). These are execution estimates, not release certification.
 
+
+
+## Stage 1 — invoice date integrity included in audit engine (2026-12-07)
+
+- Extended the audit engine's date-integrity check to include invoice dates as well as voucher dates. Missing, short, malformed, and impossible Jalali invoice dates are now surfaced with the invoice reference in the audit result.
+- Added regression coverage for an invoice with a short year-only date (`1405`) and asserted that the date-integrity check returns a warning and includes the invoice ID.
+- Initial CI run `47806248078` identified a TypeScript strict-nullability issue in the new test (`relatedRefs` is optional). The test was corrected to use optional chaining; no application logic rollback was needed.
+- Corrected test commit `17af9e8a42b4950d12a96ba8bf75cb1d15ba00d4` passed CI run **47806404511** and GitHub Pages run **47806404547**. TypeScript, full regression suite, production build, and Pages deployment passed.
+- No production accounting records or database state were read or changed.
+
