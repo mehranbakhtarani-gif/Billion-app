@@ -72,6 +72,38 @@ const LAST_CLOSE_KEY = 'holoo_apex_last_close_snapshot_v1';
 const AUTO_CLOSE_PREF_KEY = 'holoo_apex_auto_backup_close_v1';
 let localSnapshotWriteGeneration = 0;
 
+/**
+ * localStorage is shared by tabs. Compare and write in one synchronous task so
+ * an older tab whose encryption finishes late cannot replace a newer close cache.
+ */
+function writeCloseSlotIfNotOlder(snapshot: StoredLocalBackupSnapshot): boolean {
+  try {
+    const raw = localStorage.getItem(LAST_CLOSE_KEY);
+    if (raw) {
+      try {
+        const current = JSON.parse(raw) as { id?: unknown; savedAt?: unknown };
+        if (typeof current.savedAt === 'string') {
+          if (current.savedAt > snapshot.savedAt) return false;
+          if (
+            current.savedAt === snapshot.savedAt &&
+            typeof current.id === 'string' &&
+            current.id !== snapshot.id &&
+            current.id > snapshot.id
+          ) {
+            return false;
+          }
+        }
+      } catch {
+        // Replace a malformed close slot with a verified encrypted record.
+      }
+    }
+    localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(snapshot));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function localSnapshotCryptoContext(snapshot: LocalBackupSnapshot) {
   return {
     recordId: snapshot.id,
@@ -452,7 +484,7 @@ export async function saveSyncCloseSnapshot(params: {
     const snapshot = buildSnapshotObject(params);
     const stored = await encodeStoredLocalSnapshot(snapshot);
     if (generation !== localSnapshotWriteGeneration) return null;
-    localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(stored));
+    if (!writeCloseSlotIfNotOlder(stored)) return null;
     const persisted = await readSyncCloseSnapshot();
     if (
       persisted &&
@@ -503,7 +535,7 @@ export async function saveLocalSnapshot(params: {
   let fallbackSaved = false;
   if (generation === localSnapshotWriteGeneration) {
     try {
-      localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(storedSnapshot));
+      if (!writeCloseSlotIfNotOlder(storedSnapshot)) throw new Error('A newer close snapshot already exists.');
       const persisted = await readSyncCloseSnapshot();
       fallbackSaved = Boolean(
         persisted &&
@@ -607,7 +639,7 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
             try {
               const stored = await getStoredLocalSnapshot(db, syncSnap.id);
               if (stored && typeof stored.encryptedPayload === 'string' && observedGeneration === localSnapshotWriteGeneration) {
-                localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(stored));
+                if (!writeCloseSlotIfNotOlder(stored)) throw new Error('A newer close snapshot already exists.');
                 const fallbackReadBack = await readSyncCloseSnapshot();
                 if (
                   !fallbackReadBack ||
@@ -647,7 +679,7 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
           ) {
             let fallbackEncrypted = observedGeneration === localSnapshotWriteGeneration;
             try {
-              if (fallbackEncrypted) localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(encrypted));
+              if (fallbackEncrypted) fallbackEncrypted = writeCloseSlotIfNotOlder(encrypted);
               const fallbackReadBack = await readSyncCloseSnapshot();
               fallbackEncrypted = Boolean(
                 fallbackReadBack &&
@@ -749,7 +781,7 @@ export async function migrateLegacyLocalSnapshot(snapshotId: string): Promise<bo
       const raw = localStorage.getItem(LAST_CLOSE_KEY);
       if (raw && (JSON.parse(raw) as { id?: unknown }).id === snapshotId) {
         if (observedGeneration !== localSnapshotWriteGeneration) return false;
-        localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(encrypted));
+        if (!writeCloseSlotIfNotOlder(encrypted)) return false;
         const fallbackReadBack = await readSyncCloseSnapshot();
         if (
           !fallbackReadBack ||
