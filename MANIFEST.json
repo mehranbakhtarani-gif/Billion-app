@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T20:13:23.422Z",
+  "generatedAt": "2026-12-07T20:16:03.045Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -665,8 +665,8 @@
     },
     {
       "path": "src/components/PWAInstallButton.tsx",
-      "bytes": 10045,
-      "sha256": "22d96e7bf5428ced3bbaf4bf52ba8cda0fefb32d7b78bfaf4d715bf49f29d637"
+      "bytes": 12030,
+      "sha256": "c8fde9306b0143678665ae20ef553066f324324fd23c2244a2c6a6d2a0ac6d32"
     },
     {
       "path": "src/components/PartiesView.tsx",
@@ -1760,8 +1760,8 @@
     },
     {
       "path": "tests/offline-first-pwa-25-scenarios.test.ts",
-      "bytes": 23622,
-      "sha256": "bfdeb955107b3db76767c6eec5742ab7d9952f9f0f625caa93f3543b2d1e9983"
+      "bytes": 24433,
+      "sha256": "dd9eada81c2927da010c0e7d64f0f069dbe5d98b15fe1525512504bd7cf07b77"
     },
     {
       "path": "tests/pending-approvals-summary.test.ts",
