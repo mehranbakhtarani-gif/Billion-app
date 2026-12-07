@@ -151,6 +151,16 @@ async function decodeStoredLocalSnapshot(stored: StoredLocalBackupSnapshot): Pro
     checksum256: legacyChecksum,
     ...metadata
   } = stored;
+  const baseMetadata = {
+    ...metadata,
+    deviceId: stored.deviceId ?? '',
+    deviceLabel: stored.deviceLabel ?? '',
+    companyName: stored.companyName ?? '',
+    voucherCount: Number.isSafeInteger(stored.voucherCount) ? stored.voucherCount as number : 0,
+    invoiceCount: Number.isSafeInteger(stored.invoiceCount) ? stored.invoiceCount as number : 0,
+    productCount: Number.isSafeInteger(stored.productCount) ? stored.productCount as number : 0,
+    sizeKb: Number.isSafeInteger(stored.sizeKb) ? stored.sizeKb as number : 0,
+  };
   if (typeof encryptedPayload === 'string') {
     try {
       const deviceKey = await getLocalBackupDeviceKey();
@@ -178,7 +188,7 @@ async function decodeStoredLocalSnapshot(stored: StoredLocalBackupSnapshot): Pro
         throw new Error('Invalid decrypted local snapshot payload.');
       }
       return {
-        ...metadata,
+        ...baseMetadata,
         payloadJson: decoded.payloadJson,
         checksum256: decoded.checksum256,
         deviceId: decoded.deviceId,
@@ -192,7 +202,7 @@ async function decodeStoredLocalSnapshot(stored: StoredLocalBackupSnapshot): Pro
       };
     } catch {
       return {
-        ...metadata,
+        ...baseMetadata,
         payloadJson: '',
         encryptionStatus: 'unavailable',
       };
@@ -200,14 +210,14 @@ async function decodeStoredLocalSnapshot(stored: StoredLocalBackupSnapshot): Pro
   }
   if (typeof legacyPayload === 'string') {
     return {
-      ...metadata,
+      ...baseMetadata,
       payloadJson: legacyPayload,
       checksum256: legacyChecksum,
       encryptionStatus: 'legacy_plaintext',
     };
   }
   return {
-    ...metadata,
+    ...baseMetadata,
     payloadJson: '',
     encryptionStatus: 'unavailable',
   };
