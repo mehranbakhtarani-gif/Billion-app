@@ -339,3 +339,13 @@ This closes the CI validation gate for this targeted report-filter correction. I
 - Automated delivery metadata refresh advanced main to 20c6ae299324dcfd3f6c0703a035f298aae6e399 after the tested source commit.
 
 This closes the targeted fiscal-year date-integrity code/CI gate. It does not establish full ledger-to-report reconciliation, statutory acceptance, or production readiness. Remaining accounting validation includes opening/closing carry-forward, reversals, cash-flow classification, VAT-to-ledger reconciliation, and representative multi-year fixtures.
+
+
+## Stage 2 — fresh Supabase advisor recheck (2026-12-07)
+
+- Reconnected to the Billion Supabase project and ran the current combined Security, Performance, and Health issue checks. All three check categories reported `complete`.
+- Security remains at one warning: the authenticated role can execute the device-aware five-argument `public.billion_apply_record_batch` SECURITY DEFINER RPC. This is the documented RPC-only write boundary, with pinned search_path and identity, membership, device, sequence, and record-level authorization checks. It remains a manual negative-test gate; no grant was revoked and no function was changed.
+- Performance still reports 15 unused-index advisories. No index was dropped because current usage counters alone are insufficient evidence for safe removal; query plans and representative workload data are required.
+- No production SQL, grants, policies, functions, data, or secrets were modified or selected during this recheck.
+- The preceding baseline update commit `c58caf213cd0c4d1fac0cfc345fd1364bd232292` passed CI run `47804860210` and GitHub Pages run `47804860351`.
+
