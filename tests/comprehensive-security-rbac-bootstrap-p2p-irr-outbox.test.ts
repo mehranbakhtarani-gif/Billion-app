@@ -788,6 +788,8 @@ console.log('=== Running Comprehensive Security, RBAC, Bootstrap, P2P, IRR & Out
     SUPABASE_SERVICE_ROLE_KEY: 'service_role_test_key',
     SESSION_SIGNING_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef',
     DEVICE_ENROLLMENT_SECRET: 'OLD-REUSABLE-SHARED-SECRET',
+    SHARED_DEVICE_LOGIN_PIN_VERIFIER: 'scrypt$16384$8$1$' + TEST_PIN_SALT + '$' + TEST_PIN_HASH,
+    SHARED_DEVICE_LOGIN_PIN_PEPPER: TEST_PIN_PEPPER,
   };
 
   interface MockGrant {
