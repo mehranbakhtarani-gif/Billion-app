@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T11:08:15.184Z",
+  "generatedAt": "2026-12-07T11:11:36.468Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 325,
+  "fileCount": 326,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -1394,6 +1394,11 @@
       "sha256": "f505ae6b4b3331d4f9bdf0e82cbd77756c87aece909e55863baf445ec510fa5c"
     },
     {
+      "path": "supabase/migrations/20261207000200_holoo_apex_ledger_truncate_guard.sql",
+      "bytes": 1755,
+      "sha256": "06855268b47a7fe24d4c29ae40c301245f3d17bab3d475f12dbadad25e9bfbd7"
+    },
+    {
       "path": "supabase/schema.sql",
       "bytes": 2606,
       "sha256": "211194f02faf0e981f75d0781923318982fa6c38ddabf481354a87b600d58bfc"
@@ -1410,8 +1415,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 65871,
-      "sha256": "a84afd7fb9e83cdffc505176f95811111cc8d50484eb127d16239c66aa0edb48"
+      "bytes": 66521,
+      "sha256": "1d96b2e116b2d28b5042b2904f401687bf0f57099f2dd965a3a3ad5ce288f8da"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
