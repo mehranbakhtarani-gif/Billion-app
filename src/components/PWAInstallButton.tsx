@@ -65,6 +65,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
   return (
     <>
       <button
+        type="button"
         onClick={handleClick}
         title="نصب نسخه موبایل (PWA) و اپلیکیشن دسکتاپ"
         className={`inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 ${
@@ -90,6 +91,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
                 نصب نسخه دسکتاپ و موبایل (PWA) هلو Apex
               </h3>
               <button
+                type="button"
                 onClick={() => setShowGuide(false)}
                 className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                 aria-label="بستن"
@@ -121,6 +123,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
             </div>
 
             <button
+              type="button"
               onClick={() => setShowGuide(false)}
               className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors"
             >
