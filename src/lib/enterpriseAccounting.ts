@@ -880,6 +880,9 @@ export function buildTaminDskFiles(
   const active = employees.filter((e) => e.active);
   const fy = profile.fiscalYear || '1405';
   assertStatutoryParamsVerified(getStatutoryParamsForYear(fy, profile.statutoryParamsByYear), 'فایل تأمین اجتماعی');
+  if (!/^\\d{11}$/.test(String(profile.nationalId || ''))) {
+    throw new Error('شناسه ملی ۱۱ رقمی شرکت برای فایل تأمین اجتماعی ثبت نشده یا نامعتبر است.');
+  }
   let totalGross = 0;
   let totalEmpIns = 0;
   let totalCompIns = 0;
@@ -905,7 +908,7 @@ export function buildTaminDskFiles(
   const karHeader = 'WORKSHOP_NAME,NATIONAL_ID,FISCAL_YEAR,PERIOD,EMPLOYEE_COUNT,TOTAL_GROSS_IRR,EMP_INS_7PCT,COMP_INS_23PCT,TOTAL_TAMIN_30PCT';
   const karRow = [
     sanitizeCsvCell(profile.companyName, true),
-    sanitizeCsvCell(profile.nationalId || '14007892134'),
+    sanitizeCsvCell(profile.nationalId),
     sanitizeCsvCell(fy),
     sanitizeCsvCell(monthLabel, true),
     active.length,
@@ -934,6 +937,9 @@ export function buildTtmsSalaryCsv(
   const active = employees.filter((e) => e.active);
   const fy = profile.fiscalYear || '1405';
   assertStatutoryParamsVerified(getStatutoryParamsForYear(fy, profile.statutoryParamsByYear), 'فایل مالیات حقوق');
+  if (!/^\\d{12}$/.test(String(profile.economicCode || ''))) {
+    throw new Error('کد اقتصادی ۱۲ رقمی شرکت برای فایل مالیات حقوق ثبت نشده یا نامعتبر است.');
+  }
   const header = 'COMPANY,ECONOMIC_CODE,PERIOD,PERSONNEL_CODE,FULL_NAME,GROSS_SALARY_IRR,INSURANCE_DEDUCTION_IRR,TAXABLE_INCOME_IRR,SALARY_TAX_IRR,NET_PAYABLE_IRR';
   const lines = active.map((emp) => {
     const calc = calculateEmployeePayroll(emp, fy, profile.statutoryParamsByYear, periodDays);
@@ -964,8 +970,8 @@ export function buildMoadianInvoiceJson(
     throw new Error('شناسه یکتای مالیاتی ۲۲ کاراکتری صورتحساب معتبر نیست؛ شناسه نمونه تولید نمی‌شود.');
   }
   const sellerTaxId = String(profile.economicCode || profile.nationalId || '').trim();
-  if (!sellerTaxId) {
-    throw new Error('شناسه مالیاتی/اقتصادی فروشنده در تنظیمات شرکت ثبت نشده است.');
+  if (!/^\\d{11,12}$/.test(sellerTaxId)) {
+    throw new Error('شناسه مالیاتی فروشنده باید شناسه ملی ۱۱ رقمی یا کد اقتصادی ۱۲ رقمی معتبر باشد.');
   }
   const vatRatePercent = Math.round(statutoryParams.vatRate * 100);
   const payload = {
