@@ -20,7 +20,7 @@
 | Supabase clean-room replay + private-schema, restore and RBAC integration | `47860613100` on `02afe267` | PASS |
 | Cross-browser/responsive QA + 320 KiB gzip entry budget | `47861057535` on `3dbce68f` | PASS |
 
-The browser and database runs were executed on earlier source commits; subsequent commits through `a79a93e9` were documentation-only. The latest CI and Pages checks passed on the current main commit.
+The browser and database runs were executed on earlier source commits; subsequent commits through `bc817b41` were documentation-only. The latest CI and Pages checks passed on application-source commit `a79a93e9`.
 
 ## Six workstreams
 
