@@ -15,7 +15,7 @@
 | Location | Data / purpose | Current control or limitation |
 |---|---|---|
 | Browser localStorage | Local preferences, session/device metadata, parts of local audit and application state | Browser-profile storage; not encrypted by the application as a whole. |
-| Browser IndexedDB | Local accounting state, outbox, local snapshots and recovery data | Local snapshots are stored as JSON and are not application-level encrypted at rest. |
+| Browser IndexedDB | Local accounting state, outbox, local snapshots and recovery data | New rolling local snapshots and pre-update safety snapshots use AES-256-GCM envelopes with a non-extractable device-local key. Legacy snapshots remain plaintext until a verified migration path runs after restore. Primary operational accounting tables, outbox and other application state are not independently encrypted at the application layer. |
 | Manual backup file | Full accounting/workspace backup | New exports use PBKDF2-HMAC-SHA-256 (600,000 iterations) and AES-256-GCM. Passphrase remains in memory for the current session only. |
 | Legacy backup file | Older JSON backups | Still importable only after an explicit plaintext-data warning. Treat as sensitive unencrypted data. |
 | Supabase | Workspace/accounting data, auth-related records, audit data and snapshots | Project region configured as `eu-west-1`. RLS is enabled on 42/42 previously audited public tables; the private synthetic validation schema is FORCE RLS and has no API-role grants. This does not replace a full access-control audit. |
@@ -32,7 +32,7 @@
 
 ## Known privacy gaps
 
-1. Local IndexedDB/localStorage snapshots remain unencrypted at the application layer. Secure the OS account and browser profile; do not treat these stores as encrypted vaults.
+1. New rolling and pre-update safety backup artifacts are encrypted at the application layer, but legacy plaintext snapshots may remain until migrated. Primary operational IndexedDB tables, localStorage preferences/session metadata and other application state are not independently encrypted. The non-extractable device key protects backup artifacts at rest only against offline inspection of the data stores; it does not protect against active same-origin script execution, XSS, or a compromised browser profile. Secure the OS account and browser profile; do not treat the browser profile as an encrypted vault.
 2. There is no published privacy policy, terms of service, data-processing agreement, subprocessor register, retention schedule, or documented deletion/subject-access workflow in the repository.
 3. No public controller identity, legal address, privacy contact, DPO/contact route, or breach-notification channel is configured in the product documentation.
 4. Supabase and Cloudflare log retention, support access, subprocessors, transfer mechanism, and deletion behavior have not been contractually verified.
@@ -45,3 +45,11 @@
 Before serving customers, the product owner must provide the real legal controller identity and jurisdiction, intended user/customer locations, purposes and legal bases, categories of data, recipients/processors, international transfer mechanism, retention/deletion periods, data-subject rights process, security/breach contact, and support contact. Have qualified privacy counsel review the final notice and processor agreements. If the service is offered to people in the EEA, complete the applicable GDPR assessment rather than assuming that EU-region hosting alone establishes compliance.
 
 Never ask a customer to send passwords, MFA codes, session cookies, API keys, service-role keys, or a full unredacted backup through support. Use minimal redacted diagnostics.
+
+## Local snapshot encryption update — 2026-12-07
+
+- New rolling local snapshots are written as versioned AES-256-GCM envelopes in IndexedDB and in the localStorage close-slot cache. Sensitive payload fields, checksum, company name, device label and record counts are encrypted; only minimal inventory metadata remains outside the ciphertext.
+- New pre-update safety snapshots encrypt snapshot JSON, SHA-256 and the metadata object in the same authenticated envelope. A post-write read-back must confirm encrypted status and exact snapshot/hash equality before the save function returns success.
+- The per-browser-installation key is a non-extractable AES-256-GCM CryptoKey held in IndexedDB. If ciphertext exists but the key is unavailable, automatic key replacement is blocked. This means clearing browser site data, losing the profile, or moving to another device can make local snapshots unrecoverable; encrypted portable exports remain the cross-device recovery mechanism.
+- Legacy plaintext local snapshots remain readable for recovery and are migrated only after successful restore plus verified encrypted persistence. Do not describe the migration as complete for every existing customer profile until it is measured on real devices.
+- Primary operational IndexedDB accounting tables remain plaintext at the application layer. This remains a separate architecture/security workstream and is not solved by encrypting backup artifacts.
