@@ -465,3 +465,11 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 
 - Overall execution estimate remains **59% complete / 41% remaining**. The production Worker v30 mismatch is now confirmed by retrieving and inspecting the deployed source, not merely inferred from version metadata. No Cloudflare deployment or setting was changed.
 - The next safe technical gate is isolated PostgreSQL execution of the candidate migration and negative DML/TRUNCATE/RBAC tests. That gate remains blocked until an isolated Supabase environment is authorized/available; production is not an acceptable test target.
+
+## Stage 2 follow-up — IP-wide login throttling and rate-limit retention (2026-12-07)
+
+- Hardened trusted-device login throttling to use only Cloudflare's edge-derived `cf-connecting-ip`; caller-controlled `x-forwarded-for`, workspace ID, and device label cannot rotate rate-limit buckets. The shared Supabase RPC remains fail-closed and enforces 10 attempts per 180 seconds.
+- Added scheduled cleanup of rate-limit rows older than 48 hours. The maximum supported RPC window is 24 hours; cleanup runs from the existing six-hour Cron Trigger and is isolated from cloud snapshot maintenance with `Promise.allSettled`.
+- Regression tests cover the IP-only key, policy values, no forwarded-header trust, cleanup cutoff, and scheduled invocation.
+- CI run `47820436478` and GitHub Pages run `47820436568` both succeeded. This validates repository source only; it does not deploy the Worker or activate scheduled cleanup in Cloudflare.
+- Overall execution estimate remains **59% complete / 41% remaining**. Production Worker v30 parity, controlled Preview validation, live RBAC/restore tests, physical-device/browser QA, statutory review, commercial/legal decisions, and explicit release approval remain open.
