@@ -418,3 +418,17 @@ Source references reviewed: Social Security 1405 wage-base circular (7 Ordibehes
 **Remaining payroll scope:** the Employee model does not yet represent the 5,000,000 IRR monthly marriage allowance (حق تأهل) specified for 1405, so payroll gross pay and insurance can still be understated for eligible married employees. It needs an explicit employee eligibility/input field and tax treatment confirmed by the accountant. The 1405 tax circular's effective-date/retroactivity must also be confirmed before recalculating earlier monthly periods. The 1405 values remain provisional and official DSK/TTMS exports stay blocked until the company accountant verifies the year's settings.
 
 Latest full CI passed on source commit `cc5cedeb9ea894681cf9562d26bba3835c268af9`: dependency audit, TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification. Pages artifact build/upload also passed; deploy remained skipped by the explicit release approval gate. Automated delivery-manifest refresh advanced main to `a59d7fa42124392631a6cb81e35c3b90944cb412`. No Production database, payroll records, tax submissions, Worker, secrets, routes, bindings or traffic allocations were changed.
+
+
+## Follow-up — marriage allowance modelled; tax treatment remains provisional — 2026-12-08
+
+The prior note that the Employee model lacked the 1405 marriage allowance is superseded by this follow-up:
+- Added accountant-controlled `maritalAllowanceEligible` on Employee and a 5,000,000 IRR/month 1405 statutory parameter.
+- Eligible marriage allowance now contributes to gross pay, the insured wage base and employer cost. It remains taxable by default; a separate tax-exemption cap is configurable but defaults to zero until the accountant confirms whether and to what extent the 1405 tax circular's “family allowance” treatment covers this benefit.
+- ReportsView now exposes a permission-gated per-employee eligibility checkbox. The statutory review panel exposes both the allowance amount and any tax-exempt cap.
+- Legacy custom statutory profiles missing the marriage-allowance fields are also downgraded to provisional and require reapproval.
+- Added regression coverage for gross pay, insured wage, employee insurance and taxable income when marriage allowance is enabled.
+
+The 1405 social-security wage-base circular lists the 5,000,000 IRR marriage allowance among the amounts employers must report and insure. The remaining legal question is its income-tax exemption treatment and the circular's effective date for prior payroll periods; those remain explicit accountant sign-off items. No Production payroll records were changed.
+
+Full CI passed on source commit `93577d427ae4f94f43c9bbe6807ae6fc28b43400`: npm audit, TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification. Pages artifact build/upload passed; deploy remained skipped by release approval gate. Automated delivery-manifest refresh advanced main to `ea416fc40133f53dff5588ad6a4d5d83f9b1b088`.
