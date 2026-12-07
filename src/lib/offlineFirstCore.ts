@@ -2,7 +2,7 @@
  * Offline-First PWA Core Engine for Holoo Apex
  *
  * Provides:
- * 1. Cryptographic SHA-256 & 256-bit deterministic snapshot digests (replacing weak 32-bit FNV-1a)
+ * 1. Cryptographic SHA-256 for security-sensitive checks plus a separate non-cryptographic sync fingerprint
  * 2. AES-256-GCM + PBKDF2-SHA-256 encrypted offline backup export/import with integrity & version checks
  * 3. Duplicate-import guard (prevents re-importing identical backups accidentally)
  * 4. Three independent operating modes: 'local' | 'online' | 'hybrid'
@@ -25,8 +25,8 @@ export function normalizeSnapshotForHashing(rawJson: string): string {
 }
 
 /**
- * Synchronous 256-bit collision-resistant snapshot digest (64 hex chars + byte length).
- * Used on synchronous React render/mutation hot paths where Web Crypto async APIs cannot block.
+ * Synchronous deterministic snapshot fingerprint (64 hex chars + byte length; NOT a cryptographic MAC or tamper-proof checksum).
+ * Used only on synchronous React render/mutation hot paths where Web Crypto async APIs cannot block.
  */
 export function computeSnapshotDigest256Sync(rawJson: string): string {
   const normalized = normalizeSnapshotForHashing(rawJson);
@@ -34,9 +34,9 @@ export function computeSnapshotDigest256Sync(rawJson: string): string {
 }
 
 /**
- * Standard cryptographic SHA-256 hex digest (Web Crypto SubtleCrypto — works 100% offline in
- * modern browsers & Node.js 20+). Falls back cleanly to 256-bit deterministic digest if
- * SubtleCrypto is unavailable in insecure HTTP contexts.
+ * Standard cryptographic SHA-256 hex digest (Web Crypto SubtleCrypto — works offline in
+ * secure modern browsers & Node.js 20+). Fails closed if SubtleCrypto is unavailable; a
+ * non-cryptographic fingerprint must never be presented as a SHA-256 security digest.
  */
 export async function computeSnapshotSha256Hex(rawJson: string): Promise<string> {
   const normalized = normalizeSnapshotForHashing(rawJson);
