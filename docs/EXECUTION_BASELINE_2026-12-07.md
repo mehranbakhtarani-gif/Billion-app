@@ -261,3 +261,20 @@ A fresh catalog-only pass enumerated the current `public` schema without selecti
 - RLS is enabled but `FORCE ROW LEVEL SECURITY` is set on **0** of the 42 tables. This is not automatically a vulnerability: table owners and BYPASSRLS roles have distinct behavior, and the service role is expected to bypass RLS. Still, the deployment/ownership model should be documented and tested so no application-facing connection accidentally runs as a table owner.
 
 This is a current-state catalog inventory, not a content-equivalence comparison against the 22 checked-in migration files. It does not resolve the 58-row live migration ledger divergence, and it does not prove trigger/function behavior under each application role. No SQL, rows, grants, or database objects were changed.
+
+
+## Stage 2 follow-up — explicit migration-source vs live-table reconciliation
+
+Compared the current live `public` table inventory with all 22 SQL files checked into `supabase/migrations`. Fourteen live tables have a direct `CREATE TABLE` definition in the checked-in migration set. The following **28 live tables have no direct `CREATE TABLE` statement in those 22 files**:
+
+- Billion tenant/authz tables: `billion_companies`, `billion_company_devices`, `billion_company_invites`, `billion_company_members`, `billion_operation_log`, `billion_records`.
+- Legacy/parallel Holo tables: `holoo_apex_audit_log`, `holoo_apex_device_enrollment_codes`, `holoo_apex_device_pairing_codes`, `holoo_apex_device_tokens`, `holoo_apex_document_counters`, `holoo_apex_document_number_leases`, `holoo_apex_event_counters`, `holoo_apex_event_entities`, `holoo_apex_events`, `holoo_apex_ledger_journals`, `holoo_apex_ledger_lines`, `holoo_apex_pair_codes`, `holoo_apex_schema_version`, `holoo_apex_sequence_resolutions`, `holoo_apex_sync_conflict_decisions`, `holoo_apex_sync_conflicts`, `holoo_apex_sync_cursors`, `holoo_apex_sync_devices`, `holoo_apex_workspaces`.
+- Legacy auth tables: `holoo_auth_challenges`, `holoo_auth_devices`, `holoo_auth_pairing_codes`.
+
+All 14 tables explicitly created by the checked-in SQL files were present in the live catalog. This is a source-coverage finding, not proof that each of the 28 tables is incorrectly configured: some may originate from older migrations, dashboard SQL, or earlier provisioning paths; dynamic DDL may also evade a direct-statement scan. However, the checked-in migration directory is not a self-contained reproducible schema history for the current 42-table live database.
+
+The 28-table list must be reconciled against the 58-row live migration ledger and authoritative historical SQL before any clean-room replay, disaster recovery certification, or new-environment provisioning. No inferred CREATE TABLE scripts were generated and no live schema was changed.
+
+## CI confirmation
+
+For commit `adc7bd60f97d9a1530675b468b05beff40c35b85`, both CI run `47723034474` and GitHub Pages run `47723034541` completed successfully. The CI automation then refreshed the delivery manifest/checksums and advanced `main` to `ecf506b99f844fb1e7b34ba64d9f4869890b48f3`. This confirms the documentation change passed the repository pipeline; it is not a production release approval.
