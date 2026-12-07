@@ -40,6 +40,8 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     monthlyHousingAllowanceTaxExemptionIrr: 0,
     monthlyFoodAllowanceTaxExemptionIrr: 0,
     childAllowanceTaxExemptionPerChildIrr: 0,
+    maritalAllowancePerMonthIrr: 0,
+    maritalAllowanceTaxExemptionIrr: 0,
     overtimeMultiplier: 1.4, // ماده ۵۹ قانون کار
     monthlyWorkingHoursBase: 220, // مبنای ساعات کار ماهانه قانون کار
   },
@@ -70,6 +72,8 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     monthlyHousingAllowanceTaxExemptionIrr: 9_000_000,
     monthlyFoodAllowanceTaxExemptionIrr: 22_000_000,
     childAllowanceTaxExemptionPerChildIrr: 16_625_550,
+    maritalAllowancePerMonthIrr: 5_000_000,
+    maritalAllowanceTaxExemptionIrr: 0,
     overtimeMultiplier: 1.4,
     monthlyWorkingHoursBase: 220,
   },
@@ -94,7 +98,9 @@ export function getStatutoryParamsForYear(
     const hasReviewedAllowanceRules =
       Number.isSafeInteger(custom.monthlyHousingAllowanceTaxExemptionIrr) &&
       Number.isSafeInteger(custom.monthlyFoodAllowanceTaxExemptionIrr) &&
-      Number.isSafeInteger(custom.childAllowanceTaxExemptionPerChildIrr);
+      Number.isSafeInteger(custom.childAllowanceTaxExemptionPerChildIrr) &&
+      Number.isSafeInteger(custom.maritalAllowancePerMonthIrr) &&
+      Number.isSafeInteger(custom.maritalAllowanceTaxExemptionIrr);
     if (!hasReviewedAllowanceRules) {
       return {
         ...merged,
@@ -231,6 +237,8 @@ export function validateStatutoryParams(params: IranFiscalYearStatutoryParams): 
     ['معافیت مالیاتی مسکن', params.monthlyHousingAllowanceTaxExemptionIrr],
     ['معافیت مالیاتی اقلام مصرفی', params.monthlyFoodAllowanceTaxExemptionIrr],
     ['معافیت مالیاتی حق اولاد', params.childAllowanceTaxExemptionPerChildIrr],
+    ['مبلغ حق تأهل', params.maritalAllowancePerMonthIrr],
+    ['معافیت مالیاتی حق تأهل', params.maritalAllowanceTaxExemptionIrr],
   ] as const) {
     if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
       errors.push(`${label} باید عدد صحیح ریالی امن و غیرمنفی باشد.`);
