@@ -1,4 +1,5 @@
 name: Worker v35 preview health
+# Public GET-only health probe; it never sends credentials or business data.
 
 on:
   push:
