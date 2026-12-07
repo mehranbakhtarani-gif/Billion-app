@@ -63,6 +63,8 @@ async function main() {
   await runCase('Mesh setup dialog traps keyboard focus, supports Escape, and restores prior focus', () => {
     const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
     assert.match(meshModal, /document\.addEventListener\('keydown', handleKeyDown\)/);
+    assert.match(meshModal, /role="dialog"[\s\S]*?aria-modal="true"[\s\S]*?ref=\{dialogRef\}[\s\S]*?tabIndex=\{-1\}/);
+    assert.match(meshModal, /querySelector<HTMLElement>\('button, input, \[tabindex\]:not\(\[tabindex="-1"\]\)'\)/);
     assert.match(meshModal, /event\.key === 'Escape'/);
     assert.match(meshModal, /event\.key !== 'Tab'/);
     assert.match(meshModal, /last\.focus\(\)/);
