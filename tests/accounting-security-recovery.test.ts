@@ -25,7 +25,7 @@ import {
   planWarehouseTransfer,
   recalculateInventoryLedger,
 } from '../src/lib/inventoryCostingEngine';
-import { calculateIranMonthlyPayrollTax, getStatutoryParamsForYear, validateStatutoryParams } from '../src/lib/iranStatutoryParams';
+import { calculateIranMonthlyPayrollTax, calculateStatutoryVatIrr, getStatutoryParamsForYear, validateStatutoryParams } from '../src/lib/iranStatutoryParams';
 import { convertForeignLinesToBalancedIrr } from '../src/lib/currency';
 import {
   LOCAL_SLM_INFO,
@@ -1243,6 +1243,25 @@ test('Iran Statutory Payroll Engine: Applies 1404 vs 1405 Budget Law progressive
   const p1405 = getStatutoryParamsForYear('1405');
   assert.equal(validateStatutoryParams(p1405).length, 0);
   assert.equal(validateStatutoryParams({ ...p1405, vatRate: 0.9 }).length > 0, true);
+  assert.equal(
+    calculateStatutoryVatIrr(1_000_000, '1405', { '1405': { ...p1405, vatRate: 0.05 } }),
+    50_000,
+    'Invoice VAT must honor the configured fiscal-year rate'
+  );
+  assert.equal(
+    calculateStatutoryVatIrr(1_000_000, '1405', { '1405': { ...p1405, vatRate: 0.05 } }, true),
+    0,
+    'VAT-exempt items must remain exempt under custom fiscal-year rates'
+  );
+  assert.throws(
+    () => calculateStatutoryVatIrr(1_000_000, '1405', { '1405': { ...p1405, vatRate: 0.9 } }),
+    /نامعتبر است/
+  );
+  const accountingContextSource = fs.readFileSync(path.join(process.cwd(), 'src/context/AccountingContext.tsx'), 'utf8');
+  assert.ok(accountingContextSource.includes('calculateStatutoryVatIrr(gross, profile.fiscalYear, profile.statutoryParamsByYear'));
+  assert.ok(accountingContextSource.includes('calculateStatutoryVatIrr(serviceFeeTotal, profile.fiscalYear, profile.statutoryParamsByYear'));
+  assert.ok(!accountingContextSource.includes('Math.round(gross * 0.1)'));
+  assert.ok(!accountingContextSource.includes('Math.round(serviceFeeTotal * 0.1)'));
 
   // A finite final band used to leave income above its ceiling completely untaxed.
   const incompleteBands = [{ upToMonthlyIrr: 1_000, rate: 0.1 }];
