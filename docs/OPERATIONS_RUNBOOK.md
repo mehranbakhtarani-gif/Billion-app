@@ -117,3 +117,12 @@ The business owner must assign and approve:
 - Final Production release approver.
 
 Until these are assigned and tested, Billion.co remains **NOT PRODUCTION READY**.
+
+## Automated release-safety regression — 2026-12-07
+
+- Added `tests/release-safety-gates.test.ts` to the required `npm test` suite.
+- The regression asserts that GitHub Pages deployment remains gated by the explicit owner-controlled repository variable `BILLION_PIN_ROLLOUT_APPROVED == 'true'`, and that deployment depends on a successful build.
+- It also asserts that the version-specific Worker Preview health workflow remains manually invocable and GET-only, transmits no credentials, and that the isolated validation Worker smoke workflow remains manual and does not target the Production Worker.
+- CI run `47909658511` passed on source checkpoint `da3898959e8f016f07b2267bf22f23757fc527fd`: dependency audit, TypeScript, ESLint, full test suite (including the new release-gate contract), production build and delivery manifest/checksum verification.
+- Pages build and artifact upload passed on run `47909657917`; the deploy job was skipped by the existing owner-approval gate. This is expected and is not a production deployment.
+- Browser/responsive QA run `47909657877` was still running at the time of this note. Its outcome must be checked separately.
