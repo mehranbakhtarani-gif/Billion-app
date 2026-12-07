@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T20:58:12.543Z",
+  "generatedAt": "2026-12-07T21:01:36.310Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -240,8 +240,8 @@
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 56119,
-      "sha256": "b0930d2669e439cd5f6eeaa78adf9b15149b600b68ca883006a40b347a3420f6"
+      "bytes": 57954,
+      "sha256": "931f79f1dd210a83e39a8688acdf9ab5e8fa8d039857c7a317680c4c778c9f9e"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -610,8 +610,8 @@
     },
     {
       "path": "src/components/InvoicesView.tsx",
-      "bytes": 243540,
-      "sha256": "678e57dffb7814b4e813127c1bc7f1a9dc02285bb08fa9ea18440bc778ee2056"
+      "bytes": 242930,
+      "sha256": "f8c2d75c8b1eb796dd6640021b4fb2a32091d94c97a6638f5ded164888a83fdb"
     },
     {
       "path": "src/components/LiveFxTickerCard.tsx",
@@ -1090,8 +1090,8 @@
     },
     {
       "path": "src/lib/apexExtensions.ts",
-      "bytes": 21551,
-      "sha256": "9e3aed628a542ac61698fee6b2566f0899c43e8f0d59484859ddd0d7e03698d2"
+      "bytes": 20979,
+      "sha256": "5be782e348d347e419ba85c41ef5ec9fa3cd8f62cd373c7900899fb56d209e06"
     },
     {
       "path": "src/lib/audioFeedback.ts",
@@ -1715,8 +1715,8 @@
     },
     {
       "path": "tests/integration.test.ts",
-      "bytes": 13309,
-      "sha256": "8787dbcae54694c27955bd6e3de2a118a722c99147e2524ab2f4fc727ae05939"
+      "bytes": 13394,
+      "sha256": "72b5336b2f6b9b757371cce05f5a4320c1f90e2d8dda5dc48ba966ebfbd10916"
     },
     {
       "path": "tests/lifecycle-audit-and-offline-ai.test.ts",
@@ -1750,8 +1750,8 @@
     },
     {
       "path": "tests/moadian-qr-safety.test.ts",
-      "bytes": 772,
-      "sha256": "ad5c985e746b5358e4165be26220f8e7ef792cf80e299534ce9604a0d3623c03"
+      "bytes": 1562,
+      "sha256": "6a742737deff3de31ed255011e8837ef4f1b71f3a4503a83bb95aa738e25215d"
     },
     {
       "path": "tests/module-preloader-policy.test.ts",
