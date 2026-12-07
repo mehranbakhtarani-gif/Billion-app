@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T18:48:35.629Z",
+  "generatedAt": "2026-12-07T18:53:39.352Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 365,
+  "fileCount": 368,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -179,6 +179,11 @@
       "sha256": "7e21d3f5f231fc06a0a36d9b4f3171f6a2d03c3e5b61df4d948a8bae18047d8c"
     },
     {
+      "path": "docs/LOCAL_BACKUP_ENCRYPTION_DESIGN_2026-12-07.md",
+      "bytes": 9541,
+      "sha256": "e0891f0755fe0ad140ec2f43131b4caaebf4aeb31c1dd6d696e7b890ff48c51d"
+    },
+    {
       "path": "docs/MIGRATION_LINEAGE_RECONCILIATION_2026-12-07.md",
       "bytes": 7298,
       "sha256": "b45882554c05410a947eff51ccf1a48a0b9dfac10974f23aeb35138e6e102d64"
@@ -220,8 +225,8 @@
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 18929,
-      "sha256": "a7d5f239eafa4d26a8c5639daff8a4afb955c0671a9499804697ba2db3b93898"
+      "bytes": 20499,
+      "sha256": "1c542515ffd27a56722bd66b3ea4183069e5bdcad7e19cc1c084d3444b8330e0"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -265,8 +270,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3731,
-      "sha256": "6106c31312b1e7739a8c8ba114e7996f4f9c72f4672068580ee72e6c8ed60a10"
+      "bytes": 3772,
+      "sha256": "e8990f24631e461b922f99a66916f6c2385b7559ebf7fde68df53ef8a7803746"
     },
     {
       "path": "playwright.config.mjs",
@@ -1204,6 +1209,11 @@
       "sha256": "ba2e346042cd12425e3178868a6376beb69b417f70a0656a585fc3e00283c8d5"
     },
     {
+      "path": "src/lib/localBackupCrypto.ts",
+      "bytes": 10879,
+      "sha256": "76ad9db4d9b2c028eae587647d742f9d31b8a20775444e8c3fac6130fd56b3a8"
+    },
+    {
       "path": "src/lib/localFolderDexieDb.ts",
       "bytes": 48960,
       "sha256": "2ed9a8fba645724abd4aa75e62d4669dd78a0665a34974f1a74ee6d3172c0c0e"
@@ -1697,6 +1707,11 @@
       "path": "tests/lifecycle-audit-and-offline-ai.test.ts",
       "bytes": 18934,
       "sha256": "cd8f4985c30a897b9e85e622a1d8ec7edf03e8949e66e22016855d9896db5b74"
+    },
+    {
+      "path": "tests/local-backup-crypto.test.ts",
+      "bytes": 2495,
+      "sha256": "74fc6508535d8a1f158a416662fcdbdc08ec21579b4e2bed620268bc744f0ce5"
     },
     {
       "path": "tests/local-backup-persistence-integrity.test.ts",
