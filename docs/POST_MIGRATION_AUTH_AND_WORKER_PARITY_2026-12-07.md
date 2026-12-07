@@ -159,3 +159,13 @@ The earlier sections above are historical checkpoints. Current status supersedes
 - Added a negative test confirming `POST /api/supabase/sync` rejects a request without the CSRF header, and a positive-authentication/payload-validation test confirming the same session passes authentication and reaches the empty-payload 400 validation response.
 - Commit: `be4566a06674f7b23ec8e3ae3e435ebd1cbc7a50`. CI run `47833831858` passed dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. Pages run `47833831777` passed build and deploy.
 - These are mocked integration tests, not a live production restore drill. The canary remains v35 1% / v30 99%; no production business data was read or written by these new tests.
+
+
+### Legacy snapshot synchronization round-trip regression — 2026-12-07
+
+- Extended the mocked Supabase Worker integration harness to support exact-owner and backup-prefix reads for the legacy workspace table.
+- Added a complete legacy session round trip: create a `sbw1` session, submit a CSRF-protected initial full-snapshot sync, verify server revision 1, pull the stored snapshot, validate the original accounting collections and workspace marker, verify the persisted idempotency operation ID, and list the retained cloud backup.
+- No production Supabase rows were inserted or modified; all sync and backup writes in this test are intercepted by the test mock.
+- Commits: round-trip test `d360d9e161733dc8ccc8242a6a12b88e585f3d42`; wildcard mock correction `a7ba5c4f4c32545110d4849107d1c6aba4235859`; sync metadata assertion correction `352334f3be286f6e2eb98b2e7e0a49e08f195f1a`.
+- CI run `47834706235` passed dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. Pages run `47834706263` passed build and deploy.
+- This closes the mocked legacy setup/login/pull/sync/backup contract gap in code tests; it does not replace a live isolated workspace test or a production restore drill. The Worker canary remains v35 1% / v30 99% pending external smoke tests.
