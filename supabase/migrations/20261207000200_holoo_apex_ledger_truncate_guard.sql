@@ -29,11 +29,36 @@ BEGIN
             HINT = 'Reconcile and apply the authoritative historical schema migrations before this forward-only remediation.';
   END IF;
 
+  IF to_regprocedure('public.holoo_apex_reject_ledger_mutation()') IS NULL THEN
+    RAISE EXCEPTION 'required_ledger_immutability_trigger_function_missing'
+      USING ERRCODE = '55000';
+  END IF;
+
   FOREACH v_signature IN ARRAY v_required_functions LOOP
     IF to_regprocedure(v_signature) IS NULL THEN
       RAISE EXCEPTION 'required_holoo_function_missing: %', v_signature
         USING ERRCODE = '55000',
               HINT = 'Reconcile and apply the authoritative historical schema migrations before this forward-only remediation.';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_catalog.pg_proc p
+      WHERE p.oid = to_regprocedure(v_signature)
+        AND p.prosecdef
+        AND p.proconfig @> ARRAY['search_path=public']
+    ) THEN
+      RAISE EXCEPTION 'unexpected_holoo_function_security_contract: %', v_signature
+        USING ERRCODE = '55000',
+              HINT = 'Review the live function definition and grants before adapting this migration.';
+    END IF;
+
+    IF has_function_privilege('anon', to_regprocedure(v_signature), 'EXECUTE')
+       OR has_function_privilege('authenticated', to_regprocedure(v_signature), 'EXECUTE')
+       OR NOT has_function_privilege('service_role', to_regprocedure(v_signature), 'EXECUTE') THEN
+      RAISE EXCEPTION 'unexpected_holoo_function_acl: %', v_signature
+        USING ERRCODE = '55000',
+              HINT = 'Review the live function ACL before adapting this migration.';
     END IF;
   END LOOP;
 END;
