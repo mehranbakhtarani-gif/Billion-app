@@ -395,6 +395,22 @@ assert.equal(objectWorkspaceAuthState.status, 502, 'Unexpected JSON shape must f
 assert.equal((await objectWorkspaceAuthState.json() as { code?: string }).code, 'WORKSPACE_AUTH_STATE_INVALID_RESPONSE');
 workspaceAuthStateResponseMode = 'array';
 
+const customStatusCallStart = calls.length;
+const customStatusResponse = await worker.fetch(
+  request('/api/supabase/status'),
+  { ...env, SUPABASE_TABLE_NAME: 'custom_workspace_table' },
+  context,
+);
+assert.equal(customStatusResponse.status, 200);
+const customStatusBody = await customStatusResponse.json() as { configured?: boolean; tableReady?: boolean; tableName?: string };
+assert.equal(customStatusBody.configured, true);
+assert.equal(customStatusBody.tableReady, true);
+assert.equal(customStatusBody.tableName, 'custom_workspace_table');
+const customStatusCall = calls.slice(customStatusCallStart).find((call) => call.url.includes('custom_workspace_table'));
+assert.ok(customStatusCall, 'Worker status probe must use the configured workspace table');
+assert.equal(customStatusCall?.method, 'GET');
+
+
 
 
 const diagnosticCallStart = calls.length;
