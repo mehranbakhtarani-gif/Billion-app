@@ -1102,6 +1102,13 @@ try {
     context,
   );
   assert.equal(legacyForeignBackupDelete.status, 403, 'A workspace must not delete another workspace backup');
+  const malformedBackupDelete = await worker.fetch(
+    request('/api/supabase/backups/%E0%A4%A', 'DELETE', {}, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(malformedBackupDelete.status, 400, 'Malformed percent-encoding in backup IDs must be rejected cleanly');
+  assert.equal(((await malformedBackupDelete.json()) as { code?: string }).code, 'BACKUP_ID_INVALID');
   assert.equal(
     calls.filter((call) => call.method === 'DELETE' && call.url.includes('holoo_apex_workspaces')).length,
     deleteCallsBeforeGuards,
