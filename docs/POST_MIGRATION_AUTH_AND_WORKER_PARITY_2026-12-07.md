@@ -112,3 +112,15 @@ Smoke test: Cloudflare Browser Rendering fetched `GET /api/health` from the immu
 This completes Preview deployment and a read-only health smoke test only. It does not certify end-to-end authentication, database connectivity, Cron cleanup, or production readiness. Preview URLs are publicly reachable; do not send credentials or real business data to them.
 
 Additional Preview isolation check: read-only `GET /api/supabase/status` returned HTTP 200 with `configured:false`, `connected:false`, `tableReady:false`, and `errorCode: NOT_CONFIGURED`. This confirms the Preview has no Supabase backend binding and did not connect to Production. No authentication or write route was called.
+
+## Production rate-limit table authorization and cleanup preflight (read-only)
+
+Verified directly against Supabase project `pnzxxdaxvjfacztussxl` after implementing the Worker-side 48-hour cleanup:
+
+- `holoo_apex_auth_rate_limits` has RLS enabled.
+- `anon` and `authenticated` have no direct SELECT/INSERT grants; the table's explicit client policy denies all commands with `USING(false)` and `WITH CHECK(false)`.
+- `service_role` retains SELECT/INSERT/UPDATE/DELETE privileges required by the limiter and cleanup.
+- An index exists on `updated_at` (`idx_holoo_apex_auth_rate_limits_updated`) to support age-based pruning.
+- Read-only count: 3 rows total, 2 rows older than 48 hours at inspection time. No rows were deleted or changed.
+
+The Worker cleanup is not active in Production until the separately approved Worker rollout. These two stale rows remain untouched pending that rollout; do not claim cleanup has run in Production.
