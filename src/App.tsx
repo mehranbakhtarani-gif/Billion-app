@@ -69,7 +69,6 @@ import {
 import { ActiveModule } from './types/accounting';
 import { useAccounting } from './context/AccountingContext';
 import { useWorkspaceExtensions } from './context/WorkspaceExtensionsContext';
-import { DashboardView } from './components/DashboardView';
 import { MeshInitialSetupModal } from './components/MeshInitialSetupModal';
 import { PeerMeshSyncButton } from './components/PeerMeshSyncButton';
 import { SyncConflictResolutionModal } from './components/SyncConflictResolutionModal';
@@ -93,6 +92,7 @@ import { HOLOO_DEVICE_LABELS } from './lib/deviceAuth';
 import financeDirectorAvatar from './assets/images/avatar_finance_director_1795265732394.jpg';
 
 import {
+  loadDashboardView,
   loadAccountsView,
   loadAuditView,
   loadBrandStudioView,
@@ -121,6 +121,7 @@ import {
 } from './lib/modulePreloader';
 
 // Lazy-loaded secondary views & drawers backed by the shared prefetch cache (instant switch once warm)
+const DashboardView = lazy(loadDashboardView);
 const InvoicesView = lazy(loadInvoicesView);
 const VouchersView = lazy(loadVouchersView);
 const AuditView = lazy(loadAuditView);
