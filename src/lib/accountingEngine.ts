@@ -478,7 +478,7 @@ export function computeProductProfitability(
   for (const inv of invoices) {
     if (inv.status === 'cancelled') continue;
     if (inv.invoiceType !== 'sale' && inv.invoiceType !== 'sale_return') continue;
-    if (fyPrefix && typeof inv.date === 'string' && !inv.date.startsWith(fyPrefix)) continue;
+    if (fyPrefix && (!isValidJalaliDate(inv.date) || !inv.date.startsWith(fyPrefix))) continue;
     const isReturn = inv.invoiceType === 'sale_return';
 
     for (const item of inv.items) {
@@ -2071,7 +2071,7 @@ export function computeInvoiceProfitability(
       (inv) =>
         inv.status !== 'cancelled' &&
         inv.invoiceType === 'sale' &&
-        (!fyPrefix || (typeof inv.date === 'string' && inv.date.startsWith(fyPrefix)))
+        (!fyPrefix || (isValidJalaliDate(inv.date) && inv.date.startsWith(fyPrefix)))
     )
     .map((inv) => {
       const netSales = Math.max(0, subIrr(toExactIrr(inv.subtotal), toExactIrr(inv.discount)));
@@ -3726,7 +3726,7 @@ export function computeVatSummaryReport(
     (i) =>
       i.status !== 'cancelled' &&
       i.invoiceType !== 'proforma' &&
-      (!fyPrefix || (typeof i.date === 'string' && i.date.startsWith(fyPrefix)))
+      (!fyPrefix || (isValidJalaliDate(i.date) && i.date.startsWith(fyPrefix)))
   );
 
   let salesNetBig = 0n;
@@ -3826,7 +3826,9 @@ export function planYearEndClosing(input: {
     throw new Error(`سال مالی ${fy} قبلاً بسته و قفل شده است.`);
   }
 
-  const fyVouchers = vouchers.filter((v) => v.date.startsWith(`${fy}/`));
+  const fyVouchers = vouchers.filter(
+    (v) => isValidJalaliDate(v.date) && v.date.startsWith(`${fy}/`)
+  );
   if (fyVouchers.some((v) => v.voucherType === 'closing' && v.status === 'permanent')) {
     throw new Error(`سند اختتامیه سال مالی ${fy} قبلاً صادر شده است.`);
   }
