@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T16:01:36.620Z",
+  "generatedAt": "2026-12-07T16:03:41.312Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -170,8 +170,8 @@
     },
     {
       "path": "docs/MIGRATION_LINEAGE_RECONCILIATION_2026-12-07.md",
-      "bytes": 7016,
-      "sha256": "a3b1509d2d202b8c2752bc49f712237b230d63753dd04e449c8a8b5cea552515"
+      "bytes": 7298,
+      "sha256": "b45882554c05410a947eff51ccf1a48a0b9dfac10974f23aeb35138e6e102d64"
     },
     {
       "path": "docs/OPERATIONS_RUNBOOK.md",
@@ -190,13 +190,13 @@
     },
     {
       "path": "docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md",
-      "bytes": 4214,
-      "sha256": "9290f2ec58717d04de185828a177b775377a6e1ee9addf6f2fb64cc7e274ba88"
+      "bytes": 4638,
+      "sha256": "1692e07b210cfa51d6228090789b7c0c0e1f5ca12838a5d87697fa1e860627d3"
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 9824,
-      "sha256": "51ff9c3d631602b6ac6aa875343fe3998d95008e8530afffac92cbb2c809e73d"
+      "bytes": 9823,
+      "sha256": "1093c110e661762493b07f240a85268820738f8f48f2e4e015f0e0894a291d09"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
