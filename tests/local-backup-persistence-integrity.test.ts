@@ -98,6 +98,20 @@ test('local snapshot payload loading rejects invalid checksums and malformed bac
   assert.ok(backupSource.includes('return integrity.valid ? snapshot.payloadJson : null;'));
 });
 
+test('corrupt synchronous fallback cannot shadow a valid IndexedDB snapshot', () => {
+  const listStart = backupSource.indexOf('export async function listLocalSnapshots');
+  const listEnd = backupSource.indexOf('export async function loadLocalSnapshotRecord', listStart);
+  const listSource = backupSource.slice(listStart, listEnd);
+  const loadStart = listEnd;
+  const loadEnd = backupSource.indexOf('export async function loadLocalSnapshotPayload', loadStart);
+  const loadSource = backupSource.slice(loadStart, loadEnd);
+  assert.ok(listSource.includes('if (verifyLocalBackupIntegrity(syncSnap).valid)'));
+  assert.ok(listSource.includes('rows.unshift(syncSnap)'));
+  assert.ok(loadSource.includes('const matchingFallback = syncSnap?.id === snapshotId ? syncSnap : null'));
+  assert.ok(loadSource.includes('if (matchingFallback && verifyLocalBackupIntegrity(matchingFallback).valid) return matchingFallback'));
+  assert.ok(loadSource.includes('return indexedRecord ?? matchingFallback'));
+});
+
 test('manual backup UI does not claim local persistence when both storage paths fail', () => {
   const start = contextSource.indexOf('const triggerLocalBackupNow');
   const end = contextSource.indexOf('const restoreFromLocalSnapshot', start);
