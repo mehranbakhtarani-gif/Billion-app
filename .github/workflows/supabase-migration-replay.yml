@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "supabase/migration-history/**"
+      - "supabase/replay/bootstrap/**"
       - "scripts/reconstruct-supabase-migrations.mjs"
       - "tests/supabase-migration-archive.test.ts"
       - ".github/workflows/supabase-migration-replay.yml"
@@ -39,6 +40,7 @@ jobs:
           supabase init
           cd ..
           node scripts/reconstruct-supabase-migrations.mjs "$GITHUB_WORKSPACE/.migration-replay/supabase/migrations"
+          cp supabase/replay/bootstrap/00000000000000_live_rls_auto_enable_baseline.sql "$GITHUB_WORKSPACE/.migration-replay/supabase/migrations/00000000000000_live_rls_auto_enable_baseline.sql"
 
       - name: Start disposable local Supabase stack
         working-directory: .migration-replay
@@ -53,12 +55,15 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const output = fs.readFileSync('../migration-replay-list.txt', 'utf8');
-          const versions = output.split(/\r?\n/).filter((line) => /^\s*\d{14}\s/.test(line));
-          if (versions.length !== 63) {
+          const versions = output.split(/\r?\n/).map((line) => line.match(/^\s*(\d{14})\s/)?.[1]).filter(Boolean);
+          const archive = JSON.parse(fs.readFileSync('../supabase/migration-history/live-history-2026-12-07.json', 'utf8'));
+          const expected = new Set(['00000000000000', ...archive.entries.map((entry) => entry.version)]);
+          const missing = [...expected].filter((version) => !versions.includes(version));
+          if (versions.length !== 64 || missing.length > 0) {
             process.stderr.write(output);
-            throw new Error(`Expected 63 replayed migrations, found ${versions.length}`);
+            throw new Error(`Expected the replay baseline plus 63 archived migrations; found ${versions.length} rows, missing: ${missing.join(', ')}`);
           }
-          process.stdout.write(`Clean-room replay applied ${versions.length} migrations.\\n`);
+          process.stdout.write(`Clean-room replay applied the baseline and ${archive.entries.length} exact live migrations.\\n`);
           NODE
 
       - name: Stop disposable local Supabase stack
