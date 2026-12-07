@@ -216,6 +216,39 @@ test('Accounting: Balance sheet nets accumulated depreciation against fixed asse
   assert.equal(balanceSheet.isBalanced, true);
 });
 
+test('Accounting: Debit-balance supplier liabilities are reclassified as current assets', () => {
+  const seed = createHolooSeedData('test_owner');
+  const voucher: Voucher = {
+    id: 'vch_supplier_advance_balance_sheet',
+    ownerId: 'test_owner',
+    voucherNumber: 1,
+    date: '1405/01/01',
+    fiscalYear: '1405',
+    description: 'آزمون پیش‌پرداخت به تأمین‌کننده',
+    voucherType: 'opening',
+    status: 'permanent',
+    totalDebit: 1_100,
+    totalCredit: 1_100,
+    lines: [
+      { accountCode: '10101', accountTitle: 'صندوق', description: 'موجودی نقد', debit: 1_000, credit: 0 },
+      { accountCode: '30101', accountTitle: 'بستانکاران تجاری', description: 'پیش‌پرداخت به تأمین‌کننده', debit: 100, credit: 0 },
+      { accountCode: '50101', accountTitle: 'سرمایه', description: 'سرمایه', debit: 0, credit: 1_100 },
+    ],
+  };
+
+  const trialBalance = computeTrialBalance(seed.accounts, [voucher], { fiscalYear: '1405' });
+  const balanceSheet = computeBalanceSheet(trialBalance);
+
+  assert.equal(balanceSheet.assets.find((row) => row.code === '30101')?.amount, 100,
+    'Debit-balance supplier account must be presented as an asset');
+  assert.equal(balanceSheet.liabilities.some((row) => row.code === '30101'), false,
+    'Supplier advance must not be presented as a negative liability');
+  assert.equal(balanceSheet.totalAssets, 1_100);
+  assert.equal(balanceSheet.totalLiabilities, 0);
+  assert.equal(balanceSheet.totalEquity, 1_100);
+  assert.equal(balanceSheet.isBalanced, true);
+});
+
 test('Accounting: Cash flow classifies fixed-asset purchases and capital injections correctly', () => {
   const seed = createHolooSeedData('test_owner');
   const vouchers: Voucher[] = [
