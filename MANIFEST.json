@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T15:52:15.607Z",
+  "generatedAt": "2026-12-07T15:56:04.482Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 356,
+  "fileCount": 358,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/browser-qa.yml",
-      "bytes": 1471,
-      "sha256": "5c6ba19ef18d61e0603ca4892e460af9ae85a8c0e90588f6276589417d98c41e"
+      "bytes": 2323,
+      "sha256": "db783c55a08171b936783b3edc76608d73b0946efcefe3c6c36f86eae7ee4886"
     },
     {
       "path": ".github/workflows/ci.yml",
@@ -45,8 +45,8 @@
     },
     {
       "path": ".github/workflows/supabase-migration-replay.yml",
-      "bytes": 3296,
-      "sha256": "a12464066d03bdd8637a6515937e365ec6a60252eef952fb82b0f4ef803d2cad"
+      "bytes": 3509,
+      "sha256": "bfcb0645a59b661b2ff2bf2813b55b6da219a4dda9b61aa421e4ba4f1bd5d5d0"
     },
     {
       "path": ".github/workflows/worker-preview-health.yml",
@@ -187,6 +187,11 @@
       "path": "docs/PRIVACY_DATA_MAP_2026-12-07.md",
       "bytes": 4887,
       "sha256": "07a9d6a53cb9acaf67df6141facf809e298dd35d245034e1bc7857abfcc6e0a7"
+    },
+    {
+      "path": "docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md",
+      "bytes": 4214,
+      "sha256": "9290f2ec58717d04de185828a177b775377a6e1ee9addf6f2fb64cc7e274ba88"
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
@@ -715,8 +720,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 129601,
-      "sha256": "096b063c0120df50f51ed85de6d271c77d18e806b5ae1c2916d780178690892b"
+      "bytes": 130402,
+      "sha256": "3b69ece1e97c44621faed0df426a15af18c2d14be47ceb5eb8254fafadecc760"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -1519,6 +1524,11 @@
       "sha256": "8fe3bbebb64b0c762a16cfbb067ff68a4fc968c527598bf6da5ca85b2cd4f188"
     },
     {
+      "path": "supabase/tests/holoo_device_rbac_bootstrap_integration.sql",
+      "bytes": 9337,
+      "sha256": "f1f99ee55e9c8dfda216801533ddc82ad6d76e40fb470847683eef947c87d1f4"
+    },
+    {
       "path": "tests/accounting-migration-preflight.test.ts",
       "bytes": 2872,
       "sha256": "e19354f06c37ddf926ba3dc7e1f8f0876fe159138362608b436f6dd49a232754"
@@ -1775,8 +1785,8 @@
     },
     {
       "path": "vite.config.ts",
-      "bytes": 6879,
-      "sha256": "6f804ebf42f8b918d84023a1f1bffae5f0a925e5327c0157d7c4ab3a3109dec9"
+      "bytes": 7278,
+      "sha256": "dbc9952a3a99c7d697c73327c576a6735333ab355798b3c9be76b63ab0339617"
     },
     {
       "path": "worker/billion-validation.js",
