@@ -68,3 +68,12 @@ A read-only settings review of the production Worker confirmed the following con
 This inventory is not proof of complete runtime compatibility: production currently runs a materially different source revision. In particular, the deployed build's isolate-local rate-limit fallback must be removed, then the candidate must pass the Worker integration suite against mocked Supabase success, denial, malformed RPC response, timeout, and outage cases. A non-production Preview also needs a separately provisioned test Supabase project/credentials and explicit confirmation of bindings before any version upload. No Preview version was uploaded or created, no production secret was read, and no Cloudflare resource was modified in this pass.
 
 The Pages workflow for the preceding parity-document commit completed successfully: build and deploy jobs both concluded `success` (run `47817131151`).
+
+
+## Expanded Worker rate-limit regression coverage
+
+The Worker integration test now exercises four independent persistent rate-limit failure modes: HTTP 503, rejected network request, malformed JSON response, and a successful HTTP response with an invalid `allowed` field type. Each case asserts HTTP 503 with `AUTH_RATE_LIMIT_STORE_UNAVAILABLE`; the existing source assertion also prohibits isolate-local `authAttempts` counters.
+
+Validation for the test commit `ccd2a0870f37263b8cf374f7476ca7d1142e4765`:
+- CI run `47818740743`: success, including npm audit, TypeScript, ESLint, full sequential regression suite, production build, and delivery manifest/checksum verification.
+- GitHub Pages run `47818740837`: build and deploy both succeeded.
