@@ -180,3 +180,15 @@ No Production approval is claimed while these gates remain open.
 - The safety snapshot SHA-256 integrity value is now stored inside the AES-GCM ciphertext rather than as plaintext metadata. Decryption restores the digest for the existing integrity/read-back checks.
 - CI run 47897839662 (run 1131) passed on code/test commit e8bc73bdc923d62a41a49e26504466be0a48ce0e. Pages build and artifact upload succeeded; deploy was skipped. Current HEAD 1a91686ac964164f3ed5a982782bd79f410a1e8d differs from that CI-tested commit only in MANIFEST.json and SHA256SUMS.txt.
 - Browser QA run 47897785582 (run 41), covering the new safety-backup encryption path's application build, is running the Chromium/Firefox/WebKit responsive smoke suite; its final result is pending.
+
+
+### Rolling local snapshot encryption integration
+
+- New rolling snapshots in src/lib/localBackup.ts are stored as versioned AES-256-GCM envelopes in IndexedDB and in the localStorage close-slot cache. The payload, checksum, company name, device label and record counts are encrypted; metadata needed for inventory ordering remains outside the envelope.
+- The close-slot cache is now asynchronous and generation-ordered. A close event makes a best-effort encrypted save but never writes plaintext or relies on Web Crypto completing during page unload. The UI discloses that the latest very recent changes may not be in the last completed cache.
+- Legacy localStorage fallback records are promoted to IndexedDB only after encrypted read-back succeeds. Legacy IndexedDB records remain readable and are migrated after a successful restore; failed migration does not remove the plaintext source.
+- The key-loss guard now checks both rolling and safety backup stores before creating a replacement device key. This prevents losing access to one category when the other category already contains ciphertext.
+- The rolling store's object store is created during the cross-store key-inventory check if that check opens it before the normal backup module.
+- Sensitive metadata is encrypted in the rolling-snapshot envelope. The synchronous checksum remains an integrity check only; AES-GCM provides authenticity for encrypted local records.
+- Current HEAD: c32e33faed24cc2cb03d2db20b843ca5f3c4cd2b. CI run 1155 on commit 3807b369e81891e78c15acfdd3ff2d525cffd757 is queued; no successful CI result is claimed for the latest rolling-snapshot integration. Browser QA runs 57 and 58 ended with runner-level startup_failure; Pages run 648 also ended with startup_failure. No Production deployment occurred.
+- Remaining security scope: primary operational IndexedDB stores are still plaintext. Legacy local snapshots and safety snapshots remain plaintext until their restore/migration path succeeds. The existing privacy warnings remain.

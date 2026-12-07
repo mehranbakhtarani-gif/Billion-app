@@ -2,7 +2,7 @@
 
 ## Status
 
-Design review completed; implementation is intentionally not enabled yet. This document records the current storage contracts and the required safe migration path. No production or application runtime behavior is changed by this document.
+Design review completed; implementation is partially integrated on main. New rolling local snapshots, the encrypted close-slot cache, and new pre-update safety snapshots use AES-256-GCM envelopes with a shared non-extractable device key. Legacy plaintext records remain readable and are migrated only after verified persistence/read-back or successful restore. Production rollout remains blocked by the existing owner-approval deployment gate. The latest integrated rolling-snapshot changes are awaiting a successful CI/browser run because recent GitHub Actions runner attempts reported startup failures.
 
 ## Scope and security boundary
 
@@ -15,7 +15,7 @@ It does **not** encrypt the primary operational stores (accounts, vouchers, invo
 
 The existing passphrase-based portable backup format in `src/lib/backupEncryption.ts` remains the cross-device / offline-file protection mechanism. Its passphrase is held in module memory by `src/lib/backupSession.ts`; it is not suitable as an unattended auto-backup key because auto backups and close events cannot prompt the user.
 
-## Verified current behavior and constraints
+## Initial behavior observed during design review
 
 1. `src/lib/localBackup.ts` stores `payloadJson` in plaintext in IndexedDB and in localStorage.
 2. `AccountingContext.tsx` currently writes a synchronous localStorage snapshot on state changes after a 1.2-second timer, then schedules an IndexedDB rolling backup after 4.2 seconds.
@@ -97,3 +97,13 @@ Apply the same envelope and read-back rules to `preUpdateBackups`, but preserve 
 - Do not deploy to Production, change traffic splits, or modify Production secrets/bindings as part of this workstream.
 - Do not remove the plaintext warning until all eligible local backup and safety records are either encrypted and verified or clearly retained as legacy plaintext with a visible warning.
 - Do not claim full local data-at-rest encryption while the primary operational stores remain plaintext.
+
+## Implementation status on main
+
+- New rolling local snapshots are written as AES-256-GCM envelopes in both IndexedDB and the localStorage close-slot cache. Sensitive fields (payload, checksum, company name, device label, and counts) are inside the authenticated ciphertext; only record identity, timestamps, schema version, and backup reason remain as plaintext metadata.
+- New pre-update safety snapshots use the same device key and authenticated envelope. Their SHA-256 integrity value is also encrypted inside the payload.
+- Key creation scans the close-slot cache and both IndexedDB stores before generating a key. If any encrypted record exists while the key is unavailable, automatic key replacement is blocked. The rolling store is initialized safely even when the key-inventory scan opens it first.
+- Asynchronous encryption jobs use a generation counter so older completions cannot overwrite a newer close cache. The page-close handler never attempts synchronous Web Crypto; it makes a best-effort asynchronous save while retaining the last completed ciphertext cache.
+- A legacy localStorage close-slot record is promoted to IndexedDB only after encrypted read-back verification. Legacy rolling and safety records in IndexedDB are migrated after successful restore, with exact plaintext and integrity-value comparison. Failed migration leaves the legacy source intact and visible as plaintext.
+- This is still only backup-artifact encryption. Primary operational IndexedDB tables remain plaintext. The device key is non-extractable but same-origin code can request decryption while the app is active; this is not an XSS defense or cross-device recovery.
+- Latest integrated code is on main at SHA c32e33faed24cc2cb03d2db20b843ca5f3c4cd2b. CI run 1155 (on the preceding integrated code commit) remains queued; subsequent source changes have not yet received a completed CI run. Browser QA attempts 57 and 58 ended with runner-level startup_failure; they do not represent test failures or passes. Production Pages deployment has not occurred.
