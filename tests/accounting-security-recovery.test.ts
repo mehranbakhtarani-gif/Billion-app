@@ -946,6 +946,40 @@ test('Data Recovery & Sync: Rolling cloud backups retain strictly last 3 version
 // 4. STAGE 10 MANDATORY AUDIT & ACCOUNTING SCENARIOS (12 CORE SCENARIOS + EDGE CASES)
 // ============================================================================
 
+test('Inventory costing: Reject non-finite and unsafe quantities in all valuation methods', () => {
+  for (const costingMethod of ['fifo', 'moving_average', 'periodic_average'] as const) {
+    for (const qty of [Number.POSITIVE_INFINITY, Number.NaN, Number.MAX_VALUE]) {
+      assert.throws(
+        () => recalculateInventoryLedger({
+          productId: 'qty_validation_product',
+          costingMethod,
+          openingQty: 0,
+          openingValueIrr: 0,
+          movements: [{
+            id: 'invalid_qty_movement',
+            date: '1405/01/01',
+            kind: 'purchase',
+            productId: 'qty_validation_product',
+            qty,
+            unitCostIrr: 100,
+          }],
+        }),
+        /مقدار حرکت انبار/
+      );
+    }
+    assert.throws(
+      () => recalculateInventoryLedger({
+        productId: 'qty_validation_product',
+        costingMethod,
+        openingQty: Number.POSITIVE_INFINITY,
+        openingValueIrr: 0,
+        movements: [],
+      }),
+      /مقدار موجودی اول دوره/
+    );
+  }
+});
+
 test('Stage 10 [Scenarios 1-4]: FIFO Costing — Buy 100@100kT + Buy 100@150kT + Sell 120 => COGS=130M IRR, Ending=120M IRR', () => {
   // 100,000 Toman = 1,000,000 IRR | 150,000 Toman = 1,500,000 IRR
   const res = recalculateInventoryLedger({
