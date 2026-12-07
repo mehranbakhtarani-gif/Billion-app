@@ -623,8 +623,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   useEffect(() => {
     let cancelledLocal = false;
 
-    const hydrateFallbackLocal = () => {
-      const lastLocal = readSyncCloseSnapshot();
+    const hydrateFallbackLocal = async () => {
+      const lastLocal = await readSyncCloseSnapshot();
+      if (cancelledLocal) return;
       if (lastLocal?.payloadJson) {
         try {
           const parsed = JSON.parse(lastLocal.payloadJson);
@@ -685,7 +686,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     // Primary Local Operational Database Hydration (IndexedDB object stores)
     loadOperationalWorkspace()
-      .then((opData) => {
+      .then(async (opData) => {
         if (cancelledLocal) return;
         if (opData && opData.accounts.length > 0) {
           if (typeof opData.localRevision === 'number') {
@@ -709,7 +710,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           if (opData.rbacOperators.length > 0) setRbacOperators(opData.rbacOperators);
           setAuditLogs(opData.auditLogs);
         } else {
-          hydrateFallbackLocal();
+          await hydrateFallbackLocal();
         }
         return getOperationalDbStats().then((st) => {
           if (!cancelledLocal) {
@@ -720,8 +721,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           }
         });
       })
-      .catch(() => {
-        if (!cancelledLocal) hydrateFallbackLocal();
+      .catch(async () => {
+        if (!cancelledLocal) await hydrateFallbackLocal();
       })
       .finally(() => {
         if (!cancelledLocal) setIsWorkspaceLoading(false);
@@ -4783,7 +4784,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!cur.autoEnabled) return;
       try {
         const payloadJson = cur.exportFn();
-        saveSyncCloseSnapshot({
+        void saveSyncCloseSnapshot({
           payloadJson,
           reason: 'before_close',
           companyName: cur.companyName,
@@ -4897,7 +4898,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       try {
         const cur = latestBackupRef.current;
         const payloadJson = cur.exportFn();
-        saveSyncCloseSnapshot({
+        void saveSyncCloseSnapshot({
           payloadJson,
           reason: 'auto_change',
           companyName: cur.companyName,
@@ -4959,12 +4960,6 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     async (alsoDownload = false) => {
       const cur = latestBackupRef.current;
       const payloadJson = cur.exportFn();
-      saveSyncCloseSnapshot({
-        payloadJson,
-        reason: 'manual',
-        companyName: cur.companyName,
-        ...cur.counts,
-      });
       const meta = await saveLocalSnapshot({
         payloadJson,
         reason: 'manual',
