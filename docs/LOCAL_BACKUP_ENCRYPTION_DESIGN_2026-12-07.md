@@ -2,7 +2,7 @@
 
 ## Status
 
-Design review completed; implementation is partially integrated on main. New rolling local snapshots, the encrypted close-slot cache, and new pre-update safety snapshots use AES-256-GCM envelopes with a shared non-extractable device key. Legacy plaintext records remain readable and are migrated only after verified persistence/read-back or successful restore. Production rollout remains blocked by the existing owner-approval deployment gate. The latest integrated rolling-snapshot changes are awaiting a successful CI/browser run because recent GitHub Actions runner attempts reported startup failures.
+Design review and current implementation are integrated on main. New rolling local snapshots, the encrypted close-slot cache, and new pre-update safety snapshots use AES-256-GCM envelopes with a shared non-extractable device key. Legacy plaintext records remain readable and are migrated only after verified persistence/read-back or successful restore. CI run `47912091032` passed on source/test commit `c65ae121dd9599750835cbe202c8ddfdf6388eb5`, including the full test suite, TypeScript, ESLint, production build and delivery-manifest/SHA-256 verification. The Pages build and artifact upload also passed; Production deployment remains blocked by the existing owner-approval gate. These checks do not prove physical-device recovery or encrypt primary operational IndexedDB/outbox data.
 
 ## Scope and security boundary
 
