@@ -278,3 +278,10 @@ The 28-table list must be reconciled against the 58-row live migration ledger an
 ## CI confirmation
 
 For commit `adc7bd60f97d9a1530675b468b05beff40c35b85`, both CI run `47723034474` and GitHub Pages run `47723034541` completed successfully. The CI automation then refreshed the delivery manifest/checksums and advanced `main` to `ecf506b99f844fb1e7b34ba64d9f4869890b48f3`. This confirms the documentation change passed the repository pipeline; it is not a production release approval.
+
+
+## Stage 2 follow-up — SECURITY DEFINER function execution ACLs
+
+A fresh function ACL inspection enumerated all 34 public SECURITY DEFINER functions. None is executable by `anon`; all have an explicit function-level `search_path` (including intentionally empty paths for several helpers). One SECURITY DEFINER RPC is executable by `authenticated`: `billion_apply_record_batch(uuid,jsonb,text,uuid,timestamptz)`. Its inspected definition performs `auth.uid()` validation, checks active company membership, validates the submitted device against an active device row owned by that user, enforces per-device sequence progression, validates record/action allowlists, and calls `billion_can_write_record` before applying changes. The two-argument overload is SECURITY INVOKER and requires exactly one active enrolled device before delegating to the five-argument RPC.
+
+This reduces the concern from an unexplained broad grant to a documented, guarded RPC path, but it does not close the manual review item: the live SECURITY DEFINER function must be tested with negative cases for cross-company IDs, another user's device ID, revoked devices, unauthorized record types/actions, role escalation, stale sequence, replayed operation IDs, and mixed-authority batches. The function source is not fully represented by a tracked historical migration chain, so source parity and reproducible test coverage remain required. No function grants or definitions were changed.
