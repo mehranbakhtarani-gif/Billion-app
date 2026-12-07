@@ -41,7 +41,7 @@ const env = {
   SUPABASE_SERVICE_ROLE_KEY: 'service_role_test_key',
   SESSION_SIGNING_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef',
   DEVICE_ENROLLMENT_SECRET: 'HOLO-ENROLL-TEST',
-  SHARED_DEVICE_LOGIN_PIN_VERIFIER: `scrypt$16384$8$1${TEST_PIN_SALT}${TEST_PIN_HASH}`,
+  SHARED_DEVICE_LOGIN_PIN_VERIFIER: `scrypt$16384$8$1$${TEST_PIN_SALT}$${TEST_PIN_HASH}`,
   SHARED_DEVICE_LOGIN_PIN_PEPPER: TEST_PIN_PEPPER,
 };
 const calls: Array<{ url: string; method: string; body?: Record<string, unknown> }> = [];
