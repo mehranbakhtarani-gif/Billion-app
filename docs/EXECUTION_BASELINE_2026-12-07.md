@@ -516,3 +516,12 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - The complete CI run `47822335557` passed (dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification). GitHub Pages run `47822335646` passed build and deploy.
 - Re-captured the live PWA at 390×844 after deployment; the three-device setup modal still renders and fits the portrait viewport. Keyboard/screen-reader execution, measured contrast, 200% zoom, and physical-device acceptance remain open.
 - Stage 4 estimate: **50%**. Overall execution estimate remains **60% complete / 40% remaining**; this is not a production-readiness certification.
+
+## Mesh setup keyboard and secret-toggle accessibility follow-up — 2026-12-07
+
+- `MeshInitialSetupModal` now manages keyboard focus while the setup dialog is open: initial focus is moved into the dialog, Tab/Shift+Tab are contained, Escape dismisses the dialog, and focus is restored to the previously active connected element on cleanup.
+- The shared passphrase visibility control now exposes its pressed state through `aria-pressed` and identifies its controlled input through `aria-controls`.
+- Source-level regression assertions cover focus containment/restoration, Escape handling, and passphrase toggle semantics. These assertions are not a substitute for interactive browser keyboard and screen-reader acceptance; those checks remain open.
+- Commits: focus management `13819bc76a1faf2efe0491dd2d50072e22784d44`; keyboard regression test `80ca3cd4777790e51757371515f22c75a69f6bc6`; passphrase toggle semantics `2db3f8205c494dd5e81cd6e3bcc803f41fdfe925`; toggle regression test `3a6fc28a9189a687d2b3857ad1503154c34b08a1`.
+- Verification: CI run `47824057908` passed (focus-management and release-readiness correction); CI run `47824331227` passed (passphrase toggle semantics); Pages run `47824057876` and `47824331266` both completed build and deployment successfully.
+- No production Worker, Supabase data, or traffic configuration was changed by this follow-up.
