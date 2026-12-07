@@ -5128,7 +5128,33 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         showToast('بارگذاری نسخه انتخاب‌شده انجام نشد؛ پشتیبان وضعیت فعلی حفظ شده است.');
         return false;
       }
-      showToast('نسخه پشتیبان ایمنی بارگذاری شد؛ پشتیبان وضعیت قبلی نیز برای بازگشت حفظ شده است.');
+      if (selected.encryptionStatus === 'legacy_plaintext') {
+        let legacyEncryptedAndVerified = false;
+        try {
+          const migrated = await savePreUpdateSafetyBackup(selected, {
+            preserveIds: [currentBackupId],
+          });
+          if (migrated) {
+            const refreshed = await listPreUpdateSafetyBackups();
+            const verified = refreshed.find((item) => item.id === selected.id);
+            legacyEncryptedAndVerified = Boolean(
+              verified &&
+              verified.encryptionStatus === 'encrypted' &&
+              verified.snapshotJson === selected.snapshotJson
+            );
+          }
+        } catch {
+          legacyEncryptedAndVerified = false;
+        }
+        showToast(
+          legacyEncryptedAndVerified
+            ? 'نسخه ایمنی بازیابی و نسخه قدیمی آن نیز با رمزنگاری جدید تأیید شد.'
+            : 'بازیابی انجام شد؛ نسخه ایمنی قدیمی هنوز بدون رمزنگاری باقی مانده و باید بعداً مهاجرت شود.',
+          legacyEncryptedAndVerified ? 'success' : 'warning'
+        );
+      } else {
+        showToast('نسخه پشتیبان ایمنی بارگذاری شد؛ پشتیبان وضعیت قبلی نیز برای بازگشت حفظ شده است.');
+      }
       return true;
     },
     [assertPermission, exportBackupJson, importBackupJson, showToast]
