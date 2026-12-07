@@ -3149,10 +3149,22 @@ export default {
       }
     }
 
-    const deleteBackupParam = u.pathname.startsWith('/api/supabase/backups/')
-      ? decodeURIComponent(u.pathname.slice('/api/supabase/backups/'.length))
+    const rawDeleteBackupParam = u.pathname.startsWith('/api/supabase/backups/')
+      ? u.pathname.slice('/api/supabase/backups/'.length)
       : '';
-    if ((u.pathname === '/api/supabase/backups' || deleteBackupParam) && req.method === 'DELETE') {
+    let deleteBackupParam = '';
+    let malformedDeleteBackupParam = false;
+    if (rawDeleteBackupParam) {
+      try {
+        deleteBackupParam = decodeURIComponent(rawDeleteBackupParam);
+      } catch {
+        malformedDeleteBackupParam = true;
+      }
+    }
+    if ((u.pathname === '/api/supabase/backups' || rawDeleteBackupParam) && req.method === 'DELETE') {
+      if (malformedDeleteBackupParam) {
+        return reply({ error: 'شناسه نسخه پشتیبان نامعتبر است.', code: 'BACKUP_ID_INVALID' }, 400);
+      }
       if (req.headers.get('x-requested-with') !== 'HolooApex') {
         return reply({ error: 'درخواست حذف پشتیبان نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' }, 403);
       }
