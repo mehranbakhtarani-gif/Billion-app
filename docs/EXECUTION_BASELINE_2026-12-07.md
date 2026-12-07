@@ -572,3 +572,12 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - CI run `47827630296` passed dependency audit, TypeScript, ESLint, full regression suite, production build, manifest refresh, and checksum verification. Pages run `47827630208` passed build and deployment.
 - Latest main HEAD after automatic manifest refresh should be re-read after documentation workflow completion before recording the final SHA.
 - Cloudflare Browser Rendering returned HTTP 429 and instructed a 39,059-second cooldown. No further Browser Rendering calls should be attempted before that cooldown expires.
+
+
+### Remaining Worker route-parity blocker found during static call-graph audit — 2026-12-07
+
+- Cross-checked Express routes in `server.ts`, Worker handlers in `worker/index.js`, and actual frontend call sites in `src/hooks/useDualCloudSync.ts` and `src/lib/dualCloudSync.ts`.
+- The first-run status preflight is now implemented in Worker, but the legacy password-based flow still calls `POST /api/supabase/auth/setup` and `POST /api/supabase/auth/login`. These routes exist in Express but are not implemented in Worker; the Worker catch-all returns HTTP 501 `API_NOT_MIGRATED` for them.
+- The legacy full-snapshot sync path also calls Worker endpoints such as `/api/supabase/sync`, `/api/supabase/pull`, and `/api/supabase/backups`; those are not equivalent to the newer device-auth normalized-record flow. Do not claim legacy password-auth / snapshot sync works on static Pages until this is resolved.
+- The newer device-auth flow uses separate Worker endpoints (`/auth/device/login`, `/auth/device/enrollment-grant`, `/auth/devices`, and normalized accounting APIs). A deliberate migration decision is required: either complete a security-reviewed Worker port for the legacy passcode/session/snapshot endpoints (including scrypt compatibility, cookie signing, CSRF, revision/conflict guards, and backup retention), or remove/redirect the legacy flow in the UI and prove the device-auth flow covers all intended user journeys. No insecure hash substitution or silent API fallback was introduced.
+- This is a release blocker for complete static-PWA Supabase onboarding until resolved. No production service or data was modified during this source-level audit.
