@@ -30,6 +30,10 @@ const expressLoginEnd = server.indexOf("app.post('/api/supabase/auth/device/enro
 const expressLoginSource = server.slice(expressLoginStart, expressLoginEnd);
 assert.ok(expressLoginSource.includes('req.ip'), 'Express auth rate limiting must use proxy-aware resolved client IP');
 assert.ok(!expressLoginSource.includes("req.headers['x-forwarded-for']"), 'Express auth rate limiting must not trust raw caller-supplied X-Forwarded-For');
+assert.ok(expressLoginSource.includes('req.body?.pin') && expressLoginSource.includes('verifySharedDeviceLoginPin'), 'Express must enforce the shared PIN server-side');
+assert.ok(expressLoginSource.includes('`shared-pin:${ip}`'), 'Express PIN rate limit must not vary by workspace or device label');
+assert.ok(server.includes('SHARED_DEVICE_LOGIN_PIN_VERIFIER') && server.includes('SHARED_DEVICE_LOGIN_PIN_PEPPER'), 'Express PIN secrets must remain server-only');
+assert.ok(server.includes('crypto.scryptSync') && server.includes('crypto.timingSafeEqual'), 'Express PIN verification must use scrypt and constant-time comparison');
 
 
 
@@ -46,6 +50,9 @@ assert.ok(worker.includes('effectiveDeviceInstanceId'), 'Recovered sessions must
 assert.ok(worker.includes('no enrollment performed'), 'Secret-based recovery must not enroll or rotate device credentials');
 assert.ok(worker.includes('holoo_check_and_increment_rate_limit'), 'Worker must use persistent global rate limiting');
 assert.ok(worker.includes("authSource: 'supabase_device'"), 'Worker must identify device sessions');
+assert.ok(worker.includes('verifySharedDeviceLoginPin') && worker.includes('SHARED_DEVICE_LOGIN_PIN_VERIFIER'), 'Worker must enforce a server-only shared PIN verifier');
+assert.ok(worker.includes('scryptSync') && worker.includes('timingSafeEqual'), 'Worker PIN verifier must use scrypt and constant-time comparison');
+assert.ok(worker.includes('`shared-pin:${ip}`'), 'Worker PIN limiter must span workspace and device labels');
 
 // 2. Migration 0011 security schema
 assert.ok(authMigration.includes('create table if not exists public.holoo_apex_trusted_devices'));
@@ -58,6 +65,9 @@ assert.ok(client.includes("'/api/supabase/auth/device/login'"), 'Client must cal
 assert.ok(client.includes('deviceLabel: label'), 'Client must send the selected label');
 assert.ok(client.includes('deviceInstanceId'), 'Client must send a stable physical device identifier');
 assert.ok(client.includes('deviceSecret'), 'Client must send the local cryptographic device secret');
+assert.ok(client.includes('pin: string') && client.includes('deviceSecret, pin'), 'Client must send the shared PIN only in the login request body');
+assert.ok(client.includes('if (!/^\\d{6}$/.test(pin))'), 'Client must require exactly six numeric PIN digits');
+assert.ok(app.includes('inputMode="numeric"') && app.includes('type="password"'), 'UI must use a masked numeric PIN input after device selection');
 assert.ok(client.includes('Never replace a previously persisted wrapping key'), 'Recovery must never overwrite an existing device wrapping key');
 assert.ok(client.includes('if (existingEnv !== undefined)'), 'Existing encrypted device secrets must be handled as immutable recovery state');
 assert.ok(client.includes('findExistingProtectedTrustedDeviceCredentials'), 'Login must discover previously sealed credentials if localStorage device ID changed');

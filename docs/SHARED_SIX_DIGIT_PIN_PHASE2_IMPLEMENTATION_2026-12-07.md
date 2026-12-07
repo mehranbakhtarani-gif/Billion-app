@@ -1,0 +1,27 @@
+# Shared six-digit PIN — phase 2 implementation record
+
+Date: 2026-12-07  
+Repository: `mehranbakhtarani-gif/Billion-app`  
+Branch: `main`
+
+## Implemented in source
+
+- Routine device login requires a selected enrolled device and exactly six numeric digits in a masked input. Persian and Arabic numerals are normalized before submission.
+- The PIN is sent only in the HTTPS JSON request body. It is not persisted in browser storage, URL parameters, analytics or audit details. The UI clears the PIN after an attempt.
+- Express and Cloudflare Worker use the same server-only verifier format: `scrypt$16384$8$1$<32-hex-salt>$<64-hex-verifier>`, plus an independent server-only pepper of at least 32 characters. Verification uses scrypt and constant-time comparison.
+- Missing or malformed verifier configuration fails closed. Missing, malformed or incorrect PINs do not issue sessions.
+- Both runtimes apply a persistent per-IP device-login bucket (10 attempts/180 seconds) and a shared-PIN bucket (5 attempts/900 seconds). The PIN key is `shared-pin:<trusted client IP>`, independent of workspace and device label. Limiter outage fails closed.
+- Existing device-secret anti-spoofing, immutable device-label/role binding, signed HttpOnly session issuance, CSRF guard, revocation checks and single-use enrollment grants remain enforced. The PIN does not authorize device enrollment.
+- Added an interactive terminal utility to generate the verifier and pepper without echoing the PIN or accepting it through argv/environment variables.
+
+## Owner-only secret setup
+
+Run `node scripts/create-shared-device-pin-verifier.mjs` in a trusted interactive terminal. Store both printed outputs as server-side secrets in the Express host and Cloudflare Worker secret manager. Do not put either value in Git, frontend configuration or chat. Do not deploy the Worker or change Production routing as part of this phase.
+
+## Residual risk
+
+The persistent PIN bucket is per trusted client IP; distributed attempts from many IPs remain a residual risk. The selected enrolled device's cryptographic secret and server-side role binding remain mandatory. A replacement device still needs an admin-authorized single-use enrollment grant.
+
+## Verification
+
+Isolated Worker tests and static cross-runtime contracts were updated. Phase 2 must not be marked complete until CI reports success and the owner has configured the production secrets directly in the hosting secret managers. Production secrets, deployments, bindings, routes, traffic splits, login endpoints and business data were not changed.

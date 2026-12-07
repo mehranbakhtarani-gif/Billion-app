@@ -743,7 +743,7 @@ export function useDualCloudSync() {
   );
 
   const loginWithDeviceAuth = useCallback(
-    async (label: HolooDeviceLabel, enrollmentCode?: string): Promise<boolean> => {
+    async (label: HolooDeviceLabel, pin: string, enrollmentCode?: string): Promise<boolean> => {
       if (!isOnline) {
         showToast('برنامه در حالت آفلاین است؛ ورود دستگاهی پس از برقراری اینترنت انجام می‌شود.');
         return false;
@@ -753,8 +753,8 @@ export function useDualCloudSync() {
       setLastActivationErrorCode(null);
       try {
         const session = enrollmentCode
-          ? await loginWithHolooDevice(label, supabaseWorkspaceId, deviceId, enrollmentCode)
-          : await loginWithHolooDevice(label, supabaseWorkspaceId, deviceId);
+          ? await loginWithHolooDevice(label, supabaseWorkspaceId, deviceId, pin, enrollmentCode)
+          : await loginWithHolooDevice(label, supabaseWorkspaceId, deviceId, pin);
         saveSupabaseWorkspaceId(session.workspaceId);
         setSupabaseWorkspaceIdState(session.workspaceId);
         setSupabaseCookieAuthenticated(true);

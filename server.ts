@@ -587,6 +587,17 @@ async function startServer() {
     return ba.length > 0 && ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
   }
 
+  function verifySharedDeviceLoginPin(pin: string): boolean | null {
+    const verifier = String(process.env.SHARED_DEVICE_LOGIN_PIN_VERIFIER || '').trim();
+    const pepper = String(process.env.SHARED_DEVICE_LOGIN_PIN_PEPPER || '');
+    const match = /^scrypt\$16384\$8\$1\$([a-f0-9]{32})\$([a-f0-9]{64})$/.exec(verifier);
+    if (!match || pepper.length < 32) return null;
+    try {
+      const actual = crypto.scryptSync(`${pin}:${pepper}`, match[1], 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex');
+      return safeSecretEqual(actual, match[2]);
+    } catch { return null; }
+  }
+
   function getDeviceSessionSigningKey(): string {
     const explicit = String(process.env.SESSION_SIGNING_SECRET || '').trim();
     if (explicit.length >= 16) return explicit;
@@ -1584,7 +1595,9 @@ async function startServer() {
 
   async function checkExpressPersistentRateLimit(
     cfg: ValidatedSupabaseConfig | null,
-    key: string
+    key: string,
+    maxAttempts = 10,
+    windowSeconds = 180
   ): Promise<boolean | null> {
     if (!cfg) return null;
     try {
@@ -1593,8 +1606,8 @@ async function startServer() {
         headers: buildSupabaseHeaders(cfg),
         body: JSON.stringify({
           p_rate_key: key,
-          p_max_attempts: 10,
-          p_window_seconds: 180,
+          p_max_attempts: maxAttempts,
+          p_window_seconds: windowSeconds,
         }),
         signal: AbortSignal.timeout(4000),
       });
@@ -1834,6 +1847,7 @@ async function startServer() {
     const rawDeviceInstanceId = String(req.body?.deviceInstanceId || '').trim();
     const deviceSecret = String(req.body?.deviceSecret || '').trim();
     const enrollmentCode = String(req.body?.enrollmentGrantToken || req.body?.enrollmentCode || '').trim();
+    const loginPin = String(req.body?.pin || '');
     const allowedLabels = ['مهران', 'احسان', 'مغازه'];
 
     if (
@@ -1846,6 +1860,10 @@ async function startServer() {
     }
     if (deviceSecret.length < 24 || deviceSecret.length > 256) {
       res.status(400).json({ error: 'کلید اعتماد دستگاه معتبر نیست؛ لطفاً ثبت امن دستگاه را انجام دهید.', code: 'DEVICE_SECRET_REQUIRED' });
+      return;
+    }
+    if (!/^\\d{6}$/.test(loginPin)) {
+      res.status(401).json({ error: 'اطلاعات ورود دستگاه معتبر نیست.', code: 'INVALID_DEVICE_CREDENTIALS' });
       return;
     }
     if (!getDeviceSessionSigningKey()) {
@@ -1867,10 +1885,8 @@ async function startServer() {
     // Use Express's proxy-aware client IP resolution; never trust a caller-supplied
     // first X-Forwarded-For value directly for an authentication security control.
     const ip = String(req.ip || req.socket.remoteAddress || 'unknown').trim();
-    const allowed = await checkExpressPersistentRateLimit(
-      cfg,
-      `device-login:${ip}:${workspaceId}:${deviceLabel}`
-    );
+    const allowed = await checkExpressPersistentRateLimit(cfg, `device-login:${ip}`);
+    const pinRateAllowed = allowed === true ? await checkExpressPersistentRateLimit(cfg, `shared-pin:${ip}`, 5, 900) : allowed;
     if (allowed === null) {
       res.status(503).json({
         error: 'سرویس محدودسازی تلاش‌های ورود در دسترس نیست؛ برای جلوگیری از دور زدن کنترل امنیتی، ورود موقتاً مسدود شد.',
@@ -1878,15 +1894,18 @@ async function startServer() {
       });
       return;
     }
-    if (!allowed) {
-      await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_login', 'rate_limited', `Rate limited from ${ip}`);
-      res.status(429).json({
-        error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۳ دقیقه دیگر تلاش کنید.',
-        code: 'RATE_LIMITED',
-      });
+    if (!allowed || !pinRateAllowed) {
+      await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_login', 'rate_limited', 'Shared device login rate limit exceeded');
+      res.status(429).json({ error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً پس از مدتی دوباره تلاش کنید.', code: 'RATE_LIMITED' });
       return;
     }
-
+    const pinValid = verifySharedDeviceLoginPin(loginPin);
+    if (pinValid === null) { res.status(503).json({ error: 'ورود امن دستگاه موقتاً در دسترس نیست.', code: 'DEVICE_PIN_AUTH_UNAVAILABLE' }); return; }
+    if (!pinValid) {
+      await writeExpressSecurityAudit(cfg, `sbw_${workspaceId}`, rawDeviceInstanceId, deviceLabel, 'device_login', 'pin_rejected', 'Shared PIN verification failed');
+      res.status(401).json({ error: 'اطلاعات ورود دستگاه معتبر نیست.', code: 'INVALID_DEVICE_CREDENTIALS' });
+      return;
+    }
     const secretHash = crypto
       .createHash('sha256')
       .update(`${workspaceId}:${rawDeviceInstanceId}:${deviceSecret}`)

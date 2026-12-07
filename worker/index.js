@@ -43,7 +43,7 @@ const sbHeaders = (cfg, extra = {}) => {
  * or null when it is unavailable. Never fall back to isolate-local counters: requests
  * can land on different Worker isolates and bypass a local-only brute-force limit.
  */
-const checkPersistentAuthRateLimit = async (cfg, key) => {
+const checkPersistentAuthRateLimit = async (cfg, key, maxAttempts = AUTH_RATE_MAX, windowSeconds = Math.floor(AUTH_RATE_WINDOW_MS / 1000)) => {
   if (!cfg) return null;
   try {
     const r = await fetch(cfg.base + '/rest/v1/rpc/holoo_check_and_increment_rate_limit', {
@@ -51,8 +51,8 @@ const checkPersistentAuthRateLimit = async (cfg, key) => {
       headers: sbHeaders(cfg),
       body: JSON.stringify({
         p_rate_key: key,
-        p_max_attempts: AUTH_RATE_MAX,
-        p_window_seconds: Math.floor(AUTH_RATE_WINDOW_MS / 1000),
+        p_max_attempts: maxAttempts,
+        p_window_seconds: windowSeconds,
       }),
       signal: AbortSignal.timeout(4000),
     });
@@ -68,6 +68,17 @@ const safeStrEq = (a, b) => {
   const ba = Buffer.from(String(a || ''), 'utf8');
   const bb = Buffer.from(String(b || ''), 'utf8');
   return ba.length > 0 && ba.length === bb.length && timingSafeEqual(ba, bb);
+};
+
+const verifySharedDeviceLoginPin = (pin, env) => {
+  const verifier = String(env?.SHARED_DEVICE_LOGIN_PIN_VERIFIER || '').trim();
+  const pepper = String(env?.SHARED_DEVICE_LOGIN_PIN_PEPPER || '');
+  const match = /^scrypt\$16384\$8\$1\$([a-f0-9]{32})\$([a-f0-9]{64})$/.exec(verifier);
+  if (!match || pepper.length < 32) return null;
+  try {
+    const actual = scryptSync(`${pin}:${pepper}`, match[1], 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex');
+    return safeStrEq(actual, match[2]);
+  } catch { return null; }
 };
 const sessionSigningKeyFor = (env) => {
   const explicit = String(env?.SESSION_SIGNING_SECRET || '').trim();
@@ -1285,6 +1296,7 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
     const rawDeviceInstanceId = String(body?.deviceInstanceId || '').trim();
     const deviceSecret = String(body?.deviceSecret || '').trim();
     const enrollmentCode = String(body?.enrollmentGrantToken || body?.enrollmentCode || '').trim();
+    const loginPin = String(body?.pin || '');
     const labels = ['مهران', 'احسان', 'مغازه'];
     if (!validWid(wid) || !labels.includes(label) || !/^[A-Za-z0-9_-]{6,64}$/.test(rawDeviceInstanceId)) {
       return reply({ error: 'نام دستگاه، شناسه یکتای دستگاه یا فضای کاری معتبر نیست.', code: 'INVALID_DEVICE_LOGIN' }, 400);
@@ -1292,21 +1304,29 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
     if (deviceSecret.length < 24 || deviceSecret.length > 256) {
       return reply({ error: 'کلید اعتماد دستگاه معتبر نیست؛ لطفاً دستگاه را مجدداً ثبت امن کنید.', code: 'DEVICE_SECRET_REQUIRED' }, 400);
     }
+    if (!/^\\d{6}$/.test(loginPin)) return reply({ error: 'اطلاعات ورود دستگاه معتبر نیست.', code: 'INVALID_DEVICE_CREDENTIALS' }, 401);
     const cfg = sbBase(env);
     if (!cfg) return reply({ error: 'Supabase در تنظیمات Worker پیکربندی نشده است.', code: 'NOT_CONFIGURED' }, 503);
     // Use Cloudflare's edge-derived client IP only. A caller-controlled forwarded header must not
     // select a fresh bucket, and the bucket must span workspaces/device labels to resist rotation.
     const ip = req.headers.get('cf-connecting-ip') || 'unknown';
     const rateAllowed = await checkPersistentAuthRateLimit(cfg, `device-login:${ip}`);
-    if (rateAllowed === null) {
+    const pinRateAllowed = rateAllowed === true ? await checkPersistentAuthRateLimit(cfg, `shared-pin:${ip}`, 5, 900) : rateAllowed;
+    if (rateAllowed === null || pinRateAllowed === null) {
       return reply(
         { error: 'سرویس محدودسازی تلاش‌های ورود در دسترس نیست؛ برای جلوگیری از دور زدن کنترل امنیتی، ورود موقتاً مسدود شد.', code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE' },
         503
       );
     }
-    if (!rateAllowed) {
-      await writeSecurityAudit(cfg, 'sbw_' + wid, rawDeviceInstanceId, label, 'device_login', 'rate_limited', 'Rate limit exceeded from ' + ip);
-      return reply({ error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۳ دقیقه دیگر تلاش کنید.', code: 'RATE_LIMITED' }, 429);
+    if (!rateAllowed || !pinRateAllowed) {
+      await writeSecurityAudit(cfg, 'sbw_' + wid, rawDeviceInstanceId, label, 'device_login', 'rate_limited', 'Shared device login rate limit exceeded');
+      return reply({ error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً پس از مدتی دوباره تلاش کنید.', code: 'RATE_LIMITED' }, 429);
+    }
+    const pinValid = verifySharedDeviceLoginPin(loginPin, env);
+    if (pinValid === null) return reply({ error: 'ورود امن دستگاه موقتاً در دسترس نیست.', code: 'DEVICE_PIN_AUTH_UNAVAILABLE' }, 503);
+    if (!pinValid) {
+      await writeSecurityAudit(cfg, 'sbw_' + wid, rawDeviceInstanceId, label, 'device_login', 'pin_rejected', 'Shared PIN verification failed');
+      return reply({ error: 'اطلاعات ورود دستگاه معتبر نیست.', code: 'INVALID_DEVICE_CREDENTIALS' }, 401);
     }
     let effectiveDeviceInstanceId = rawDeviceInstanceId;
     let secretHash = createHash('sha256').update(wid + ':' + effectiveDeviceInstanceId + ':' + deviceSecret).digest('hex');

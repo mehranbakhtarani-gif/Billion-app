@@ -365,9 +365,9 @@ async function findExistingProtectedTrustedDeviceCredentials(
 
 async function requestTrustedDeviceSession(
   apiUrl: string, workspaceId: string, label: HolooDeviceLabel,
-  deviceInstanceId: string, deviceSecret: string, enrollmentCode?: string
+  deviceInstanceId: string, deviceSecret: string, pin: string, enrollmentCode?: string
 ): Promise<HolooDeviceSession> {
-  const payload: Record<string, string> = { workspaceId, deviceLabel: label, deviceInstanceId, deviceSecret };
+  const payload: Record<string, string> = { workspaceId, deviceLabel: label, deviceInstanceId, deviceSecret, pin };
   if (enrollmentCode?.trim()) payload.enrollmentGrantToken = enrollmentCode.trim();
   const response = await fetch(apiUrl, {
     method: 'POST', credentials: 'include', cache: 'no-store',
@@ -388,18 +388,20 @@ async function requestTrustedDeviceSession(
 
 /**
  * Trusted device-selection login (مهران / احسان / مغازه).
- * Daily operation requires only tapping the device name (zero password prompt), while the
- * server/Worker verifies the physical device's cryptographic secret hash, applies persistent
- * global rate limiting, and issues an HMAC-SHA256 signed HttpOnly `sbd2.` session cookie.
+ * Routine login requires the selected device plus the shared six-digit PIN. The PIN is
+ * sent only in the HTTPS request body and is never persisted; the server/Worker also verifies
+ * the protected device secret and issues an HMAC-SHA256 signed HttpOnly `sbd2.` session cookie.
  */
 export async function loginWithHolooDevice(
   label: HolooDeviceLabel,
   workspaceId = 'atlasris_main',
   deviceInstanceId: string,
+  pin: string,
   enrollmentCode?: string
 ): Promise<HolooDeviceSession> {
   if (!HOLOO_DEVICE_LABELS.includes(label)) throw new Error('نام دستگاه معتبر نیست (فقط مهران، احسان یا مغازه مجاز است).');
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceInstanceId)) throw new Error('شناسه یکتای این دستگاه معتبر نیست.');
+  if (!/^\\d{6}$/.test(pin)) throw new Error('کد ورود باید دقیقاً شش رقم باشد.');
   const apiBase = await resolveSupabaseApiBaseUrl();
   if (apiBase === null) throw new Error('ورود دستگاهی در نسخه بدون سرور فعال نیست.');
   const apiUrl = apiBase ? `${apiBase.replace(/\/$/, '')}/api/supabase/auth/device/login` : '/api/supabase/auth/device/login';
@@ -412,7 +414,7 @@ export async function loginWithHolooDevice(
   let lastRecoverableError: (Error & { code?: string }) | null = null;
   for (const candidate of candidates) {
     try {
-      const session = await requestTrustedDeviceSession(apiUrl, workspaceId, label, candidate.deviceInstanceId, candidate.deviceSecret);
+      const session = await requestTrustedDeviceSession(apiUrl, workspaceId, label, candidate.deviceInstanceId, candidate.deviceSecret, pin);
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('holoo:supabase-device-session'));
       return session;
     } catch (error) {
@@ -432,7 +434,7 @@ export async function loginWithHolooDevice(
 
   // New enrollment only follows the explicit one-time grant flow.
   const deviceSecret = await getOrCreateProtectedTrustedDeviceSecret(workspaceId, deviceInstanceId);
-  const session = await requestTrustedDeviceSession(apiUrl, workspaceId, label, deviceInstanceId, deviceSecret, enrollmentCode);
+  const session = await requestTrustedDeviceSession(apiUrl, workspaceId, label, deviceInstanceId, deviceSecret, pin, enrollmentCode);
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('holoo:supabase-device-session'));
   return session;
 }

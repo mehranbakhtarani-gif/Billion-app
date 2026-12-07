@@ -32,11 +32,17 @@ assert.match(workerSource, /method: 'DELETE'/);
 assert.match(workerSource, /48 \* 60 \* 60 \* 1000/);
 
 const origin = 'https://mehranbakhtarani-gif.github.io';
+const TEST_SHARED_PIN = '123456';
+const TEST_PIN_PEPPER = 'test-only-pepper-for-shared-device-login-pin';
+const TEST_PIN_SALT = '0123456789abcdef0123456789abcdef';
+const TEST_PIN_HASH = crypto.scryptSync(`${TEST_SHARED_PIN}:${TEST_PIN_PEPPER}`, TEST_PIN_SALT, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex');
 const env = {
   SUPABASE_URL: 'https://pnzxxdaxvjfacztussxl.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'service_role_test_key',
   SESSION_SIGNING_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef',
   DEVICE_ENROLLMENT_SECRET: 'HOLO-ENROLL-TEST',
+  SHARED_DEVICE_LOGIN_PIN_VERIFIER: `scrypt$16384$8$1${TEST_PIN_SALT}${TEST_PIN_HASH}`,
+  SHARED_DEVICE_LOGIN_PIN_PEPPER: TEST_PIN_PEPPER,
 };
 const calls: Array<{ url: string; method: string; body?: Record<string, unknown> }> = [];
 let workspaceAuthStateResponseMode: 'array' | 'malformed-json' | 'object' = 'array';
@@ -345,7 +351,11 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch;
 
 const context = { waitUntil: (_promise: Promise<unknown>) => undefined };
-const request = (path: string, method = 'GET', body?: unknown, cookie?: string, omitCsrf = false) => new Request(
+const request = (path: string, method = 'GET', body?: unknown, cookie?: string, omitCsrf = false) => {
+  const requestBody = path === '/api/supabase/auth/device/login' && body && typeof body === 'object'
+    ? { ...(body as Record<string, unknown>), pin: (body as Record<string, unknown>).pin ?? TEST_SHARED_PIN }
+    : body;
+  return new Request(
   `https://worker.example${path}`,
   {
     method,
@@ -359,9 +369,10 @@ const request = (path: string, method = 'GET', body?: unknown, cookie?: string, 
         : {}),
       ...(cookie ? { Cookie: cookie } : {}),
     },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(requestBody === undefined ? {} : { body: JSON.stringify(requestBody) }),
   },
-);
+  );
+};
 
 const workspaceAuthStateCallStart = calls.length;
 const workspaceAuthState = await worker.fetch(
@@ -502,10 +513,28 @@ try {
   const loginRateLimitCall = calls.find((call) => call.url.includes('/rpc/holoo_check_and_increment_rate_limit'));
   assert.equal(loginRateLimitCall?.body?.p_rate_key, 'device-login:unknown');
   assert.equal(loginRateLimitCall?.body?.p_max_attempts, 10);
+  const pinRateLimitCall = calls.filter((call) => call.url.includes('/rpc/holoo_check_and_increment_rate_limit'))[1];
+  assert.equal(pinRateLimitCall?.body?.p_rate_key, 'shared-pin:unknown');
+  assert.equal(pinRateLimitCall?.body?.p_max_attempts, 5);
+  assert.equal(pinRateLimitCall?.body?.p_window_seconds, 900);
   assert.equal(loginRateLimitCall?.body?.p_window_seconds, 180);
   const setCookie = login.headers.get('set-cookie') || '';
   const cookie = setCookie.split(';')[0];
   assert.match(cookie, /^holoo_sb_session=sbd2\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+
+  const wrongPin = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
+    workspaceId: 'atlasris_main', deviceLabel: 'مهران', deviceInstanceId: 'dev_test_0001',
+    deviceSecret: secret1, pin: '000000',
+  }), env, context);
+  assert.equal(wrongPin.status, 401);
+  assert.equal(((await wrongPin.json()) as { code?: string }).code, 'INVALID_DEVICE_CREDENTIALS');
+  const noVerifier = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
+    workspaceId: 'atlasris_main', deviceLabel: 'مهران', deviceInstanceId: 'dev_test_0001', deviceSecret: secret1,
+  }), { ...env, SHARED_DEVICE_LOGIN_PIN_VERIFIER: '' }, context);
+  assert.equal(noVerifier.status, 503);
+  assert.equal(((await noVerifier.json()) as { code?: string }).code, 'DEVICE_PIN_AUTH_UNAVAILABLE');
+  assert.equal(calls.some((call) => Object.prototype.hasOwnProperty.call(call.body || {}, 'pin')), false,
+    'PIN must never be forwarded to Supabase or written to its request logs');
 
   // 2. Security PoC: missing CSRF header is rejected (403)
   const csrfDenied = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {

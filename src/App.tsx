@@ -365,6 +365,8 @@ export default function App() {
 
   const [sbPasscode, setSbPasscode] = useState('');
   const [deviceEnrollmentCode, setDeviceEnrollmentCode] = useState('');
+  const [selectedDeviceLabel, setSelectedDeviceLabel] = useState<(typeof HOLOO_DEVICE_LABELS)[number] | null>(null);
+  const [deviceLoginPin, setDeviceLoginPin] = useState('');
   const [openNormalizedConflictReview, setOpenNormalizedConflictReview] = useState(false);
 
   const { prefs: chequeAlertPrefs } = useChequeAlertPreferences();
@@ -1933,45 +1935,57 @@ export default function App() {
                           ) : !isSupabaseAuthenticated ? (
                             <div className="space-y-2.5 pt-1">
                               <div className="text-[10.5px] text-emerald-800 dark:text-emerald-300 font-semibold">
-                                ورود سریع دستگاه مدیریتی (نشست امضاشده بدون نیاز به رمز در کار روزمره):
+                                ابتدا دستگاه ثبت‌شده را انتخاب کنید، سپس کد ورود شش‌رقمی مشترک را وارد کنید:
                               </div>
-                              <div dir="ltr">
-                                <input
-                                  type="password"
-                                  value={deviceEnrollmentCode}
-                                  onChange={(e) => setDeviceEnrollmentCode(e.target.value)}
-                                  placeholder="کد ثبت اولیه (فقط اولین اتصال دستگاه جدید)"
-                                  className="w-full px-2 py-1.5 text-[11px] font-code rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-                                />
-                              </div>
-                              {(lastActivationErrorCode === 'ENROLLMENT_CODE_REQUIRED' ||
-                                lastActivationErrorCode === 'ENROLLMENT_SECRET_NOT_CONFIGURED') && (
-                                <div className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold leading-5">
-                                  {lastActivationErrorCode === 'ENROLLMENT_SECRET_NOT_CONFIGURED'
-                                    ? 'متغیر امنیتی DEVICE_ENROLLMENT_SECRET هنوز روی سرور تنظیم نشده است.'
-                                    : 'برای ثبت اولیه این دستگاه جدید، کد ثبت اولیه را وارد کرده و نام دستگاه را بزنید.'}
-                                </div>
-                              )}
                               <div className="grid grid-cols-3 gap-1.5">
                                 {HOLOO_DEVICE_LABELS.map((label) => (
-                                  <button
-                                    key={label}
-                                    type="button"
-                                    disabled={isSupabaseAuthLoading}
-                                    onClick={() => {
-                                      const code = deviceEnrollmentCode.trim();
-                                      if (code) {
-                                        void loginWithDeviceAuth(label, code);
-                                      } else {
-                                        void loginWithDeviceAuth(label);
-                                      }
-                                    }}
-                                    className="py-1.5 px-2 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition-colors disabled:opacity-50 cursor-pointer"
-                                  >
+                                  <button key={label} type="button" disabled={isSupabaseAuthLoading}
+                                    aria-pressed={selectedDeviceLabel === label}
+                                    onClick={() => { setSelectedDeviceLabel(label); setDeviceLoginPin(''); }}
+                                    className={`py-1.5 px-2 rounded-md text-[11px] font-bold transition-colors disabled:opacity-50 cursor-pointer ${selectedDeviceLabel === label ? 'bg-emerald-900 ring-2 ring-emerald-400 text-white' : 'bg-emerald-700 hover:bg-emerald-800 text-white'}`}>
                                     {label}
                                   </button>
                                 ))}
                               </div>
+                              {selectedDeviceLabel && (
+                                <div className="space-y-1.5">
+                                  <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300">کد ورود شش‌رقمی · دستگاه «{selectedDeviceLabel}»</label>
+                                  <div className="flex gap-1.5" dir="ltr">
+                                    <input type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={6}
+                                      value={deviceLoginPin}
+                                      onChange={(e) => {
+                                        const normalized = e.target.value
+                                          .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+                                          .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+                                          .replace(/[^0-9]/g, '').slice(0, 6);
+                                        setDeviceLoginPin(normalized);
+                                      }}
+                                      placeholder="••••••" aria-label="کد ورود شش‌رقمی"
+                                      className="min-w-0 flex-1 px-3 py-2 text-center text-base tracking-[0.45em] font-code rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+                                    <button type="button" disabled={isSupabaseAuthLoading || deviceLoginPin.length !== 6}
+                                      onClick={() => {
+                                        if (!selectedDeviceLabel || deviceLoginPin.length !== 6) return;
+                                        const code = deviceEnrollmentCode.trim();
+                                        void loginWithDeviceAuth(selectedDeviceLabel, deviceLoginPin, code || undefined).then((ok) => {
+                                          setDeviceLoginPin('');
+                                          if (ok) { setSelectedDeviceLabel(null); setDeviceEnrollmentCode(''); }
+                                        });
+                                      }}
+                                      className="px-3 py-2 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold disabled:opacity-50">
+                                      {isSupabaseAuthLoading ? 'در حال بررسی…' : 'ورود'}
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                              <div dir="ltr">
+                                <input type="password" autoComplete="off" value={deviceEnrollmentCode}
+                                  onChange={(e) => setDeviceEnrollmentCode(e.target.value)}
+                                  placeholder="کد یک‌بارمصرف ثبت/جایگزینی دستگاه (در صورت نیاز)"
+                                  className="w-full px-2 py-1.5 text-[11px] font-code rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+                              </div>
+                              {(lastActivationErrorCode === 'ENROLLMENT_CODE_REQUIRED' || lastActivationErrorCode === 'ENROLLMENT_GRANT_REQUIRED' || lastActivationErrorCode === 'ENROLLMENT_SECRET_NOT_CONFIGURED') && (
+                                <div className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold leading-5">ثبت یا جایگزینی دستگاه جدید همچنان به مجوز یک‌بارمصرف مدیر نیاز دارد؛ PIN مشترک جایگزین این مجوز نیست.</div>
+                              )}
                               <details className="pt-1 border-t border-slate-200/70 dark:border-slate-800">
                                 <summary className="text-[10px] text-slate-500 dark:text-slate-400 cursor-pointer select-none">
                                   ورود دستی با رمز فضای کاری (پیشرفته)
