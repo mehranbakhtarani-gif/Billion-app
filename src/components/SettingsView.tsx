@@ -48,6 +48,7 @@ import { InvoiceTemplateDesigner } from './InvoiceTemplateDesigner';
 import { SupabaseAutoDiagnosticPanel } from './SupabaseAutoDiagnosticPanel';
 import { SafetyBackupManagerPanel } from './SafetyBackupManagerPanel';
 import { EnterpriseAuditPanel } from './EnterpriseAuditPanel';
+import { StatutoryReviewPanel } from './StatutoryReviewPanel';
 import { SystemResetCenter } from './SystemResetCenter';
 import { useInvoiceSettings } from '../lib/invoiceSettings';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
@@ -1771,6 +1772,13 @@ export const SettingsView: React.FC<{
           </button>
         </div>
       </form>
+
+      <StatutoryReviewPanel
+        profile={profile}
+        canManage={activeOperator.permissions.canManageSettings}
+        updateCompanyProfile={updateCompanyProfile}
+        showToast={(message) => showToast(message)}
+      />
 
       {/* Multi-User RBAC Roles & Operator Switcher */}
       <div
