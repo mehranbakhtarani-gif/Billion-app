@@ -1,0 +1,25 @@
+name: Worker v35 preview health
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/worker-preview-health.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check isolated v35 Preview health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://e9765b6d-holoo-apex-api.mehranbakhtarani.workers.dev/api/health"
+          body="$(curl --fail --silent --show-error --max-time 20 "$url")"
+          printf '%s\n' "$body"
+          node -e 'const d = JSON.parse(process.argv[1]); if (d.status !== "ok" || d.service !== "holoo-apex-cloudflare-worker") { console.error("Unexpected Worker health response"); process.exit(1); }' "$body"
