@@ -581,3 +581,13 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - The legacy full-snapshot sync path also calls Worker endpoints such as `/api/supabase/sync`, `/api/supabase/pull`, and `/api/supabase/backups`; those are not equivalent to the newer device-auth normalized-record flow. Do not claim legacy password-auth / snapshot sync works on static Pages until this is resolved.
 - The newer device-auth flow uses separate Worker endpoints (`/auth/device/login`, `/auth/device/enrollment-grant`, `/auth/devices`, and normalized accounting APIs). A deliberate migration decision is required: either complete a security-reviewed Worker port for the legacy passcode/session/snapshot endpoints (including scrypt compatibility, cookie signing, CSRF, revision/conflict guards, and backup retention), or remove/redirect the legacy flow in the UI and prove the device-auth flow covers all intended user journeys. No insecure hash substitution or silent API fallback was introduced.
 - This is a release blocker for complete static-PWA Supabase onboarding until resolved. No production service or data was modified during this source-level audit.
+
+
+### Supabase status-probe configuration parity — 2026-12-07
+
+- Worker `/api/supabase/status` now uses the same validated configuration helper as the other Worker routes and honors `SUPABASE_TABLE_NAME`; the prior implementation hard-coded `holoo_apex_workspaces`, which could misreport readiness when a custom table was configured.
+- Read-only anon/publishable keys are now reported as `tableReady:false` with `INVALID_ANON_KEY`, matching Express behavior even when the status GET succeeds.
+- Regression coverage checks the configured table name and verifies anon JWT keys are not reported as write-ready.
+- Worker commits: `21d197720c9b2308848a87811ff9d0be7524a27f`, `ca203fada7d89077ac4a8655461071cfde10c3d4`; test commits: `f9db9fbc4646250b9b3abcf3cb11369b2c529ae2`, `6a38c09df4227f82421f51a937066f441022a5d0`.
+- CI run `47828145938` passed all steps, including dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. Pages run `47828145915` passed build and deployment.
+- No Production Worker deployment, traffic shift, route/config/secret edit, or Supabase write was performed.
