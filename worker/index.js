@@ -1,5 +1,5 @@
 // Staged snapshot of holoo-apex-api (Holo Accounting • Billion.co). Production deployment is intentionally separate.
-import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const DEFAULT_ORIGINS = ['https://mehranbakhtarani-gif.github.io'];
 const allowedOriginsFor = (env) => {
@@ -750,10 +750,48 @@ const actorFor = async (req, env) => {
   const h = req.headers.get('authorization') || '';
   const bearer = h.startsWith('Bearer ') ? h.slice(7).trim() : null;
   const token = bearer || cookieToken(req) || '';
-  return await verifyDeviceToken(token, env);
+  return (await verifyDeviceToken(token, env)) || verifyLegacyWorkspaceToken(token, env);
 };
 const cookieHeader = (token) =>
   SESSION_COOKIE + '=' + encodeURIComponent(token) + '; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=None; Partitioned';
+
+const legacyWorkspaceSessionKeyFor = (env) => {
+  const explicit = String(env?.SUPABASE_SESSION_SECRET || '').trim();
+  if (explicit) return explicit;
+  const serviceKey = String(env?.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  return serviceKey
+    ? createHmac('sha256', 'holoo-apex-supabase-session-key-v1').update(serviceKey).digest('hex')
+    : '';
+};
+const signLegacyWorkspaceToken = (workspaceId, env) => {
+  const secret = legacyWorkspaceSessionKeyFor(env);
+  if (!secret) throw Error('WORKSPACE_SESSION_SECRET_MISSING');
+  const exp = Date.now() + SESSION_TTL;
+  const payload = Buffer.from(JSON.stringify({ wid: workspaceId, exp, v: 1 }), 'utf8').toString('base64url');
+  const signature = createHmac('sha256', secret).update(payload).digest('base64url');
+  return { token: 'sbw1.' + payload + '.' + signature, expiresAt: new Date(exp).toISOString() };
+};
+const verifyLegacyWorkspaceToken = (token, env) => {
+  try {
+    if (typeof token !== 'string' || !token.startsWith('sbw1.') || token.length > 4096) return null;
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1] || !parts[2]) return null;
+    const secret = legacyWorkspaceSessionKeyFor(env);
+    if (!secret) return null;
+    const expected = createHmac('sha256', secret).update(parts[1]).digest('base64url');
+    if (!safeStrEq(parts[2], expected)) return null;
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    if (payload?.v !== 1 || !validWid(payload?.wid) || !Number.isFinite(payload?.exp) || Date.now() > payload.exp) return null;
+    return {
+      uid: 'sbw_' + payload.wid,
+      workspaceId: payload.wid,
+      email: payload.wid + '@supabase.local',
+      authSource: 'supabase_workspace',
+    };
+  } catch {
+    return null;
+  }
+};
 
 const writeSecurityAudit = async (cfg, ownerId, deviceId, deviceLabel, action, outcome, details) => {
   if (!cfg) return;
@@ -851,6 +889,180 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
       }, 200);
     } catch {
       return reply({ error: 'ارتباط با Supabase برای بررسی فضای کاری برقرار نشد.', code: 'WORKSPACE_AUTH_STATE_UNAVAILABLE' }, 502);
+    }
+  }
+
+
+  // Legacy independent workspace password setup. Keep the existing scrypt record format
+  // and sbw1 token contract so static-PWA clients do not silently lose compatibility.
+  if (path === '/api/supabase/auth/setup' && method === 'POST') {
+    if (req.headers.get('x-requested-with') !== 'HolooApex') {
+      return reply({ error: 'درخواست نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' }, 403);
+    }
+    const cfg = sbBase(env);
+    if (!cfg) return reply({ error: 'Supabase در تنظیمات Worker پیکربندی نشده است.', code: 'NOT_CONFIGURED' }, 503);
+    if (isReadOnlyKey(cfg.key)) {
+      return reply({ error: 'کلید Supabase مجوز ایجاد فضای کاری ندارد.', code: 'INVALID_ANON_KEY' }, 403);
+    }
+    const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+    const rateAllowed = await checkPersistentAuthRateLimit(cfg, 'workspace-auth:' + ip);
+    if (rateAllowed === null) {
+      return reply({ error: 'سرویس محدودسازی تلاش‌های ورود در دسترس نیست؛ عملیات احراز هویت مسدود شد.', code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE' }, 503);
+    }
+    if (!rateAllowed) return reply({ error: 'تعداد تلاش‌های احراز هویت بیش از حد مجاز است. لطفاً ۳ دقیقه دیگر تلاش کنید.', code: 'RATE_LIMITED' }, 429);
+    let body;
+    try {
+      body = await readJson(req);
+    } catch {
+      return reply({ error: 'بدنه درخواست نامعتبر است.' }, 400);
+    }
+    const workspaceId = String(body?.workspaceId || '').trim();
+    const passcode = String(body?.passcode || '');
+    if (!validWid(workspaceId)) {
+      return reply({ error: 'شناسه فضای کاری نامعتبر است (فقط حروف انگلیسی، عدد، - و _ مجاز است).', code: 'INVALID_WORKSPACE_ID' }, 400);
+    }
+    if (passcode.length < 6 || passcode.length > 128) {
+      return reply({ error: 'رمز عبور فضای کاری Supabase باید حداقل ۶ و حداکثر ۱۲۸ کاراکتر باشد.', code: 'INVALID_PASSCODE' }, 400);
+    }
+    const authOwnerKey = '__sb_auth__' + workspaceId;
+    const checkQuery = new URLSearchParams({ owner_id: 'eq.' + authOwnerKey, select: 'owner_id', limit: '1' });
+    try {
+      const checkResp = await fetch(cfg.base + '/rest/v1/' + encodeURIComponent(cfg.table) + '?' + checkQuery, {
+        headers: sbHeaders(cfg),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!checkResp.ok) return reply({ error: 'بررسی وضعیت فضای کاری برای فعال‌سازی ناموفق بود.', code: 'WORKSPACE_AUTH_STORE_UNAVAILABLE' }, 503);
+      const existing = await checkResp.json().catch(() => null);
+      if (!Array.isArray(existing)) return reply({ error: 'پاسخ پایگاه داده برای فعال‌سازی معتبر نیست.', code: 'WORKSPACE_AUTH_STORE_INVALID_RESPONSE' }, 502);
+      if (existing.length > 0) {
+        return reply({ error: 'این فضای کاری قبلاً فعال شده است. لطفاً با رمز عبور ثبت‌شده وارد شوید.', code: 'WORKSPACE_ALREADY_INITIALIZED' }, 409);
+      }
+      const saltHex = randomBytes(16).toString('hex');
+      const hashHex = scryptSync(passcode, saltHex, 32).toString('hex');
+      const nowIso = new Date().toISOString();
+      const createResp = await fetch(cfg.base + '/rest/v1/' + encodeURIComponent(cfg.table), {
+        method: 'POST',
+        headers: sbHeaders(cfg, { Prefer: 'return=minimal' }),
+        body: JSON.stringify({
+          owner_id: authOwnerKey,
+          owner_email: workspaceId + '@supabase.local',
+          company_name: 'Workspace Auth (' + workspaceId + ')',
+          fiscal_year: '1405',
+          revision: 1,
+          conflict_policy: 'last_write_wins',
+          last_device_id: 'auth_setup',
+          last_device_label: 'Supabase Independent Auth',
+          voucher_count: 0,
+          invoice_count: 0,
+          product_count: 0,
+          snapshot_json: { kind: 'supabase_workspace_auth_v1', workspaceId, saltHex, hashHex, createdAt: nowIso },
+          client_updated_at: nowIso,
+          updated_at: nowIso,
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!createResp.ok) {
+        const err = await createResp.json().catch(() => ({}));
+        const code = String(err?.code || err?.hint || '');
+        if (createResp.status === 409 || code === '23505') {
+          return reply({ error: 'این فضای کاری قبلاً در Supabase ثبت شده است. لطفاً از گزینه ورود مستقل استفاده کنید.', code: 'WORKSPACE_ALREADY_INITIALIZED' }, 409);
+        }
+        if (createResp.status === 401 || createResp.status === 403 || code === '42501') {
+          return reply({ error: 'دسترسی نوشتن در جدول Supabase رد شد؛ کلید محرمانه Worker را بررسی کنید.', code: 'INVALID_ANON_KEY' }, 403);
+        }
+        return reply({ error: 'خطا در فعال‌سازی فضای کاری مستقل Supabase.', code: 'WORKSPACE_AUTH_SETUP_FAILED' }, 502);
+      }
+      const signed = signLegacyWorkspaceToken(workspaceId, env);
+      return new Response(JSON.stringify({ ok: true, workspaceId, token: signed.token, expiresAt: signed.expiresAt, currentRevision: 0 }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          ...corsHeaders(allow, allowedSet),
+          'cache-control': 'no-store',
+          'set-cookie': cookieHeader(signed.token),
+        },
+      });
+    } catch {
+      return reply({ error: 'ارتباط با Supabase برای فعال‌سازی فضای کاری برقرار نشد.', code: 'WORKSPACE_AUTH_SETUP_UNAVAILABLE' }, 502);
+    }
+  }
+
+  // Legacy password sign-in retains the deployed Express scrypt hash and sbw1 session format.
+  if (path === '/api/supabase/auth/login' && method === 'POST') {
+    if (req.headers.get('x-requested-with') !== 'HolooApex') {
+      return reply({ error: 'درخواست ورود نامعتبر است (محافظ CSRF).', code: 'CSRF_DENIED' }, 403);
+    }
+    const cfg = sbBase(env);
+    if (!cfg) return reply({ error: 'Supabase در تنظیمات Worker پیکربندی نشده است.', code: 'NOT_CONFIGURED' }, 503);
+    const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+    const rateAllowed = await checkPersistentAuthRateLimit(cfg, 'workspace-auth:' + ip);
+    if (rateAllowed === null) {
+      return reply({ error: 'سرویس محدودسازی تلاش‌های ورود در دسترس نیست؛ ورود مسدود شد.', code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE' }, 503);
+    }
+    if (!rateAllowed) return reply({ error: 'تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً ۳ دقیقه دیگر تلاش کنید.', code: 'RATE_LIMITED' }, 429);
+    let body;
+    try {
+      body = await readJson(req);
+    } catch {
+      return reply({ error: 'بدنه درخواست نامعتبر است.' }, 400);
+    }
+    const workspaceId = String(body?.workspaceId || '').trim();
+    const passcode = String(body?.passcode || '');
+    if (!validWid(workspaceId) || passcode.length < 6 || passcode.length > 128) {
+      return reply({ error: 'شناسه فضای کاری یا رمز عبور معتبر نیست.', code: 'INVALID_CREDENTIALS' }, 400);
+    }
+    const query = new URLSearchParams({ owner_id: 'eq.__sb_auth__' + workspaceId, select: 'snapshot_json', limit: '1' });
+    try {
+      const resp = await fetch(cfg.base + '/rest/v1/' + encodeURIComponent(cfg.table) + '?' + query, {
+        headers: sbHeaders(cfg),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!resp.ok) return reply({ error: 'بررسی اطلاعات ورود Supabase ناموفق بود.', code: 'WORKSPACE_AUTH_STORE_UNAVAILABLE' }, 503);
+      const rows = await resp.json().catch(() => null);
+      if (!Array.isArray(rows)) return reply({ error: 'پاسخ پایگاه داده احراز هویت معتبر نیست.', code: 'WORKSPACE_AUTH_STORE_INVALID_RESPONSE' }, 502);
+      const rawAuth = rows[0]?.snapshot_json;
+      let authObj = rawAuth;
+      if (typeof rawAuth === 'string') {
+        try { authObj = JSON.parse(rawAuth); } catch { authObj = null; }
+      }
+      if (!authObj || typeof authObj !== 'object' || !/^[a-f0-9]{32}$/i.test(String(authObj.saltHex || '')) || !/^[a-f0-9]{64}$/i.test(String(authObj.hashHex || ''))) {
+        return reply({ error: 'این فضای کاری هنوز در Supabase ایجاد نشده است یا اطلاعات احراز هویت آن معتبر نیست.', code: 'WORKSPACE_NOT_INITIALIZED' }, 404);
+      }
+      const actual = scryptSync(passcode, String(authObj.saltHex), 32);
+      const expected = Buffer.from(String(authObj.hashHex), 'hex');
+      if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+        return reply({ error: 'رمز عبور فضای کاری Supabase اشتباه است.', code: 'INVALID_PASSCODE' }, 401);
+      }
+      const signed = signLegacyWorkspaceToken(workspaceId, env);
+      let currentRevision = 0;
+      let currentUpdatedAt = null;
+      try {
+        const revQuery = new URLSearchParams({ owner_id: 'eq.sbw_' + workspaceId, select: 'revision,updated_at', limit: '1' });
+        const revResp = await fetch(cfg.base + '/rest/v1/' + encodeURIComponent(cfg.table) + '?' + revQuery, {
+          headers: sbHeaders(cfg),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (revResp.ok) {
+          const revRows = await revResp.json().catch(() => []);
+          if (Array.isArray(revRows) && revRows[0]) {
+            currentRevision = Number(revRows[0].revision) || 0;
+            currentUpdatedAt = revRows[0].updated_at || null;
+          }
+        }
+      } catch {
+        // Preserve the established non-blocking revision lookup behavior.
+      }
+      return new Response(JSON.stringify({ ok: true, workspaceId, token: signed.token, expiresAt: signed.expiresAt, currentRevision, currentUpdatedAt }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          ...corsHeaders(allow, allowedSet),
+          'cache-control': 'no-store',
+          'set-cookie': cookieHeader(signed.token),
+        },
+      });
+    } catch {
+      return reply({ error: 'ارتباط با Supabase برای ورود مستقل برقرار نشد.', code: 'WORKSPACE_AUTH_LOGIN_UNAVAILABLE' }, 502);
     }
   }
 
