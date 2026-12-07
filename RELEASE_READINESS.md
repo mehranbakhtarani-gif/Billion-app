@@ -69,7 +69,7 @@
 
 ## Version-specific v35 Preview health smoke test — 2026-12-07
 
-- Added `.github/workflows/worker-preview-health.yml`, a GET-only public health check against the version-specific v35 Preview URL. The workflow sends no credentials, cookies, workspace IDs, or business data.
+- Added `.github/workflows/worker-preview-health.yml`, a GET-only public health check against the version-specific v35 Preview URL. This is a version-specific preview endpoint, not an isolated environment: v35 inherits the production service-role binding. The workflow sends no credentials, cookies, workspace IDs, or business data.
 - GitHub Actions run **47843378482** completed successfully. The exact v35 Preview URL returned HTTP 200 with `{"status":"ok","service":"holoo-apex-cloudflare-worker",...}`; the workflow validated both JSON fields. This confirms v35 Preview routing and the Worker health handler are reachable from an external GitHub-hosted runner.
 - Scope is deliberately narrow: this does **not** test scrypt CPU cost, Supabase connectivity, setup/login, backup/sync, RBAC, or Production traffic allocation. The Preview version inherits the production service-role binding, so no authenticated or data-bearing route was invoked.
 - The version-specific health test is now repeatable through GitHub Actions. Keep Production at v35 1% / v30 99% until isolated synthetic auth tests and version-specific Production telemetry are available.
