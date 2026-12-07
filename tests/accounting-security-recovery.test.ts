@@ -306,6 +306,50 @@ test('Accounting: Fiscal-year invoice reports exclude missing and impossible Jal
   assert.equal(vat.salesVat, 100, 'VAT summary must include VAT only from valid fiscal-year invoices');
 });
 
+test('Accounting audit: Invalid invoice dates are surfaced in the date-integrity check', () => {
+  const seed = createHolooSeedData('test_owner');
+  const invoices = seed.invoices.length
+    ? [{ ...seed.invoices[0], id: 'inv_invalid_audit_date', date: '1405' }]
+    : [{
+        id: 'inv_invalid_audit_date',
+        ownerId: 'test_owner',
+        invoiceNumber: 'INV-INVALID-DATE',
+        invoiceType: 'sale' as const,
+        date: '1405',
+        partyId: seed.parties[0]?.id ?? 'party_1',
+        partyName: 'مشتری آزمایشی',
+        warehouse: 'انبار مرکزی',
+        subtotal: 1_000,
+        discount: 0,
+        vatAmount: 100,
+        grandTotal: 1_100,
+        paidCash: 0,
+        paidBank: 0,
+        paidCheque: 0,
+        creditAmount: 1_100,
+        status: 'issued' as const,
+        items: [],
+      }];
+  const trialBalance = computeTrialBalance(seed.accounts, seed.vouchers, { fiscalYear: '1405' });
+  const balanceSheet = computeBalanceSheet(trialBalance);
+  const audit = computeAuditReport({
+    accounts: seed.accounts,
+    vouchers: seed.vouchers,
+    invoices,
+    parties: seed.parties,
+    products: seed.products,
+    cheques: seed.cheques,
+    trialBalance,
+    balanceSheet,
+    partyBalances: computePartyBalances(seed.parties, seed.vouchers, { fiscalYear: '1405' }),
+    fiscalYear: '1405',
+  });
+  const dateCheck = audit.checks.find((check) => check.id === 'date-fiscal-period');
+  assert.equal(dateCheck?.status, 'warning');
+  assert.ok(dateCheck?.details.some((detail) => detail.includes(invoices[0].invoiceNumber)));
+  assert.ok(dateCheck?.relatedRefs.includes('inv_invalid_audit_date'));
+});
+
 test('Accounting: Multi-currency exact integer-IRR conversion preserves zero rounding drift', () => {
   // 3 equal foreign debit splits of $33.33 / $33.33 / $33.34 against $100 credit at fractional rate 61234.57
   const converted = convertForeignLinesToBalancedIrr(
