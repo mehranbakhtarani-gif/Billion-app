@@ -2453,31 +2453,27 @@ export default {
     }
 
     if (u.pathname === '/api/supabase/status' && req.method === 'GET') {
-      const base = String(env.SUPABASE_URL || '').replace(/\/$/, '');
-      const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '');
-      if (!base || !key) {
+      const cfg = sbBase(env);
+      if (!cfg) {
         return reply({ configured: false, connected: false, tableReady: false, projectRef: null, tableName: 'holoo_apex_workspaces', latencyMs: null, errorCode: 'NOT_CONFIGURED' }, 200);
       }
-      let projectRef = null;
-      try {
-        projectRef = new URL(base).hostname.split('.')[0];
-      } catch {}
+      const projectRef = new URL(cfg.base).hostname.split('.')[0];
       const t = Date.now();
       try {
-        const r = await fetch(base + '/rest/v1/holoo_apex_workspaces?select=owner_id&limit=1', {
-          headers: { apikey: key, Authorization: 'Bearer ' + key },
+        const r = await fetch(cfg.base + '/rest/v1/' + encodeURIComponent(cfg.table) + '?select=owner_id&limit=1', {
+          headers: sbHeaders(cfg),
           signal: AbortSignal.timeout(7000),
         });
         const latencyMs = Math.max(1, Date.now() - t);
         if (r.ok) {
-          return reply({ configured: true, connected: true, tableReady: true, keyRole: 'service_role_or_secret', projectRef, tableName: 'holoo_apex_workspaces', latencyMs, errorCode: null }, 200);
+          return reply({ configured: true, connected: true, tableReady: true, keyRole: cfg.key.startsWith('sb_secret_') ? 'sb_secret' : 'service_role_or_legacy', projectRef, tableName: cfg.table, latencyMs, errorCode: null }, 200);
         }
         if (r.status === 404 || r.status === 400) {
-          return reply({ configured: true, connected: true, tableReady: false, projectRef, tableName: 'holoo_apex_workspaces', latencyMs, errorCode: 'TABLE_MISSING' }, 200);
+          return reply({ configured: true, connected: true, tableReady: false, projectRef, tableName: cfg.table, latencyMs, errorCode: 'TABLE_MISSING' }, 200);
         }
-        return reply({ configured: true, connected: false, tableReady: false, projectRef, tableName: 'holoo_apex_workspaces', latencyMs, errorCode: r.status === 401 || r.status === 403 ? 'AUTH_FAILED' : 'HTTP_' + r.status }, 200);
+        return reply({ configured: true, connected: false, tableReady: false, projectRef, tableName: cfg.table, latencyMs, errorCode: r.status === 401 || r.status === 403 ? 'AUTH_FAILED' : 'HTTP_' + r.status }, 200);
       } catch {
-        return reply({ configured: true, connected: false, tableReady: false, projectRef, tableName: 'holoo_apex_workspaces', latencyMs: null, errorCode: 'NETWORK_UNREACHABLE' }, 200);
+        return reply({ configured: true, connected: false, tableReady: false, projectRef, tableName: cfg.table, latencyMs: null, errorCode: 'NETWORK_UNREACHABLE' }, 200);
       }
     }
 
