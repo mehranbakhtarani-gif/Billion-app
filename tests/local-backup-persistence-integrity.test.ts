@@ -31,6 +31,16 @@ test('local snapshot is reported successful only after IndexedDB or verified loc
   assert.ok(source.includes('finally {\n    db?.close();'));
 });
 
+test('local snapshot listing closes IndexedDB on success and failure and handles promotion aborts', () => {
+  const start = backupSource.indexOf('export async function listLocalSnapshots');
+  const end = backupSource.indexOf('export async function loadLocalSnapshotRecord', start);
+  const source = backupSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(source.includes('let db: IDBDatabase | null = null'));
+  assert.ok(source.includes('tx.onabort = () => resolve()'));
+  assert.ok(source.includes('finally {\n    db?.close();'));
+});
+
 test('retention cleanup failure does not invalidate an already committed backup', () => {
   const start = backupSource.indexOf('export async function saveLocalSnapshot');
   const end = backupSource.indexOf('function listLocalSnapshotsRaw', start);
