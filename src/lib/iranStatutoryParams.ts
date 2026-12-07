@@ -63,7 +63,7 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     employerInsuranceRate: 0.23, // 20% کارفرما + 3% بیمه بیکاری
     insurableWageCeilingIrr: 1_163_788_500, // ۷ × ۵,۵۴۱,۸۵۰ ریال حداقل مزد روزانه × ۳۰ روز
     insurableWageCeilingDailyIrr: 38_792_950, // ۷ × حداقل مزد روزانه ۱۴۰۵
-    childAllowancePerChildIrr: 16_625_550, // ۳ × حداقل مزد روزانه ۱۴۰۵ (ماده ۸۶ قانون تأمین اجتماعی)
+    childAllowancePerChildIrr: 16_625_550, // مبنای مبلغ: ۳ × حداقل مزد روزانه ۱۴۰۵؛ استحقاق تابع مقررات جاری و اصلاحات بعدی است
     overtimeMultiplier: 1.4,
     monthlyWorkingHoursBase: 220,
   },
