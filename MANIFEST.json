@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T15:56:04.482Z",
+  "generatedAt": "2026-12-07T16:01:36.620Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/browser-qa.yml",
-      "bytes": 2323,
-      "sha256": "db783c55a08171b936783b3edc76608d73b0946efcefe3c6c36f86eae7ee4886"
+      "bytes": 2510,
+      "sha256": "da766a5c1c0f3bcbd3ce193a89149f40d370de503c04ad39612e88756b793500"
     },
     {
       "path": ".github/workflows/ci.yml",
@@ -110,13 +110,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 2540,
-      "sha256": "8654440b8ba342b0d4a200f89720160aa99dc4add239788c928b0d59a2e0f700"
+      "bytes": 3069,
+      "sha256": "f7a2465a865a3e4972ee5032c7f8c34e515bb7aff955addc49f98c84aee2eb00"
     },
     {
       "path": "RELEASE_READINESS.md",
-      "bytes": 26508,
-      "sha256": "7901a35cec6d544de02a37589f3582be3527173b81da48e39a8febaa99440975"
+      "bytes": 7346,
+      "sha256": "e98821f823dee89ce2f35fa101c056a42566bb9effb076df1758c7d37e5f00ff"
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
@@ -195,8 +195,8 @@
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 6603,
-      "sha256": "a7107b15d22cf57965105362ffcc798469f6b95f41a32ffd1b80eb4eb650bb44"
+      "bytes": 9824,
+      "sha256": "51ff9c3d631602b6ac6aa875343fe3998d95008e8530afffac92cbb2c809e73d"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -215,8 +215,8 @@
     },
     {
       "path": "docs/THREE_DEVICE_RELEASE_READINESS.md",
-      "bytes": 8972,
-      "sha256": "2442e31259259c4d403f821505c392232edd76e95adb5956135fdf22bdb1c34c"
+      "bytes": 10223,
+      "sha256": "5a19b0a9787f5a4145dabceefafc34c6c1887814b328973d0912dd410d2b98bb"
     },
     {
       "path": "eslint.config.mjs",
@@ -345,8 +345,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 182446,
-      "sha256": "22436198d600076fa1aeab205d15bd85bcc302b3ca950c70560a5ef6899611ec"
+      "bytes": 182454,
+      "sha256": "6f2e9a5781e3f39f3850f01881b3c129f0f8f3e8e4645cd879222db097fa4957"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -690,8 +690,8 @@
     },
     {
       "path": "src/components/ReportsView.tsx",
-      "bytes": 151639,
-      "sha256": "255939c92c0d10ad065f5e6f4a6c0a4273cccbd9b437e5a3d35b466c0384deb0"
+      "bytes": 151694,
+      "sha256": "5b91ae64a243136709015f2c5b7f6a32f974a2c0b6a246ec6d1ed21bf2d6d408"
     },
     {
       "path": "src/components/ResourcePressureBanner.tsx",
@@ -790,8 +790,8 @@
     },
     {
       "path": "src/components/SystemResetCenter.tsx",
-      "bytes": 34279,
-      "sha256": "481a2c32a8ce41dc9e48c0ccfc1501df2ff1464ab42d8cf602243bbc4e9ce1c9"
+      "bytes": 34302,
+      "sha256": "98a4e4a5472a67a177fb6f7ad51bdfc210233d2147b65f7d0eac1899deba8e54"
     },
     {
       "path": "src/components/TableColumnCustomizer.tsx",
@@ -1160,8 +1160,8 @@
     },
     {
       "path": "src/lib/iranStatutoryParams.ts",
-      "bytes": 14634,
-      "sha256": "311519c965689c89b0ea1d4d8328df68532c1b839d39543b38e4d2aaacfc8c0a"
+      "bytes": 14684,
+      "sha256": "2efc69f7988458eb2073589fa281aae3b7f5be74418f7af384efe1731414fcb6"
     },
     {
       "path": "src/lib/jalaliCalendar.ts",
@@ -1205,8 +1205,8 @@
     },
     {
       "path": "src/lib/modulePreloader.ts",
-      "bytes": 13397,
-      "sha256": "b900f9cdb9a81c4842eb3a8036a763e4e78ae1617bda3d9f2b5192d63b60068d"
+      "bytes": 13582,
+      "sha256": "8035b79a915ff4854fb670c5b2907e0f86f6e3fe538e05b84562c4e326d73c08"
     },
     {
       "path": "src/lib/moneyMath.ts",
@@ -1525,8 +1525,8 @@
     },
     {
       "path": "supabase/tests/holoo_device_rbac_bootstrap_integration.sql",
-      "bytes": 9337,
-      "sha256": "f1f99ee55e9c8dfda216801533ddc82ad6d76e40fb470847683eef947c87d1f4"
+      "bytes": 9351,
+      "sha256": "b97180488d979dcf90b9395df008a42ac9adf5b2b4d0474aeb7cf113663277cb"
     },
     {
       "path": "tests/accounting-migration-preflight.test.ts",
@@ -1785,8 +1785,8 @@
     },
     {
       "path": "vite.config.ts",
-      "bytes": 7278,
-      "sha256": "dbc9952a3a99c7d697c73327c576a6735333ab355798b3c9be76b63ab0339617"
+      "bytes": 6879,
+      "sha256": "6f804ebf42f8b918d84023a1f1bffae5f0a925e5327c0157d7c4ab3a3109dec9"
     },
     {
       "path": "worker/billion-validation.js",
