@@ -163,7 +163,7 @@ async function decodeStoredLocalSnapshot(stored: StoredLocalBackupSnapshot): Pro
           createdAt: stored.savedAt,
         },
         deviceKey,
-      )) as { payloadJson?: unknown; checksum256?: unknown };
+      )) as { payloadJson?: unknown; checksum256?: unknown; deviceId?: unknown; deviceLabel?: unknown; companyName?: unknown; voucherCount?: unknown; invoiceCount?: unknown; productCount?: unknown; sizeKb?: unknown };
       if (
         typeof decoded.payloadJson !== 'string' ||
         typeof decoded.checksum256 !== 'string' ||
