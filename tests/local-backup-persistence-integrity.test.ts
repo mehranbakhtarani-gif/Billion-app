@@ -179,6 +179,8 @@ test('legacy safety migration preserves the source until a distinct encrypted ca
   assert.ok(deleteStart >= 0 && deleteEnd > deleteStart);
   assert.ok(deleteSource.includes("transaction(['preUpdateBackups'], 'readwrite')"));
   assert.ok(deleteSource.includes("objectStore('preUpdateBackups').delete(id)"));
+  assert.ok(deleteSource.includes('tx.oncomplete = () => resolve();'));
+  assert.ok(deleteSource.includes('tx.onabort = () => reject'));
   assert.ok(deleteSource.includes('finally {\n    db?.close();'));
   const restoreStart = contextSource.indexOf('const restorePreUpdateSafetyBackup');
   const restoreEnd = contextSource.indexOf('const removeLocalSnapshot', restoreStart);
