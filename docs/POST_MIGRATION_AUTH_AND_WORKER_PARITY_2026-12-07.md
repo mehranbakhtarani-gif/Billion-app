@@ -129,3 +129,16 @@ The Worker cleanup is not active in Production until the separately approved Wor
 
 - Security Advisor still reports one WARN: authenticated can execute the five-argument `public.billion_apply_record_batch(uuid,jsonb,text,uuid,timestamptz)` SECURITY DEFINER function. The function remains intentionally unchanged pending a reviewed replacement/permission design and integration tests; do not suppress the warning or revoke its grant without validating the sync path.
 - Performance Advisor reports 15 unused-index INFO findings. No indexes were removed because the production workload and query plans have not been measured sufficiently. This includes `idx_holoo_apex_auth_rate_limits_updated`, which is intended for the new cleanup path but remains unused until the Worker cleanup is deployed to Production.
+
+
+## Current Worker rollout and legacy workspace-auth parity — 2026-12-07 13:31 UTC
+
+The earlier sections above are historical checkpoints. Current status supersedes their statements that no Production Worker version had been uploaded:
+
+- Legacy `POST /api/supabase/auth/setup` and `POST /api/supabase/auth/login` are now implemented in `worker/index.js`. They preserve the Express scrypt storage format and `sbw1` HMAC session contract, including compatibility with the server's service-role-derived fallback key and optional explicit `SUPABASE_SESSION_SECRET`. Both routes require `X-Requested-With: HolooApex`, use the persistent edge-IP limiter, and fail closed when that limiter is unavailable.
+- Worker actor resolution accepts both legacy `sbw1` workspace sessions and trusted-device `sbd2` sessions. This restores the legacy UI's password onboarding and makes its existing snapshot/pull/sync/backup routes reachable from the static PWA. No hash weakening or session-token substitution was introduced.
+- Tests cover setup, duplicate workspace rejection, scrypt hash storage, bad password rejection, successful login, cookie-backed session resolution, rate-limit outage, and explicit-secret compatibility. CI run `47831176760` passed all steps; Pages run `47831176745` passed build/deploy.
+- Current Production canary: Worker version 35 `e9765b6d-cd24-461b-94c9-b70804935840` receives 1%; previous version 30 `fb4035b1-ca70-4dfb-bd26-d47144eef0ad` retains 99%. Deployment ID `35eef6bc-71f2-4cad-97ca-f827de5c07fa`. Version 35 inherits the existing service-role secret binding from version 34; no secret values were read or exposed. Rollback target v30 remains available.
+- The six-hour Cron Trigger `0 */6 * * *` remains configured. A read-only count after the canary still shows 3 rate-limit rows, 2 older than 48 hours; no rows were deleted. Therefore cleanup code is in the canary but successful scheduled execution has not yet been evidenced.
+- External Workers.dev smoke tests could not be run from this execution environment; Cloudflare Browser Rendering remains under its recorded cooldown. Do not ramp beyond 1% until authenticated endpoint smoke tests and user/browser acceptance pass. Production is not certified ready.
+- Latest documentation CI run `47831459049` passed dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. GitHub Pages run `47831459194` passed build and deploy.
