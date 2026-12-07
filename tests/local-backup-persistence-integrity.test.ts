@@ -144,7 +144,7 @@ test('Holo 2.0.3 migration fails closed unless its pre-migration snapshot is per
   assert.ok(guardedMigration.includes('!verifyLocalBackupIntegrity(persistedPreBackup).valid'));
   assert.ok(guardedMigration.includes('result.canCommit = false'));
   assert.ok(guardedMigration.includes('return result;'));
-  assert.ok(guardedMigration.indexOf('if (!persistedPreBackup') < guardedMigration.indexOf('if (result.newlyAdded.accounts.length > 0)'));
+  assert.ok(guardedMigration.indexOf('!persistedPreBackup ||') < guardedMigration.indexOf('if (result.newlyAdded.accounts.length > 0)'));
   assert.ok(!migrationPrelude.includes('saveLocalSnapshot'));
 });
 
