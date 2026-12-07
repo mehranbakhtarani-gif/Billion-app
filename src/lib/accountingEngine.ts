@@ -1457,6 +1457,7 @@ export interface PayrollCalculation {
   statutoryParams: IranFiscalYearStatutoryParams;
   overtimePay: number;
   childAllowance: number;
+  maritalAllowance: number;
   grossPay: number;
   insurableBase: number;
   employeeInsurance: number;
@@ -1492,9 +1493,12 @@ export function calculateEmployeePayroll(
         mulQtyByIrr(Math.max(0, emp.childrenCount || 0), toExactIrr(statutoryParams.childAllowancePerChildIrr))
       )
     : 0;
+  const maritalAllowance = emp.maritalAllowanceEligible === true
+    ? toExactIrr(statutoryParams.maritalAllowancePerMonthIrr ?? 0)
+    : 0;
   const grossPay = Math.max(
     0,
-    addIrr(baseSalaryIrr, housingIrr, foodIrr, childAllowance, overtimePay)
+    addIrr(baseSalaryIrr, housingIrr, foodIrr, childAllowance, maritalAllowance, overtimePay)
   );
   const periodInsuranceCeiling = statutoryParams.insurableWageCeilingDailyIrr !== undefined
     ? mulQtyByIrr(periodDays, toExactIrr(statutoryParams.insurableWageCeilingDailyIrr))
@@ -1512,8 +1516,12 @@ export function calculateEmployeePayroll(
     toExactIrr(statutoryParams.monthlyHousingAllowanceTaxExemptionIrr ?? 0)
   );
   const exemptFoodAllowance = Math.min(
-    foodIrr,
+    Math.max(0, foodIrr),
     toExactIrr(statutoryParams.monthlyFoodAllowanceTaxExemptionIrr ?? 0)
+  );
+  const exemptMaritalAllowance = Math.min(
+    maritalAllowance,
+    toExactIrr(statutoryParams.maritalAllowanceTaxExemptionIrr ?? 0)
   );
   const eligibleChildren = emp.childAllowanceEligible === true
     ? Math.max(0, emp.childrenCount || 0)
@@ -1528,7 +1536,8 @@ export function calculateEmployeePayroll(
   const taxExemptBenefits = addIrr(
     exemptHousingAllowance,
     exemptFoodAllowance,
-    exemptChildAllowance
+    exemptChildAllowance,
+    exemptMaritalAllowance
   );
   const taxableIncome = Math.max(0, subIrr(subIrr(grossPay, taxExemptBenefits), employeeInsurance));
   const incomeTax = toExactIrr(
@@ -1548,6 +1557,7 @@ export function calculateEmployeePayroll(
     statutoryParams,
     overtimePay,
     childAllowance,
+    maritalAllowance,
     grossPay,
     insurableBase,
     employeeInsurance,
