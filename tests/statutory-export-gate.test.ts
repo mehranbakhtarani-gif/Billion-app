@@ -176,6 +176,34 @@ assert.equal(maritalAllowancePayroll.employeeInsurance, 34_020_000);
 assert.equal(maritalAllowancePayroll.taxableIncome, 420_980_000, 'Marriage allowance remains taxable until an accountant confirms and configures a valid exemption.');
 assert.equal(maritalAllowancePayroll.incomeTax, 2_098_000);
 
+const maritalDsk = buildTaminDskFiles([{
+  ...employee,
+  baseSalary: 450_000_000,
+  housingAllowance: 9_000_000,
+  foodAllowance: 22_000_000,
+  childrenCount: 0,
+  childAllowanceEligible: false,
+  maritalAllowanceEligible: true,
+}], profile, 'فروردین ۱۴۰۵', 30);
+const maritalWorRow = maritalDsk.worFile.replace(/^\\uFEFF/, '').split('\\n')[1].split(',');
+assert.equal(maritalWorRow[5], '486000000', 'Tamin DSK must include eligible marriage allowance in insured wage.');
+assert.equal(maritalWorRow[6], '34020000');
+assert.equal(maritalWorRow[7], '111780000');
+const maritalTtmsRow = buildTtmsSalaryCsv([{
+  ...employee,
+  baseSalary: 450_000_000,
+  housingAllowance: 9_000_000,
+  foodAllowance: 22_000_000,
+  childrenCount: 0,
+  childAllowanceEligible: false,
+  maritalAllowanceEligible: true,
+}], profile, 'فروردین ۱۴۰۵', 30).replace(/^\\uFEFF/, '').split('\\n')[1].split(',');
+assert.equal(maritalTtmsRow[5], '486000000', 'TTMS gross salary must include eligible marriage allowance.');
+assert.equal(maritalTtmsRow[6], '34020000');
+assert.equal(maritalTtmsRow[7], '420980000');
+assert.equal(maritalTtmsRow[8], '2098000');
+assert.equal(maritalTtmsRow[9], '449882000');
+
 const dsk = buildTaminDskFiles([employee], profile, 'فروردین ۱۴۰۵', 31);
 const worRow = dsk.worFile.replace(/^\uFEFF/, '').split('\n')[1].split(',');
 assert.equal(worRow[4], '31');
