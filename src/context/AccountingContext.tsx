@@ -4778,7 +4778,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     autoBackupOnClose,
   ]);
 
-  // Synchronous flush on close / tab hide + background IndexedDB rolling snapshot on close
+  // Maintain an encrypted rolling cache during normal operation; page-close writes are best-effort async.
   useEffect(() => {
     const handleBeforeClose = () => {
       const cur = latestBackupRef.current;
