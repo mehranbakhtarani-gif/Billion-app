@@ -24,7 +24,11 @@ The persistent PIN bucket is per trusted client IP; distributed attempts from ma
 
 ## Verification
 
-Isolated Worker tests and static cross-runtime contracts were updated. Phase 2 must not be marked complete until CI reports success and the owner has configured the production secrets directly in the hosting secret managers.
+- CI run `47881757858` (run 1075) passed on commit `eccfe9e3d02aa7105525fc1a16a1a424b5f359a4`: dependency security audit, TypeScript, ESLint, full test suite, production build and SHA-256 delivery-manifest verification.
+- Express and Worker both return a fail-closed 503 when either persistent login limiter is unavailable. A regression contract assertion now protects Express parity; before this correction, an unavailable PIN-specific limiter was incorrectly classified as an ordinary 429 rate-limit response (still blocked, but operationally inconsistent).
+- Pages build completed successfully for the same commit, while the deploy job was intentionally skipped because the owner-controlled `BILLION_PIN_ROLLOUT_APPROVED` gate remains unset.
+
+Phase 2 must not be marked complete until CI reports success on the final documentation commit and the owner has configured the production secrets directly in the hosting secret managers, followed by physical-device acceptance.
 
 ## Production deployment containment
 
