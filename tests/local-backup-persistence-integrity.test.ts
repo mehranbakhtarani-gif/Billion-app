@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const backupSource = fs.readFileSync(path.join(root, 'src/lib/localBackup.ts'), 'utf8');
+const operationalDbSource = fs.readFileSync(path.join(root, 'src/lib/operationalDb.ts'), 'utf8');
 const contextSource = fs.readFileSync(path.join(root, 'src/context/AccountingContext.tsx'), 'utf8');
 
 function test(name: string, fn: () => void) {
@@ -55,6 +56,15 @@ test('local snapshot settings disclose that automatic device backups are not app
   assert.ok(settingsSource.includes('پشتیبان‌های خودکار داخلی و بافر خروجی'));
   assert.ok(settingsSource.includes('رمزنگاری مستقل در سطح برنامه ندارند'));
   assert.ok(settingsSource.includes('خروجی پشتیبان رمزگذاری‌شده'));
+});
+
+test('safety backup inventory closes IndexedDB after successful and failed reads', () => {
+  const start = operationalDbSource.indexOf('export async function listPreUpdateSafetyBackups');
+  const end = operationalDbSource.indexOf('/** Indexed cursor-based pagination query', start);
+  const source = operationalDbSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(source.includes('let db: IDBDatabase | null = null'));
+  assert.ok(source.includes('finally {\n    db?.close();'));
 });
 
 test('safety backup inventory discloses that local safety snapshots are not application-encrypted', () => {
