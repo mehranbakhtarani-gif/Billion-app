@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CompanyProfile } from '../types/accounting';
-import { getStatutoryParamsForYear, validateStatutoryParams } from '../lib/iranStatutoryParams';
+import { getStatutoryParamsForYear, IRAN_STATUTORY_PRESETS, validateStatutoryParams } from '../lib/iranStatutoryParams';
 
 interface StatutoryReviewPanelProps {
   profile: CompanyProfile;
@@ -77,6 +77,7 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
     monthlyWorkingHoursBase: draft.monthlyWorkingHoursBase,
   }), [params, draft]);
   const validationErrors = useMemo(() => validateStatutoryParams(candidate), [candidate]);
+  const hasYearSpecificParameters = Boolean(IRAN_STATUTORY_PRESETS[year] || profile.statutoryParamsByYear?.[year]);
   const verified = !dirty
     && params.verifiedByUser === true
     && params.verificationStatus === 'verified'
@@ -210,12 +211,16 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
         </div>
       </div>
 
+      {!hasYearSpecificParameters && (
+        <p className="text-xs text-rose-700 dark:text-rose-300">برای سال {year} هنوز جدول قانونی مستقل یا تنظیم سفارشی ثبت نشده است؛ مقادیر سال قبل قابل تأیید برای این سال نیستند.</p>
+      )}
+
       {!verified && (
         <label className="flex items-start gap-2 text-xs leading-6 text-slate-700 dark:text-slate-200">
           <input
             type="checkbox"
             checked={acknowledged}
-            disabled={!canManage || saving || validationErrors.length > 0}
+            disabled={!canManage || !hasYearSpecificParameters || saving || validationErrors.length > 0}
             onChange={(event) => setAcknowledged(event.target.checked)}
             className="mt-1"
           />
@@ -234,7 +239,7 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
           <button
             type="button"
             onClick={handleVerify}
-            disabled={!canManage || !acknowledged || validationErrors.length > 0 || saving}
+            disabled={!canManage || !hasYearSpecificParameters || !acknowledged || validationErrors.length > 0 || saving}
             className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
           >
             {saving ? 'در حال ذخیره…' : 'تأیید و فعال‌سازی خروجی رسمی'}
