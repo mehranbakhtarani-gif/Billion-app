@@ -1605,15 +1605,13 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
     }
     const actor = await actorFor(req, env);
     const cfg = sbBase(env);
-    if (actor && cfg) {
-      if (actor.sessionId) {
-        await fetch(cfg.base + '/rest/v1/holoo_apex_device_sessions?session_id=eq.' + encodeURIComponent(actor.sessionId), {
-          method: 'PATCH',
-          headers: sbHeaders(cfg, { Prefer: 'return=minimal' }),
-          body: JSON.stringify({ revoked_at: new Date().toISOString() }),
-          signal: AbortSignal.timeout(4000),
-        }).catch(() => {});
-      }
+    if (actor?.sessionId && cfg) {
+      await fetch(cfg.base + '/rest/v1/holoo_apex_device_sessions?session_id=eq.' + encodeURIComponent(actor.sessionId), {
+        method: 'PATCH',
+        headers: sbHeaders(cfg, { Prefer: 'return=minimal' }),
+        body: JSON.stringify({ revoked_at: new Date().toISOString() }),
+        signal: AbortSignal.timeout(4000),
+      }).catch(() => {});
       await writeSecurityAudit(cfg, actor.uid, actor.deviceId, actor.deviceLabel, 'device_logout', 'success', 'Session revoked on logout');
     }
     return new Response(JSON.stringify({ ok: true }), {
