@@ -432,3 +432,26 @@ The prior note that the Employee model lacked the 1405 marriage allowance is sup
 The 1405 social-security wage-base circular lists the 5,000,000 IRR marriage allowance among the amounts employers must report and insure. The remaining legal question is its income-tax exemption treatment and the circular's effective date for prior payroll periods; those remain explicit accountant sign-off items. No Production payroll records were changed.
 
 Full CI passed on source commit `93577d427ae4f94f43c9bbe6807ae6fc28b43400`: npm audit, TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification. Pages artifact build/upload passed; deploy remained skipped by release approval gate. Automated delivery-manifest refresh advanced main to `ea416fc40133f53dff5588ad6a4d5d83f9b1b088`.
+
+
+## Payroll tax circular effective-date remediation — 2026-12-08
+
+A further review found that circular 200/1405/59 expressly replaces the previous interpretation **from its issue date, 1405/07/27**. The earlier implementation applied the new per-benefit exemptions to all 1405 months. That was too broad: circular 200/1403/39 had previously used an aggregate “customary limit” ratio (11.7% for the referenced period), not the current per-item exemption caps.
+
+Implemented on `main`:
+- `calculateEmployeePayroll` now accepts an explicit benefit-exemption proration factor and defaults to zero (fail closed) when the period's legal treatment is not established.
+- TTMS export resolves Persian/Latin month labels and Persian/Arabic numerals.
+- For 1405 Farvardin through Shahrivar, TTMS export is blocked because the prior aggregate 11.7% treatment is not modelled or reconciled at employer-wide level.
+- Mehr 1405 TTMS export is blocked because the circular took effect on day 27 and the treatment of a full monthly payroll versus only post-issuance days needs accountant confirmation. No 4/30 or full-month assumption is silently made.
+- Aban onward applies the 1405 per-benefit caps to TTMS payroll tax calculation. Other fiscal years retain zero automatic benefit exemption unless a separately reviewed rule is provided.
+- DSK social-insurance export is unaffected by this tax-period gate; its insured-wage calculation still includes the 1405 marriage allowance and excludes eligible child allowance.
+- Regression tests cover the pre-effective period block, Mehr ambiguity block, Aban activation, Persian/Latin month labels, DSK/TTMS marriage allowance parity, and tax base consistency.
+
+**Accountant decisions still required:** reconcile the pre-27 Mehr aggregate 11.7% rule for earlier 1405 months; decide how the 27 Mehr effective date applies to Mehr monthly payroll; verify the tax treatment of marriage allowance (the current cap remains zero because the circular names family allowance/child allowance but does not expressly name “حق تأهل”); and approve the statutory profile before any official export. These are deliberate fail-closed gates, not claims that earlier tax periods are complete.
+
+Sources reviewed:
+- Circular 200/1405/59, dated 1405/07/27, says the replacement clause applies from issuance and identifies housing, family allowance, child allowance and household-consumption benefits as customary within limits: https://www.ekhtebar.ir/بخشنامه-معافیت-مالیاتی-حق-مسکن-و-حق-اولاد-کارمندان/ and https://hoghogh.ai/circulars/c-a051712e
+- Prior circular 200/1403/39, clause 3, sets the former aggregate customary-limit ratio: https://dl.hesabdanan.com/library/circular/1403-39.pdf#page=2
+- Social Security 1405 wage-base circular (1405/02/07) lists housing, household-consumption and marriage allowance among insurable benefits: https://hoghogh.ai/circulars/c-37c3a40f
+
+Validation: CI run `47921813023` passed npm audit, TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification on source commit `85a37e83addd35e0f5d77841f884b5123891fb4c`. Pages artifact build/upload run `47921812778` passed; deployment remained gated off. Browser/responsive QA run `47921588738` on code checkpoint `a43791d7985ec417d8e45f2f59d1923458d9c270` was still in progress at the time of this note. CI manifest refresh advanced `main` to `21733ad615bc679530f03fdb60bc712b328663ab`. No Production payroll data, tax submissions, DB schema, Worker, secrets, routes, bindings or traffic allocations were changed.
