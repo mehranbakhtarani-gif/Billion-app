@@ -105,6 +105,29 @@ const eligible = calculateEmployeePayroll(employee, '1405', undefined, 31);
 assert.equal(eligible.childAllowance, 16_625_550);
 assert.equal(eligible.insurableBase, 1_202_581_450, '31-day cap must use seven times the 1405 daily minimum wage.');
 
+const allowancePayroll = calculateEmployeePayroll({
+  ...employee,
+  baseSalary: 400_000_000,
+  housingAllowance: 9_000_000,
+  foodAllowance: 22_000_000,
+}, '1405', undefined, 30);
+assert.equal(allowancePayroll.insurableBase, 431_000_000, 'Child allowance must be excluded from insured wages while housing and food remain insurable.');
+assert.equal(allowancePayroll.employeeInsurance, 30_170_000);
+assert.equal(allowancePayroll.taxableIncome, 369_830_000, 'Approved housing, food and child allowances must be excluded from taxable income within 1405 limits.');
+assert.equal(allowancePayroll.incomeTax, 0, 'Taxable base after statutory exclusions remains below the 1405 monthly exemption.');
+
+const childAllowanceOnly = calculateEmployeePayroll({
+  ...employee,
+  baseSalary: 0,
+  housingAllowance: 0,
+  foodAllowance: 0,
+  overtimeHours: 0,
+}, '1405');
+assert.equal(childAllowanceOnly.insurableBase, 0, 'Eligible child allowance is not subject to social insurance.');
+assert.equal(childAllowanceOnly.taxableIncome, 0, 'Eligible child allowance is not subject to payroll income tax.');
+assert.equal(childAllowanceOnly.employeeInsurance, 0);
+assert.equal(childAllowanceOnly.incomeTax, 0);
+
 const dsk = buildTaminDskFiles([employee], profile, 'فروردین ۱۴۰۵', 31);
 const worRow = dsk.worFile.replace(/^\uFEFF/, '').split('\n')[1].split(',');
 assert.equal(worRow[4], '31');
