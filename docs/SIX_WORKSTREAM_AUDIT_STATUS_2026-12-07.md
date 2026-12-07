@@ -302,3 +302,11 @@ CI success is engineering validation for this commit, not a production-readiness
 - Pages run `47910644499` passed build and artifact upload; deploy job was skipped by the owner-approval gate. This is not a Production deployment.
 - The checkpoint changed documentation only. No staging restore, alert-delivery exercise, RPO/RTO measurement, physical-device test or Production acceptance is inferred from this CI result.
 - No Production Worker route, binding, secret, deployment, traffic allocation or database data was changed.
+
+## Verified CI and release-gate checkpoint — 2026-12-07 (latest)
+
+- Main source/test checkpoint `f33da402f62499dbfa6f2061af4599087a7c3603`: CI run `47911095112` completed successfully. Dependency audit, TypeScript, ESLint, full test suite, production build, direct-push delivery manifest refresh, and SHA-256 verification all passed.
+- Pages run `47911094955` completed successfully for the build and artifact-upload jobs. The `deploy` job was skipped because `BILLION_PIN_ROLLOUT_APPROVED` is not set to `true`; no Pages production deployment occurred.
+- The CI workflow generated checksum-only commit `c34615ff827864fc6612e5aac9d2e152a9ba1dda`. Its diff is limited to `MANIFEST.json` generated timestamp/file metadata and corresponding `SHA256SUMS.txt` entries; the preceding CI job ran the manifest verifier successfully after generating these files. GitHub did not create a follow-up push workflow run for this bot-authored commit.
+- Browser QA run `47909657877` completed successfully on source commit `da3898959e8f016f07b2267bf22f23757fc527fd`. This remains automated browser smoke evidence only; it does not establish physical-device, screen-reader, contrast, or formal WCAG acceptance.
+- These checks validate the tested source checkpoint and repository delivery artifacts. They do not establish staging acceptance, Production readiness, PIN secret configuration, or authorization to deploy. All previously documented owner/staging/legal/physical-device gates remain open. No Production Worker, secret, route, binding, traffic allocation, or database data was changed.
