@@ -13,7 +13,7 @@ function validateArchive(archive) {
 
   const versions = new Set();
   for (const entry of archive.entries) {
-    if (!/^\\d{14}$/.test(entry.version) || !/^[A-Za-z0-9_]+$/.test(entry.name)) {
+    if (!/^[0-9]{14}$/.test(entry.version) || !/^[A-Za-z0-9_]+$/.test(entry.name)) {
       throw new Error('Invalid migration version or name in archive.');
     }
     if (versions.has(entry.version)) {
