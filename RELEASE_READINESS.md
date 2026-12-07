@@ -55,7 +55,7 @@ Details: [Security/RBAC/MFA review](docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md)
 - DSK/TTMS use actual period days and DSK exports capped insurable base. Child allowance requires explicit per-employee eligibility.
 - Payroll voucher posting and official payroll exports fail closed until the company accountant confirms the annual statutory profile.
 - Moadian JSON is marked `BILLION-MOADIAN-DRAFT-NOT-VALIDATED` and `submissionReady: false`; it is not certified for submission.
-- Manual backup exports use PBKDF2-SHA-256 (310,000 iterations) and AES-256-GCM. Passphrases remain in session memory. Legacy plaintext imports require explicit confirmation. Local automatic browser snapshots remain unencrypted at the application layer.
+- Manual backup exports use PBKDF2-HMAC-SHA-256 (600,000 iterations) and AES-256-GCM. Passphrases remain in session memory. Legacy plaintext imports require explicit confirmation. New rolling and pre-update safety snapshots use AES-256-GCM with a non-extractable device-local key; legacy plaintext snapshots remain readable and migrate only after verified restore. Primary operational IndexedDB tables and the sync outbox are not independently encrypted at the application layer.
 - No published privacy notice, terms, DPA, subprocessor register, retention/deletion policy, support contact or SLA has been supplied.
 
 Details: [Legal/tax/commercial checklist](docs/LEGAL_DOCUMENTS_RELEASE_CHECKLIST_2026-12-07.md), [privacy data map](docs/PRIVACY_DATA_MAP_2026-12-07.md), [support runbook](docs/SUPPORT_RUNBOOK_2026-12-07.md).
