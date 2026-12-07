@@ -124,6 +124,13 @@ test('Accounting: Seed data produces balanced Trial Balance and Balance Sheet (A
   assert.equal(bs.isBalanced, true, 'Balance sheet must satisfy Assets = Liabilities + Equity');
 });
 
+test('Accounting: Seed VAT account title does not hardcode a statutory rate', () => {
+  const seed = createHolooSeedData('test_owner');
+  const salesVatAccount = seed.accounts.find((account) => account.code === '30301');
+  assert.equal(salesVatAccount?.title, 'مالیات بر ارزش افزوده فروش');
+  assert.ok(!/10%|۱۰٪|١٠٪/.test(salesVatAccount?.title ?? ''));
+});
+
 test('Accounting: Account and party ledgers use chronological dates for running balances', () => {
   const makeVoucher = (id: string, voucherNumber: number, date: string, amount: number): Voucher => ({
     id,
@@ -187,6 +194,12 @@ test('Accounting: Account and party ledgers use chronological dates for running 
   const dateScopedLedger = computeAccountLedger('10401', vouchers, '1405/02/01');
   assert.deepEqual(dateScopedLedger.map((row) => row.runningBalance), [300],
     'Opening running balance must include all prior dated entries before the selected fromDate');
+
+  const dateScopedPartyLedger = computePartyLedger(
+    'party_ledger_test', vouchers, false, '1405/02/01'
+  );
+  assert.deepEqual(dateScopedPartyLedger.map((row) => row.runningBalance), [300],
+    'Party ledger opening balance must include all prior dated entries before the selected fromDate');
 });
 
 test('Accounting: Balance sheet nets accumulated depreciation against fixed assets', () => {
