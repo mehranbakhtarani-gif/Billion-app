@@ -82,3 +82,16 @@ A second catalog-level read-only check of the validation RPC confirmed that `pub
 - The full CI workflow passed on source commit `c56dc18c63b1b21989ba6647c1ba68b523c28cbd`: npm dependency audit, TypeScript, ESLint, full test suite, Production build, and delivery manifest/checksum verification. CI run: `47907091471`.
 - GitHub Pages build and artifact upload passed on the same commit in run `47907091480`; the deploy job was skipped by the existing release gate. The current main HEAD subsequently advanced to `628ef326d0b83a876f4d383cfcf678b1a0cc7151` through the automated delivery-manifest/checksum refresh only.
 - No Production database ACL, MFA setting, Worker secret/binding, route, deployment, or traffic allocation was changed. The legacy authenticated SECURITY DEFINER RPC warning and MFA decision remain release blockers.
+
+
+## Worker rate-limit source and rollout recheck — 2026-12-08
+
+A read-only Cloudflare API inventory confirms the active deployment split remains **Worker v35: 1%; Worker v30: 99%**. No traffic allocation was changed.
+
+The repository source snapshot at commit `68d5a1c3c6c2fdd48c6c2aa1a3b2d7817e0c6eda` (2026-12-05 23:06:40 UTC), immediately preceding the v30 upload timestamp (2026-12-05 23:07:44 UTC), contains an isolate-local `authAttempts` Map and falls back to `checkAuthRateLimit(key)` whenever the Supabase persistent limiter is unavailable. The v30 Cloudflare version metadata has no source commit SHA annotation, so the timestamp association is strong provenance evidence but not a cryptographic source-to-version proof. Do not treat it as a byte-for-byte verified mapping.
+
+A read-only fetch of the currently uploaded Worker source (v35 candidate source) confirms the newer implementation returns `null` on persistent limiter failure and explicitly returns HTTP 503 `AUTH_RATE_LIMIT_STORE_UNAVAILABLE` for workspace setup, password login and device login. The current `main` source has the same fail-closed behavior and no local `authAttempts` fallback. The v35 version metadata confirms it has the same Supabase secret binding name as the deployed service; this does not establish that its Preview environment is isolated. The previously documented Preview inheritance risk remains; do not run auth/mutation/restore smoke tests against that Preview.
+
+Added regression assertions in `tests/device-auth-contract.test.ts` to prevent reintroduction of Worker-local auth counters and require explicit fail-closed handling. Commit: `662339fc2dcaf41a85e08fecc233e346c7e61af7`. CI for this new test commit has not yet been verified at the time of this note.
+
+**Release implication:** the known weak fallback is still served by the 99% v30 allocation unless and until the owner approves a safe rollout of a fully validated fail-closed version. This is not authorization to change traffic. Required before rollout: isolated staging verification of limiter outage behavior, full device/auth compatibility, Preview isolation or a separate staging Worker, monitoring, rollback readiness and explicit owner approval. No Production Worker, secret, route, binding, deployment, traffic split, Supabase ACL or business data was modified in this review.
