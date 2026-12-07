@@ -46,7 +46,10 @@ BEGIN
       FROM pg_catalog.pg_proc p
       WHERE p.oid = to_regprocedure(v_signature)
         AND p.prosecdef
-        AND p.proconfig @> ARRAY['search_path=public']
+        AND (
+          p.proconfig @> ARRAY['search_path=public']
+          OR p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+        )
     ) THEN
       RAISE EXCEPTION 'unexpected_holoo_function_security_contract: %', v_signature
         USING ERRCODE = '55000',
