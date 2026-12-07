@@ -75,3 +75,10 @@ This recheck was read-only. No production business rows, grants, functions, sche
 
 
 A second catalog-level read-only check of the validation RPC confirmed that `public.billion_validation_run(text)` is SECURITY DEFINER, owned by `billion_validation_executor`, and pins `search_path=pg_catalog, billion_validation`. `anon` and `authenticated` cannot execute it; `billion_validation_executor` and `service_role` can. The executor has SELECT/INSERT/DELETE on the six synthetic validation tables as required by fixture creation and cleanup, but no UPDATE or TRUNCATE privileges. It has no CREATE privilege on `public`. No grants or function definitions were changed.
+
+## Follow-up — signed-session regression coverage and CI verification
+
+- Added source-level regression assertions in `tests/device-auth-contract.test.ts` for both Worker and Express signed-device authentication paths. The assertions cover persisted session lookup, revoked-session rejection, database expiry enforcement, exact signed-token hash binding, active-device status, and role resolution from the current trusted-device row. These are source-contract tests; they do not replace runtime integration tests or a live Production authentication test.
+- The full CI workflow passed on source commit `c56dc18c63b1b21989ba6647c1ba68b523c28cbd`: npm dependency audit, TypeScript, ESLint, full test suite, Production build, and delivery manifest/checksum verification. CI run: `47907091471`.
+- GitHub Pages build and artifact upload passed on the same commit in run `47907091480`; the deploy job was skipped by the existing release gate. The current main HEAD subsequently advanced to `628ef326d0b83a876f4d383cfcf678b1a0cc7151` through the automated delivery-manifest/checksum refresh only.
+- No Production database ACL, MFA setting, Worker secret/binding, route, deployment, or traffic allocation was changed. The legacy authenticated SECURITY DEFINER RPC warning and MFA decision remain release blockers.
