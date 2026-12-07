@@ -98,3 +98,45 @@ Other launch territories require their own local privacy, consumer, accounting a
 | Release owner: final launch gate | **OPEN** | **OPEN** | **OPEN** |
 
 **Release rule:** this register is not complete until each applicable item has a real owner, evidence and approval. Do not replace OPEN fields with estimates or generated legal boilerplate.
+
+
+## 7A. GDPR screening worksheet — conditional, not a compliance conclusion
+
+This section is a legal-review checklist for a launch that falls within GDPR territorial scope. It does not determine that GDPR applies, that a DPIA is mandatory, or that any legal basis is available. The controller and qualified counsel must decide those questions against the actual product, customer contracts, territories and processing scale.
+
+### Records of processing (Article 30)
+
+- Create a controller-side record for each actual processing purpose: accounting/ledger, payroll, customer and supplier administration, device authentication/security, synchronization/recovery, support and diagnostics.
+- Record controller/joint-controller/representative/DPO contacts where applicable; purposes; data-subject and personal-data categories; recipient categories; third-country transfers and safeguards; retention limits where possible; and a general description of technical/organizational security measures.
+- Assess the Article 30(5) small-organization exception narrowly. It does not apply where processing is likely to create risk, is not occasional, or includes Article 9 special-category or Article 10 criminal-conviction data. Regular payroll and accounting operations are not safely treated as “occasional” merely because the customer is small; counsel must decide applicability.
+- Maintain a separate processor-side record where the service provider acts as processor and Article 30(2) applies.
+
+### DPIA screening (Article 35)
+
+Before the relevant processing begins, document a screening decision for each materially different high-risk processing operation. A DPIA is required where processing is likely to result in a high risk to individuals' rights and freedoms; it is not automatically required merely because the product contains payroll functionality. Screening must consider at least:
+- scale, duration, geographic reach and number of affected employees/customers;
+- employee/payroll data, national identifiers and any special-category data actually collected;
+- systematic monitoring or evaluation, profiling, automated decisions and their effects;
+- data combination, vulnerable data subjects, innovative technology and cross-border access;
+- consequences of unauthorized disclosure, alteration, loss or inability to restore payroll/accounting records.
+
+If a DPIA is required, it must describe processing and purposes, necessity/proportionality, risks, and measures/safeguards. If residual high risk remains despite mitigation, obtain prior supervisory-authority consultation under Article 36. Record the screening rationale even when a DPIA is not required, and revisit it when scale, data types, purposes, integrations or risk change.
+
+### Employment-data rules (Article 88)
+
+Where employee data is processed in an EEA Member State, counsel must identify the applicable national employment/privacy provisions and any collective agreements under Article 88. Do not assume the GDPR alone resolves employee notice, monitoring, access, payroll retention or employee-representation requirements.
+
+### Personal-data breach workflow (Articles 33–34)
+
+- The processor must notify the controller without undue delay after becoming aware of a personal-data breach.
+- The controller must notify the competent supervisory authority without undue delay and, where feasible, within 72 hours after becoming aware, unless the breach is unlikely to result in a risk to individuals' rights and freedoms. A late notification requires reasons.
+- Where the breach is likely to result in a high risk to individuals, the controller must assess communication to affected individuals under Article 34, subject to the statutory exceptions.
+- The incident register must capture awareness time, facts, affected categories/approximate numbers, likely consequences, containment, risk assessment, notification decision and rationale. The legal owner must determine the competent authority and applicable national procedure.
+
+### Official references reviewed
+
+- GDPR Articles 30, 32–36 and 88: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- European Commission, obligations and DPIA overview: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/obligations_en
+- EDPB SME guide: records of processing and DPIA screening: https://www.edpb.europa.eu/sme/be-compliant/be-compliant_en
+
+These references are a screening baseline only. They do not replace advice on territorial scope, national law, controller/processor allocation, or the specific service contracts.
