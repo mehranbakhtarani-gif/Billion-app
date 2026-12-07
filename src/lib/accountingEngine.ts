@@ -70,7 +70,12 @@ export function filterVouchersForReport(
     if (excludeClosing && v.voucherType === 'closing') return false;
     // When a fiscal year is requested, malformed or missing dates must not leak
     // into an official period report. Only a canonical year-prefixed date is included.
-    if (fyPrefix && (typeof v.date !== 'string' || !v.date.startsWith(fyPrefix))) {
+    if (
+      fyPrefix &&
+      (typeof v.date !== 'string' ||
+        !v.date.startsWith(fyPrefix) ||
+        !isValidJalaliDate(v.date))
+    ) {
       return false;
     }
     return true;
