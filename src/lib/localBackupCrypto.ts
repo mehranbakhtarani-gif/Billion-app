@@ -335,7 +335,11 @@ export async function encryptLocalBackupPayload(
   context: LocalBackupCryptoContext,
   deviceKey: { keyId: string; key: CryptoKey },
 ): Promise<string> {
-  if (typeof plaintext !== 'string' || plaintext.length === 0 || plaintext.length > 16_000_000) {
+  if (
+    typeof plaintext !== 'string' ||
+    plaintext.length === 0 ||
+    new TextEncoder().encode(plaintext).byteLength > 18_000_000
+  ) {
     throw new Error('محتوای پشتیبان محلی خالی یا بیش از حد بزرگ است.');
   }
   validateContext(context);
@@ -368,7 +372,7 @@ export async function decryptLocalBackupPayload(
   deviceKey: { keyId: string; key: CryptoKey },
 ): Promise<string> {
   try {
-    if (typeof envelopeText !== 'string' || envelopeText.length > 24_000_000) throw new Error('Invalid envelope size.');
+    if (typeof envelopeText !== 'string' || envelopeText.length > 25_000_000) throw new Error('Invalid envelope size.');
     validateContext(expectedContext);
     const envelope = JSON.parse(envelopeText) as Partial<LocalBackupEncryptedEnvelope>;
     if (
