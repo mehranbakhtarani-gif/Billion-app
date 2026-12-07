@@ -446,3 +446,22 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Current repository `worker/index.js` explicitly has no local `authAttempts` fallback: persistent limiter failures return `null`, and the login route responds `503 AUTH_RATE_LIMIT_STORE_UNAVAILABLE`. `tests/cloudflare-worker-accounting.test.ts` asserts absence of isolate-local counters and verifies the fail-closed 503 path.
 - This confirms a production/source security drift, not a speculative concern. Do not treat the repository fix as live until a controlled Preview validation, release review, and explicit production deployment approval are completed. No Worker version, deployment percentage, route, secret, or setting was changed during this inspection.
 - Account-level Cloudflare `enforce_twofactor` remains `false` from prior read-only review; this account security setting was not changed.
+
+
+## Stage 1 follow-up — inventory quantity input validation (2026-12-07)
+
+- Hardened inventory costing inputs so non-finite quantities (`NaN`, `Infinity`) and quantities that cannot be represented safely at the engine's four-decimal precision are rejected before costing.
+- Validation runs before all valuation modes, including periodic weighted average, and validates opening quantity as well as each movement quantity. This closes a path where malformed imported/runtime quantity values could otherwise propagate `Infinity`/`NaN` into Kardex, stock balances, or valuation pools.
+- Added regression coverage across FIFO, moving weighted average, and periodic weighted average for non-finite/unsafe movement quantities and non-finite opening quantity.
+- CI run **47814320151** passed; Pages run **47814320077** passed. Main commit at verification: `c5a121311f5129d7b50ba49760dd844be7873793`.
+
+## Stage 2 follow-up — candidate migration rerun preflight
+
+- Static review found the candidate migration's preflight accepted only the original `search_path=public` catalog state. A rerun after successful application would fail its own preflight because the migration intentionally normalizes those functions to `pg_catalog, public, pg_temp`.
+- Updated preflight to accept either the audited original path or the intended normalized path, and extended the static regression assertion. This preserves first-run drift detection while making the forward migration's preflight safely rerunnable. The live catalog remains unchanged; no migration has been applied.
+- CI run **47814038472** and Pages run **47814038664** passed on commit `4317e185aa30279068d55f92c1748d4499733c42` before the subsequent inventory quantity hardening. The later full CI/Pages run for `c5a121311f5129d7b50ba49760dd844be7873793` also passed.
+
+## Current release posture
+
+- Overall execution estimate remains **59% complete / 41% remaining**. The production Worker v30 mismatch is now confirmed by retrieving and inspecting the deployed source, not merely inferred from version metadata. No Cloudflare deployment or setting was changed.
+- The next safe technical gate is isolated PostgreSQL execution of the candidate migration and negative DML/TRUNCATE/RBAC tests. That gate remains blocked until an isolated Supabase environment is authorized/available; production is not an acceptable test target.
