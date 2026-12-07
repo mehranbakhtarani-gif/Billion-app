@@ -375,3 +375,13 @@ The documentation correction is committed as `11196fff156a9a54df12a4fe1dafa1d3be
 - No Production schema, ACL, RLS policy, function grant, Worker, secret, route, binding, deployment, traffic split or business data was changed.
 
 This checkpoint refines security evidence; it does not close the legacy RPC, MFA/owner account hardening, staging, or release acceptance gates.
+
+
+## Trigger inventory and verification checkpoint — 2026-12-08
+
+- Fresh read-only Production catalog review found 17 non-internal public table triggers backed by 12 distinct trigger functions. All have explicit search_path configuration; one SECURITY DEFINER trigger function is pinned to `pg_catalog, public, pg_temp`; the other 11 are SECURITY INVOKER. Four invoker functions use `search_path=public`, while anon/authenticated/PUBLIC have no CREATE privilege on public.
+- Seven enabled DDL event triggers exist. The app-owned `ensure_rls` hook calls a SECURITY DEFINER function pinned to `pg_catalog` and enables RLS for new public tables; six other event triggers are Supabase-managed extension/PostgREST hooks.
+- The bounded app-owned trigger source review covered voucher balance enforcement, inventory validation, immutable audit/ledger protection, trusted-device label immutability, accounting change-feed capture and posted-voucher ledger capture. Corresponding migration sources are present. Full catalog-to-source diff remains open.
+- CI and Pages for commit `f451218ada52a495fdec25970bb856d0805f38dc` both completed successfully: npm audit, TypeScript, ESLint, full test suite, production build, delivery manifest/SHA-256 verification, PWA build and artifact upload. The Pages deploy job was skipped by the explicit release approval gate; no deployment occurred. Main then advanced to `05f9ece0fb92d42189fc10bed49a485ba831cf08` via generated delivery-manifest/checksum refresh.
+- The next documentation-only follow-ups are being re-verified by CI; do not infer their status from the preceding successful SHA.
+- No Production schema, trigger, function, grant, Worker, secret, route, binding, deployment, traffic split or business data was changed.
