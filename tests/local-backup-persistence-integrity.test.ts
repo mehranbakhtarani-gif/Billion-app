@@ -178,6 +178,8 @@ test('legacy safety snapshot is migrated only after successful restore and verif
   assert.ok(source.includes('await savePreUpdateSafetyBackup(selected'));
   assert.ok(source.includes('verified.encryptionStatus === \'encrypted\''));
   assert.ok(source.includes('verified.snapshotJson === selected.snapshotJson'));
+  assert.ok(source.includes('await savePreUpdateSafetyBackup(selected'));
+  assert.ok(source.includes('selected.encryptionStatus === \'legacy_plaintext\''));
   assert.ok(source.indexOf('if (!imported)') < source.indexOf("selected.encryptionStatus === 'legacy_plaintext'"));
   assert.ok(source.includes('نسخه ایمنی قدیمی هنوز بدون رمزنگاری باقی مانده'));
 });
