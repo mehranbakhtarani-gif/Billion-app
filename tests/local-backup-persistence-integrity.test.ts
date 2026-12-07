@@ -41,7 +41,6 @@ test('local snapshot listing closes IndexedDB on success and failure and handles
   assert.ok(source.includes('decodeStoredLocalSnapshot(row)'));
   assert.ok(source.includes('tx.onabort = () => reject'));
   assert.ok(source.includes('finally {\n    db?.close();'));
-  assert.ok(source.includes('finally {\n    db?.close();'));
 });
 
 test('retention cleanup failure does not invalidate an already committed backup', () => {
@@ -53,7 +52,7 @@ test('retention cleanup failure does not invalidate an already committed backup'
   assert.ok(source.indexOf('indexedDbSaved = Boolean') < source.indexOf('// Retention cleanup is best-effort'));
 });
 
-test('local snapshot settings disclose that automatic device backups are not application-encrypted', () => {
+test('local snapshot settings disclose encryption scope and legacy status', () => {
   const settingsSource = fs.readFileSync(path.join(root, 'src/components/SettingsView.tsx'), 'utf8');
   assert.ok(settingsSource.includes('هشدار حریم خصوصی'));
   assert.ok(settingsSource.includes('پشتیبان‌های محلی جدید با AES-256-GCM'));
@@ -177,9 +176,7 @@ test('local snapshot deletion propagates storage failures instead of reporting a
   assert.ok(source.indexOf('if (fallbackRemovalFailed || databaseDeletionFailed)') > source.indexOf('finally {\n    db?.close();'));
   assert.ok(!source.includes('catch {\n    // ignore\n  }'));
   assert.ok(source.includes('let fallbackRemovalFailed = false'));
-  assert.ok(source.includes('fallbackRemovalFailed = readSyncCloseSnapshot()?.id === snapshotId'));
-  assert.ok(source.includes('if (fallbackRemovalFailed || databaseDeletionFailed)'));
-  assert.ok(source.indexOf('if (fallbackRemovalFailed || databaseDeletionFailed)') > source.indexOf('finally {\n    db?.close();'));
+
 });
 
 test('local snapshot payload loading rejects invalid checksums and malformed backup structure', () => {
