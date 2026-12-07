@@ -291,11 +291,19 @@ async function runThreeDeviceConcurrencySimulation() {
   const changeEvents: Array<Record<string, unknown>> = [];
   let nextEventId = 1;
 
+const TEST_SHARED_PIN = '123456';
+const TEST_PIN_PEPPER = 'three-device-isolated-pin-pepper-32bytes';
+const TEST_PIN_SALT = 'fedcba9876543210fedcba9876543210';
+const TEST_PIN_HASH = crypto.scryptSync(TEST_SHARED_PIN + ':' + TEST_PIN_PEPPER, TEST_PIN_SALT, 32, {
+  N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
+}).toString('hex');
 const env = {
     SUPABASE_URL: 'https://example.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test_placeholder',
     SESSION_SIGNING_SECRET: 'test_session_signing_secret_only',
     DEVICE_ENROLLMENT_SECRET: 'test_device_enrollment_secret_only',
+    SHARED_DEVICE_LOGIN_PIN_VERIFIER: 'scrypt$16384$8$1$' + TEST_PIN_SALT + '$' + TEST_PIN_HASH,
+    SHARED_DEVICE_LOGIN_PIN_PEPPER: TEST_PIN_PEPPER,
 };
 
   const ctx = { waitUntil: () => {} };
@@ -580,6 +588,7 @@ const env = {
         deviceLabel: label,
         deviceInstanceId,
         deviceSecret: secret,
+        pin: TEST_SHARED_PIN,
         enrollmentCode,
       }),
       env,
@@ -617,6 +626,7 @@ const env = {
         deviceLabel: 'مهران',
         deviceInstanceId: devMehran.deviceInstanceId,
         deviceSecret: crypto.randomBytes(32).toString('hex'),
+        pin: TEST_SHARED_PIN,
       }),
       env,
       ctx
