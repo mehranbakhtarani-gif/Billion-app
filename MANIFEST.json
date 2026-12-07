@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T16:08:45.842Z",
+  "generatedAt": "2026-12-07T16:10:21.217Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 358,
+  "fileCount": 360,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -52,6 +52,11 @@
       "path": ".github/workflows/worker-preview-health.yml",
       "bytes": 863,
       "sha256": "904aea6789025d083c1f77239cb5b43bd734908be4738d022b1f4bd9fb87f7e9"
+    },
+    {
+      "path": ".github/workflows/worker-validation-smoke.yml",
+      "bytes": 2469,
+      "sha256": "8a8f7be30babc15f844f02c8805d186f15d833442fb07d2a9d5078e0d17f1bb6"
     },
     {
       "path": ".gitignore",
@@ -1797,6 +1802,11 @@
       "path": "worker/index.js",
       "bytes": 156399,
       "sha256": "868482f2e1c095e1cb347896642dd658c860c41c08b48580828ccfa86c4ed1b8"
+    },
+    {
+      "path": "worker/validation-trigger.txt",
+      "bytes": 35,
+      "sha256": "bdd17967ee4d41477f5c830f71d3bebc2bb046cb0b7efe66838e15583d3059b6"
     },
     {
       "path": "worker/wrangler.toml",
