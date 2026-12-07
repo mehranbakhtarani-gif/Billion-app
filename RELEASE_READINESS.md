@@ -55,3 +55,13 @@
    - بررسی واقعی HTTP 403 برای درخواست‌های غیرمجاز `store_clerk` و `accountant` روی کلکسیون‌ها و مسیرهای حساس، و بررسی خطای `403 SHARED_BOOTSTRAP_SECRET_DISABLED`.
 4. **اجرای تست زنده ۳ دستگاه فیزیکی و QA بصری واقعی:**
    - ارتقای هم‌زمان هر ۳ دستگاه به پروتکل P2P Mesh v3، تست کامل آفلاین/آنلاین/تعارض/بازیابی، تصمیم‌گیری درباره مسیر پایه `vite.config.ts` (`base: '/Holo-11.29-/'`) و QA بصری RTL/موبایل/دسکتاپ در مرورگر واقعی.
+
+
+## Cloudflare connection and canary telemetry re-check — 2026-12-07
+
+- Cloudflare management API authentication is active: `whoami` succeeded, and read-only GET requests for Worker deployments, settings, workers.dev subdomain, and Observability issue summary succeeded. This confirms the management connector is not disconnected.
+- Worker `holoo-apex-api` remains enabled on the account workers.dev subdomain (`mehranbakhtarani`); Preview URLs are also enabled. The current Production deployment remains `35eef6bc-71f2-4cad-97ca-f827de5c07fa`: v35 (`e9765b6d-cd24-461b-94c9-b70804935840`) at 1%, v30 (`fb4035b1-ca70-4dfb-bd26-d47144eef0ad`) at 99%. No deployment, binding, route, or traffic change was made.
+- A 24-hour Observability query filtered to service `holoo-apex-api`, grouped by exact script-version ID and HTTP response status, resolved the earlier ambiguity around the 63-event count. All 63 events belong to Preview version `dae283f1-3b21-4b15-a4ad-c9cb348b6286`, slug `main-readonly-validation`: 61 responses were HTTP 404 and 2 were HTTP 200. The query returned zero events for Production v35 and v30. Therefore these events do not evidence Production traffic or successful v35 execution. The 404 paths observed were `/api/health`, `/`, `/api/supabase/status`, and `/favicon.ico`.
+- Observability currently reports zero detected Worker issues and zero active occurrences. This is not a substitute for authenticated route testing. The 404 Preview responses also mean that Preview routing is not yet a validated test surface.
+- An outbound `fetch()` attempted from the Cloudflare API execution environment was rejected by that environment's API-base-URL restriction before reaching the Worker; this is not a Worker HTTP response and must not be interpreted as a production outage. Direct external endpoint/browser execution remains unverified in this environment.
+- No production credentials were read, no auth/setup/login route was invoked, and no Supabase business/authentication rows were changed. Keep the 1%/99% canary unchanged until a valid isolated endpoint test and version-specific telemetry are available.
