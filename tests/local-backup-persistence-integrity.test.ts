@@ -242,7 +242,9 @@ test('corrupt synchronous fallback cannot shadow a valid IndexedDB snapshot', ()
   assert.ok(listSource.includes("syncSnap.encryptionStatus === 'legacy_plaintext' &&\n          verifyLocalBackupIntegrity(syncSnap).valid"));
   assert.ok(listSource.includes('rows.unshift(syncSnap)'));
   assert.ok(loadSource.includes('const matchingFallback = syncSnap?.id === snapshotId ? syncSnap : null'));
-  assert.ok(loadSource.includes("matchingFallback &&"));\n  assert.ok(loadSource.includes("matchingFallback.encryptionStatus !== 'unavailable'"));\n  assert.ok(loadSource.includes("verifyLocalBackupIntegrity(matchingFallback).valid"));
+  assert.ok(loadSource.includes("matchingFallback &&"));
+  assert.ok(loadSource.includes("matchingFallback.encryptionStatus !== 'unavailable'"));
+  assert.ok(loadSource.includes("verifyLocalBackupIntegrity(matchingFallback).valid"));
   assert.ok(loadSource.includes('return matchingFallback;'));
 });
 
