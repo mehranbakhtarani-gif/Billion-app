@@ -14,6 +14,10 @@ Branch: `main`
 - Existing device-secret anti-spoofing, immutable device-label/role binding, signed HttpOnly session issuance, CSRF guard, revocation checks and single-use enrollment grants remain enforced. The PIN does not authorize device enrollment.
 - Added an interactive terminal utility to generate the verifier and pepper without echoing the PIN or accepting it through argv/environment variables.
 
+## Operational acceptance
+
+The owner/operator staging and three-physical-device acceptance procedure is documented in [SHARED_SIX_DIGIT_PIN_PHASE2_ACCEPTANCE_RUNBOOK_2026-12-07.md](./SHARED_SIX_DIGIT_PIN_PHASE2_ACCEPTANCE_RUNBOOK_2026-12-07.md). It is a checklist only; none of its staging secret provisioning or physical-device checks are claimed complete.
+
 ## Owner-only secret setup
 
 Run `node scripts/create-shared-device-pin-verifier.mjs` in a trusted interactive terminal. Store both printed outputs as server-side secrets in the Express host and Cloudflare Worker secret manager. Do not put either value in Git, frontend configuration or chat. GitHub Pages deployment is gated by the repository variable `BILLION_PIN_ROLLOUT_APPROVED`; leave it unset until both server secret stores are configured and physical-device acceptance is approved. Do not deploy the Worker or change Production routing as part of this phase.
