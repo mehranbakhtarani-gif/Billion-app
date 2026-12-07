@@ -13,6 +13,13 @@
 
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+
+const TEST_SHARED_PIN = '123456';
+const TEST_PIN_PEPPER = 'comprehensive-security-test-pin-pepper-32b';
+const TEST_PIN_SALT = '99887766554433221100ffeeddccbbaa';
+const TEST_PIN_HASH = crypto.scryptSync(TEST_SHARED_PIN + ':' + TEST_PIN_PEPPER, TEST_PIN_SALT, 32, {
+  N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
+}).toString('hex');
 import fs from 'node:fs';
 import path from 'node:path';
 import worker from '../worker/index.js';
@@ -231,6 +238,9 @@ function sampleValidPayload(collection: string, recordId: string): Record<string
 }
 
 function workerReq(pathUrl: string, method = 'GET', body?: unknown, cookie?: string): Request {
+  const requestBody = pathUrl === '/api/supabase/auth/device/login' && body && typeof body === 'object'
+    ? { ...(body as Record<string, unknown>), pin: (body as Record<string, unknown>).pin ?? TEST_SHARED_PIN }
+    : body;
   return new Request(`https://worker.example${pathUrl}`, {
     method,
     headers: {
@@ -240,7 +250,7 @@ function workerReq(pathUrl: string, method = 'GET', body?: unknown, cookie?: str
         : {}),
       ...(cookie ? { Cookie: cookie } : {}),
     },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(requestBody !== undefined ? { body: JSON.stringify(requestBody) } : {}),
   });
 }
 
@@ -255,6 +265,8 @@ console.log('=== Running Comprehensive Security, RBAC, Bootstrap, P2P, IRR & Out
     SUPABASE_SERVICE_ROLE_KEY: 'service_role_test_key',
     SESSION_SIGNING_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef',
     DEVICE_ENROLLMENT_SECRET: 'LEGACY-SHARED-SECRET-MUST-BE-DISABLED',
+    SHARED_DEVICE_LOGIN_PIN_VERIFIER: 'scrypt$16384$8$1$' + TEST_PIN_SALT + '$' + TEST_PIN_HASH,
+    SHARED_DEVICE_LOGIN_PIN_PEPPER: TEST_PIN_PEPPER,
   };
 
   const sessions = new Map<string, { tokenHash: string; role: Role; did: string; label: string }>();
