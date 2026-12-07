@@ -73,3 +73,18 @@
 - GitHub Actions run **47843378482** completed successfully. The exact v35 Preview URL returned HTTP 200 with `{"status":"ok","service":"holoo-apex-cloudflare-worker",...}`; the workflow validated both JSON fields. This confirms v35 Preview routing and the Worker health handler are reachable from an external GitHub-hosted runner.
 - Scope is deliberately narrow: this does **not** test scrypt CPU cost, Supabase connectivity, setup/login, backup/sync, RBAC, or Production traffic allocation. The Preview version inherits the production service-role binding, so no authenticated or data-bearing route was invoked.
 - The version-specific health test is now repeatable through GitHub Actions. Keep Production at v35 1% / v30 99% until isolated synthetic auth tests and version-specific Production telemetry are available.
+
+
+## Snapshot sync and restore regression update — 2026-12-07
+
+- Added regression coverage for legacy snapshot sync idempotency and backup restore in commit `2821705653b1f9fbcdc4205c875f800ba84a9fd7` (`test: cover legacy snapshot idempotency and backup restore`).
+- Follow-up commit `b18118624982d6de1469f2a0e7ead088041646ec` makes the restored snapshot payload assertion independent from sync metadata, preventing the test from passing on metadata-only equality.
+- GitHub Actions CI run **47844194468** completed successfully; its `verify` job passed. GitHub Pages run **47844194311** completed successfully; both `build` and `deploy` jobs passed. The delivery manifest was refreshed afterward on main at `2472b62cf1a0a50c334ac136dde0c66e9309b2f1`.
+- These are automated regression results against the test harness. They do not establish live Supabase restore correctness, production data isolation, or physical-device acceptance.
+
+## Isolated Supabase environment gate — 2026-12-07
+
+- A fresh Supabase branch inventory returned only the existing default `main` branch; no separate isolated validation branch is currently available. The project is healthy, but that is not evidence of a separate staging database.
+- Creation of a new Supabase development branch was attempted and correctly stopped at the provider's mandatory cost-confirmation gate. No branch was created and no additional usage charge was incurred.
+- Do not run setup/login, sync, restore, or other mutating integration tests against the production project or against the version-specific Worker Preview: that Preview inherits the production `SUPABASE_SERVICE_ROLE_KEY` binding.
+- The isolated live auth/scrypt and restore gate remains **BLOCKED** until a separately isolated Supabase environment is provisioned and its cost is explicitly approved. Production canary remains v35 1% / v30 99%; no traffic or deployment change was made.
