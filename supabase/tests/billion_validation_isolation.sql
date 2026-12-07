@@ -9,6 +9,23 @@ declare
   op uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   raised boolean;
 begin
+  -- Verify API roles cannot discover or access the private fixture schema.
+  foreach role_name in array array['anon','authenticated','service_role'] loop
+    if has_schema_privilege(role_name, 'billion_validation', 'USAGE')
+       or has_schema_privilege(role_name, 'billion_validation', 'CREATE') then
+      raise exception 'FAIL: API role % has schema access', role_name;
+    end if;
+    foreach table_name in array array['workspaces','devices','operations','snapshots','restore_events'] loop
+      if has_table_privilege(role_name, 'billion_validation.' || table_name, 'SELECT')
+         or has_table_privilege(role_name, 'billion_validation.' || table_name, 'INSERT')
+         or has_table_privilege(role_name, 'billion_validation.' || table_name, 'UPDATE')
+         or has_table_privilege(role_name, 'billion_validation.' || table_name, 'DELETE')
+         or has_table_privilege(role_name, 'billion_validation.' || table_name, 'TRUNCATE') then
+        raise exception 'FAIL: API role % has table access to %', role_name, table_name;
+      end if;
+    end loop;
+  end loop;
+
   insert into billion_validation.workspaces(id,slug) values
     (w1,'test-workspace-one'),(w2,'test-workspace-two');
   insert into billion_validation.devices(id,workspace_id,device_key) values
