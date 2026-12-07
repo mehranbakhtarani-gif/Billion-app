@@ -591,3 +591,12 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Worker commits: `21d197720c9b2308848a87811ff9d0be7524a27f`, `ca203fada7d89077ac4a8655461071cfde10c3d4`; test commits: `f9db9fbc4646250b9b3abcf3cb11369b2c529ae2`, `6a38c09df4227f82421f51a937066f441022a5d0`.
 - CI run `47828145938` passed all steps, including dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. Pages run `47828145915` passed build and deployment.
 - No Production Worker deployment, traffic shift, route/config/secret edit, or Supabase write was performed.
+
+
+### Final verification of Worker status-probe parity documentation — 2026-12-07
+
+- Documentation commit `6078c251e59e30d0117c614e96aa115cf330b107` completed CI run `47828351269` successfully. Dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification all passed.
+- GitHub Pages run `47828351278` completed both build and deploy successfully.
+- Re-traced the active UI entry points: legacy workspace activation and sign-in still call `setupSupabaseWorkspaceAuth` / `loginSupabaseWorkspaceAuth`; the legacy auto-sync, backup listing, and restore controls still depend on snapshot routes. The separate device-login callback uses `loginWithHolooDevice` and transitions to normalized record sync. This confirms that the two auth/sync modes coexist in the same hook and that simply adding device login does not retire the legacy route dependency.
+- No UI flow was silently redirected and no password/session compatibility semantics were changed. The safe next step remains an explicit product-path decision plus end-to-end migration/acceptance; until then the static-PWA legacy path remains blocked on Worker.
+- Production Worker remains unchanged; no traffic shift, secret/configuration change, or live Supabase data mutation occurred in this verification.
