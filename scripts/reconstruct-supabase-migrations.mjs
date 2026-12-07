@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARCHIVE = path.join(ROOT, 'supabase/migration-history/live-history-2026-12-07.json');
 const ACTIVE_MIGRATIONS = path.resolve(ROOT, 'supabase/migrations');
+const BOOTSTRAP_FILE = path.join(ROOT, 'supabase/migration-history/prehistory-bootstrap.sql');
+const BOOTSTRAP_VERSION = '20261123001512';
+const BOOTSTRAP_NAME = 'legacy_rls_auto_enable_bootstrap';
 
 function validateArchive(archive) {
   if (archive?.format_version !== 1 || !Array.isArray(archive.entries)) {
@@ -47,6 +50,13 @@ export function reconstructMigrations(outputDirectory) {
     throw new Error('Output directory must be empty; refusing to overwrite existing files.');
   }
 
+  if (entries[0].version <= BOOTSTRAP_VERSION) {
+    throw new Error('Bootstrap migration must sort before the first live migration.');
+  }
+  const bootstrapSql = fs.readFileSync(BOOTSTRAP_FILE, 'utf8');
+  const bootstrapName = `${BOOTSTRAP_VERSION}_${BOOTSTRAP_NAME}.sql`;
+  fs.writeFileSync(path.join(output, bootstrapName), bootstrapSql, { encoding: 'utf8', flag: 'wx' });
+
   for (const entry of entries) {
     const fileName = `${entry.version}_${entry.name}.sql`;
     const sql = entry.statements.join('\n');
@@ -55,9 +65,10 @@ export function reconstructMigrations(outputDirectory) {
 
   return {
     outputDirectory: output,
-    migrationCount: entries.length,
-    sqlBytes: entries.reduce((sum, entry) => sum + entry.statements.join('\n').length, 0),
-    firstVersion: entries[0]?.version ?? null,
+    migrationCount: entries.length + 1,
+    liveMigrationCount: entries.length,
+    sqlBytes: bootstrapSql.length + entries.reduce((sum, entry) => sum + entry.statements.join('\n').length, 0),
+    firstVersion: BOOTSTRAP_VERSION,
     lastVersion: entries.at(-1)?.version ?? null,
   };
 }
@@ -67,5 +78,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     ? path.resolve(process.argv[2])
     : path.join(ROOT, 'supabase/replay/supabase/migrations');
   const result = reconstructMigrations(output);
-  process.stdout.write(`Reconstructed ${result.migrationCount} exact live migrations (${result.sqlBytes} SQL characters) into ${result.outputDirectory}\\n`);
+  process.stdout.write(`Reconstructed 1 bootstrap + ${result.liveMigrationCount} exact live migrations (${result.migrationCount} total; ${result.sqlBytes} SQL characters) into ${result.outputDirectory}\n`);
 }
