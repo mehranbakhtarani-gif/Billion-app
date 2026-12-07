@@ -1430,7 +1430,16 @@ export async function savePreUpdateSafetyBackup(
   if (!isIndexedDbAvailable() || !rec.snapshotJson || rec.snapshotJson.length > 8_000_000) return false;
   let db: IDBDatabase | null = null;
   try {
-    const deviceKey = await getOrCreateLocalBackupDeviceKey();
+    let deviceKey: { keyId: string; key: CryptoKey };
+    try {
+      deviceKey = await getLocalBackupDeviceKey();
+    } catch {
+      const priorBackups = await listPreUpdateSafetyBackups();
+      if (priorBackups.some((backup) => backup.encryptionStatus === 'unavailable')) {
+        throw new Error('کلید نسخه‌های ایمنی رمزگذاری‌شده در دسترس نیست؛ از ساخت کلید جایگزین خودکار جلوگیری شد.');
+      }
+      deviceKey = await getOrCreateLocalBackupDeviceKey();
+    }
     const encryptedPayload = await encryptLocalBackupPayload(
       JSON.stringify({ snapshotJson: rec.snapshotJson, sha256: rec.sha256 }),
       {
