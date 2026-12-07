@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T14:41:01.604Z",
+  "generatedAt": "2026-12-07T14:43:50.301Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 330,
+  "fileCount": 332,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -105,8 +105,8 @@
     },
     {
       "path": "RELEASE_READINESS.md",
-      "bytes": 18451,
-      "sha256": "26610d7e0cd785f56ae16c743dcea40721117f263f79e7301bb1e123c2060e8f"
+      "bytes": 19501,
+      "sha256": "ee5fa0514083c46a953436dc251e2a1ed7fb7fa1f46c73821773c5d63783a427"
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
@@ -1419,9 +1419,19 @@
       "sha256": "f42f040a474d3d4acc15014ca254dd006882b31994a8389ac40e74f7de82c953"
     },
     {
+      "path": "supabase/migrations/20261207144208_billion_private_synthetic_validation_schema.sql",
+      "bytes": 3244,
+      "sha256": "58164657bdd09216ec9dae3fd8e63c37678c796c7443e5f5ae33d98deb877f02"
+    },
+    {
       "path": "supabase/schema.sql",
       "bytes": 2606,
       "sha256": "211194f02faf0e981f75d0781923318982fa6c38ddabf481354a87b600d58bfc"
+    },
+    {
+      "path": "supabase/tests/billion_validation_isolation.sql",
+      "bytes": 2010,
+      "sha256": "3d9c8f22bb8018708bde7cb16cf2f92bfc9043c27dd201e36ffb29e0012dd86d"
     },
     {
       "path": "tests/accounting-migration-preflight.test.ts",
