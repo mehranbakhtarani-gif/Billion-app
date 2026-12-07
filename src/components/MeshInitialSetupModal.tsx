@@ -180,6 +180,8 @@ export const MeshInitialSetupModal: React.FC<{
                 type="button"
                 onClick={() => setShowPassphrase((visible) => !visible)}
                 aria-label={showPassphrase ? 'پنهان‌کردن کلید امنیتی' : 'نمایش کلید امنیتی'}
+                aria-pressed={showPassphrase}
+                aria-controls="mesh-shared-passphrase"
                 className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
               >
                 {showPassphrase ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
