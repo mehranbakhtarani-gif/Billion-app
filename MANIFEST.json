@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T13:34:41.238Z",
+  "generatedAt": "2026-12-07T13:45:11.128Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -150,8 +150,8 @@
     },
     {
       "path": "docs/POST_MIGRATION_AUTH_AND_WORKER_PARITY_2026-12-07.md",
-      "bytes": 16488,
-      "sha256": "4cfac39ef4351887ced02352320c522359d13e0ba38ed26e001b6b1dfcfb9863"
+      "bytes": 17847,
+      "sha256": "9aae9ba56eaecd564a5741a5a88da3e6ab98e55f7c739483ce41d4092bb255e8"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -1460,8 +1460,8 @@
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
-      "bytes": 47443,
-      "sha256": "b1c4d39cc054f018263d09f30c304deea2007e8a3b8f9abecdf4a4a2df6a243e"
+      "bytes": 48837,
+      "sha256": "8af8416addfec82068faef0ee018592cd0fed7a4c049e9967fa5f1529be8db3f"
     },
     {
       "path": "tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts",
