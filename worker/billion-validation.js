@@ -19,7 +19,7 @@ export default {
       return json({ status: "ok", service: "billion-validation-worker" });
     }
 
-    const pathname = url.pathname.replace(/\\/+$/, "") || "/";
+    const pathname = url.pathname.replace(/\/+$/, "") || "/";
     if (pathname !== "/validate") {
       return json({ status: "error", code: "NOT_FOUND", path: pathname }, 404);
     }
