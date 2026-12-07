@@ -21,7 +21,7 @@ for (const table of ['workspaces', 'devices', 'operations', 'snapshots', 'restor
   assert.match(migration, new RegExp('alter table billion_validation\\.' + table + ' force row level security', 'i'));
 }
 assert.match(migration, /revoke all on all tables in schema billion_validation from public, anon, authenticated, service_role/i);
-assert.match(sqlChecks, /unique_violation/i);
+assert.match(sqlChecks, /has_schema_privilege\(role_name, 'billion_validation', 'USAGE'\)/i);\nassert.match(sqlChecks, /has_table_privilege\(role_name, 'billion_validation\.' \|\| table_name, 'SELECT'\)/i);\nassert.match(sqlChecks, /API role % has table access/i);\nassert.match(sqlChecks, /unique_violation/i);
 assert.match(sqlChecks, /foreign_key_violation/i);
 assert.match(sqlChecks, /rollback;/i);
 assert.doesNotMatch(worker, /billion_validation/, 'Production Worker must not target the private synthetic schema');
