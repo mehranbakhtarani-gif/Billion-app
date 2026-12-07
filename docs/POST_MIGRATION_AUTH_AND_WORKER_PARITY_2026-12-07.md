@@ -1,0 +1,57 @@
+# Billion.co — Post-migration authorization and Worker parity checks (2026-12-07)
+
+## Supabase migration follow-up
+
+Project: `pnzxxdaxvjfacztussxl`.
+
+Read-only catalog verification after the primary migration confirmed:
+- `holoo_apex_ledger_journals`, `holoo_apex_ledger_lines`, and `holoo_apex_audit_log` retain service_role SELECT and INSERT privileges.
+- These tables do not grant SELECT to anon or authenticated.
+- UPDATE, DELETE and TRUNCATE are revoked for PUBLIC, anon, authenticated and service_role.
+- Immutability triggers are present and enabled; the 14 target service-only SECURITY DEFINER functions have the normalized `search_path=pg_catalog, public, pg_temp`.
+
+## Non-destructive authorization checks
+
+Executed a PL/pgSQL negative-test block against the live database using synthetic, non-existent company/user/device identifiers and no valid JWT identity. The block asserted:
+1. `billion_can_write_record` returns false when `auth.uid()` is absent.
+2. `billion_can_write_record` returns false for a non-member identity and a non-existent company, including an attempted `rbacOperators` update.
+3. The five-argument SECURITY DEFINER `billion_apply_record_batch` rejects a request without an authenticated identity before reaching device or record writes.
+
+The block completed without raising a test-failure exception. A post-test count query confirmed the Billion application tables remained empty: 0 membership rows, 0 device rows, 0 records, and 0 operation-log rows.
+
+### Test boundary
+
+These checks establish unauthenticated/non-member denial only. They do not establish positive authorization for owner/admin/accountant/warehouse/sales/treasurer roles, because the live Billion membership, device, record and operation-log tables currently contain no test fixtures. No synthetic rows were inserted. Required positive and negative role-matrix tests must use an isolated database or an explicitly approved test tenant.
+
+## Authenticated SECURITY DEFINER warning
+
+Supabase Security Advisor continues to report one warning for the five-argument `public.billion_apply_record_batch(uuid,jsonb,text,uuid,timestamptz)` function because authenticated can execute it. Live source inspection confirms the function checks authenticated identity, active company membership, active user-owned device, sequence progression, duplicate record identities, record/action allowlists, optimistic revision, and record-level RBAC. The two-argument overload is SECURITY INVOKER and requires exactly one active enrolled device. The warning remains open pending positive/negative role-matrix testing; no grant was revoked and no function was changed in this follow-up.
+
+## Cloudflare production Worker parity recheck
+
+Read-only Cloudflare API retrieval confirmed:
+- Worker: `holoo-apex-api`
+- Latest production deployment: `02c1f2f6-4b7c-4f97-a642-a16b10e8b041`
+- Production version: `fb4035b1-ca70-4dfb-bd26-d47144eef0ad`
+- Traffic allocation: 100%
+- Deployment timestamp: `2026-12-05T23:07:44.900241Z`
+
+The deployed script contains `const authAttempts = new Map()`, the isolate-local `checkAuthRateLimit`, and `checkPersistentAuthRateLimit` returns `checkAuthRateLimit(key)` after the Supabase RPC path fails. This is fail-open fallback behavior.
+
+The current main source `worker/index.js` (GitHub blob SHA `6695c01adf77b595104dc1d3b59111b3e2c1163e`) has no local counter fallback: it returns `null` on unavailable persistent limiter and the login route is designed to fail closed. Production and main remain materially divergent.
+
+No Cloudflare upload, Worker version creation, deployment, traffic change, route, secret, or setting was performed. A Preview/non-production validation and explicit production rollout authorization are still required.
+
+## Repository automation
+
+The documentation commit triggered:
+- CI run `47816087881`: success. Dependency audit, TypeScript, ESLint, full regression suite, production build and delivery checksum verification all passed.
+- GitHub Pages run `47816087650`: build and deploy both succeeded.
+
+GitHub Pages success is not a production release approval.
+
+## Current release posture
+
+Overall execution estimate remains **59% complete / 41% remaining**. No progress increase is claimed because positive live RBAC testing, clean-room migration replay, Worker Preview parity, physical-device/browser QA, statutory sign-off, and commercial/legal gates remain open.
+
+Production remains **NOT APPROVED / NOT PRODUCTION READY**.
