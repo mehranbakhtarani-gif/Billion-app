@@ -231,3 +231,25 @@ No Production approval is claimed while these gates remain open.
 - Documentation commit: `1443553095dd44324e1abde410fe9b4c2e939287`. Current main HEAD at audit update: `1443553095dd44324e1abde410fe9b4c2e939287`.
 - The dual-record safety migration is now implemented in the explicit restore flow; it does not run in the background and has not yet been validated on physical customer devices.
 - CI/browser validation remains unverified for the latest integrated backup code. No Production deployment or Production data operation occurred.
+
+## Current verification checkpoint — 2026-12-07 20:06 UTC
+
+This section supersedes earlier statements in this document that the latest integrated backup changes had no successful CI evidence. Earlier entries are historical checkpoints and are retained for audit traceability.
+
+- Finalized source commit for this checkpoint: `c56dc18c63b1b21989ba6647c1ba68b523c28cbd`. GitHub Actions CI run `47907091471` completed successfully: dependency audit, TypeScript, ESLint, full test suite, Production build, and delivery manifest/SHA-256 verification all passed.
+- GitHub Pages run `47907091480` successfully built the PWA and uploaded its artifact. Its deploy job was skipped by the deliberate `BILLION_PIN_ROLLOUT_APPROVED` gate; this is not a Pages production deployment.
+- Automated delivery-manifest/checksum refresh then advanced `main` to `628ef326d0b83a876f4d383cfcf678b1a0cc7151`. The source/test content validated by CI is the parent commit `c56dc18c63b1b21989ba6647c1ba68b523c28cbd`; the subsequent commit is limited to generated delivery metadata/checksums.
+- Backup persistence test corrections now align assertions with the current source guards and transaction code. The dual-record safety-backup migration and atomic delete helper are covered by the passing full test suite; this is automated regression evidence, not physical-device acceptance.
+- Signed-session source-contract tests now assert live persisted-session lookup, revocation, expiry, token-hash binding, active-device status, and current trusted-device role resolution in Worker and Express. This is not a substitute for end-to-end live authentication tests.
+- No Production deployment, Worker traffic split change, Production secret/binding change, Production database ACL mutation, Production login/setup/sync/restore test, or Production business-data mutation occurred.
+
+### Remaining work and release blockers
+
+1. **Accounting/tax/payroll:** formal accountant/tax-adviser validation of statutory reports and Moadian output remains outstanding.
+2. **Security/RBAC:** MFA policy/implementation decision remains outstanding; the legacy five-argument `billion_apply_record_batch` authenticated EXECUTE grant remains a documented compatibility risk and must not be revoked until legacy-client compatibility is established.
+3. **Performance/reliability:** production-like load tests, large-ledger tests, and target-hardware measurements remain outstanding.
+4. **UI/UX/PWA:** physical Android/iOS/Windows acceptance and a formal accessibility audit remain outstanding.
+5. **Privacy/legal/support:** final public legal documents, retention policy, and support/SLA commitments remain outstanding.
+6. **Commercial release/operations:** multi-device physical acceptance, restore drills, monitoring/alerting verification, and owner release approval remain outstanding.
+
+CI success is engineering validation for this commit, not a production-readiness certification. No readiness percentage is recalculated from CI alone.
