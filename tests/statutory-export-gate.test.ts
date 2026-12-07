@@ -38,6 +38,8 @@ const legacyVerifiedParams = Object.fromEntries(
     'monthlyHousingAllowanceTaxExemptionIrr',
     'monthlyFoodAllowanceTaxExemptionIrr',
     'childAllowanceTaxExemptionPerChildIrr',
+    'maritalAllowancePerMonthIrr',
+    'maritalAllowanceTaxExemptionIrr',
   ].includes(key))
 ) as typeof verifiedParams;
 const upgradedLegacyParams = getStatutoryParamsForYear('1405', {
@@ -46,6 +48,8 @@ const upgradedLegacyParams = getStatutoryParamsForYear('1405', {
 assert.equal(upgradedLegacyParams.monthlyHousingAllowanceTaxExemptionIrr, 9_000_000);
 assert.equal(upgradedLegacyParams.monthlyFoodAllowanceTaxExemptionIrr, 22_000_000);
 assert.equal(upgradedLegacyParams.childAllowanceTaxExemptionPerChildIrr, 16_625_550);
+assert.equal(upgradedLegacyParams.maritalAllowancePerMonthIrr, 5_000_000);
+assert.equal(upgradedLegacyParams.maritalAllowanceTaxExemptionIrr, 0);
 assert.equal(upgradedLegacyParams.verifiedByUser, false, 'Legacy verified payroll settings must be re-approved after statutory tax-base changes.');
 assert.throws(
   () => assertStatutoryParamsVerified(upgradedLegacyParams),
@@ -155,6 +159,22 @@ assert.equal(childAllowanceOnly.insurableBase, 0, 'Eligible child allowance is n
 assert.equal(childAllowanceOnly.taxableIncome, 0, 'Eligible child allowance is not subject to payroll income tax.');
 assert.equal(childAllowanceOnly.employeeInsurance, 0);
 assert.equal(childAllowanceOnly.incomeTax, 0);
+
+const maritalAllowancePayroll = calculateEmployeePayroll({
+  ...employee,
+  baseSalary: 450_000_000,
+  housingAllowance: 9_000_000,
+  foodAllowance: 22_000_000,
+  childrenCount: 0,
+  childAllowanceEligible: false,
+  maritalAllowanceEligible: true,
+}, '1405');
+assert.equal(maritalAllowancePayroll.maritalAllowance, 5_000_000);
+assert.equal(maritalAllowancePayroll.grossPay, 486_000_000, 'Eligible 1405 marriage allowance must be included in gross pay.');
+assert.equal(maritalAllowancePayroll.insurableBase, 486_000_000, 'Marriage allowance is part of the 1405 insured wage base.');
+assert.equal(maritalAllowancePayroll.employeeInsurance, 34_020_000);
+assert.equal(maritalAllowancePayroll.taxableIncome, 420_980_000, 'Marriage allowance remains taxable until an accountant confirms and configures a valid exemption.');
+assert.equal(maritalAllowancePayroll.incomeTax, 2_098_000);
 
 const dsk = buildTaminDskFiles([employee], profile, 'فروردین ۱۴۰۵', 31);
 const worRow = dsk.worFile.replace(/^\uFEFF/, '').split('\n')[1].split(',');
