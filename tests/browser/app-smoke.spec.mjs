@@ -37,11 +37,10 @@ test('application boots without uncaught errors or horizontal overflow', async (
 });
 
 test('three isolated browser contexts can boot independently', async ({ browser }) => {
-  const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-  })));
+  const mobileOptions = browser.browserType().name() === 'firefox'
+    ? { viewport: { width: 390, height: 844 } }
+    : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+  const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext(mobileOptions)));
 
   try {
     const pages = await Promise.all(contexts.map((context) => context.newPage()));
