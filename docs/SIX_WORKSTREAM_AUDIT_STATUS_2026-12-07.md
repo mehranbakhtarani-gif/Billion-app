@@ -136,3 +136,11 @@ No Production approval is claimed while these gates remain open.
 - CI run 47893972050 (run 1105) passed on bbd5f70e1969c1d2e876bd5b6d260a76b6a116a0, including dependency audit, TypeScript, ESLint, all tests, production build and checksum verification.
 - Pages run 47893972114 built and uploaded the artifact; deploy job was skipped by the owner-approval gate. Current HEAD d8b1924a0cab7af95cb16009371e9c70bca98e30 differs from the CI-tested commit only in MANIFEST.json and SHA256SUMS.txt.
 - The local and safety snapshot database-connection cleanup fixes are covered by the same successful CI run. They improve resource cleanup and do not encrypt snapshot payloads.
+
+### Local snapshot corruption fallback correction
+
+- A corrupt synchronous localStorage close-slot copy no longer masks a valid IndexedDB snapshot with the same ID. The loader validates the synchronous copy first, then falls back to IndexedDB if that copy is corrupt; if neither copy is valid, restore still fails closed. Corrupt fallback data is not promoted into IndexedDB, but remains visible in the inventory so it can be identified and removed.
+- Regression coverage was added to tests/local-backup-persistence-integrity.test.ts.
+- CI run 47894375775 (run 1108) passed on test commit b9c02df611cb6b8e0e9516a2c28b0b29669add4d: dependency audit, TypeScript, ESLint, full tests, production build and checksum verification.
+- Pages run 47894376121 built and uploaded its artifact; the deploy job was skipped by the owner-approval gate.
+- Browser QA run 47894347583 (run 30), on source-code commit 3c894d5aa0edf1081f0dd28dc9a3c567f7c5e85b, is still installing Chromium/Firefox/WebKit. The latest browser smoke result is run 29 PASS; run 30 has not yet completed.
