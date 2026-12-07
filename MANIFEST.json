@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T12:37:51.718Z",
+  "generatedAt": "2026-12-07T12:40:19.816Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -520,8 +520,8 @@
     },
     {
       "path": "src/components/MeshInitialSetupModal.tsx",
-      "bytes": 8097,
-      "sha256": "4a41fe7236e0b378a3c418705c67791ac3261933a79e940aaf4f700bcb5ab1f5"
+      "bytes": 8272,
+      "sha256": "5b9b2361dfefabc2018babc22627c8165fd38b254304c835d05c0352254e0abe"
     },
     {
       "path": "src/components/MessengerShareActions.tsx",
@@ -1570,8 +1570,8 @@
     },
     {
       "path": "tests/offline-first-pwa-25-scenarios.test.ts",
-      "bytes": 21290,
-      "sha256": "2d4692fb8fc6dcc0cb83c1046f96a7c3d37da7809b2b9db181d96693a1a11e65"
+      "bytes": 21949,
+      "sha256": "a4908ef6fa5fe905fc068df7acd15cdc4911bd88f5a8c2fc3a745e502f26de04"
     },
     {
       "path": "tests/pending-approvals-summary.test.ts",
