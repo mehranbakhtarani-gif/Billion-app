@@ -379,3 +379,13 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - CI run **47806676562** passed on test commit `37b14741913be2c9f7ee35f2615adcce4b6e4f47`; TypeScript, ESLint, full regression suite, production build, dependency audit, and delivery checksum verification succeeded. GitHub Pages run **47806676688** passed.
 - These are additional regression controls; they do not replace accountant review of statutory presentation or reconciliation against anonymized production-like ledgers.
 
+
+
+## Stage 2 — live-only Holoo table control inventory and immutable-ledger hardening (2026-12-07)
+
+- Read-only catalog inventory covered all 28 live tables that lack direct `CREATE TABLE` definitions in the tracked migration sources. All 28 exist, have RLS enabled, are owned by `postgres`, and have primary keys. None has FORCE RLS. The set has 33 policies and 10 non-internal triggers.
+- Client privileges across this 28-table subset: five `authenticated` SELECT grants, no `anon` grants, and no direct client write grants. The `billion_company_invites` table has no client grant. `service_role` has broad table grants; this is server-side only and was not changed by the read-only review.
+- Trigger inspection confirmed `billion_records` has a separate statement-level TRUNCATE guard. In contrast, `holoo_apex_ledger_journals` and `holoo_apex_ledger_lines` had row-level UPDATE/DELETE guards but no TRUNCATE guards; `service_role` had UPDATE, DELETE, and TRUNCATE privileges on both tables. This meant a privileged TRUNCATE could bypass the row-level immutability triggers.
+- Added forward-only candidate migration `20261207000200_holoo_apex_ledger_truncate_guard.sql`: it extends the immutable-ledger trigger function to reject TRUNCATE, adds statement-level TRUNCATE triggers on both ledger tables, and revokes UPDATE/DELETE/TRUNCATE from PUBLIC, anon, authenticated, and service_role while preserving the INSERT/SELECT path.
+- Added a static regression test for the migration contract. CI run **47807454477** passed on test commit `008457f945392b51e9ae0171c773d2c1210636bf`; GitHub Pages run **47807454579** passed.
+- **Not applied to the live database.** No Supabase branch was available and no disposable branch was created because branch creation may incur cost. The migration remains pending isolated database execution, negative TRUNCATE/DML tests, and live migration-history reconciliation. No production schema, grants, or data were changed.
