@@ -10,6 +10,8 @@ import {
   computeCashFlowStatement,
   computeGeneralJournal,
   computeIncomeStatement,
+  computeInvoiceProfitability,
+  computeProductProfitability,
   computePartyBalances,
   computeTrialBalance,
   computeVatSummaryReport,
@@ -181,6 +183,60 @@ test('Accounting: Fiscal year isolation prevents prior-year vouchers from pollut
   );
   assert.equal(strictCalendar1405.some((v) => v.id === 'vch_impossible_date'), false,
     'Impossible Jalali calendar dates must not be included in fiscal reports');
+});
+
+test('Accounting: Fiscal-year invoice reports exclude missing and impossible Jalali dates', () => {
+  const makeInvoice = (id: string, date: string): Invoice => ({
+    id,
+    ownerId: 'test_owner',
+    invoiceNumber: id,
+    invoiceType: 'sale',
+    date,
+    partyId: 'party_1',
+    partyName: 'طرف حساب آزمایشی',
+    warehouse: 'انبار مرکزی',
+    subtotal: 1_000,
+    discount: 0,
+    vatAmount: 100,
+    grandTotal: 1_100,
+    paidCash: 0,
+    paidBank: 0,
+    paidCheque: 0,
+    creditAmount: 1_100,
+    status: 'issued' as Invoice['status'],
+    items: [{
+      productId: 'product_1',
+      sku: 'P-1',
+      productName: 'محصول آزمایشی',
+      unit: 'عدد',
+      quantity: 1,
+      unitPrice: 1_000,
+      discount: 0,
+      vatAmount: 100,
+      lineTotal: 1_100,
+    }],
+  });
+
+  const invoices = [
+    makeInvoice('valid', '1405/08/22'),
+    makeInvoice('missing', ''),
+    makeInvoice('impossible', '1405/12/31'),
+    makeInvoice('short', '1405'),
+  ];
+
+  assert.deepEqual(
+    computeInvoiceProfitability(invoices, [], '1405').map((row) => row.invoiceId),
+    ['valid'],
+    'Invoice profitability must include only valid dates in the selected fiscal year'
+  );
+  assert.deepEqual(
+    computeProductProfitability(invoices, [], '1405').map((row) => row.productId),
+    ['product_1'],
+    'Product profitability must not include malformed or impossible fiscal-year dates'
+  );
+  const vat = computeVatSummaryReport(invoices, [], '1405');
+  assert.equal(vat.salesNet, 1_000, 'VAT summary must exclude malformed and impossible invoice dates');
+  assert.equal(vat.salesVat, 100, 'VAT summary must include VAT only from valid fiscal-year invoices');
 });
 
 test('Accounting: Multi-currency exact integer-IRR conversion preserves zero rounding drift', () => {
