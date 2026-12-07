@@ -69,6 +69,27 @@ test('Security: Immutable Holoo ledgers reject TRUNCATE and revoke privileged mu
   assert.ok(migration.includes('ALTER FUNCTION public.holoo_apply_accounting_batch'));
   assert.ok(migration.includes('ALTER FUNCTION public.holoo_check_and_increment_rate_limit'));
   assert.ok(migration.includes('ALTER FUNCTION public.holoo_reserve_voucher_number'));
+  assert.ok(migration.includes('required_holoo_ledger_schema_missing'));
+  assert.ok(migration.includes('required_holoo_function_missing'));
+  assert.ok(migration.includes('Reconcile and apply the authoritative historical schema migrations'));
+  for (const signature of [
+    'public.holoo_safe_reset_workspace(text,text,text)',
+    'public.holoo_apply_accounting_batch(text,text,uuid,text,jsonb)',
+    'public.holoo_apply_accounting_record_mutation(text,text,uuid,text,text,text,text,bigint,jsonb,text,bigint)',
+    'public.holoo_assert_device_collection_permission(text,text,text,text)',
+    'public.holoo_assert_device_workspace_role(text,text,text[])',
+    'public.holoo_check_and_increment_rate_limit(text,integer,integer)',
+    'public.holoo_create_workspace_snapshot(text,text,text,jsonb,text,integer,integer,integer,integer,integer)',
+    'public.holoo_enroll_trusted_device(text,text,text,text,text,text,text)',
+    'public.holoo_is_tenant_member(text)',
+    'public.holoo_provision_workspace_bootstrap_grant(text,text,text,integer)',
+    'public.holoo_reserve_voucher_number(text,text,bigint,text,uuid,text)',
+    'public.holoo_reserve_voucher_number(text,text,bigint,text)',
+    'public.holoo_save_workspace_extensions(text,text,jsonb)',
+    'public.holoo_save_workspace_extensions(text,text,jsonb,bigint)',
+  ]) {
+    assert.ok(migration.includes(signature), `Migration preflight must validate ${signature}`);
+  }
 });
 
 // Bank statement reconciliation must never start with synthetic transactions.
