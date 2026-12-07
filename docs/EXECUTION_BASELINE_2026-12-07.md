@@ -437,3 +437,12 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 
 - Workstream 1 estimate: **84%**; Workstream 5 estimate: **61%**. The six-workstream overall estimate remains **59%**, leaving **41%**. The remaining work is weighted toward live database/Worker parity, isolated migration execution and authorization tests, device/browser acceptance, statutory sign-off, and commercial/legal release requirements.
 - Documentation update commit `eead76d7db9b20732109791bf033a11d9196c44f` passed CI run **47811131800** and Pages run **47811131792**. Automated delivery metadata refreshed `main` to `fabdd9af8994db145d20f899269c2a679f768865`.
+
+
+## Stage 2 follow-up — direct production Worker source comparison (2026-12-07)
+
+- Read-only Cloudflare API inspection retrieved the actual `holoo-apex-api` production script content and deployment/version metadata. Current production deployment is version **30**, version ID `fb4035b1-ca70-4dfb-bd26-d47144eef0ad`, at **100% traffic**, created `2026-12-05T23:07:44Z`.
+- The deployed v30 source contains `authAttempts = new Map()`, a local `checkAuthRateLimit` fallback, and returns that local decision when the shared Supabase RPC fails. The deployed login handler therefore does not fail closed when the persistent limiter is unavailable.
+- Current repository `worker/index.js` explicitly has no local `authAttempts` fallback: persistent limiter failures return `null`, and the login route responds `503 AUTH_RATE_LIMIT_STORE_UNAVAILABLE`. `tests/cloudflare-worker-accounting.test.ts` asserts absence of isolate-local counters and verifies the fail-closed 503 path.
+- This confirms a production/source security drift, not a speculative concern. Do not treat the repository fix as live until a controlled Preview validation, release review, and explicit production deployment approval are completed. No Worker version, deployment percentage, route, secret, or setting was changed during this inspection.
+- Account-level Cloudflare `enforce_twofactor` remains `false` from prior read-only review; this account security setting was not changed.
