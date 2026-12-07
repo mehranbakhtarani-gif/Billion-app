@@ -32,7 +32,7 @@ export const MeshInitialSetupModal: React.FC<{
       ? document.activeElement
       : null;
     const dialog = dialogRef.current;
-    dialog?.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex=\"-1\"])')?.focus();
+    dialog?.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -43,7 +43,7 @@ export const MeshInitialSetupModal: React.FC<{
       if (event.key !== 'Tab' || !dialog) return;
 
       const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex=\"-1\"])'
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
       )).filter((element) => element.getAttribute('aria-hidden') !== 'true');
       if (focusable.length === 0) {
         event.preventDefault();
@@ -87,6 +87,8 @@ export const MeshInitialSetupModal: React.FC<{
       aria-modal="true"
       aria-labelledby="mesh-initial-setup-title"
       aria-describedby="mesh-initial-setup-description"
+      ref={dialogRef}
+      tabIndex={-1}
     >
       <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl text-right">
         {/* Header */}
