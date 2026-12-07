@@ -39,6 +39,18 @@ test('retention cleanup failure does not invalidate an already committed backup'
   assert.ok(source.indexOf('indexedDbSaved = true') < source.indexOf('// Retention cleanup is best-effort'));
 });
 
+test('local snapshot deletion propagates storage failures instead of reporting a false success', () => {
+  const start = backupSource.indexOf('export async function deleteLocalSnapshot');
+  const end = backupSource.indexOf('export function downloadBackupFileToDevice', start);
+  const source = backupSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(source.includes('throw error instanceof Error'));
+  assert.ok(source.includes('tx.onerror = () => reject'));
+  assert.ok(source.includes('tx.onabort = () => reject'));
+  assert.ok(source.includes('finally {\n    db?.close();'));
+  assert.ok(!source.includes('catch {\n    // ignore\n  }'));
+});
+
 test('local snapshot payload loading rejects invalid checksums and malformed backup structure', () => {
   assert.ok(backupSource.includes('export async function loadLocalSnapshotRecord'));
   assert.ok(backupSource.includes('const integrity = verifyLocalBackupIntegrity(snapshot);'));
