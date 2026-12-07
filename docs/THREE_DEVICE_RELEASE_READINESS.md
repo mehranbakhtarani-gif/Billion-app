@@ -18,9 +18,16 @@ This document separates implemented software from infrastructure and physical-de
 - Settings now provides guarded cloud restore to the current device. It requires the authenticated workspace ID to match, an empty sync outbox, local database availability, a valid snapshot schema and record count, and a pre-restore local snapshot that is written and read back before import. It does not perform a destructive server-wide rollback; later sync reconciles newer server data and conflicts.
 - Device authentication uses signed sessions and per-device protected secrets, with server-side trusted-device records and rate limiting. See `tests/device-auth-contract.test.ts`.
 - Local backup persistence now reports success only after IndexedDB commit or a read-back-verified localStorage fallback. Local restore verifies its checksum and creates a verified pre-restore copy; it refuses to replace data while operations are pending in the sync outbox.
-- The production Cloudflare Worker was updated to version 29. Its Supabase URL binding, service-role secret binding, and six-hour cron schedule were preserved and verified after deployment.
+- Historical note: an earlier Worker release used version 29. The current Production rollout checked on 2026-12-07 is v35 at 1% / v30 at 99%; no Worker deployment, binding, route or traffic change was made during this audit.
 - Cloud snapshots cover normalized database records and workspace extensions. They do **not** currently include binary attachments or the locally stored company profile photo; use local JSON/folder backups for those until a dedicated object-storage path is provisioned.
 - The domestic/local PeerJS server deployment template and Windows launcher are in `deploy/mesh-signaling/`.
+
+## Current audit additions — 2026-12-07
+
+- A local-only Supabase integration test now creates synthetic admin, accountant and store-clerk device identities, consumes the initial single-use bootstrap grant, exercises allow/deny RBAC cases, verifies an accounting-batch idempotent retry, and confirms a mismatched request hash is rejected. All test rows are rolled back. This proves database role logic in a disposable local stack, not physical device sync.
+- Playwright browser QA creates three independent mobile browser contexts and checks application boot, responsive overflow and uncaught errors across Chromium, Firefox and WebKit. Browser contexts are not equivalent to three physical phones/laptops and do not prove PeerJS/WebRTC convergence.
+- New manual backup downloads are AES-256-GCM encrypted. The local automatic IndexedDB/localStorage snapshots remain unencrypted at the application layer; keep device OS/browser profile security in scope.
+- DSK/TTMS payroll exports now accept the actual period day count and use the capped insurable wage base. Child allowance is only applied after per-employee eligibility is explicitly confirmed. These controls do not replace physical sync/recovery acceptance.
 
 ## Known blockers / not yet proven
 
