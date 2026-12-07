@@ -344,10 +344,31 @@ async function main() {
       vouchers: [{ id: 'v_bk_1', voucherNumber: 1, totalDebit: 25_000_000, totalCredit: 25_000_000 }],
     });
     const env = await encryptBackupEnvelope(snap, 'OfflineRestore#1404');
+    assert.equal(env.cipher, 'AES-256-GCM');
+    assert.equal(env.kdf, 'PBKDF2-SHA256');
+    assert.equal(env.iterations, 600_000, 'New encrypted backups must use the hardened PBKDF2 work factor');
+    assert.equal(env.saltB64.length, 24, 'PBKDF2 salt must be 16 bytes');
+    assert.equal(env.ivB64.length, 16, 'AES-GCM IV must be 12 bytes');
     const restored = await decryptAndVerifyBackupEnvelope(JSON.stringify(env), 'OfflineRestore#1404');
     assert.equal(restored.ok, true);
     assert.equal(restored.snapshotJson, snap);
     assert.equal(restored.sha256, await computeSnapshotSha256Hex(snap));
+
+    const wrongPassword = await decryptAndVerifyBackupEnvelope(JSON.stringify(env), 'wrong-password');
+    assert.equal(wrongPassword.ok, false, 'Wrong passphrases must never return plaintext');
+
+    const tamperedEnvelope = {
+      ...env,
+      ciphertextB64: `${env.ciphertextB64[0] === 'A' ? 'B' : 'A'}${env.ciphertextB64.slice(1)}`,
+    };
+    const tampered = await decryptAndVerifyBackupEnvelope(JSON.stringify(tamperedEnvelope), 'OfflineRestore#1404');
+    assert.equal(tampered.ok, false, 'Ciphertext tampering must be rejected by AES-GCM authentication');
+
+    const malformedIv = await decryptAndVerifyBackupEnvelope(
+      JSON.stringify({ ...env, ivB64: 'AQIDBA==' }),
+      'OfflineRestore#1404'
+    );
+    assert.equal(malformedIv.ok, false, 'Non-12-byte GCM IVs must be rejected before decryption');
   });
 
   // 18 & 19. Two-Device & Three-Device Financial Conflict Detection (No Silent Overwrite)
