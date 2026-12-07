@@ -399,6 +399,8 @@ export const OfflineFirstControlPanel: React.FC<{
               type="password"
               value={backupPassphrase}
               onChange={(e) => setBackupPassphrase(e.target.value)}
+              aria-label="رمز عبور برای ساخت پشتیبان رمزنگاری‌شده"
+              autoComplete="new-password"
               placeholder="رمز پشتیبان قوی (حداقل ۱۲ کاراکتر)..."
               className="flex-1 px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
             />
@@ -417,6 +419,8 @@ export const OfflineFirstControlPanel: React.FC<{
               type="password"
               value={restorePassphrase}
               onChange={(e) => setRestorePassphrase(e.target.value)}
+              aria-label="رمز عبور برای بازیابی پشتیبان رمزنگاری‌شده"
+              autoComplete="current-password"
               placeholder="رمز فایل برای بازیابی آفلاین..."
               className="flex-1 px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
             />
