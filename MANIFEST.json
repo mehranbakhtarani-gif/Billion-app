@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T11:53:52.897Z",
+  "generatedAt": "2026-12-07T12:03:47.912Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 326,
+  "fileCount": 327,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -152,6 +152,11 @@
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
       "bytes": 4822,
       "sha256": "12f2da9e250171eeeddcee697a307e33d73fd5c9a3238b3aba219756f736c3c2"
+    },
+    {
+      "path": "docs/SUPABASE_PRODUCTION_MIGRATION_2026-12-07.md",
+      "bytes": 3252,
+      "sha256": "94cbfc3dac1b4cfc4548c54f1c1bf8b5f88176501861c444d44fa287f5cb3ee6"
     },
     {
       "path": "docs/THREE_DEVICE_RELEASE_READINESS.md",
