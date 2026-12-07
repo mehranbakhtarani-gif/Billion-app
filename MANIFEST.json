@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T18:22:06.339Z",
+  "generatedAt": "2026-12-07T18:26:32.867Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -735,8 +735,8 @@
     },
     {
       "path": "src/components/SafetyBackupManagerPanel.tsx",
-      "bytes": 5177,
-      "sha256": "909c8ea37e741536b08c3d60e67d9864d710e9c991bf480fe9788e162bb5afae"
+      "bytes": 5962,
+      "sha256": "4674ecf3a212300b49bf753ba15ac54ef6060b424b2c92ef646c92ea46d98ed4"
     },
     {
       "path": "src/components/SavedSmartViewsBar.tsx",
@@ -750,8 +750,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 132468,
-      "sha256": "5272c78c3aee3589086e2917bcfe63c7ce0dcef49ff126522cb52986ea65f4b7"
+      "bytes": 133330,
+      "sha256": "185442cdea83939e60fb0ff01c4388f40c573af8823db456522fcb4eefdde145"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -1200,8 +1200,8 @@
     },
     {
       "path": "src/lib/localBackup.ts",
-      "bytes": 15824,
-      "sha256": "af2189377aa73cba0020e5a06ed354848670c908c86cf4956a48e29561ac4e39"
+      "bytes": 15924,
+      "sha256": "dc00e8dd0721688cd1d3ae027d8d1bdba340adccdab35ab0c422c880810240ce"
     },
     {
       "path": "src/lib/localFolderDexieDb.ts",
@@ -1700,8 +1700,8 @@
     },
     {
       "path": "tests/local-backup-persistence-integrity.test.ts",
-      "bytes": 6698,
-      "sha256": "3ad558819cab632fd8d1d1fd2c896eeccbeaf0afebbcba346a70075bf198631a"
+      "bytes": 8382,
+      "sha256": "3a24d3ff7e7ab6a3548c906965f3a5a2a38b85531537696e7b9a50a9510016f3"
     },
     {
       "path": "tests/local-llm-runtime.test.ts",
