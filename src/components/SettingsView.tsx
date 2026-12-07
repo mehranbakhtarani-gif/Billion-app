@@ -49,6 +49,8 @@ import { SupabaseAutoDiagnosticPanel } from './SupabaseAutoDiagnosticPanel';
 import { SafetyBackupManagerPanel } from './SafetyBackupManagerPanel';
 import { EnterpriseAuditPanel } from './EnterpriseAuditPanel';
 import { StatutoryReviewPanel } from './StatutoryReviewPanel';
+import { encryptBackupJson, decryptBackupJson, isEncryptedBackupEnvelope } from '../lib/backupEncryption';
+import { isBackupSessionUnlocked, lockBackupSession, requireBackupSessionPassphrase, unlockBackupSession } from '../lib/backupSession';
 import { SystemResetCenter } from './SystemResetCenter';
 import { useInvoiceSettings } from '../lib/invoiceSettings';
 import { fuzzyFilterAndRank } from '../lib/fuzzySearch';
@@ -127,6 +129,8 @@ export const SettingsView: React.FC<{
 
   const [profilePhotoBusy, setProfilePhotoBusy] = useState(false);
   const [manualUpdateBusy, setManualUpdateBusy] = useState(false);
+  const [backupPassphraseInput, setBackupPassphraseInput] = useState('');
+  const [backupSessionUnlocked, setBackupSessionUnlocked] = useState(() => isBackupSessionUnlocked());
   const [deviceGrantBusy, setDeviceGrantBusy] = useState(false);
   const [issuedDeviceGrant, setIssuedDeviceGrant] = useState<HolooEnrollmentGrantResponse | null>(null);
   const [trustedDevices, setTrustedDevices] = useState<HolooTrustedDeviceSummary[]>([]);
@@ -543,26 +547,72 @@ export const SettingsView: React.FC<{
     }
   };
 
-  const handleDownloadBackup = () => {
-    const json = exportBackupJson();
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    link.href = url;
-    link.download = `holoo-apex-backup-${profile.fiscalYear}-${dateStamp}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    showToast('فایل پشتیبان کامل حسابداری (JSON) با موفقیت دانلود شد.');
+  const handleUnlockBackupSession = () => {
+    try {
+      unlockBackupSession(backupPassphraseInput);
+      setBackupSessionUnlocked(true);
+      setBackupPassphraseInput('');
+      showToast('قفل رمزگذاری پشتیبان در حافظه همین نشست باز شد.');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'بازکردن قفل پشتیبان ناموفق بود.', 'error');
+    }
+  };
+
+  const handleLockBackupSession = () => {
+    lockBackupSession();
+    setBackupSessionUnlocked(false);
+    showToast('قفل رمزگذاری پشتیبان بسته شد.');
+  };
+
+  const handleDownloadBackup = async (): Promise<boolean> => {
+    if (!isBackupSessionUnlocked()) {
+      setBackupSessionUnlocked(false);
+      showToast('برای دریافت پشتیبان، ابتدا رمز عبور حداقل ۱۲ کاراکتری را وارد و قفل را باز کنید.', 'error');
+      return false;
+    }
+    try {
+      const encrypted = await encryptBackupJson(exportBackupJson());
+      const blob = new Blob([encrypted], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `billion-encrypted-backup-${profile.fiscalYear}-${dateStamp}.billion.enc.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('پشتیبان با AES-256-GCM رمزگذاری و دانلود شد.');
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'رمزگذاری پشتیبان ناموفق بود.', 'error');
+      return false;
+    }
   };
 
   const handleRestoreBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        void restoreBackupJsonSafely(reader.result, dualCloud?.supabaseWorkspaceId);
+    reader.onload = async () => {
+      if (typeof reader.result !== 'string') return;
+      let backupJson = reader.result;
+      if (isEncryptedBackupEnvelope(backupJson)) {
+        if (!isBackupSessionUnlocked()) {
+          showToast('برای بازیابی این فایل رمزگذاری‌شده، ابتدا رمز پشتیبان را در همین صفحه وارد کنید.', 'error');
+          return;
+        }
+        try {
+          backupJson = await decryptBackupJson(backupJson, requireBackupSessionPassphrase());
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : 'رمزگشایی پشتیبان ناموفق بود.', 'error');
+          return;
+        }
+      } else if (!window.confirm('این یک پشتیبان قدیمی و رمزگذاری‌نشده است. ممکن است شامل اطلاعات مالی و هویتی خوانا باشد. فقط در صورت اعتماد به فایل ادامه دهید.')) {
+        return;
+      }
+      try {
+        await restoreBackupJsonSafely(backupJson, dualCloud?.supabaseWorkspaceId);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'بازیابی پشتیبان ناموفق بود.', 'error');
       }
     };
     reader.readAsText(file);
@@ -2176,6 +2226,41 @@ export const SettingsView: React.FC<{
         </div>
       </div>
 
+      {/* Encrypted backup passphrase session */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">قفل رمزگذاری فایل پشتیبان</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-5 mt-1">
+            فایل‌های جدید با AES-256-GCM و PBKDF2 رمزگذاری می‌شوند. رمز عبور حداقل ۱۲ کاراکتر است و فقط در حافظه همین نشست نگهداری می‌شود؛ آن را فراموش نکنید.
+          </p>
+        </div>
+        {backupSessionUnlocked ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">قفل پشتیبان باز است</span>
+            <button type="button" onClick={handleLockBackupSession} className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold">بستن قفل</button>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={backupPassphraseInput}
+              onChange={(event) => setBackupPassphraseInput(event.target.value)}
+              placeholder="رمز عبور پشتیبان (حداقل ۱۲ کاراکتر)"
+              className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+            <button
+              type="button"
+              onClick={handleUnlockBackupSession}
+              disabled={backupPassphraseInput.length < 12}
+              className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+            >
+              بازکردن قفل
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Backup & Restore Center */}
       <div
         ref={jsonBackupRef}
@@ -2192,18 +2277,19 @@ export const SettingsView: React.FC<{
               پشتیبان‌گیری و بازیابی اطلاعات حسابداری (JSON)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
-              دریافت نسخه پشتیبان کامل از کدینگ، اسناد، فاکتورها، انبار نخ، طرف‌حساب‌ها، چک‌ها، پرسنل و اموال جهت بایگانی یا انتقال به دستگاه دیگر.
+              دریافت نسخه پشتیبان کامل رمزگذاری‌شده از کدینگ، اسناد، فاکتورها، انبار، طرف‌حساب‌ها، چک‌ها، پرسنل و اموال جهت بایگانی یا انتقال امن به دستگاه دیگر.
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={handleDownloadBackup}
+            onClick={() => { void handleDownloadBackup(); }}
+            disabled={!backupSessionUnlocked}
             className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg whitespace-nowrap"
           >
             <Download className="w-4 h-4" />
-            <span>دریافت پشتیبان</span>
+            <span>دریافت پشتیبان رمزگذاری‌شده</span>
           </button>
           <button
             type="button"
@@ -2211,7 +2297,7 @@ export const SettingsView: React.FC<{
             className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
           >
             <Upload className="w-4 h-4" />
-            <span>بازیابی فایل</span>
+            <span>بازیابی پشتیبان</span>
           </button>
           <input
             ref={fileInputRef}
