@@ -768,9 +768,8 @@ try {
 
   // 12. Fail-closed enrollment & DB outage protections (missing single-use grant always returns 403 ENROLLMENT_GRANT_REQUIRED)
   const envWithoutEnroll = {
-    SUPABASE_URL: env.SUPABASE_URL,
-    SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
-    SESSION_SIGNING_SECRET: env.SESSION_SIGNING_SECRET,
+    ...env,
+    DEVICE_ENROLLMENT_SECRET: '',
   };
   const missingGrantResp = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
     workspaceId: 'atlasris_main',
