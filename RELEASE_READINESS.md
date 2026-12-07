@@ -11,7 +11,7 @@
 - Repository: `mehranbakhtarani-gif/Billion-app`
 - Working branch: `main`; all audit changes were committed directly to this branch.
 - Production Cloudflare Worker: `holoo-apex-api`.
-- Production rollout remains v35 **1%** / v30 **99%**. No traffic allocation, Worker secret, route or Production binding was changed.
+- Production rollout remains v35 **1%** / v30 **99%**. No `holoo-apex-api` Production secret, route, deployment, binding or traffic allocation was changed. A one-time secret was used only on the separate `billion-validation-worker`, then deleted; its workers.dev subdomain was disabled.
 - Version-specific v35 Preview inherits the Production Supabase service-role binding. It is not an isolated staging environment; no setup/login/sync/restore mutations were run against it.
 - No Production business-data mutation or destructive restore test was run.
 
