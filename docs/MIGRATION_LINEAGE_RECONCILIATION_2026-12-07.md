@@ -61,14 +61,14 @@ node scripts/reconstruct-supabase-migrations.mjs
 
 The script writes 64 files under `supabase/replay/supabase/migrations/`: one pre-history RLS event-trigger bootstrap followed by the 63 exact live version/name/SQL entries. It refuses to overwrite the tracked `supabase/migrations/` directory and refuses to write into a non-empty output directory.
 
-The reconstruction test is part of `npm test`. A separate local-only GitHub Actions workflow runs all 64 migrations against a disposable Supabase local stack and verifies the replay count. It does not link to, authenticate against, or mutate the Production project.
+The reconstruction test is part of `npm test`. A separate local-only GitHub Actions workflow runs all 64 migrations against a disposable Supabase local stack, verifies the migration list, and runs private-schema isolation plus synthetic Worker bootstrap/RBAC integration SQL. It does not link to, authenticate against, or mutate the Production project.
 
 ## Additional pre-history dependency found by replay
 
 The first clean-room replay passed the first 62 archived migrations, then stopped at `20261207120214_holoo_apex_ledger_truncate_guard` because `public.holoo_apex_audit_log` was absent. The table is present in the legacy `supabase/schema.sql`, but its `CREATE TABLE` statement is not in the 63-row migration archive. The preceding `20261201060312` migration explicitly applies service-role-only RLS to this table when it exists, and the forward-only ledger guard migration requires it.
 
-The replay-only pre-history bootstrap now includes the exact table shape and index from `supabase/schema.sql`, in addition to the live `ensure_rls` event-trigger dependency. This does not apply the entire legacy V1 schema and does not change Production. The next clean-room run must verify that the full 63-migration chain now completes; the previous failure is not counted as a successful replay.
+The replay-only pre-history bootstrap includes the exact table shape and index from `supabase/schema.sql`, in addition to the live `ensure_rls` event-trigger dependency. This does not apply the entire legacy V1 schema and does not change Production. The complete chain has since passed: GitHub Actions run `47860613100` completed successfully on 2026-12-07, applying and verifying one bootstrap plus all 63 archived migrations.
 
 ## Remaining qualification
 
-The archive is an exact snapshot of the SQL recorded in the live migration-history table. It is not, by itself, proof that every out-of-band schema change is represented in migration history. Production catalog comparison and a successful clean-room replay are still required before certifying a reproducible installation. The legacy `supabase/schema.sql` is explicitly V1 compatibility SQL and is not a substitute for this migration chain.
+The archive is an exact snapshot of the SQL recorded in the live migration-history table. The successful clean-room replay proves that this reconstructed chain installs in a disposable local Supabase stack; it does not prove that every out-of-band Production schema change is represented in migration history. A final Production catalog-to-source comparison and explicit reconciliation of remaining out-of-band objects are still required before certifying a complete clean-room recovery. The legacy `supabase/schema.sql` is explicitly V1 compatibility SQL and is not a substitute for this migration chain.
