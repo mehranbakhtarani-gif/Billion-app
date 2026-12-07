@@ -3,6 +3,7 @@ import {
   buildMoadianInvoiceJson,
   buildTaminDskFiles,
   buildTtmsSalaryCsv,
+  getIranPayrollTaxBenefitExemptionProration,
 } from '../src/lib/enterpriseAccounting';
 import { calculateEmployeePayroll } from '../src/lib/accountingEngine';
 import { assertStatutoryParamsVerified, getStatutoryParamsForYear, IRAN_STATUTORY_PRESETS } from '../src/lib/iranStatutoryParams';
@@ -133,7 +134,7 @@ const allowancePayroll = calculateEmployeePayroll({
   baseSalary: 400_000_000,
   housingAllowance: 9_000_000,
   foodAllowance: 22_000_000,
-}, '1405', undefined, 30);
+}, '1405', undefined, 30, 1);
 assert.equal(allowancePayroll.insurableBase, 431_000_000, 'Child allowance must be excluded from insured wages while housing and food remain insurable.');
 assert.equal(allowancePayroll.employeeInsurance, 30_170_000);
 assert.equal(allowancePayroll.taxableIncome, 369_830_000, 'Approved housing, food and child allowances must be excluded from taxable income within 1405 limits.');
@@ -144,7 +145,7 @@ const allowanceEmployee = {
   housingAllowance: 9_000_000,
   foodAllowance: 22_000_000,
 };
-const allowanceTtms = buildTtmsSalaryCsv([allowanceEmployee], profile, 'فروردین ۱۴۰۵', 30);
+const allowanceTtms = buildTtmsSalaryCsv([allowanceEmployee], profile, 'آبان ۱۴۰۵', 30);
 const allowanceTtmsRow = allowanceTtms.replace(/^\uFEFF/, '').split('\n')[1].split(',');
 assert.equal(allowanceTtmsRow[7], '369830000', 'TTMS export must use the same statutory taxable base as payroll calculation.');
 
@@ -154,7 +155,7 @@ const childAllowanceOnly = calculateEmployeePayroll({
   housingAllowance: 0,
   foodAllowance: 0,
   overtimeHours: 0,
-}, '1405');
+}, '1405', undefined, 30, 1);
 assert.equal(childAllowanceOnly.insurableBase, 0, 'Eligible child allowance is not subject to social insurance.');
 assert.equal(childAllowanceOnly.taxableIncome, 0, 'Eligible child allowance is not subject to payroll income tax.');
 assert.equal(childAllowanceOnly.employeeInsurance, 0);
@@ -168,13 +169,24 @@ const maritalAllowancePayroll = calculateEmployeePayroll({
   childrenCount: 0,
   childAllowanceEligible: false,
   maritalAllowanceEligible: true,
-}, '1405');
+}, '1405', undefined, 30, 1);
 assert.equal(maritalAllowancePayroll.maritalAllowance, 5_000_000);
 assert.equal(maritalAllowancePayroll.grossPay, 486_000_000, 'Eligible 1405 marriage allowance must be included in gross pay.');
 assert.equal(maritalAllowancePayroll.insurableBase, 486_000_000, 'Marriage allowance is part of the 1405 insured wage base.');
 assert.equal(maritalAllowancePayroll.employeeInsurance, 34_020_000);
 assert.equal(maritalAllowancePayroll.taxableIncome, 420_980_000, 'Marriage allowance remains taxable until an accountant confirms and configures a valid exemption.');
 assert.equal(maritalAllowancePayroll.incomeTax, 2_098_000);
+
+assert.equal(getIranPayrollTaxBenefitExemptionProration('فروردین ۱۴۰۵', '1405'), (() => {
+  assert.throws(
+    () => buildTtmsSalaryCsv([employee], profile, 'فروردین ۱۴۰۵', 30),
+    /قاعده تجمیعی ۱۱٫۷٪ بخشنامه قبلی/,
+  );
+  return 0;
+})());
+assert.equal(getIranPayrollTaxBenefitExemptionProration('مهر ۱۴۰۵', '1405'), 4 / 30);
+assert.equal(getIranPayrollTaxBenefitExemptionProration('آبان ۱۴۰۵', '1405'), 1);
+assert.equal(getIranPayrollTaxBenefitExemptionProration('08/1405', '1405'), 1);
 
 const maritalDsk = buildTaminDskFiles([{
   ...employee,
@@ -197,7 +209,7 @@ const maritalTtmsRow = buildTtmsSalaryCsv([{
   childrenCount: 0,
   childAllowanceEligible: false,
   maritalAllowanceEligible: true,
-}], profile, 'فروردین ۱۴۰۵', 30).replace(/^\uFEFF/, '').split('\n')[1].split(',');
+}], profile, 'آبان ۱۴۰۵', 30).replace(/^\uFEFF/, '').split('\n')[1].split(',');
 assert.equal(maritalTtmsRow[5], '486000000', 'TTMS gross salary must include eligible marriage allowance.');
 assert.equal(maritalTtmsRow[6], '34020000');
 assert.equal(maritalTtmsRow[7], '420980000');
