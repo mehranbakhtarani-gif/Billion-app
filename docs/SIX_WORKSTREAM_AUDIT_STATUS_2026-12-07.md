@@ -455,3 +455,12 @@ Sources reviewed:
 - Social Security 1405 wage-base circular (1405/02/07) lists housing, household-consumption and marriage allowance among insurable benefits: https://hoghogh.ai/circulars/c-37c3a40f
 
 Validation: CI run `47921813023` passed npm audit, TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification on source commit `85a37e83addd35e0f5d77841f884b5123891fb4c`. Pages artifact build/upload run `47921812778` passed; deployment remained gated off. Browser/responsive QA run `47921588738` on code checkpoint `a43791d7985ec417d8e45f2f59d1923458d9c270` was still in progress at the time of this note. CI manifest refresh advanced `main` to `21733ad615bc679530f03fdb60bc712b328663ab`. No Production payroll data, tax submissions, DB schema, Worker, secrets, routes, bindings or traffic allocations were changed.
+
+
+### Validation follow-up — 2026-12-08
+
+The prior “Browser/responsive QA still in progress” status above is superseded. Browser and responsive UI QA run `47922236560` completed successfully on source checkpoint `b46a922d3ab33db5c89c8f76ab87fae4caf6c268`: production bundle and entry-budget check, pinned Playwright, Chromium, Firefox, WebKit installation, and cross-browser/mobile/tablet/three-context smoke tests all passed. This run contains the current application source for the payroll tax effective-date controls; the subsequent change on `main` only corrected test-regex escaping and documentation wording.
+
+The corrected full CI run `47922479316` passed on test checkpoint `a47bfb7b163a6e6fb716c20b0bb90f94f86c6ea8`: dependency audit (0 vulnerabilities reported), TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification. Pages artifact build/upload run `47922479209` passed; production deployment remained skipped by the release approval gate. Automated manifest refresh advanced `main` to `9c5a5cd9578a71431d71cb2e6e0f71b8fec6b265`.
+
+The 11.7% ratio clarification above is intentional: the cited historical announcement applies to 1402 and earlier, and no 1405 pre-27 Mehr annual ratio has been established from the sources reviewed. The TTMS gate therefore remains closed for those periods pending accountant verification. No Production payroll data or submissions were changed.
