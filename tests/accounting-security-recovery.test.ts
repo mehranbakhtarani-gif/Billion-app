@@ -169,6 +169,18 @@ test('Accounting: Fiscal year isolation prevents prior-year vouchers from pollut
     'Missing voucher dates must not be included in a fiscal-year report');
   assert.equal(strict1405.some((v) => v.id === 'vch_short_date'), false,
     'A year token without the canonical date separator must not be included');
+
+  const impossibleDateVoucher: Voucher = {
+    ...prevYearVoucher,
+    id: 'vch_impossible_date',
+    date: '1405/12/31',
+  };
+  const strictCalendar1405 = filterVouchersForReport(
+    [...seed.vouchers, impossibleDateVoucher],
+    { fiscalYear: '1405' }
+  );
+  assert.equal(strictCalendar1405.some((v) => v.id === 'vch_impossible_date'), false,
+    'Impossible Jalali calendar dates must not be included in fiscal reports');
 });
 
 test('Accounting: Multi-currency exact integer-IRR conversion preserves zero rounding drift', () => {
