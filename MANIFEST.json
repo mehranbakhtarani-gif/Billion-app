@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T20:56:54.785Z",
+  "generatedAt": "2026-12-07T20:58:12.543Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 372,
+  "fileCount": 373,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -285,8 +285,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3814,
-      "sha256": "ef5ffe030e6b60a4ff73627a9ba3932af920bdaf0358334ba82ac1214e323108"
+      "bytes": 3853,
+      "sha256": "a0bdf2378b683644da1aa161c60f482f14a21b7ab3b824ae9b9891f5ab0d3a03"
     },
     {
       "path": "playwright.config.mjs",
@@ -640,8 +640,8 @@
     },
     {
       "path": "src/components/MoadianQrCode.tsx",
-      "bytes": 2987,
-      "sha256": "72ca81e37b46445078dbe950ef4ab585b010bf9cf34900b2125fd1b5e9ad3da6"
+      "bytes": 1186,
+      "sha256": "ca0516f2f405d7e844f34e35ca0b8b7e8ff4067861490118e400e92fa1e65295"
     },
     {
       "path": "src/components/MonthEndCloseModal.tsx",
@@ -1747,6 +1747,11 @@
       "path": "tests/memory-leak-guard.test.ts",
       "bytes": 4936,
       "sha256": "cd0bdd14e29a95aa19eafac190d2d0cc86e6699dbb5de130c45aaabbe4a527f6"
+    },
+    {
+      "path": "tests/moadian-qr-safety.test.ts",
+      "bytes": 772,
+      "sha256": "ad5c985e746b5358e4165be26220f8e7ef792cf80e299534ce9604a0d3623c03"
     },
     {
       "path": "tests/module-preloader-policy.test.ts",
