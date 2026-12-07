@@ -70,6 +70,7 @@ const DEVICE_ID_KEY = 'holoo_apex_device_id_v1';
 const DEVICE_LABEL_KEY = 'holoo_apex_device_label_v1';
 const LAST_CLOSE_KEY = 'holoo_apex_last_close_snapshot_v1';
 const AUTO_CLOSE_PREF_KEY = 'holoo_apex_auto_backup_close_v1';
+let localSnapshotWriteGeneration = 0;
 
 function localSnapshotCryptoContext(snapshot: LocalBackupSnapshot) {
   return {
@@ -446,9 +447,11 @@ export async function saveSyncCloseSnapshot(params: {
   invoiceCount: number;
   productCount: number;
 }): Promise<LocalBackupSnapshot | null> {
+  const generation = ++localSnapshotWriteGeneration;
   try {
     const snapshot = buildSnapshotObject(params);
     const stored = await encodeStoredLocalSnapshot(snapshot);
+    if (generation !== localSnapshotWriteGeneration) return null;
     localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(stored));
     const persisted = await readSyncCloseSnapshot();
     if (
@@ -487,6 +490,7 @@ export async function saveLocalSnapshot(params: {
   invoiceCount: number;
   productCount: number;
 }): Promise<LocalBackupSnapshotMeta | null> {
+  const generation = ++localSnapshotWriteGeneration;
   const snapshot = buildSnapshotObject(params);
   let storedSnapshot: StoredLocalBackupSnapshot;
   try {
@@ -497,18 +501,20 @@ export async function saveLocalSnapshot(params: {
   }
 
   let fallbackSaved = false;
-  try {
-    localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(storedSnapshot));
-    const persisted = await readSyncCloseSnapshot();
-    fallbackSaved = Boolean(
-      persisted &&
-      persisted.id === snapshot.id &&
-      persisted.payloadJson === snapshot.payloadJson &&
-      persisted.checksum256 === snapshot.checksum256 &&
-      persisted.encryptionStatus === 'encrypted'
-    );
-  } catch {
-    // IndexedDB remains the primary durable path when localStorage is unavailable.
+  if (generation === localSnapshotWriteGeneration) {
+    try {
+      localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(storedSnapshot));
+      const persisted = await readSyncCloseSnapshot();
+      fallbackSaved = Boolean(
+        persisted &&
+        persisted.id === snapshot.id &&
+        persisted.payloadJson === snapshot.payloadJson &&
+        persisted.checksum256 === snapshot.checksum256 &&
+        persisted.encryptionStatus === 'encrypted'
+      );
+    } catch {
+      // IndexedDB remains the primary durable path when localStorage is unavailable.
+    }
   }
 
   let db: IDBDatabase | null = null;
@@ -578,6 +584,7 @@ function listLocalSnapshotsRaw(db: IDBDatabase): Promise<StoredLocalBackupSnapsh
 }
 
 export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
+  const observedGeneration = localSnapshotWriteGeneration;
   const syncSnap = await readSyncCloseSnapshot();
   let db: IDBDatabase | null = null;
   try {
@@ -599,7 +606,7 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
           } else if (rows[existingIndex].encryptionStatus === 'encrypted') {
             try {
               const stored = await getStoredLocalSnapshot(db, syncSnap.id);
-              if (stored && typeof stored.encryptedPayload === 'string') {
+              if (stored && typeof stored.encryptedPayload === 'string' && observedGeneration === localSnapshotWriteGeneration) {
                 localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(stored));
                 const fallbackReadBack = await readSyncCloseSnapshot();
                 if (
@@ -638,9 +645,9 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
             decoded.payloadJson === syncSnap.payloadJson &&
             decoded.checksum256 === syncSnap.checksum256
           ) {
-            let fallbackEncrypted = true;
+            let fallbackEncrypted = observedGeneration === localSnapshotWriteGeneration;
             try {
-              localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(encrypted));
+              if (fallbackEncrypted) localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(encrypted));
               const fallbackReadBack = await readSyncCloseSnapshot();
               fallbackEncrypted = Boolean(
                 fallbackReadBack &&
@@ -709,6 +716,7 @@ export async function loadLocalSnapshotRecord(snapshotId: string): Promise<Local
 }
 
 export async function migrateLegacyLocalSnapshot(snapshotId: string): Promise<boolean> {
+  const observedGeneration = localSnapshotWriteGeneration;
   const snapshot = await loadLocalSnapshotRecord(snapshotId);
   if (!snapshot) return false;
   if (snapshot.encryptionStatus === 'encrypted') return true;
@@ -740,6 +748,7 @@ export async function migrateLegacyLocalSnapshot(snapshotId: string): Promise<bo
     try {
       const raw = localStorage.getItem(LAST_CLOSE_KEY);
       if (raw && (JSON.parse(raw) as { id?: unknown }).id === snapshotId) {
+        if (observedGeneration !== localSnapshotWriteGeneration) return false;
         localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(encrypted));
         const fallbackReadBack = await readSyncCloseSnapshot();
         if (
