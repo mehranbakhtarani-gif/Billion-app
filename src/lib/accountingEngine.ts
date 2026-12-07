@@ -1299,16 +1299,22 @@ export function computeAuditReport(input: {
       invalidDateRefs.push(v.id);
     }
   }
+  for (const inv of invoices) {
+    if (!isValidShamsiDate(inv.date)) {
+      invalidDateIssues.push(`فاکتور ${inv.invoiceNumber} دارای تاریخ شمسی نامعتبر است: «${inv.date}»`);
+      invalidDateRefs.push(inv.id);
+    }
+  }
   checks.push({
     id: 'date-fiscal-period',
-    title: 'کنترل صحت تاریخ شمسی و انطباق اسناد با دوره مالی',
+    title: 'کنترل صحت تاریخ شمسی اسناد و فاکتورها و انطباق دوره مالی',
     category: 'دفاتر قانونی',
     status: invalidDateIssues.length === 0 ? 'pass' : 'warning',
     severity: invalidDateIssues.length === 0 ? 'info' : 'warning',
     summary:
       invalidDateIssues.length === 0
-        ? 'تاریخ تمامی اسناد معتبر و منطبق با دوره مالی مربوطه است.'
-        : `${invalidDateIssues.length} سند با تاریخ نامعتبر یا ناهماهنگ با دوره مالی یافت شد.`,
+        ? 'تاریخ تمامی اسناد و فاکتورها معتبر و منطبق با دوره مالی مربوطه است.'
+        : `${invalidDateIssues.length} سند یا فاکتور با تاریخ نامعتبر یا ناهماهنگ با دوره مالی یافت شد.`,
     details: invalidDateIssues,
     relatedRefs: invalidDateRefs,
     probableCause: invalidDateIssues.length > 0 ? 'ورود تاریخ خارج از فرمت YYYY/MM/DD یا ثبت در سال مالی اشتباه.' : undefined,
