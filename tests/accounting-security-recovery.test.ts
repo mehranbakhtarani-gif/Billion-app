@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createHolooSeedData } from '../src/data/holooSeed';
+import { parseBankStatementInput } from '../src/lib/bankReconciliationEngine';
 import {
   calculateEmployeePayroll,
   computeAuditReport,
@@ -96,6 +97,29 @@ test('Security: Immutable Holoo ledgers reject TRUNCATE and revoke privileged mu
   ]) {
     assert.ok(migration.includes(signature), `Migration preflight must validate ${signature}`);
   }
+});
+
+test('Bank reconciliation: CSV and JSON imports reject impossible Jalali dates', () => {
+  const invalidCsv = parseBankStatementInput('1405/12/31,تاریخ نامعتبر,1000,0');
+  assert.deepEqual(invalidCsv, [],
+    'CSV statement rows with impossible Jalali dates must be rejected');
+
+  const validPersianDigitCsv = parseBankStatementInput('۱۴۰۵/۰۱/۰۱,واریز,1000,0');
+  assert.equal(validPersianDigitCsv.length, 1);
+  assert.equal(validPersianDigitCsv[0].date, '1405/01/01');
+  assert.equal(validPersianDigitCsv[0].depositIrr, 1_000);
+
+  const invalidJson = parseBankStatementInput(JSON.stringify([
+    { date: '1405/12/31', deposit: 1_000, description: 'تاریخ نامعتبر' },
+  ]));
+  assert.deepEqual(invalidJson, [],
+    'JSON statement rows with impossible Jalali dates must be rejected');
+
+  const validJson = parseBankStatementInput(JSON.stringify([
+    { date: '1405/01/01', deposit: 1_000, description: 'واریز معتبر' },
+  ]));
+  assert.equal(validJson.length, 1);
+  assert.equal(validJson[0].date, '1405/01/01');
 });
 
 // Bank statement reconciliation must never start with synthetic transactions.
