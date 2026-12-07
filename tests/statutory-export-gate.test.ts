@@ -33,12 +33,13 @@ const unverifiedProfile = {
   statutoryParamsByYear: undefined,
 } as CompanyProfile;
 
-const {
-  monthlyHousingAllowanceTaxExemptionIrr: _oldHousingExemption,
-  monthlyFoodAllowanceTaxExemptionIrr: _oldFoodExemption,
-  childAllowanceTaxExemptionPerChildIrr: _oldChildExemption,
-  ...legacyVerifiedParams
-} = verifiedParams;
+const legacyVerifiedParams = Object.fromEntries(
+  Object.entries(verifiedParams).filter(([key]) => ![
+    'monthlyHousingAllowanceTaxExemptionIrr',
+    'monthlyFoodAllowanceTaxExemptionIrr',
+    'childAllowanceTaxExemptionPerChildIrr',
+  ].includes(key))
+) as typeof verifiedParams;
 const upgradedLegacyParams = getStatutoryParamsForYear('1405', {
   '1405': legacyVerifiedParams,
 });
