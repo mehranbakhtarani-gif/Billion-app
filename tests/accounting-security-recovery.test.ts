@@ -143,6 +143,93 @@ test('Accounting: Account and party ledgers use chronological dates for running 
     'Opening running balance must include all prior dated entries before the selected fromDate');
 });
 
+test('Accounting: Balance sheet nets accumulated depreciation against fixed assets', () => {
+  const seed = createHolooSeedData('test_owner');
+  const voucher: Voucher = {
+    id: 'vch_contra_asset_test',
+    ownerId: 'test_owner',
+    voucherNumber: 1,
+    date: '1405/01/01',
+    fiscalYear: '1405',
+    description: 'آزمون دارایی ثابت و استهلاک انباشته',
+    voucherType: 'opening',
+    status: 'permanent',
+    totalDebit: 1_000,
+    totalCredit: 1_000,
+    lines: [
+      { accountCode: '20101', accountTitle: 'ماشین‌آلات', description: 'بهای تمام‌شده', debit: 1_000, credit: 0 },
+      { accountCode: '20201', accountTitle: 'استهلاک انباشته', description: 'استهلاک', debit: 0, credit: 200 },
+      { accountCode: '50101', accountTitle: 'سرمایه', description: 'سرمایه', debit: 0, credit: 800 },
+    ],
+  };
+  const trialBalance = computeTrialBalance(seed.accounts, [voucher], { fiscalYear: '1405' });
+  const balanceSheet = computeBalanceSheet(trialBalance);
+  assert.equal(balanceSheet.totalAssets, 800,
+    'Accumulated depreciation must reduce the carrying amount of fixed assets');
+  assert.equal(balanceSheet.totalEquity, 800);
+  assert.equal(balanceSheet.isBalanced, true);
+});
+
+test('Accounting: Cash flow classifies fixed-asset purchases and capital injections correctly', () => {
+  const seed = createHolooSeedData('test_owner');
+  const vouchers: Voucher[] = [
+    {
+      id: 'vch_cash_open',
+      ownerId: 'test_owner',
+      voucherNumber: 1,
+      date: '1405/01/01',
+      fiscalYear: '1405',
+      description: 'افتتاحیه نقد',
+      voucherType: 'opening',
+      status: 'permanent',
+      totalDebit: 1_000,
+      totalCredit: 1_000,
+      lines: [
+        { accountCode: '10101', accountTitle: 'صندوق', description: 'افتتاحیه', debit: 1_000, credit: 0 },
+        { accountCode: '50101', accountTitle: 'سرمایه', description: 'افتتاحیه', debit: 0, credit: 1_000 },
+      ],
+    },
+    {
+      id: 'vch_asset_purchase',
+      ownerId: 'test_owner',
+      voucherNumber: 2,
+      date: '1405/01/02',
+      fiscalYear: '1405',
+      description: 'خرید ماشین‌آلات',
+      voucherType: 'general',
+      status: 'permanent',
+      totalDebit: 200,
+      totalCredit: 200,
+      lines: [
+        { accountCode: '20101', accountTitle: 'ماشین‌آلات', description: 'خرید', debit: 200, credit: 0 },
+        { accountCode: '10101', accountTitle: 'صندوق', description: 'پرداخت', debit: 0, credit: 200 },
+      ],
+    },
+    {
+      id: 'vch_capital_injection',
+      ownerId: 'test_owner',
+      voucherNumber: 3,
+      date: '1405/01/03',
+      fiscalYear: '1405',
+      description: 'افزایش سرمایه نقدی',
+      voucherType: 'general',
+      status: 'permanent',
+      totalDebit: 300,
+      totalCredit: 300,
+      lines: [
+        { accountCode: '10101', accountTitle: 'صندوق', description: 'دریافت', debit: 300, credit: 0 },
+        { accountCode: '50101', accountTitle: 'سرمایه', description: 'افزایش سرمایه', debit: 0, credit: 300 },
+      ],
+    },
+  ];
+  const cashFlow = computeCashFlowStatement(seed.accounts, vouchers, { fiscalYear: '1405' });
+  assert.equal(cashFlow.investingOutflows, 200);
+  assert.equal(cashFlow.financingInflows, 300);
+  assert.equal(cashFlow.netCashChange, 100);
+  assert.equal(cashFlow.closingCash, 1_100);
+  assert.equal(cashFlow.isReconciled, true);
+});
+
 test('Accounting: Draft vouchers are excluded from official reports by default and included only when toggled', () => {
   const seed = createHolooSeedData('test_owner');
   const draftVoucher: Voucher = {
