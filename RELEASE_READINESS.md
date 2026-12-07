@@ -105,3 +105,10 @@
 - Source inspection confirms the current Worker uses PostgREST endpoints under the default exposed schema and the existing `SUPABASE_SERVICE_ROLE_KEY`; it does not support a dedicated database role or a separately scoped connection. The private schema deliberately grants no USAGE to `service_role`. Therefore pointing the existing Worker at this schema is not currently possible and granting its broad service role access would weaken the isolation guarantee.
 - The private schema is therefore retained as a database-level synthetic constraint harness, not represented as a live Worker staging environment. Auth/scrypt, trusted-device login, sync and restore HTTP integration remain mocked in CI only.
 - Safe next implementation gate: provision a separately scoped database connection identity for the validation schema (or an independently isolated Supabase branch). This requires a dedicated credential and Cloudflare binding; no such credential was created and no Production Worker binding or traffic was changed.
+
+
+### Private schema privilege regression checks — 2026-12-07
+
+- Extended `supabase/tests/billion_validation_isolation.sql` to assert that `anon`, `authenticated`, and `service_role` have neither schema `USAGE/CREATE` nor table-level `SELECT/INSERT/UPDATE/DELETE/TRUNCATE` privileges across all five synthetic fixture tables.
+- Re-ran the complete SQL fixture against the existing Supabase project. The privilege assertions and synthetic unique-key / cross-workspace foreign-key checks completed successfully; the script ended with `ROLLBACK`, leaving no fixture rows behind.
+- Added static CI assertions so the API-role privilege checks cannot silently disappear from the SQL test. This remains a database-only isolation test and does not imply live Worker integration.
