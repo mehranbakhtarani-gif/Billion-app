@@ -316,3 +316,14 @@ A read-only inspection retrieved the live definitions and ACLs for both overload
 ## Latest pipeline confirmation
 
 The push triggered by commit `db748dcd2d43a8aa38aeff7242152817ff4c271e` completed successfully: CI run `47800724721` passed dependency audit, TypeScript, ESLint, regression suite, production build, and delivery checksum verification; GitHub Pages run `47800724729` completed both build and deploy successfully. The automated delivery-manifest refresh advanced `main` to `e14b2d72064fdfba74089639bd5e29fab91c81bb`. GitHub Pages success is not production release approval.
+
+
+## Stage 1 — Jalali fiscal-year report filter regression validation (2026-12-07)
+
+- Hardened fiscal-year voucher filtering to require a structurally valid Jalali date, not merely a matching year prefix. Missing, short, and impossible Jalali dates are excluded from fiscal-year reports.
+- Added regression coverage for missing dates, short date tokens, and the impossible non-leap-year date `1405/12/31`.
+- CI run **47803878410** completed successfully on source commit `3465174e781eeca98fa268737a54a8376238e654`. The `verify` job passed dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification.
+- GitHub Pages run **47803878563** completed successfully on the same source commit; build and deploy succeeded.
+- The automated manifest refresh subsequently advanced `main` to `4cc535fab6ba2a9a5581818b647221dbc3a1bba9`. This is a delivery-metadata commit; the tested application source is the parent commit above.
+
+This closes the CI validation gate for this targeted report-filter correction. It does not constitute a full accounting-report reconciliation or production release approval. Remaining report work includes cross-checking report totals against ledger postings, reversals, opening/closing entries, and fiscal-period boundaries using representative fixtures.
