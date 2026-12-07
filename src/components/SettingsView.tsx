@@ -2543,8 +2543,7 @@ export const SettingsView: React.FC<{
           ایزوله‌سازی کامل فضای کاری هر شرکت در Supabase PostgreSQL به همراه نشست امن HttpOnly، کنترل تراز اسناد و قفل اسناد دائم پیاده‌سازی شده‌اند.
         </span>
       </div>
+      </section>
     </div>
   );
 };
-      </section>
-
