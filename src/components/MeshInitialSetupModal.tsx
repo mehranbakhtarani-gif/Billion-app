@@ -38,7 +38,8 @@ export const MeshInitialSetupModal: React.FC<{
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs no-print"
       role="dialog"
       aria-modal="true"
-      aria-label="راه‌اندازی اولیه ذخیره‌سازی محلی و همگام‌سازی ۳ دستگاه"
+      aria-labelledby="mesh-initial-setup-title"
+      aria-describedby="mesh-initial-setup-description"
     >
       <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl text-right">
         {/* Header */}
@@ -46,10 +47,10 @@ export const MeshInitialSetupModal: React.FC<{
           <div className="flex items-center gap-2.5">
             <Network className="w-5 h-5 shrink-0" />
             <div>
-              <h2 className="text-sm font-bold">
+              <h2 id="mesh-initial-setup-title" className="text-sm font-bold">
                 راه‌اندازی سریع همگام‌سازی ۳ دستگاه و پوشه محلی
               </h2>
-              <p className="text-[11px] text-teal-100 mt-0.5">
+              <p id="mesh-initial-setup-description" className="text-[11px] text-teal-100 mt-0.5">
                 فقط یک‌بار نقش این دستگاه را انتخاب کنید تا همگام‌سازی خودکار PeerJS و ذخیره محلی فعال شود.
               </p>
             </div>
@@ -66,10 +67,10 @@ export const MeshInitialSetupModal: React.FC<{
 
         <div className="p-6 space-y-5">
           {/* Step 1: Pick Device Role */}
-          <div className="space-y-2.5">
-            <label className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-              <span>۱. این دستگاه کدام‌یک از ۳ ایستگاه شماست؟</span>
-            </label>
+          <fieldset className="min-w-0 space-y-2.5">
+            <legend id="mesh-device-role-label" className="text-xs font-bold text-slate-800 dark:text-slate-100">
+              ۱. این دستگاه کدام‌یک از ۳ ایستگاه شماست؟
+            </legend>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {MESH_DEVICES.map((dev) => {
                 const selected = chosenPeer === dev.peerId;
@@ -78,6 +79,7 @@ export const MeshInitialSetupModal: React.FC<{
                     key={dev.peerId}
                     type="button"
                     onClick={() => setChosenPeer(dev.peerId)}
+                    aria-pressed={selected}
                     className={`p-3.5 rounded-xl border text-right transition-all ${
                       selected
                         ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/50 ring-2 ring-teal-500/20'
@@ -106,15 +108,16 @@ export const MeshInitialSetupModal: React.FC<{
                 );
               })}
             </div>
-          </div>
+          </fieldset>
 
           {/* Step 2: Shared Private Passphrase */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+            <label htmlFor="mesh-shared-passphrase" className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
               <KeyRound className="w-3.5 h-3.5 text-teal-600" />
               <span>۲. کلید امنیتی مشترک شبکه ۳ دستگاه (باید در هر ۳ دستگاه یکسان باشد)</span>
             </label>
             <input
+              id="mesh-shared-passphrase"
               type="text"
               value={passphraseInput}
               onChange={(e) => setPassphraseInput(e.target.value)}
