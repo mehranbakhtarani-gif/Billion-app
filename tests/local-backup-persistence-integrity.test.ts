@@ -172,18 +172,28 @@ test('new safety snapshots are encrypted at rest and legacy records remain reada
   assert.ok(listSource.includes('Never create a replacement key while reading'));
 });
 
-test('legacy safety snapshot is migrated only after successful restore and verified read-back', () => {
-  const start = contextSource.indexOf('const restorePreUpdateSafetyBackup');
-  const end = contextSource.indexOf('const removeLocalSnapshot', start);
-  const source = contextSource.slice(start, end);
-  assert.ok(source.includes("selected.encryptionStatus === 'legacy_plaintext'"));
-  assert.ok(source.includes('await savePreUpdateSafetyBackup(selected'));
-  assert.ok(source.includes('verified.encryptionStatus === \'encrypted\''));
-  assert.ok(source.includes('verified.snapshotJson === selected.snapshotJson'));
-  assert.ok(source.includes('await savePreUpdateSafetyBackup(selected'));
-  assert.ok(source.includes('selected.encryptionStatus === \'legacy_plaintext\''));
-  assert.ok(source.indexOf('if (!imported)') < source.indexOf("selected.encryptionStatus === 'legacy_plaintext'"));
-  assert.ok(source.includes('نسخه ایمنی قدیمی هنوز بدون رمزنگاری باقی مانده'));
+test('legacy safety migration preserves the source until a distinct encrypted candidate verifies', () => {
+  const deleteStart = operationalDbSource.indexOf('export async function deletePreUpdateSafetyBackup');
+  const deleteEnd = operationalDbSource.indexOf('/** Indexed cursor-based pagination query', deleteStart);
+  const deleteSource = operationalDbSource.slice(deleteStart, deleteEnd);
+  assert.ok(deleteStart >= 0 && deleteEnd > deleteStart);
+  assert.ok(deleteSource.includes("transaction(['preUpdateBackups'], 'readwrite')"));
+  assert.ok(deleteSource.includes("objectStore('preUpdateBackups').delete(id)"));
+  assert.ok(deleteSource.includes('finally {\\n    db?.close();'));
+  const restoreStart = contextSource.indexOf('const restorePreUpdateSafetyBackup');
+  const restoreEnd = contextSource.indexOf('const removeLocalSnapshot', restoreStart);
+  const restoreSource = contextSource.slice(restoreStart, restoreEnd);
+  assert.ok(restoreSource.includes("selected.encryptionStatus === 'legacy_plaintext'"));
+  assert.ok(restoreSource.includes("selected.encryptionStatus === 'encrypted' && selected.metadata !== undefined"));
+  assert.ok(restoreSource.includes("const migratedId = selected.id + '_enc_migrated_'"));
+  assert.ok(restoreSource.includes('{ ...selected, id: migratedId }'));
+  assert.ok(restoreSource.includes('preserveIds: [selected.id, currentBackupId]'));
+  assert.ok(restoreSource.includes('verified.encryptionStatus === \'encrypted\''));
+  assert.ok(restoreSource.includes('verified.snapshotJson === selected.snapshotJson'));
+  assert.ok(restoreSource.includes('JSON.stringify(verified.metadata ?? null)'));
+  assert.ok(restoreSource.indexOf('const candidateVerified = Boolean') < restoreSource.indexOf('await deletePreUpdateSafetyBackup(selected.id)'));
+  assert.ok(restoreSource.indexOf('if (!imported)') < restoreSource.indexOf('const requiresSafetyMetadataMigration'));
+  assert.ok(restoreSource.includes('نسخه منبع حفظ شده است'));
 });
 
 test('safety backup inventory discloses that local safety snapshots are not application-encrypted', () => {
