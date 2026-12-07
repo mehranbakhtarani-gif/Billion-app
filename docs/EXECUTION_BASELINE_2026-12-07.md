@@ -640,3 +640,16 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Stage 4 remains 50%; no new physical-device, screen-reader, 200%-zoom, or complete responsive QA evidence was obtained in this step.
 - Stage 6 increases from 20% to 22% after adding `docs/OPERATIONS_RUNBOOK.md`. This is an internal draft; support ownership, SLA, RPO/RTO, legal policies, MFA enrollment, and final approval remain open.
 - Overall estimate remains 60% complete / 40% remaining. The estimate is a planning aid, not production certification. CI and Pages passed for the latest legacy route regression commit (`47833831858`, `47833831777`).
+
+
+## Supabase migration inventory reconciliation — 2026-12-08 (read-only)
+
+A fresh read-only call to the connected Supabase project's migration inventory returned **63 applied migration rows**. A fresh GitHub directory listing of `main:supabase/migrations` returned **27 checked-in SQL files**. This supersedes older snapshots in this document and Issue #52 that reported 58 live rows / 22 repository files; those older counts are historical, not current.
+
+Comparison results:
+- **4 exact version-prefix matches** between live migration versions and checked-in filenames: `20261205203000`, `20261205221804`, `20261207144208`, and `20261207152712`.
+- **19 additional name-level candidates** exist, but their live version IDs differ from the checked-in filename prefixes. Name similarity is not proof that SQL definitions are equivalent or replay-safe.
+- **39 live migration rows** have neither an exact version-prefix match nor an obvious filename/name candidate in the current directory.
+- The 27 checked-in SQL files therefore do not constitute a verified replayable representation of the 63-row live history. The directory also contains files whose versions/names do not directly map to a live row; each requires definition-level reconciliation.
+
+This inventory operation only read migration metadata and repository filenames. It did not retrieve SQL definitions from the database, modify migration history, apply DDL, create a development branch, or touch production data. No missing SQL was reconstructed from migration names. Next safe step is to recover original migration source artifacts from the authoritative deployment history/CI artifacts or an owner-controlled source archive, then compare each definition with the current live schema before adding any migration files. Do not use `db push`, `apply_migration`, branch rebase, or guessed replacement migrations until that reconciliation is reviewed.
