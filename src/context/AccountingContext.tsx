@@ -4171,17 +4171,6 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           newlyAdded: { accounts: [], parties: [], products: [], vouchers: [] },
         };
       }
-      // Law #1: Always capture a verified pre-migration local backup before touching state
-      const preBackupJson = exportBackupJson();
-      await saveLocalSnapshot({
-        payloadJson: preBackupJson,
-        reason: 'pre_migration',
-        companyName: profile.companyName,
-        voucherCount: vouchers.length,
-        invoiceCount: invoices.length,
-        productCount: products.length,
-      }).catch(() => null);
-
       const result = runHolo203Migration({
         source,
         existing: { accounts, parties, products, vouchers },
@@ -4195,6 +4184,42 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           `مهاجرت از هلو ۲.۰.۳ به دلیل ${result.errors.length} خطای ساختاری یا عدم توازن متوقف شد.`,
           'error'
         );
+        return result;
+      }
+
+      // Law #1: Migration must fail closed unless its pre-migration backup is persisted and re-verified.
+      const preBackupJson = exportBackupJson();
+      let preBackupMeta: LocalBackupSnapshotMeta | null = null;
+      try {
+        preBackupMeta = await saveLocalSnapshot({
+          payloadJson: preBackupJson,
+          reason: 'pre_migration',
+          companyName: profile.companyName,
+          voucherCount: vouchers.length,
+          invoiceCount: invoices.length,
+          productCount: products.length,
+        });
+      } catch {
+        preBackupMeta = null;
+      }
+
+      const persistedPreBackup = preBackupMeta
+        ? await loadLocalSnapshotRecord(preBackupMeta.id)
+        : null;
+      if (
+        !preBackupMeta ||
+        !persistedPreBackup ||
+        persistedPreBackup.payloadJson !== preBackupJson ||
+        !verifyLocalBackupIntegrity(persistedPreBackup).valid
+      ) {
+        result.canCommit = false;
+        result.errors.push({
+          entity: 'account',
+          sourceIndex: 0,
+          severity: 'error',
+          message: 'پشتیبان پیش از مهاجرت ذخیره یا بازخوانی و اعتبارسنجی نشد؛ مهاجرت برای جلوگیری از خطر از دست‌رفتن داده متوقف شد.',
+        });
+        showToast(result.errors[result.errors.length - 1].message, 'error');
         return result;
       }
 
