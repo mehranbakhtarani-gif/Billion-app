@@ -147,3 +147,12 @@ No Production approval is claimed while these gates remain open.
 
 - CI run 47894635614 (run 1109) passed on audit-document commit 5b544fa1f810498037c09346c139cfa520f82a36: dependency audit, TypeScript, ESLint, full tests, production build and checksum verification.
 - Pages run 47894635587 built and uploaded the artifact; the deploy job was skipped by the owner-approval gate. No deployment occurred.
+
+### Local backup encryption architecture review
+
+- Added `docs/LOCAL_BACKUP_ENCRYPTION_DESIGN_2026-12-07.md` after tracing the current local snapshot, safety snapshot, startup hydration, and close-event flows.
+- Confirmed the close-event contract: the current app writes plaintext synchronously to localStorage and starts a best-effort asynchronous IndexedDB write. Web Crypto cannot safely be awaited in `beforeunload`/`pagehide`; therefore encryption must be prepared asynchronously before close, with the close handler retaining only a previously completed ciphertext cache.
+- Confirmed the separate safety-backup store also persists plaintext `snapshotJson`; it requires the same versioned encrypted envelope and non-destructive migration, while preserving the existing restore-before-replace guard.
+- The design specifies AES-256-GCM, per-install non-extractable device key, record-bound AAD, encrypted cache generation ordering, read-back verification, legacy compatibility, interrupted-migration recovery, and explicit key-loss/XSS limitations.
+- Scope is deliberately limited to backup artifacts. The primary operational IndexedDB stores remain plaintext and are a separate at-rest protection workstream. No runtime code, existing backup data, Production secrets, deployment, or traffic settings were changed in this design step.
+- Next implementation gate: build the encrypted envelope/key-store layer and migration tests first; only then wire encrypted snapshots into the UI and close-event cache. Retain plaintext records until encrypted read-back succeeds.
