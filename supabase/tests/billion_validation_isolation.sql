@@ -8,6 +8,8 @@ declare
   s2 uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   op uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   raised boolean;
+  role_name text;
+  table_name text;
 begin
   -- Verify API roles cannot discover or access the private fixture schema.
   foreach role_name in array array['anon','authenticated','service_role'] loop
