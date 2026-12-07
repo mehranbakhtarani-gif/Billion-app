@@ -156,3 +156,12 @@ No Production approval is claimed while these gates remain open.
 - The design specifies AES-256-GCM, per-install non-extractable device key, record-bound AAD, encrypted cache generation ordering, read-back verification, legacy compatibility, interrupted-migration recovery, and explicit key-loss/XSS limitations.
 - Scope is deliberately limited to backup artifacts. The primary operational IndexedDB stores remain plaintext and are a separate at-rest protection workstream. No runtime code, existing backup data, Production secrets, deployment, or traffic settings were changed in this design step.
 - Next implementation gate: build the encrypted envelope/key-store layer and migration tests first; only then wire encrypted snapshots into the UI and close-event cache. Retain plaintext records until encrypted read-back succeeds.
+
+### Local backup crypto primitives — implementation foundation
+
+- Added `src/lib/localBackupCrypto.ts`: a separate IndexedDB device-key store, non-extractable AES-256-GCM key generation, per-record random 96-bit IV, versioned ciphertext envelope, and authenticated additional data bound to record ID, record type, schema version, and creation timestamp.
+- Key creation uses a serialized read/write transaction so competing tabs converge on the first persisted key; an invalid existing key fails closed rather than silently rotating and stranding prior ciphertext.
+- Added `tests/local-backup-crypto.test.ts` and included it in the main test suite. Tests cover encryption/decryption, plaintext absence from the envelope, unique IVs, record/category AAD binding, key-ID mismatch, and tamper rejection.
+- CI run 47895800881 (run 1116) passed on code commit 444d55107d07869c895accd039d0af97169d6d70: TypeScript, full test suite (including the new AES-GCM tests), production build, and manifest/checksum verification.
+- Pages run 47895800890 built and uploaded its artifact; deploy was skipped by the owner-approval gate.
+- Important boundary: this is a tested crypto/key-store foundation only. It is not yet wired into local rolling snapshots, the synchronous close cache, or safety snapshots. Existing local backup records therefore remain plaintext and the UI warnings must stay. Browser QA run 47895801028 is still in progress; no browser-test pass is claimed for this code change.
