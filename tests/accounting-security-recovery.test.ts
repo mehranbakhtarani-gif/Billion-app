@@ -926,6 +926,37 @@ test('Stage 10 [Scenario 11]: Year-End Closing blocks drafts, zeroes P&L into 50
     /سند موقت/
   );
 
+  const withImpossibleFiscalDate: Voucher[] = [
+    ...seed.vouchers,
+    {
+      id: 'vch_impossible_fiscal_date',
+      ownerId: 'test_owner',
+      voucherNumber: 100,
+      date: '1405/12/31',
+      description: 'سند با تاریخ نامعتبر',
+      voucherType: 'general',
+      status: 'permanent',
+      totalDebit: 1_000_000,
+      totalCredit: 1_000_000,
+      lines: [
+        { accountCode: '10101', accountTitle: 'صندوق', description: 'د', debit: 1_000_000, credit: 0 },
+        { accountCode: '10201', accountTitle: 'بانک', description: 'ب', debit: 0, credit: 1_000_000 },
+      ],
+    },
+  ];
+  assert.throws(
+    () =>
+      planYearEndClosing({
+        accounts: seed.accounts,
+        vouchers: withImpossibleFiscalDate,
+        fiscalYear: '1405',
+        nextVoucherNumber: 101,
+        ownerId: 'test_owner',
+        deviceId: 'dev_1',
+      }),
+    /تاریخ شمسی نامعتبر/
+  );
+
   // Run valid year-end closing on permanent 1405 seed vouchers
   const preTb = computeTrialBalance(seed.accounts, seed.vouchers, { fiscalYear: '1405' });
   const prePnl = computeIncomeStatement(preTb);
