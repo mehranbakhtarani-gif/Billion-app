@@ -363,3 +363,15 @@ The active migration directory's filename-only comparison initially suggested 40
 Fresh read-only Supabase catalog sampling on 2026-12-08 found 42 public base tables, 3 private-schema base tables, 48 public functions, 21 public table triggers (counted by event rows), and 7 enabled event triggers including the documented `ensure_rls` bootstrap trigger. The Supabase Security Advisor still reports one warning: authenticated users can execute the legacy five-argument SECURITY DEFINER function `public.billion_apply_record_batch(uuid,jsonb,text,uuid,timestamptz)`. This remains intentionally unresolved pending compatibility decision; no revoke or schema mutation was made. Current catalog inventory is metadata-only and is not a full object-definition diff.
 
 The documentation correction is committed as `11196fff156a9a54df12a4fe1dafa1d3beff79db`. On that exact SHA, CI run `47914616947` is in progress (npm audit, TypeScript, and ESLint passed; test suite running at checkpoint); Pages run `47914616944` build and artifact upload succeeded, while deployment remains governed by the approval gate. No Production migration, DDL, Worker, secret, route, binding, traffic allocation, or business data was changed.
+
+
+## Security catalog reconciliation checkpoint — 2026-12-08
+
+- Current live Production catalog recheck: 42/42 public base tables have RLS enabled; 47 public policies are present. Authenticated table grants remain SELECT-only on the five Billion tables, with no direct DML grants. Write RLS policies are therefore not standalone client-write grants.
+- 35 public SECURITY DEFINER functions have pinned search_path; zero are unpinned; zero are anon-executable; one remains authenticated-executable: the legacy five-argument `billion_apply_record_batch` compatibility RPC. No grant was revoked because older clients may depend on it.
+- The persistent auth rate-limit RPC is service_role-only and uses a pinned search_path and row-level locking.
+- Worker limiter outage regression coverage now asserts 503, no Set-Cookie and no downstream trusted-device/session reads or writes for HTTP, network, malformed and invalid limiter failures. CI run `47915760201` passed on source commit `678b09480529a84274ac5a2416507e3035d798b9`; Pages artifact build/upload passed, deploy skipped by gate.
+- Dedicated isolated auth Staging infrastructure is still absent. The only connected Supabase project is Production and Cloudflare has no staging auth Worker; real staging acceptance remains blocked pending owner-approved isolated infrastructure. Production Preview is not an acceptable substitute.
+- No Production schema, ACL, RLS policy, function grant, Worker, secret, route, binding, deployment, traffic split or business data was changed.
+
+This checkpoint refines security evidence; it does not close the legacy RPC, MFA/owner account hardening, staging, or release acceptance gates.
