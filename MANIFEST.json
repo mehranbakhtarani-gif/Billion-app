@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T18:54:53.976Z",
+  "generatedAt": "2026-12-07T18:59:57.922Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -740,8 +740,8 @@
     },
     {
       "path": "src/components/SafetyBackupManagerPanel.tsx",
-      "bytes": 5962,
-      "sha256": "4674ecf3a212300b49bf753ba15ac54ef6060b424b2c92ef646c92ea46d98ed4"
+      "bytes": 6434,
+      "sha256": "5f4d20f109a813779bbe0fa693155cde60f0279832ef4dfb337fbac495af2bff"
     },
     {
       "path": "src/components/SavedSmartViewsBar.tsx",
@@ -980,8 +980,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 209288,
-      "sha256": "dd7cf2f83b86a9f4ab699f8bb1cc99953f5cd0b7b803f1335f1c8a71b4979e8e"
+      "bytes": 210478,
+      "sha256": "089f9d685729a91f2d7c668384e91e44e132cff51c12c8857a8a411004691c6c"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1210,8 +1210,8 @@
     },
     {
       "path": "src/lib/localBackupCrypto.ts",
-      "bytes": 10879,
-      "sha256": "76ad9db4d9b2c028eae587647d742f9d31b8a20775444e8c3fac6130fd56b3a8"
+      "bytes": 12558,
+      "sha256": "0bb4f074ce88e56802c9c37e02979c06aad9faa0f990fd4120f69685db7fad22"
     },
     {
       "path": "src/lib/localFolderDexieDb.ts",
@@ -1290,8 +1290,8 @@
     },
     {
       "path": "src/lib/operationalDb.ts",
-      "bytes": 61011,
-      "sha256": "95701551e7704fdc00bac9ddae922e9ba36ff410bbe33ccf91d400ea7c52f270"
+      "bytes": 63660,
+      "sha256": "10121156e3d97b745db53d9d0509f810decf4085b07b78390b0d7978f7ebc26e"
     },
     {
       "path": "src/lib/p2pMeshSync.ts",
@@ -1715,8 +1715,8 @@
     },
     {
       "path": "tests/local-backup-persistence-integrity.test.ts",
-      "bytes": 11923,
-      "sha256": "6516da2737b04291495f59fc71d5e79b7ec8c851c3fecefc2a08a35bbbeae75c"
+      "bytes": 14207,
+      "sha256": "87b104380721204506995071b62b9303bf5edc938d9569f3640f6da6127edd5e"
     },
     {
       "path": "tests/local-llm-runtime.test.ts",
