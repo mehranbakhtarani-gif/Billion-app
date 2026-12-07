@@ -1,3 +1,15 @@
+# Six-workstream audit update — 2026-12-07
+
+The consolidated six-workstream status, current evidence and remaining release gates are maintained in [docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md](docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md).
+
+- The private synthetic validation schema's two restore-event foreign keys are now covered by `billion_validation.restore_events(workspace_id, snapshot_id)`; the Supabase Performance Advisor reports zero unindexed-FK findings. The migration is `20261207152712_billion_validation_restore_event_fk_indexes`.
+- Current live migration history has 63 entries versus 26 tracked SQL migration files. Exact version identifiers do not reconcile except for the newly added synthetic index migration. This is not safe to auto-repair; a per-migration SQL/source lineage review is required.
+- The Security Advisor's single authenticated SECURITY DEFINER RPC warning remains open for manual authorization review.
+- Draft PR #51 remains unmerged; its stated validation does not include real-browser QA.
+- Production remains **NOT PRODUCTION READY**. The Worker canary remains v35 1% / v30 99%; no production accounting data was mutated.
+
+---
+
 # Latest isolated Worker verification — 2026-12-07
 
 - The isolated validation path was completed end-to-end using the dedicated `billion_validation_executor` database role (`NOLOGIN`, `NOSUPERUSER`, `NOBYPASSRLS`), a narrowly scoped `SECURITY DEFINER` RPC, a token-gated Supabase Edge Function, and a separate Cloudflare Worker named `billion-validation-worker`. No direct database login, Hyperdrive connection, or Production Worker binding was created; the existing `service_role` key remained inside the Supabase Edge Function environment.
