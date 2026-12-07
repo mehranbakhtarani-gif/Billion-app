@@ -29,7 +29,7 @@ The requested repository target is `main`. Low-risk documentation and verified c
 
 ## Explicit release blockers
 
-1. The source Worker uses the persistent Supabase rate-limit RPC and returns 503 when the authoritative limiter is unavailable. The previously recorded deployed Worker version was v30 and had isolate-local fallback behavior. Current deployed version must be re-read from Cloudflare before any rollout; do not infer deployment from repository source.
+1. Worker v35 now uses the persistent Supabase rate-limit RPC and returns 503 when the authoritative limiter is unavailable; v30 remains on 99% of Production and retains the previously verified isolate-local fallback behavior. Do not ramp v35 beyond 1% until live endpoint smoke tests and health evidence are obtained.
 2. Live Supabase state previously showed only one active admin device; accountant and store-clerk enrollment and physical three-device E2E remain to be verified.
 3. Automated tests and successful Pages deployment do not prove live Worker, database authorization, physical-device, or restore behavior.
 4. The open draft UI PR #51 must not be merged solely because it exists; inspect visual and interaction regressions and run the complete CI suite first.
@@ -41,7 +41,7 @@ For every change, record the affected files, rationale, risk, test commands or G
 
 ## Current decision
 
-Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification artifact, not a release approval. The user-approved isolated Cloudflare Worker Preview is deployed and health-checked; the Production Worker remains v30 at 100% traffic. No Production Worker rollout or live accounting-data mutation is authorized by this document.
+Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification artifact, not a release approval. Current Cloudflare Production rollout is a controlled canary: Worker v35 receives 1% and v30 retains 99% under deployment `35eef6bc-71f2-4cad-97ca-f827de5c07fa`; v30 remains the rollback target. Worker v35 includes legacy scrypt workspace setup/login parity, but external live smoke tests and user/browser acceptance have not passed. The six-hour Cron Trigger remains configured, while 2 rate-limit rows older than 48 hours remain; cleanup execution is not yet evidenced. No accounting records or enrollment rows were changed during these checks.
 
 
 ## Stage 1–2 verification update (2026-12-07)
