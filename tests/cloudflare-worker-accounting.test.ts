@@ -1035,6 +1035,52 @@ try {
   assert.equal(legacyBackupsBody.backups?.length, 1);
   assert.match(String(legacyBackupsBody.backups?.[0]?.id), /^sbw_legacy_test__bak__/);
 
+  // A repeated operation ID must be idempotent and must not create another backup.
+  const legacySyncReplay = await worker.fetch(
+    request('/api/supabase/sync', 'POST', {
+      operationId: 'legacy-sync-0001',
+      deviceId: 'legacy-test-device',
+      deviceLabel: 'Legacy Test Device',
+      conflictPolicy: 'last_write_wins',
+      clientRevision: 0,
+      clientUpdatedAt: new Date().toISOString(),
+      companyName: 'Legacy Test Workspace',
+      fiscalYear: '1405',
+      voucherCount: 0,
+      invoiceCount: 0,
+      productCount: 0,
+      snapshotJson: JSON.stringify(legacySnapshot),
+    }, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacySyncReplay.status, 200);
+  const legacySyncReplayBody = await legacySyncReplay.json() as { status?: string; idempotentReplay?: boolean; serverRevision?: number };
+  assert.equal(legacySyncReplayBody.status, 'idempotent_replay');
+  assert.equal(legacySyncReplayBody.idempotentReplay, true);
+  assert.equal(legacySyncReplayBody.serverRevision, 1);
+
+  // Restore is a read of the selected workspace-owned backup; foreign backup IDs are rejected.
+  const legacyBackupId = String(legacyBackupsBody.backups?.[0]?.id || '');
+  const legacyBackupRestore = await worker.fetch(
+    request('/api/supabase/pull?backupId=' + encodeURIComponent(legacyBackupId), 'GET', undefined, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacyBackupRestore.status, 200);
+  const legacyBackupRestoreBody = await legacyBackupRestore.json() as { found?: boolean; backupId?: string; revision?: number; snapshotJson?: string };
+  assert.equal(legacyBackupRestoreBody.found, true);
+  assert.equal(legacyBackupRestoreBody.backupId, legacyBackupId);
+  assert.equal(legacyBackupRestoreBody.revision, 1);
+  assert.deepEqual(JSON.parse(String(legacyBackupRestoreBody.snapshotJson)), JSON.parse(JSON.stringify(legacySnapshot)));
+
+  const legacyForeignBackupRestore = await worker.fetch(
+    request('/api/supabase/pull?backupId=sbw_other_workspace__bak__1700000000000_1', 'GET', undefined, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacyForeignBackupRestore.status, 403, 'A workspace must not restore another workspace backup');
+
   // Existing Express installations may use an explicit SUPABASE_SESSION_SECRET.
   const explicitSessionSecret = 'legacy-explicit-session-secret-0123456789';
   const explicitPayload = Buffer.from(JSON.stringify({
