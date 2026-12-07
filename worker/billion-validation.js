@@ -1,4 +1,4 @@
-import { createHash, scryptSync } from "node:crypto";
+import { scryptSync } from "node:crypto";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
