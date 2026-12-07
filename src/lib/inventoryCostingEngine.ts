@@ -137,6 +137,22 @@ export function roundQty(qty: number): number {
   return Math.round((Number(qty) || 0) * QTY_SCALE) / QTY_SCALE;
 }
 
+function assertSafeQty(qty: number, label: string, allowZero = false): number {
+  if (
+    !Number.isFinite(qty) ||
+    qty < 0 ||
+    (!allowZero && qty <= 0) ||
+    !Number.isSafeInteger(Math.round(qty * QTY_SCALE))
+  ) {
+    throw new Error(`${label} باید مقدار محدود و قابل نمایش با دقت چهار رقم اعشار باشد.`);
+  }
+  const normalized = roundQty(qty);
+  if (!Number.isFinite(normalized) || (!allowZero && normalized <= 0)) {
+    throw new Error(`${label} پس از گرد کردن باید بزرگ‌تر از صفر باشد.`);
+  }
+  return normalized;
+}
+
 function roundQty2(qty: number): number {
   return Math.round((Number(qty) || 0) * 100) / 100;
 }
@@ -257,10 +273,10 @@ export function applyInventoryMovementStep(
   movement: InventoryMovementInput,
   historicalSaleUnitCostByRef?: Map<string, { unitCostIrr: number; consumedLayers?: ConsumedCostLayerAllocation[] }>
 ): SingleStepCostResult {
-  const qty = roundQty(movement.qty);
-  if (qty <= 0) {
-    throw new Error(`مقدار حرکت انبار برای کالا (${movement.productId}) باید بزرگ‌تر از صفر باشد.`);
-  }
+  const qty = assertSafeQty(
+    movement.qty,
+    `مقدار حرکت انبار برای کالا (${movement.productId})`
+  );
   if (movement.totalCostIrr !== undefined) {
     if (!isStrictSafeIntegerIrr(movement.totalCostIrr) || movement.totalCostIrr < 0) {
       throw new Error(
@@ -741,6 +757,12 @@ export function recalculateInventoryLedger(input: {
       if (dateCmp !== 0) return dateCmp;
       return (a.sequence ?? 0) - (b.sequence ?? 0);
     });
+
+  // Validate quantities once before any costing path, including the periodic-average pool.
+  assertSafeQty(openingQty, 'مقدار موجودی اول دوره', true);
+  for (const movement of sorted) {
+    assertSafeQty(movement.qty, `مقدار حرکت انبار (${movement.id})`);
+  }
 
   // -------- PERIODIC WEIGHTED AVERAGE MODE --------
   const safeOpeningValueIrr = assertSafeIrrNumber(openingValueIrr, 'ارزش موجودی اول دوره');
