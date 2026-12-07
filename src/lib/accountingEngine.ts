@@ -1472,10 +1472,14 @@ export function calculateEmployeePayroll(
   emp: Employee,
   fiscalYear = '1405',
   customStatutoryByYear?: Record<string, IranFiscalYearStatutoryParams>,
-  periodDays = 30
+  periodDays = 30,
+  taxBenefitExemptionProration = 0
 ): PayrollCalculation {
   if (!Number.isInteger(periodDays) || periodDays < 1 || periodDays > 31) {
     throw new Error('تعداد روزهای دوره حقوق باید عدد صحیح بین ۱ تا ۳۱ باشد.');
+  }
+  if (!Number.isFinite(taxBenefitExemptionProration) || taxBenefitExemptionProration < 0 || taxBenefitExemptionProration > 1) {
+    throw new Error('ضریب اعمال معافیت مزایای رفاهی باید بین صفر تا یک باشد.');
   }
   const statutoryParams = getStatutoryParamsForYear(fiscalYear, customStatutoryByYear);
   const hoursBase = Math.max(1, Math.round(statutoryParams.monthlyWorkingHoursBase || 220));
@@ -1513,15 +1517,15 @@ export function calculateEmployeePayroll(
   // eligible child allowances as non-taxable within customary/statutory limits.
   const exemptHousingAllowance = Math.min(
     Math.max(0, housingIrr),
-    toExactIrr(statutoryParams.monthlyHousingAllowanceTaxExemptionIrr ?? 0)
+    mulQtyByIrr(toExactIrr(statutoryParams.monthlyHousingAllowanceTaxExemptionIrr ?? 0), taxBenefitExemptionProration)
   );
   const exemptFoodAllowance = Math.min(
     Math.max(0, foodIrr),
-    toExactIrr(statutoryParams.monthlyFoodAllowanceTaxExemptionIrr ?? 0)
+    mulQtyByIrr(toExactIrr(statutoryParams.monthlyFoodAllowanceTaxExemptionIrr ?? 0), taxBenefitExemptionProration)
   );
   const exemptMaritalAllowance = Math.min(
     maritalAllowance,
-    toExactIrr(statutoryParams.maritalAllowanceTaxExemptionIrr ?? 0)
+    mulQtyByIrr(toExactIrr(statutoryParams.maritalAllowanceTaxExemptionIrr ?? 0), taxBenefitExemptionProration)
   );
   const eligibleChildren = emp.childAllowanceEligible === true
     ? Math.max(0, emp.childrenCount || 0)
@@ -1530,7 +1534,7 @@ export function calculateEmployeePayroll(
     childAllowance,
     mulQtyByIrr(
       eligibleChildren,
-      toExactIrr(statutoryParams.childAllowanceTaxExemptionPerChildIrr ?? 0)
+      mulQtyByIrr(toExactIrr(statutoryParams.childAllowanceTaxExemptionPerChildIrr ?? 0), taxBenefitExemptionProration)
     )
   );
   const taxExemptBenefits = addIrr(
