@@ -130,6 +130,7 @@ export const SettingsView: React.FC<{
   const [profilePhotoBusy, setProfilePhotoBusy] = useState(false);
   const [manualUpdateBusy, setManualUpdateBusy] = useState(false);
   const [backupPassphraseInput, setBackupPassphraseInput] = useState('');
+  const [backupPassphraseConfirmInput, setBackupPassphraseConfirmInput] = useState('');
   const [backupSessionUnlocked, setBackupSessionUnlocked] = useState(() => isBackupSessionUnlocked());
   const [deviceGrantBusy, setDeviceGrantBusy] = useState(false);
   const [issuedDeviceGrant, setIssuedDeviceGrant] = useState<HolooEnrollmentGrantResponse | null>(null);
@@ -549,9 +550,13 @@ export const SettingsView: React.FC<{
 
   const handleUnlockBackupSession = () => {
     try {
+      if (backupPassphraseInput !== backupPassphraseConfirmInput) {
+        throw new Error('تکرار رمز عبور با مقدار اصلی یکسان نیست.');
+      }
       unlockBackupSession(backupPassphraseInput);
       setBackupSessionUnlocked(true);
       setBackupPassphraseInput('');
+      setBackupPassphraseConfirmInput('');
       showToast('قفل رمزگذاری پشتیبان در حافظه همین نشست باز شد.');
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'بازکردن قفل پشتیبان ناموفق بود.', 'error');
@@ -2249,10 +2254,18 @@ export const SettingsView: React.FC<{
               placeholder="رمز عبور پشتیبان (حداقل ۱۲ کاراکتر)"
               className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
             />
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={backupPassphraseConfirmInput}
+              onChange={(event) => setBackupPassphraseConfirmInput(event.target.value)}
+              placeholder="تکرار رمز عبور"
+              className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
             <button
               type="button"
               onClick={handleUnlockBackupSession}
-              disabled={backupPassphraseInput.length < 12}
+              disabled={backupPassphraseInput.length < 12 || backupPassphraseInput !== backupPassphraseConfirmInput}
               className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
             >
               بازکردن قفل
