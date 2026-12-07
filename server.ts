@@ -1862,7 +1862,7 @@ async function startServer() {
       res.status(400).json({ error: 'کلید اعتماد دستگاه معتبر نیست؛ لطفاً ثبت امن دستگاه را انجام دهید.', code: 'DEVICE_SECRET_REQUIRED' });
       return;
     }
-    if (!/^\\d{6}$/.test(loginPin)) {
+    if (!/^\d{6}$/.test(loginPin)) {
       res.status(401).json({ error: 'اطلاعات ورود دستگاه معتبر نیست.', code: 'INVALID_DEVICE_CREDENTIALS' });
       return;
     }

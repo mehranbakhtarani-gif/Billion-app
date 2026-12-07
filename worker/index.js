@@ -1304,7 +1304,7 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
     if (deviceSecret.length < 24 || deviceSecret.length > 256) {
       return reply({ error: 'کلید اعتماد دستگاه معتبر نیست؛ لطفاً دستگاه را مجدداً ثبت امن کنید.', code: 'DEVICE_SECRET_REQUIRED' }, 400);
     }
-    if (!/^\\d{6}$/.test(loginPin)) return reply({ error: 'اطلاعات ورود دستگاه معتبر نیست.', code: 'INVALID_DEVICE_CREDENTIALS' }, 401);
+    if (!/^\d{6}$/.test(loginPin)) return reply({ error: 'اطلاعات ورود دستگاه معتبر نیست.', code: 'INVALID_DEVICE_CREDENTIALS' }, 401);
     const cfg = sbBase(env);
     if (!cfg) return reply({ error: 'Supabase در تنظیمات Worker پیکربندی نشده است.', code: 'NOT_CONFIGURED' }, 503);
     // Use Cloudflare's edge-derived client IP only. A caller-controlled forwarded header must not

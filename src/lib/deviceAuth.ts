@@ -401,7 +401,7 @@ export async function loginWithHolooDevice(
 ): Promise<HolooDeviceSession> {
   if (!HOLOO_DEVICE_LABELS.includes(label)) throw new Error('نام دستگاه معتبر نیست (فقط مهران، احسان یا مغازه مجاز است).');
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceInstanceId)) throw new Error('شناسه یکتای این دستگاه معتبر نیست.');
-  if (!/^\\d{6}$/.test(pin)) throw new Error('کد ورود باید دقیقاً شش رقم باشد.');
+  if (!/^\d{6}$/.test(pin)) throw new Error('کد ورود باید دقیقاً شش رقم باشد.');
   const apiBase = await resolveSupabaseApiBaseUrl();
   if (apiBase === null) throw new Error('ورود دستگاهی در نسخه بدون سرور فعال نیست.');
   const apiUrl = apiBase ? `${apiBase.replace(/\/$/, '')}/api/supabase/auth/device/login` : '/api/supabase/auth/device/login';

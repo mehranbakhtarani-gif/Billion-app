@@ -26,7 +26,7 @@ function readHidden(prompt) {
 try {
   const pin = await readHidden('Enter shared six-digit PIN (hidden): ');
   const confirmation = await readHidden('Confirm shared six-digit PIN (hidden): ');
-  if (!/^\\d{6}$/.test(pin) || pin !== confirmation) throw new Error('PIN must be six digits and both entries must match.');
+  if (!/^\d{6}$/.test(pin) || pin !== confirmation) throw new Error('PIN must be six digits and both entries must match.');
   const salt = randomBytes(16).toString('hex');
   const pepper = randomBytes(32).toString('hex');
   const hash = scryptSync(`${pin}:${pepper}`, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex');
