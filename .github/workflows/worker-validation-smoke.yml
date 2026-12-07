@@ -3,8 +3,6 @@ name: isolated-validation-worker-smoke
 on:
   push:
     branches: [main]
-    paths:
-      - ".github/workflows/worker-validation-smoke.yml"
   workflow_dispatch:
 
 permissions:
