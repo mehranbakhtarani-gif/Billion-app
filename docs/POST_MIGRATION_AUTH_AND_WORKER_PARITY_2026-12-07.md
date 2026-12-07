@@ -124,3 +124,8 @@ Verified directly against Supabase project `pnzxxdaxvjfacztussxl` after implemen
 - Read-only count: 3 rows total, 2 rows older than 48 hours at inspection time. No rows were deleted or changed.
 
 The Worker cleanup is not active in Production until the separately approved Worker rollout. These two stale rows remain untouched pending that rollout; do not claim cleanup has run in Production.
+
+## Fresh Supabase Advisor snapshot (2026-12-07 12:42 UTC)
+
+- Security Advisor still reports one WARN: authenticated can execute the five-argument `public.billion_apply_record_batch(uuid,jsonb,text,uuid,timestamptz)` SECURITY DEFINER function. The function remains intentionally unchanged pending a reviewed replacement/permission design and integration tests; do not suppress the warning or revoke its grant without validating the sync path.
+- Performance Advisor reports 15 unused-index INFO findings. No indexes were removed because the production workload and query plans have not been measured sufficiently. This includes `idx_holoo_apex_auth_rate_limits_updated`, which is intended for the new cleanup path but remains unused until the Worker cleanup is deployed to Production.
