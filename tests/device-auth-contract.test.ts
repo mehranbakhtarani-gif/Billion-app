@@ -51,6 +51,16 @@ assert.ok(worker.includes("device_label: 'eq.' + label") && worker.includes("sta
 assert.ok(worker.includes('effectiveDeviceInstanceId'), 'Recovered sessions must retain the original server-side device ID');
 assert.ok(worker.includes('no enrollment performed'), 'Secret-based recovery must not enroll or rotate device credentials');
 assert.ok(worker.includes('holoo_check_and_increment_rate_limit'), 'Worker must use persistent global rate limiting');
+assert.ok(!worker.includes('authAttempts') && !worker.includes('checkAuthRateLimit('), 'Worker must never fall back to isolate-local authentication counters');
+const workerRateStart = worker.indexOf('const checkPersistentAuthRateLimit = async');
+const workerRateEnd = worker.indexOf('const safeStrEq', workerRateStart);
+const workerRateSource = worker.slice(workerRateStart, workerRateEnd);
+assert.ok(workerRateSource.includes('return null;'), 'Worker persistent limiter must report unavailable rather than allow locally');
+const workerAuthRoutesStart = worker.indexOf('async function authRoutes');
+const workerAuthRoutesEnd = worker.indexOf('async function ', workerAuthRoutesStart + 1);
+const workerAuthRoutesSource = worker.slice(workerAuthRoutesStart, workerAuthRoutesEnd > workerAuthRoutesStart ? workerAuthRoutesEnd : undefined);
+assert.ok(workerAuthRoutesSource.includes('rateAllowed === null'), 'Worker setup, login, and device authentication must detect unavailable persistent rate limiting');
+assert.ok(workerAuthRoutesSource.includes('AUTH_RATE_LIMIT_STORE_UNAVAILABLE'), 'Worker authentication must return an explicit unavailable response instead of bypassing rate limiting');
 assert.ok(worker.includes("authSource: 'supabase_device'"), 'Worker must identify device sessions');
 assert.ok(worker.includes('verifySharedDeviceLoginPin') && worker.includes('SHARED_DEVICE_LOGIN_PIN_VERIFIER'), 'Worker must enforce a server-only shared PIN verifier');
 assert.ok(worker.includes('scryptSync') && worker.includes('timingSafeEqual'), 'Worker PIN verifier must use scrypt and constant-time comparison');
