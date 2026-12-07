@@ -151,3 +151,11 @@ The earlier sections above are historical checkpoints. Current status supersedes
 - This telemetry is **Preview-only evidence**. It does not show production v35 requests or establish that the 1% canary has been exercised. The production version therefore remains unverified by external smoke test; keep v30 at 99% and do not increase v35 until the actual production endpoint can be checked.
 - The current execution environment cannot resolve external Workers.dev hosts (DNS failure), and Cloudflare Browser Rendering remains under its recorded cooldown. This is an environment limitation, not evidence that the Worker or Cloudflare API is disconnected.
 - CI run `47831927830` and Pages run `47831927930` both completed successfully after the release-readiness documentation changes. The automated delivery-manifest refresh moved `main` to `1ba75b462018f91af354bcee90432c9a00962ece`.
+
+
+### Legacy snapshot/pull/backup regression coverage — 2026-12-07
+
+- Extended the legacy workspace-auth integration tests to verify that an authenticated `sbw1` cookie can reach `GET /api/supabase/pull` and `GET /api/supabase/backups` and receive the expected empty-workspace responses without inserting accounting records.
+- Added a negative test confirming `POST /api/supabase/sync` rejects a request without the CSRF header, and a positive-authentication/payload-validation test confirming the same session passes authentication and reaches the empty-payload 400 validation response.
+- Commit: `be4566a06674f7b23ec8e3ae3e435ebd1cbc7a50`. CI run `47833831858` passed dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. Pages run `47833831777` passed build and deploy.
+- These are mocked integration tests, not a live production restore drill. The canary remains v35 1% / v30 99%; no production business data was read or written by these new tests.
