@@ -121,3 +121,20 @@ test('validation Worker does not disclose upstream errors', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('validation Worker normalizes a trailing slash before checking its route', async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return Response.json({ status: 'passed' }); };
+  try {
+    const response = await worker.fetch(
+      new Request('https://validation.example/validate/'),
+      makeEnv({ BILLION_VALIDATION_TOKEN: '' }),
+    );
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, 'VALIDATION_BACKEND_NOT_CONFIGURED');
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
