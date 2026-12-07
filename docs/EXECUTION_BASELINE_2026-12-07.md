@@ -172,13 +172,13 @@ Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification a
 
 | Workstream | Estimated completion |
 |---|---:|
-| 1. Accounting core and architecture | 80% |
+| 1. Accounting core and architecture | 82% |
 | 2. Security, database, sync and restore | 70% |
 | 3. Encryption and key management | 75% |
 | 4. UI/UX and performance | 45% |
 | 5. Product capabilities and statutory workflows | 60% |
 | 6. Commercial release readiness | 20% |
-| **Overall across all six workstreams** | **58%** |
+| **Overall across all six workstreams** | **59%** |
 
 These are execution estimates, not certification scores. Production release remains **NOT APPROVED** until the external and live-environment gates above are closed.
 
@@ -348,4 +348,15 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Performance still reports 15 unused-index advisories. No index was dropped because current usage counters alone are insufficient evidence for safe removal; query plans and representative workload data are required.
 - No production SQL, grants, policies, functions, data, or secrets were modified or selected during this recheck.
 - The preceding baseline update commit `c58caf213cd0c4d1fac0cfc345fd1364bd232292` passed CI run `47804860210` and GitHub Pages run `47804860351`.
+
+
+
+## Stage 1 — chronological subsidiary-ledger correction (2026-12-07)
+
+- Account-ledger and party-ledger entries previously sorted by voucher number alone. A backdated transaction with a lower voucher number could therefore appear after a later-dated transaction and produce a misleading running-balance sequence.
+- Both ledger views now sort by Jalali transaction date, using voucher number as the deterministic tie-breaker. Opening balance accumulation before a selected `fromDate` remains preserved.
+- Added regression coverage where voucher numbers intentionally run opposite to transaction dates; both ledgers must display chronological order and running balances of 100 then 300, while a date-scoped view retains the correct 300 opening running balance.
+- CI run **47805807729** passed on test commit `dc57939e4d6e6dc6ad4473a93bfc4dff0ff074ce`; the full test suite and production build passed. GitHub Pages run **47805807662** also passed.
+- Main subsequently advanced to `f1c228b215f6ddbe56fb025cf2973a4664149c04` through the automated delivery-manifest refresh.
+- Accounting core/architecture estimate adjusted from 80% to 82%; overall six-workstream estimate adjusted from 58% to 59% (41% remains). These are execution estimates, not release certification.
 
