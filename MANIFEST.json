@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T20:19:14.335Z",
+  "generatedAt": "2026-12-07T20:21:44.767Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 370,
+  "fileCount": 371,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -209,6 +209,11 @@
       "sha256": "cf970f6313bbdfca5941a3fab2c17e77d48695b250e09dee4ec848b35eaa42d1"
     },
     {
+      "path": "docs/PRIVACY_LEGAL_LAUNCH_INPUT_REGISTER_2026-12-07.md",
+      "bytes": 8601,
+      "sha256": "0aebf425052b5009c667a2cd23a12cc9e0024b8ac9ed1aa35aa0365f671c164f"
+    },
+    {
       "path": "docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md",
       "bytes": 9243,
       "sha256": "1ec87864f117149e22f6206282e78fa12ca23fd4dfbeb12164e28556b9cc4215"
@@ -230,8 +235,8 @@
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 39037,
-      "sha256": "a570055cdb51ececb4ac3adebe652c4f5518e9d12c29d0ae6a75d17c092be496"
+      "bytes": 40278,
+      "sha256": "9336819802187661cb8817151446da2ca31c4ad3174faf781c5b3f8d6c9d94d8"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
