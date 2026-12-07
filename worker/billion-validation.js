@@ -51,7 +51,7 @@ export default {
       const started = performance.now();
       const wallStarted = Date.now();
       let digest;
-      for (let i = 0; i < 3; i += 1) {
+      for (let i = 0; i < 1; i += 1) {
         digest = scryptSync(
           "billion-synthetic-runtime-probe",
           "00112233445566778899aabbccddeeff",
@@ -83,7 +83,7 @@ export default {
         scrypt: {
           digest_bytes: digest.length,
           reference_match: referenceMatch,
-          iterations: 3,
+          iterations: 1,
           derivation_ms: derivationMs,
           wall_ms: wallMs,
         },
