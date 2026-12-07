@@ -14,6 +14,9 @@ interface StatutoryDraft {
   monthlyTaxExemptionIrr: number;
   dailyInsuranceCeilingIrr: number;
   childAllowancePerChildIrr: number;
+  monthlyHousingAllowanceTaxExemptionIrr: number;
+  monthlyFoodAllowanceTaxExemptionIrr: number;
+  childAllowanceTaxExemptionPerChildIrr: number;
   employeeInsuranceRatePercent: number;
   employerInsuranceRatePercent: number;
   overtimeMultiplier: number;
@@ -39,6 +42,9 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
     dailyInsuranceCeilingIrr: params.insurableWageCeilingDailyIrr
       ?? Math.round(params.insurableWageCeilingIrr / 30),
     childAllowancePerChildIrr: params.childAllowancePerChildIrr,
+    monthlyHousingAllowanceTaxExemptionIrr: params.monthlyHousingAllowanceTaxExemptionIrr ?? 0,
+    monthlyFoodAllowanceTaxExemptionIrr: params.monthlyFoodAllowanceTaxExemptionIrr ?? 0,
+    childAllowanceTaxExemptionPerChildIrr: params.childAllowanceTaxExemptionPerChildIrr ?? 0,
     employeeInsuranceRatePercent: params.employeeInsuranceRate * 100,
     employerInsuranceRatePercent: params.employerInsuranceRate * 100,
     overtimeMultiplier: params.overtimeMultiplier,
@@ -55,6 +61,9 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
       dailyInsuranceCeilingIrr: params.insurableWageCeilingDailyIrr
         ?? Math.round(params.insurableWageCeilingIrr / 30),
       childAllowancePerChildIrr: params.childAllowancePerChildIrr,
+      monthlyHousingAllowanceTaxExemptionIrr: params.monthlyHousingAllowanceTaxExemptionIrr ?? 0,
+      monthlyFoodAllowanceTaxExemptionIrr: params.monthlyFoodAllowanceTaxExemptionIrr ?? 0,
+      childAllowanceTaxExemptionPerChildIrr: params.childAllowanceTaxExemptionPerChildIrr ?? 0,
       employeeInsuranceRatePercent: params.employeeInsuranceRate * 100,
       employerInsuranceRatePercent: params.employerInsuranceRate * 100,
       overtimeMultiplier: params.overtimeMultiplier,
@@ -71,6 +80,9 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
     insurableWageCeilingDailyIrr: draft.dailyInsuranceCeilingIrr,
     insurableWageCeilingIrr: draft.dailyInsuranceCeilingIrr * 30,
     childAllowancePerChildIrr: draft.childAllowancePerChildIrr,
+    monthlyHousingAllowanceTaxExemptionIrr: draft.monthlyHousingAllowanceTaxExemptionIrr,
+    monthlyFoodAllowanceTaxExemptionIrr: draft.monthlyFoodAllowanceTaxExemptionIrr,
+    childAllowanceTaxExemptionPerChildIrr: draft.childAllowanceTaxExemptionPerChildIrr,
     employeeInsuranceRate: draft.employeeInsuranceRatePercent / 100,
     employerInsuranceRate: draft.employerInsuranceRatePercent / 100,
     overtimeMultiplier: draft.overtimeMultiplier,
@@ -161,6 +173,9 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
     { key: 'monthlyTaxExemptionIrr', label: 'معافیت ماهانه مالیات حقوق (ریال)' },
     { key: 'dailyInsuranceCeilingIrr', label: 'سقف روزانه بیمه (ریال)' },
     { key: 'childAllowancePerChildIrr', label: 'حق اولاد هر فرزند (ریال)' },
+    { key: 'monthlyHousingAllowanceTaxExemptionIrr', label: 'معافیت ماهانه مالیاتی مسکن (ریال)' },
+    { key: 'monthlyFoodAllowanceTaxExemptionIrr', label: 'معافیت ماهانه مالیاتی اقلام مصرفی (ریال)' },
+    { key: 'childAllowanceTaxExemptionPerChildIrr', label: 'معافیت مالیاتی حق اولاد هر فرزند (ریال)' },
     { key: 'employeeInsuranceRatePercent', label: 'بیمه سهم کارگر (%)', step: '0.01' },
     { key: 'employerInsuranceRatePercent', label: 'بیمه سهم کارفرما (%)', step: '0.01' },
     { key: 'overtimeMultiplier', label: 'ضریب اضافه‌کاری', step: '0.01' },
