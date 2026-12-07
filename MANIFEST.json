@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T21:11:12.530Z",
+  "generatedAt": "2026-12-07T21:15:45.080Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1810,8 +1810,8 @@
     },
     {
       "path": "tests/statutory-export-gate.test.ts",
-      "bytes": 8157,
-      "sha256": "eeddeac753e36ab1d99c7f8a13e7b61cb9e02fb0c8a744b1946cdc8ecfca20ab"
+      "bytes": 9347,
+      "sha256": "3aa5534ce7eb47ae2aefc70a2ba2d1ffb9729cfa239ebb85fece43db88fb830e"
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
