@@ -68,6 +68,15 @@ jobs:
           process.stdout.write(`Clean-room replay applied the baseline and ${archive.entries.length} exact live migrations.\\n`);
           NODE
 
+      - name: Run private-schema isolation and synthetic restore regressions
+        working-directory: .migration-replay
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          eval "$(supabase status -o env)"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f ../supabase/tests/billion_validation_isolation.sql
+
       - name: Stop disposable local Supabase stack
         if: always()
         working-directory: .migration-replay
