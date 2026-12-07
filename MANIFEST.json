@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T10:56:51.385Z",
+  "generatedAt": "2026-12-07T11:01:57.941Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -935,8 +935,8 @@
     },
     {
       "path": "src/lib/accountingEngine.ts",
-      "bytes": 198094,
-      "sha256": "f69eb7dc9c27f86293b998889bd9984d228bb46f750ea7f3b9693a0d0b4dbfb4"
+      "bytes": 198294,
+      "sha256": "5731dcce582a4471d4387ee312869cb1de6ffc29791904a7d6f5ce3878f3e1c9"
     },
     {
       "path": "src/lib/accountingIntegrityEngine.ts",
@@ -1410,8 +1410,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 58547,
-      "sha256": "76f28a688acd028e298641e398825ee40052db1812d5b60d118323d3f89ce866"
+      "bytes": 60707,
+      "sha256": "bda10176ae3ed0ec997a99c1a1a4d0ee7d932145680816304143f76bd18a8953"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
