@@ -57,6 +57,7 @@ const invoice = {
   status: 'permanent',
   partyId: 'synthetic-party',
   partyName: 'Synthetic Buyer',
+  warehouse: 'Synthetic Warehouse',
   currencyCode: 'IRR',
   exchangeRate: 1,
   subtotal: 100_000,
