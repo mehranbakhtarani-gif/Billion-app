@@ -351,6 +351,24 @@ assert.equal(workspaceAuthStateCall?.method, 'GET', 'Workspace auth-state check 
 const workspaceAuthStateUrl = new URL(workspaceAuthStateCall!.url);
 assert.equal(workspaceAuthStateUrl.searchParams.get('owner_id'), 'eq.__sb_auth__atlasris_main');
 assert.equal(workspaceAuthStateUrl.searchParams.get('limit'), '1');
+const invalidWorkspaceStateCalls = calls.length;
+const invalidWorkspaceState = await worker.fetch(
+  request('/api/supabase/auth/state?workspaceId=invalid!'),
+  env,
+  context,
+);
+assert.equal(invalidWorkspaceState.status, 400, 'Worker must reject malformed workspace IDs');
+assert.equal(calls.length, invalidWorkspaceStateCalls, 'Invalid workspace IDs must not reach Supabase');
+
+const unsupportedWorkspaceStateCalls = calls.length;
+const unsupportedWorkspaceState = await worker.fetch(
+  request('/api/supabase/auth/state?workspaceId=atlasris_main', 'POST', {}),
+  env,
+  context,
+);
+assert.equal(unsupportedWorkspaceState.status, 405, 'Workspace auth-state endpoint must remain GET-only');
+assert.equal(calls.length, unsupportedWorkspaceStateCalls, 'Non-GET methods must not reach Supabase');
+
 
 const diagnosticCallStart = calls.length;
 const diagnosticResponse = await worker.fetch(request('/api/supabase/test', 'POST', {}), env, context);
