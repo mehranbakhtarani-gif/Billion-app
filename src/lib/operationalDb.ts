@@ -1453,14 +1453,16 @@ export async function savePreUpdateSafetyBackup(
 
 export async function listPreUpdateSafetyBackups(): Promise<PreUpdateSafetyBackupRecord[]> {
   if (!isIndexedDbAvailable()) return [];
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openOperationalDb();
+    db = await openOperationalDb();
     const tx = db.transaction(['preUpdateBackups'], 'readonly');
     const rows = await readAllFromStore<PreUpdateSafetyBackupRecord>(tx, 'preUpdateBackups');
-    db.close();
     return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   } catch {
     return [];
+  } finally {
+    db?.close();
   }
 }
 
