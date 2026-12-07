@@ -49,6 +49,10 @@ test('local snapshot deletion propagates storage failures instead of reporting a
   assert.ok(source.includes('tx.onabort = () => reject'));
   assert.ok(source.includes('finally {\n    db?.close();'));
   assert.ok(!source.includes('catch {\n    // ignore\n  }'));
+  assert.ok(source.includes('let fallbackRemovalFailed = false'));
+  assert.ok(source.includes('fallbackRemovalFailed = readSyncCloseSnapshot()?.id === snapshotId'));
+  assert.ok(source.includes('if (fallbackRemovalFailed || databaseDeletionFailed)'));
+  assert.ok(source.indexOf('if (fallbackRemovalFailed || databaseDeletionFailed)') > source.indexOf('finally {\n    db?.close();'));
 });
 
 test('local snapshot payload loading rejects invalid checksums and malformed backup structure', () => {
