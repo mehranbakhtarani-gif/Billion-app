@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { reconstructMigrations } from '../scripts/reconstruct-supabase-migrations.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const archive = JSON.parse(fs.readFileSync(
+const archive: { format_version: number; entry_count: number; entries: Array<{ version: string; name: string; statements: string[] }> } = JSON.parse(fs.readFileSync(
   path.join(root, 'supabase/migration-history/live-history-2026-12-07.json'),
   'utf8',
 ));
