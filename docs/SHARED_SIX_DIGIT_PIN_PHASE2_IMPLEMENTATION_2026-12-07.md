@@ -16,7 +16,7 @@ Branch: `main`
 
 ## Owner-only secret setup
 
-Run `node scripts/create-shared-device-pin-verifier.mjs` in a trusted interactive terminal. Store both printed outputs as server-side secrets in the Express host and Cloudflare Worker secret manager. Do not put either value in Git, frontend configuration or chat. Do not deploy the Worker or change Production routing as part of this phase.
+Run `node scripts/create-shared-device-pin-verifier.mjs` in a trusted interactive terminal. Store both printed outputs as server-side secrets in the Express host and Cloudflare Worker secret manager. Do not put either value in Git, frontend configuration or chat. GitHub Pages deployment is gated by the repository variable `BILLION_PIN_ROLLOUT_APPROVED`; leave it unset until both server secret stores are configured and physical-device acceptance is approved. Do not deploy the Worker or change Production routing as part of this phase.
 
 ## Residual risk
 
