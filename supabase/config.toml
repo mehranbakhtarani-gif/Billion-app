@@ -1,0 +1,6 @@
+project_id = "pnzxxdaxvjfacztussxl"
+
+# The function enforces its own fixed-length, single-use validation token.
+# Supabase JWT verification is disabled only for this isolated synthetic harness.
+[functions.billion-validation]
+verify_jwt = false
