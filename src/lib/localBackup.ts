@@ -625,6 +625,59 @@ export async function loadLocalSnapshotRecord(snapshotId: string): Promise<Local
   }
 }
 
+export async function migrateLegacyLocalSnapshot(snapshotId: string): Promise<boolean> {
+  const snapshot = await loadLocalSnapshotRecord(snapshotId);
+  if (!snapshot) return false;
+  if (snapshot.encryptionStatus === 'encrypted') return true;
+  if (snapshot.encryptionStatus !== 'legacy_plaintext' || !verifyLocalBackupIntegrity(snapshot).valid) return false;
+
+  let db: IDBDatabase | null = null;
+  try {
+    const encrypted = await encodeStoredLocalSnapshot(snapshot);
+    db = await openBackupDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db!.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(encrypted);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Legacy local snapshot migration failed'));
+      tx.onabort = () => reject(tx.error || new Error('Legacy local snapshot migration aborted'));
+    });
+    const readBack = await getStoredLocalSnapshot(db, snapshotId);
+    const decoded = readBack ? await decodeStoredLocalSnapshot(readBack) : null;
+    if (
+      !decoded ||
+      decoded.encryptionStatus !== 'encrypted' ||
+      decoded.payloadJson !== snapshot.payloadJson ||
+      decoded.checksum256 !== snapshot.checksum256 ||
+      !verifyLocalBackupIntegrity(decoded).valid
+    ) {
+      return false;
+    }
+
+    try {
+      const raw = localStorage.getItem(LAST_CLOSE_KEY);
+      if (raw && (JSON.parse(raw) as { id?: unknown }).id === snapshotId) {
+        localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(encrypted));
+        const fallbackReadBack = await readSyncCloseSnapshot();
+        if (
+          !fallbackReadBack ||
+          fallbackReadBack.encryptionStatus !== 'encrypted' ||
+          fallbackReadBack.payloadJson !== snapshot.payloadJson
+        ) {
+          return false;
+        }
+      }
+    } catch {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  } finally {
+    db?.close();
+  }
+}
+
 export async function loadLocalSnapshotPayload(snapshotId: string): Promise<string | null> {
   const snapshot = await loadLocalSnapshotRecord(snapshotId);
   if (!snapshot) return null;
