@@ -97,3 +97,16 @@ The shared rate-limit table is keyed by Cloudflare edge IP. To prevent unbounded
 Regression coverage invokes the scheduled handler and verifies that it issues a DELETE filtered by the 48-hour cutoff. CI run `47820436478` passed (dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification). GitHub Pages run `47820436568` passed both build and deploy. Source commits: Worker `f76e6c1b588017ea05c6e72bc17964aa520cb2a7`; test `bb8c3973f4e223d9eaed68b0802940638be7a358`; assertion correction `b305202187938c4d69b70d4742e1faad594883cc`.
 
 This change is on `main` only. It has not been activated in Cloudflare Production because the Worker has not been uploaded or deployed. No production database rows were deleted by this code change.
+
+## Cloudflare Worker Preview deployment — 2026-12-07
+
+User approved a Preview-only deployment of the current Worker source from GitHub `main`. Cloudflare Preview `main-readonly-validation` was created for Worker `holoo-apex-api` (Preview ID `43d586e6bddd42daa9448bd4c210d7ba`) with `ignore_base_config=true`, so the parent Worker's production bindings were not inherited. Preview deployment #1 is `dae283f1-3b21-4b15-a4ad-c9cb348b6286`, uploaded from `worker/index.js` at source blob `ad2d859d28aa6d1d05a4d4bcbf26ebf4eb414ffc`, associated with main commit `0685145fa0bada013620ef99c05bddecfa62f79d`.
+
+Preview URL: https://main-readonly-validation-holoo-apex-api.mehranbakhtarani.workers.dev
+Immutable deployment URL: https://dae283f1-holoo-apex-api.mehranbakhtarani.workers.dev
+
+Isolation controls: no `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, other secret, service binding, Cron Trigger, or production route was included in the Preview deployment. The Preview therefore cannot connect to the production Supabase project through those bindings. The Preview is public by default on its workers.dev URL; query strings are redacted in Preview observability logs. `previews_enabled` was enabled on the existing workers.dev subdomain solely to make Preview URLs routable; the production subdomain `enabled` setting remained true and was not changed.
+
+Smoke test: Cloudflare Browser Rendering fetched `GET /api/health` from the immutable deployment URL and returned HTTP 200 with JSON `status: ok` and service `holoo-apex-cloudflare-worker`. No login, write, Supabase, or accounting endpoint was invoked. The production deployment list was re-read afterward: latest production deployment remains `02c1f2f6-4b7c-4f97-a642-a16b10e8b041`, with version `fb4035b1-ca70-4dfb-bd26-d47144eef0ad` at 100% traffic. No Production Worker version or traffic changed.
+
+This completes Preview deployment and a read-only health smoke test only. It does not certify end-to-end authentication, database connectivity, Cron cleanup, or production readiness. Preview URLs are publicly reachable; do not send credentials or real business data to them.
