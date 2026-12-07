@@ -1504,13 +1504,14 @@ export async function listPreUpdateSafetyBackups(): Promise<PreUpdateSafetyBacku
     }
 
     return await Promise.all(rows.map(async (row): Promise<PreUpdateSafetyBackupRecord> => {
-      if (typeof row.encryptedPayload === 'string') {
+      const { encryptedPayload, snapshotJson: legacySnapshotJson, ...metadata } = row;
+      if (typeof encryptedPayload === 'string') {
         if (!deviceKey) {
-          return { ...row, snapshotJson: '', encryptionStatus: 'unavailable' };
+          return { ...metadata, snapshotJson: '', encryptionStatus: 'unavailable' };
         }
         try {
           const snapshotJson = await decryptLocalBackupPayload(
-            row.encryptedPayload,
+            encryptedPayload,
             {
               recordId: row.id,
               recordType: 'safety_snapshot',
@@ -1519,15 +1520,15 @@ export async function listPreUpdateSafetyBackups(): Promise<PreUpdateSafetyBacku
             },
             deviceKey,
           );
-          return { ...row, snapshotJson, encryptionStatus: 'encrypted' };
+          return { ...metadata, snapshotJson, encryptionStatus: 'encrypted' };
         } catch {
-          return { ...row, snapshotJson: '', encryptionStatus: 'unavailable' };
+          return { ...metadata, snapshotJson: '', encryptionStatus: 'unavailable' };
         }
       }
       // Legacy plaintext records remain readable and are not deleted or silently rewritten.
       return {
-        ...row,
-        snapshotJson: typeof row.snapshotJson === 'string' ? row.snapshotJson : '',
+        ...metadata,
+        snapshotJson: typeof legacySnapshotJson === 'string' ? legacySnapshotJson : '',
         encryptionStatus: 'legacy_plaintext',
       };
     }));
