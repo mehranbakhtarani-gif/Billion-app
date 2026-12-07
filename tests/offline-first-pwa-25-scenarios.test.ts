@@ -76,6 +76,8 @@ async function main() {
     assert.match(meshModal, /spellCheck=\{false\}/);
     assert.match(meshModal, /if \(!localMesh\.updateMeshPassphrase\(passphraseInput\.trim\(\)\)\) return;/);
     assert.match(meshModal, /aria-label=\{showPassphrase \? 'پنهان‌کردن کلید امنیتی' : 'نمایش کلید امنیتی'\}/);
+    assert.match(meshModal, /aria-pressed=\{showPassphrase\}/);
+    assert.match(meshModal, /aria-controls="mesh-shared-passphrase"/);
   });
   await runCase('Mesh initial setup exposes programmatic labels and selected device state to assistive technology', () => {
     const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
