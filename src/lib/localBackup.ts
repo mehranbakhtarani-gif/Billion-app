@@ -592,10 +592,30 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
         // A readable legacy fallback remains a recovery path if its IndexedDB shadow is undecryptable.
         if (
           syncSnap.encryptionStatus === 'legacy_plaintext' &&
-          rows[existingIndex].encryptionStatus === 'unavailable' &&
           verifyLocalBackupIntegrity(syncSnap).valid
         ) {
-          rows[existingIndex] = syncSnap;
+          if (rows[existingIndex].encryptionStatus === 'unavailable') {
+            rows[existingIndex] = syncSnap;
+          } else if (rows[existingIndex].encryptionStatus === 'encrypted') {
+            try {
+              const stored = await getStoredLocalSnapshot(db, syncSnap.id);
+              if (stored && typeof stored.encryptedPayload === 'string') {
+                localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(stored));
+                const fallbackReadBack = await readSyncCloseSnapshot();
+                if (
+                  !fallbackReadBack ||
+                  fallbackReadBack.encryptionStatus !== 'encrypted' ||
+                  fallbackReadBack.payloadJson !== syncSnap.payloadJson
+                ) {
+                  rows[existingIndex] = { ...rows[existingIndex], encryptionStatus: 'legacy_plaintext' };
+                }
+              } else {
+                rows[existingIndex] = { ...rows[existingIndex], encryptionStatus: 'legacy_plaintext' };
+              }
+            } catch {
+              rows[existingIndex] = { ...rows[existingIndex], encryptionStatus: 'legacy_plaintext' };
+            }
+          }
         }
       } else if (
         syncSnap.encryptionStatus !== 'unavailable' &&
@@ -618,12 +638,21 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
             decoded.payloadJson === syncSnap.payloadJson &&
             decoded.checksum256 === syncSnap.checksum256
           ) {
+            let fallbackEncrypted = true;
             try {
               localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(encrypted));
+              const fallbackReadBack = await readSyncCloseSnapshot();
+              fallbackEncrypted = Boolean(
+                fallbackReadBack &&
+                fallbackReadBack.encryptionStatus === 'encrypted' &&
+                fallbackReadBack.payloadJson === syncSnap.payloadJson
+              );
             } catch {
-              // The verified IndexedDB copy remains available if localStorage is unavailable.
+              fallbackEncrypted = false;
             }
-            rows.unshift(decoded);
+            rows.unshift(
+              fallbackEncrypted ? decoded : { ...decoded, encryptionStatus: 'legacy_plaintext' }
+            );
           } else {
             rows.unshift(syncSnap);
           }
