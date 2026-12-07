@@ -47,7 +47,7 @@ jobs:
           import fs from 'node:fs';
           import path from 'node:path';
           const assets = fs.readdirSync('dist/assets');
-          const entries = assets.filter((name) => /^index-.*\\.js$/.test(name));
+          const entries = assets.filter((name) => name.startsWith('index-') && name.endsWith('.js'));
           if (entries.length !== 1) throw new Error(`Expected one app entry bundle, found ${entries.length}`);
           const entry = path.join('dist/assets', entries[0]);
           const bytes = fs.statSync(entry).size;
