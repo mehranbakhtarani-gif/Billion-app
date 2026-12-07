@@ -111,6 +111,7 @@ import {
   setAutoBackupOnClosePref,
 } from '../lib/localBackup';
 import { planPeriodReopening } from '../lib/accountingIntegrityEngine';
+import { calculateStatutoryVatIrr } from '../lib/iranStatutoryParams';
 import { computeSnapshotSha256Hex } from '../lib/offlineFirstCore';
 import { loadOfflineOutbox } from '../lib/dualCloudSync';
 import {
@@ -3494,7 +3495,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const prod = products.find((p) => p.id === it.productId);
         const qty = it.actualWeighedKg > 0 ? it.actualWeighedKg : it.orderedWeightKg;
         const gross = Math.round(qty * it.unitPriceIrr);
-        const vat = prod?.vatExempt ? 0 : Math.round(gross * 0.1);
+        const vat = calculateStatutoryVatIrr(gross, profile.fiscalYear, profile.statutoryParamsByYear, Boolean(prod?.vatExempt));
         return {
           productId: it.productId,
           sku: it.sku,
@@ -3670,7 +3671,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         Math.round(abnormalLossKg * liveRawUnitCost)
       );
       const serviceFeeTotal = Math.round(payload.returnedWeightKg * job.serviceFeePerKgIrr);
-      const serviceVatIrr = payload.includeServiceVat ? Math.round(serviceFeeTotal * 0.1) : 0;
+      const serviceVatIrr = payload.includeServiceVat
+        ? calculateStatutoryVatIrr(serviceFeeTotal, profile.fiscalYear, profile.statutoryParamsByYear)
+        : 0;
       const finishedInventoryCost = Math.max(0, rawTotalCost - abnormalLossCostIrr) + serviceFeeTotal;
       const finishedUnitCost =
         payload.returnedWeightKg > 0
