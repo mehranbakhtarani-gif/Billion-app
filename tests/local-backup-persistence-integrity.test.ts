@@ -85,6 +85,18 @@ test('new safety snapshots are encrypted at rest and legacy records remain reada
   assert.ok(listSource.includes('Never create a replacement key while reading'));
 });
 
+test('legacy safety snapshot is migrated only after successful restore and verified read-back', () => {
+  const start = contextSource.indexOf('const restorePreUpdateSafetyBackup');
+  const end = contextSource.indexOf('const removeLocalSnapshot', start);
+  const source = contextSource.slice(start, end);
+  assert.ok(source.includes("selected.encryptionStatus === 'legacy_plaintext'"));
+  assert.ok(source.includes('await savePreUpdateSafetyBackup(selected'));
+  assert.ok(source.includes('verified.encryptionStatus === \'encrypted\''));
+  assert.ok(source.includes('verified.snapshotJson === selected.snapshotJson'));
+  assert.ok(source.indexOf('if (!imported)') < source.indexOf("selected.encryptionStatus === 'legacy_plaintext'"));
+  assert.ok(source.includes('نسخه ایمنی قدیمی هنوز بدون رمزنگاری باقی مانده'));
+});
+
 test('safety backup inventory discloses that local safety snapshots are not application-encrypted', () => {
   const panelSource = fs.readFileSync(path.join(root, 'src/components/SafetyBackupManagerPanel.tsx'), 'utf8');
   assert.ok(panelSource.includes('هشدار حریم خصوصی'));
