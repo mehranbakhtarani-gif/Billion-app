@@ -767,7 +767,7 @@ try {
   assert.ok(cleanupCall, 'Scheduled maintenance must prune expired shared auth rate-limit buckets');
   const cleanupUrl = new URL(cleanupCall.url);
   const cleanupCutoff = cleanupUrl.searchParams.get('updated_at') || '';
-  assert.match(cleanupCutoff, /^lt\\./);
+  assert.match(cleanupCutoff, /^lt\./);
   assert.ok(Date.parse(cleanupCutoff.slice(3)) <= Date.now() - 47 * 60 * 60 * 1000);
 
 
