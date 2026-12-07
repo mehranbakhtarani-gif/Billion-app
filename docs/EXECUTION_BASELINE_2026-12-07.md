@@ -129,3 +129,55 @@ Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification a
 - Test PWA install, update, offline start, cache refresh, and interrupted download/restore behavior on actual browsers.
 
 **Stage 4 status: static source audit and one targeted accessibility fix complete; visual, assistive-technology, and device performance validation pending.**
+
+
+## Stage 5 — Product capability and statutory accounting review (2026-12-07)
+
+### Verified capabilities and corrections
+
+- Treasury includes CSV/TSV/JSON bank-statement import, deterministic matching, duplicate detection, explicit review decisions, and manual adjustment posting. Removed pre-populated synthetic bank rows from the live reconciliation input; it now starts empty and shows sample data only as a placeholder.
+- Payroll, VAT, social-security DSK, TTMS salary-tax, Moadian JSON, year-end closing/opening vouchers, pending approvals, and audit/reconciliation views are present in source.
+- Found and fixed a statutory-parameter bypass: sales-order invoices and subcontract-service VAT used a hard-coded 10% even though the app has fiscal-year VAT profiles. Both paths now call `calculateStatutoryVatIrr`, which uses the selected year's configured rate, respects VAT exemption, uses BigInt-backed exact Rial rounding, and rejects invalid rates.
+- Added regression coverage for custom 5% VAT override, exempt items, invalid statutory rate, and prevention of synthetic default bank statement rows.
+
+### Product acceptance still required
+
+- The 1404 and 1405 Iranian statutory presets currently have `verifiedByUser: false` and `requiresUserVerification: true`. The company's accountant must confirm annual VAT, payroll-tax, insurance ceilings, and allowances against the official circulars before statutory use.
+- Tax export formats are generated locally; acceptance by live government portals / trusted intermediaries has not been tested.
+- Bank reconciliation needs tests against real anonymized statements from supported banks, including duplicate, reversal, fee, and same-amount/same-date ambiguity cases.
+- Approval roles, audit immutability and period-close controls need negative tests against the live database, not only local simulations.
+
+**Stage 5 status: source review and two targeted safety/correctness fixes committed; statutory and external-system acceptance pending.**
+
+## Stage 6 — Commercial and production release readiness (2026-12-07)
+
+### Actions taken
+
+- Updated README to label GitHub Pages as a hosted build rather than an operational/production release, and added a visible warning not to use it for real financial books until the release gates pass.
+- Linked the current execution baseline and tracking issue from README.
+- Confirmed the repository is public. The repository tree contains no root `LICENSE`, privacy policy, terms of service, support/SLA document, incident-response policy, or public data-retention/deletion policy. No legal text was invented.
+
+### Commercial release blockers
+
+1. Decide whether the public repository is intended to be open-source or proprietary; add the appropriate license/rights notice only after that decision.
+2. Publish reviewed Privacy Policy, Terms of Service, data-processing terms where applicable, support contact, service limitations, data export/deletion and retention policy, and incident-response contact/process.
+3. Establish support ownership, uptime/maintenance communication, backup RPO/RTO, escalation and rollback procedures.
+4. Close the production Worker v30 security drift, live-only Supabase migration drift, live RBAC warning review, and account-level Cloudflare MFA gap.
+5. Complete three physical-device acceptance, actual-browser accessibility/performance QA, statutory accountant sign-off, real bank-statement reconciliation, and isolated restore drill.
+6. Obtain explicit production release approval after staging evidence and a tested rollback path exist.
+
+**Stage 6 status: public-facing release warning added; commercial/legal and operational release gates remain open.**
+
+## Current overall progress
+
+| Workstream | Estimated completion |
+|---|---:|
+| 1. Accounting core and architecture | 80% |
+| 2. Security, database, sync and restore | 70% |
+| 3. Encryption and key management | 75% |
+| 4. UI/UX and performance | 45% |
+| 5. Product capabilities and statutory workflows | 60% |
+| 6. Commercial release readiness | 20% |
+| **Overall across all six workstreams** | **58%** |
+
+These are execution estimates, not certification scores. Production release remains **NOT APPROVED** until the external and live-environment gates above are closed.
