@@ -4784,12 +4784,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!cur.autoEnabled) return;
       try {
         const payloadJson = cur.exportFn();
-        void saveSyncCloseSnapshot({
-          payloadJson,
-          reason: 'before_close',
-          companyName: cur.companyName,
-          ...cur.counts,
-        });
+        // Web Crypto is asynchronous; the already prepared encrypted close cache remains the synchronous fallback.
         void saveLocalSnapshot({
           payloadJson,
           reason: 'before_close',
