@@ -20,23 +20,23 @@ export default {
     if (url.pathname !== "/validate") {
       return json({ status: "error", code: "NOT_FOUND" }, 404);
     }
-    if (request.method !== "POST") {
+
+    if (request.method === "POST") {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).byteLength > 512) {
+        return json({ status: "error", code: "REQUEST_TOO_LARGE" }, 413);
+      }
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return json({ status: "error", code: "INVALID_JSON" }, 400);
+      }
+      if (body?.action !== "run_suite") {
+        return json({ status: "error", code: "VALIDATION_ACTION_INVALID" }, 400);
+      }
+    } else if (request.method !== "GET") {
       return json({ status: "error", code: "METHOD_NOT_ALLOWED" }, 405);
-    }
-
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 512) {
-      return json({ status: "error", code: "REQUEST_TOO_LARGE" }, 413);
-    }
-
-    let body;
-    try {
-      body = JSON.parse(raw);
-    } catch {
-      return json({ status: "error", code: "INVALID_JSON" }, 400);
-    }
-    if (body?.action !== "run_suite") {
-      return json({ status: "error", code: "VALIDATION_ACTION_INVALID" }, 400);
     }
 
     const expectedToken = String(env.BILLION_VALIDATION_TOKEN || "");
