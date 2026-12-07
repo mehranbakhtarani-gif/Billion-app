@@ -53,13 +53,17 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const output = fs.readFileSync('../migration-replay-list.txt', 'utf8');
-          const versions = [...new Set([...output.matchAll(/`(\d{14})`/g)].map((match) => match[1]))];
+          const rawVersions = [...output.matchAll(/([0-9]{14})/g)].map((match) => match[1]);
+          const counts = new Map();
+          for (const version of rawVersions) counts.set(version, (counts.get(version) || 0) + 1);
+          const versions = [...counts.keys()];
           const archive = JSON.parse(fs.readFileSync('../supabase/migration-history/live-history-2026-12-07.json', 'utf8'));
           const expected = new Set(['20261123001512', ...archive.entries.map((entry) => entry.version)]);
-          const missing = [...expected].filter((version) => !versions.includes(version));
-          if (versions.length !== 64 || missing.length > 0) {
+          const missing = [...expected].filter((version) => !counts.has(version));
+          const invalidCounts = [...expected].filter((version) => counts.get(version) !== 2);
+          if (versions.length !== 64 || rawVersions.length !== 128 || missing.length > 0 || invalidCounts.length > 0) {
             process.stderr.write(output);
-            throw new Error(`Expected the replay baseline plus 63 archived migrations; found ${versions.length} rows, missing: ${missing.join(', ')}`);
+            throw new Error(`Expected 64 replay migrations (each version listed twice); found ${versions.length} unique / ${rawVersions.length} total, missing: ${missing.join(', ')}, bad counts: ${invalidCounts.join(', ')}`);
           }
           process.stdout.write(`Clean-room replay applied the baseline and ${archive.entries.length} exact live migrations.\\n`);
           NODE
