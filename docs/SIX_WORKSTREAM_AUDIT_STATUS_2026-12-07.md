@@ -223,3 +223,11 @@ No Production approval is claimed while these gates remain open.
 - Compatibility caveat: encrypted safety rows created by an earlier intermediate build may still carry a legacy plaintext `metadata` property. The current reader preserves that property for backward compatibility when the encrypted payload does not contain its own metadata. No automatic rewrite/removal of that legacy field is implemented. These rows must be treated as partially exposed metadata until a separately verified migration is added; do not claim every historical encrypted row has metadata confidentiality.
 - The current implementation has not received a successful CI/browser run on the latest integrated source. Latest HEAD at this checkpoint: `ce7eb3152048637fb7142fb946541a21f6ffefe9`. CI run 1157 and Pages run 650 ended in runner-level `startup_failure`; CI 1155 has no jobs and remains unresolved. No test result is inferred from those runs.
 - No Production deployment, Worker traffic change, secret/binding change, or Production data operation occurred.
+
+
+### Follow-up — privacy map alignment
+
+- Updated `docs/PRIVACY_DATA_MAP_2026-12-07.md` to explicitly disclose that some intermediate encrypted safety-backup rows may retain a legacy plaintext `metadata` property. New writes encrypt metadata; historical rows are not yet automatically rewritten. This is a documented residual exposure, not a completed migration.
+- Documentation commit: `1443553095dd44324e1abde410fe9b4c2e939287`. Current main HEAD at audit update: `1443553095dd44324e1abde410fe9b4c2e939287`.
+- No source-code migration was attempted because a safe in-place rewrite needs a recoverable dual-record strategy and read-back verification; replacing the only source row before independent verification could destroy the last recoverable copy.
+- CI/browser validation remains unverified for the latest integrated backup code. No Production deployment or Production data operation occurred.
