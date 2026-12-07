@@ -1441,7 +1441,11 @@ export async function savePreUpdateSafetyBackup(
       deviceKey = await getOrCreateLocalBackupDeviceKey();
     }
     const encryptedPayload = await encryptLocalBackupPayload(
-      JSON.stringify({ snapshotJson: rec.snapshotJson, sha256: rec.sha256 }),
+      JSON.stringify({
+        snapshotJson: rec.snapshotJson,
+        sha256: rec.sha256,
+        metadata: rec.metadata ?? null,
+      }),
       {
         recordId: rec.id,
         recordType: 'safety_snapshot',
@@ -1455,7 +1459,6 @@ export async function savePreUpdateSafetyBackup(
       reason: rec.reason,
       schemaVersion: rec.schemaVersion,
       createdAt: rec.createdAt,
-      ...(rec.metadata ? { metadata: rec.metadata } : {}),
       encryptedPayload,
     };
 
@@ -1542,16 +1545,24 @@ export async function listPreUpdateSafetyBackups(): Promise<PreUpdateSafetyBacku
               createdAt: row.createdAt,
             },
             deviceKey,
-          )) as { snapshotJson?: unknown; sha256?: unknown };
+          )) as { snapshotJson?: unknown; sha256?: unknown; metadata?: unknown };
           if (
             typeof decrypted.snapshotJson !== 'string' ||
             typeof decrypted.sha256 !== 'string' ||
-            !/^[0-9a-f]{64}$/i.test(decrypted.sha256)
+            !/^[0-9a-f]{64}$/i.test(decrypted.sha256) ||
+            (
+              decrypted.metadata !== null &&
+              decrypted.metadata !== undefined &&
+              (typeof decrypted.metadata !== 'object' || Array.isArray(decrypted.metadata))
+            )
           ) {
             throw new Error('Invalid decrypted safety snapshot payload.');
           }
           return {
             ...metadata,
+            ...(decrypted.metadata && typeof decrypted.metadata === 'object'
+              ? { metadata: decrypted.metadata as Record<string, unknown> }
+              : {}),
             snapshotJson: decrypted.snapshotJson,
             sha256: decrypted.sha256,
             encryptionStatus: 'encrypted',
