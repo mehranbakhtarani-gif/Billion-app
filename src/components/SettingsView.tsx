@@ -1714,6 +1714,111 @@ export const SettingsView: React.FC<{
         <SafetyBackupManagerPanel />
       </div>
 
+      {/* Unified backup, recovery and reset workspace */}
+      <div className="space-y-3 scroll-mt-20">
+        <div className="px-1">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">پشتیبان‌گیری، بازیابی و بازنشانی سیستم</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">تنظیم رمز فایل پشتیبان، تهیه و بازیابی نسخه‌ها و در نهایت بازنشانی امن، همگی در یک بخش.</p>
+        </div>
+      {/* Encrypted backup passphrase session */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">قفل رمزگذاری فایل پشتیبان</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-5 mt-1">
+            فایل‌های جدید با AES-256-GCM و PBKDF2 رمزگذاری می‌شوند. رمز عبور حداقل ۱۲ کاراکتر است و فقط در حافظه همین نشست نگهداری می‌شود؛ آن را فراموش نکنید.
+          </p>
+        </div>
+        {backupSessionUnlocked ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">قفل پشتیبان باز است</span>
+            <button type="button" onClick={handleLockBackupSession} className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold">بستن قفل</button>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={backupPassphraseInput}
+              onChange={(event) => setBackupPassphraseInput(event.target.value)}
+              placeholder="رمز عبور پشتیبان (حداقل ۱۲ کاراکتر)"
+              className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={backupPassphraseConfirmInput}
+              onChange={(event) => setBackupPassphraseConfirmInput(event.target.value)}
+              placeholder="تکرار رمز عبور"
+              className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+            <button
+              type="button"
+              onClick={handleUnlockBackupSession}
+              disabled={backupPassphraseInput.length < 12 || backupPassphraseInput !== backupPassphraseConfirmInput}
+              className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+            >
+              بازکردن قفل
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Backup & Restore Center */}
+      <div
+        ref={jsonBackupRef}
+        className={`bg-white dark:bg-slate-900 border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 scroll-mt-20 transition-all ${
+          highlightedSection === 'json-backup'
+            ? 'border-teal-500 ring-2 ring-teal-500/20'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          <HardDrive className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              پشتیبان‌گیری و بازیابی اطلاعات حسابداری (JSON)
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+              دریافت نسخه پشتیبان کامل رمزگذاری‌شده از کدینگ، اسناد، فاکتورها، انبار، طرف‌حساب‌ها، چک‌ها، پرسنل و اموال جهت بایگانی یا انتقال امن به دستگاه دیگر.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => { void handleDownloadBackup(); }}
+            disabled={!backupSessionUnlocked}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            <span>دریافت پشتیبان رمزگذاری‌شده</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          >
+            <Upload className="w-4 h-4" />
+            <span>بازیابی پشتیبان</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleRestoreBackup}
+            className="hidden"
+          />
+        </div>
+      </div>
+
+      {/* Comprehensive Multi-Layer Reset & Factory Wipe Center */}
+      <SystemResetCenter
+        dualCloud={dualCloud}
+        onDownloadBackupBeforeReset={handleDownloadBackup}
+      />
+
+      </div>
+
       {/* Holoo Invoice Designer & Customization Studio */}
       <div
         ref={designerRef}
@@ -2272,107 +2377,10 @@ export const SettingsView: React.FC<{
         </div>
       </div>
 
-      {/* Encrypted backup passphrase session */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
-        <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">قفل رمزگذاری فایل پشتیبان</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-5 mt-1">
-            فایل‌های جدید با AES-256-GCM و PBKDF2 رمزگذاری می‌شوند. رمز عبور حداقل ۱۲ کاراکتر است و فقط در حافظه همین نشست نگهداری می‌شود؛ آن را فراموش نکنید.
-          </p>
-        </div>
-        {backupSessionUnlocked ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">قفل پشتیبان باز است</span>
-            <button type="button" onClick={handleLockBackupSession} className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold">بستن قفل</button>
-          </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={backupPassphraseInput}
-              onChange={(event) => setBackupPassphraseInput(event.target.value)}
-              placeholder="رمز عبور پشتیبان (حداقل ۱۲ کاراکتر)"
-              className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
-            />
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={backupPassphraseConfirmInput}
-              onChange={(event) => setBackupPassphraseConfirmInput(event.target.value)}
-              placeholder="تکرار رمز عبور"
-              className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
-            />
-            <button
-              type="button"
-              onClick={handleUnlockBackupSession}
-              disabled={backupPassphraseInput.length < 12 || backupPassphraseInput !== backupPassphraseConfirmInput}
-              className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
-            >
-              بازکردن قفل
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Backup & Restore Center */}
-      <div
-        ref={jsonBackupRef}
-        className={`bg-white dark:bg-slate-900 border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 scroll-mt-20 transition-all ${
-          highlightedSection === 'json-backup'
-            ? 'border-teal-500 ring-2 ring-teal-500/20'
-            : 'border-slate-200 dark:border-slate-800'
-        }`}
-      >
-        <div className="flex items-start gap-3">
-          <HardDrive className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              پشتیبان‌گیری و بازیابی اطلاعات حسابداری (JSON)
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
-              دریافت نسخه پشتیبان کامل رمزگذاری‌شده از کدینگ، اسناد، فاکتورها، انبار، طرف‌حساب‌ها، چک‌ها، پرسنل و اموال جهت بایگانی یا انتقال امن به دستگاه دیگر.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => { void handleDownloadBackup(); }}
-            disabled={!backupSessionUnlocked}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg whitespace-nowrap"
-          >
-            <Download className="w-4 h-4" />
-            <span>دریافت پشتیبان رمزگذاری‌شده</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
-          >
-            <Upload className="w-4 h-4" />
-            <span>بازیابی پشتیبان</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            onChange={handleRestoreBackup}
-            className="hidden"
-          />
-        </div>
-      </div>
-
       {/* Enterprise System Health, 3-Device Offline Sync & Stress Audit Simulator */}
       <EnterpriseAuditPanel
         activeWorkspaceId={dualCloud?.supabaseWorkspaceId}
         pendingQueueCount={dualCloud?.pendingQueueCount ?? 0}
-      />
-
-      {/* Comprehensive Multi-Layer Reset & Factory Wipe Center */}
-      <SystemResetCenter
-        dualCloud={dualCloud}
-        onDownloadBackupBeforeReset={handleDownloadBackup}
       />
 
       {/* Native PWA Notifications Center (Web Notifications API) */}
