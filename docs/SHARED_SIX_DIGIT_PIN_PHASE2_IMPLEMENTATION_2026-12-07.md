@@ -20,7 +20,7 @@ The owner/operator staging and three-physical-device acceptance procedure is doc
 
 ## Owner-only secret setup
 
-Run `node scripts/create-shared-device-pin-verifier.mjs` in a trusted interactive terminal. Store both printed outputs as server-side secrets in the Express host and Cloudflare Worker secret manager. Do not put either value in Git, frontend configuration or chat. GitHub Pages deployment is gated by the repository variable `BILLION_PIN_ROLLOUT_APPROVED`; leave it unset until both server secret stores are configured and physical-device acceptance is approved. Do not deploy the Worker or change Production routing as part of this phase.
+Run `node scripts/create-shared-device-pin-verifier.mjs` in a trusted interactive terminal and provision the generated pair only in the dedicated **staging** Express and Cloudflare Worker secret managers for Phase 2 acceptance. Do not put either value in Git, frontend configuration or chat. Production secrets must remain unchanged during this phase; configuring them belongs to a separately approved release procedure after staging and physical-device acceptance, not to the acceptance test itself. GitHub Pages deployment is gated by the repository variable `BILLION_PIN_ROLLOUT_APPROVED`; leave it unset. Do not deploy the Worker or change Production routing as part of this phase.
 
 ## Residual risk
 
@@ -28,11 +28,11 @@ The persistent PIN bucket is per trusted client IP; distributed attempts from ma
 
 ## Verification
 
-- CI run `47881757858` (run 1075) passed on commit `eccfe9e3d02aa7105525fc1a16a1a424b5f359a4`: dependency security audit, TypeScript, ESLint, full test suite, production build and SHA-256 delivery-manifest verification.
-- Express and Worker both return a fail-closed 503 when either persistent login limiter is unavailable. A regression contract assertion now protects Express parity; before this correction, an unavailable PIN-specific limiter was incorrectly classified as an ordinary 429 rate-limit response (still blocked, but operationally inconsistent).
-- Pages build completed successfully for the same commit, while the deploy job was intentionally skipped because the owner-controlled `BILLION_PIN_ROLLOUT_APPROVED` gate remains unset.
+- CI run `47882586890` (run 1078) passed on code/documentation commit `861fe837c16590f6d4040995ae76e945b45ce531`: dependency security audit, TypeScript, ESLint, full test suite, production build, manifest refresh and checksum verification. The subsequent `bcbe81bfe863f14ae95da2d5d1f3701f7a6a0e8b` commit only refreshed `MANIFEST.json` and `SHA256SUMS.txt`; no workflow run is recorded for that manifest-only HEAD.
+- Express and Worker both return a fail-closed 503 when either persistent login limiter is unavailable. A regression contract assertion protects Express parity.
+- Pages build completed successfully for the same code/documentation commit, while the deploy job was intentionally skipped because the owner-controlled `BILLION_PIN_ROLLOUT_APPROVED` gate remains unset.
 
-Phase 2 must not be marked complete until CI reports success on the final documentation commit and the owner has configured the production secrets directly in the hosting secret managers, followed by physical-device acceptance.
+Phase 2 must not be marked operationally complete until the owner provisions the two secrets in isolated staging only, all staging runtime-parity tests pass, and the three physical-device acceptance checks pass. Production secret configuration and rollout require a separate explicit release approval.
 
 ## Production deployment containment
 
