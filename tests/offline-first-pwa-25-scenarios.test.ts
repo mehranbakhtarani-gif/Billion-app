@@ -59,6 +59,16 @@ async function main() {
     assert.ok(viteCfg.includes("theme_color: '#0B0F17'"));
   });
 
+  await runCase('Mesh initial setup exposes programmatic labels and selected device state to assistive technology', () => {
+    const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
+    assert.match(meshModal, /aria-labelledby="mesh-initial-setup-title"/);
+    assert.match(meshModal, /<h2 id="mesh-initial-setup-title"/);
+    assert.match(meshModal, /<fieldset[\\s\\S]*?<legend[^>]*id="mesh-device-role-label"/);
+    assert.match(meshModal, /aria-pressed=\\{selected\\}/);
+    assert.match(meshModal, /<label htmlFor="mesh-shared-passphrase"/);
+    assert.match(meshModal, /id="mesh-shared-passphrase"/);
+  });
+
   // 3, 4, 5, 6, 7, 8. Complete Offline Accounting, Invoice, Warehouse Transfer, FIFO, Treasury & Sequential Ops
   await runCase('Scenarios 3-8: Full offline accounting (vouchers, invoice, FIFO, warehouse transfer, receipt/cheque, sequential ops)', async () => {
     const seed = createHolooSeedData('u_offline_1');
