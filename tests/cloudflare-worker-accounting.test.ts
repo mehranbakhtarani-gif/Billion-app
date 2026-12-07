@@ -315,7 +315,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const record = workspaceAuthRecords.get(ownerFilter.slice(3));
       if (record) matchingRecords = [record];
     } else if (ownerFilter.startsWith('like.')) {
-      const prefix = ownerFilter.slice(5).replace(/\\*$/, '');
+      const prefix = ownerFilter.slice(5).replace(/\*$/, '');
       matchingRecords = [...workspaceAuthRecords.entries()]
         .filter(([ownerId]) => ownerId.startsWith(prefix))
         .map(([, record]) => record);
