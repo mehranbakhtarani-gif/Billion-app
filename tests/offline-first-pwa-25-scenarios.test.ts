@@ -60,6 +60,19 @@ async function main() {
   });
 
 
+  await runCase('PWA install guide is an accessible modal with focus trap, Escape dismissal and focus restoration', () => {
+    const pwa = fs.readFileSync(path.join(ROOT, 'src/components/PWAInstallButton.tsx'), 'utf8');
+    assert.match(pwa, /role="dialog"[\\s\\S]*?aria-modal="true"[\\s\\S]*?aria-labelledby="pwa-install-guide-title"/);
+    assert.match(pwa, /id="pwa-install-guide-title"/);
+    assert.match(pwa, /document\\.addEventListener\\('keydown', handleKeyDown\\)/);
+    assert.match(pwa, /event\\.key === 'Escape'/);
+    assert.match(pwa, /event\\.key !== 'Tab'/);
+    assert.match(pwa, /last\\.focus\\(\\)/);
+    assert.match(pwa, /first\\.focus\\(\\)/);
+    assert.match(pwa, /previouslyFocused\\?\\.isConnected\\) previouslyFocused\\.focus\\(\\)/);
+    assert.match(pwa, /role="status" aria-live="polite"/);
+  });
+  
   await runCase('Mesh setup dialog traps keyboard focus, supports Escape, and restores prior focus', () => {
     const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
     assert.match(meshModal, /document\.addEventListener\('keydown', handleKeyDown\)/);
