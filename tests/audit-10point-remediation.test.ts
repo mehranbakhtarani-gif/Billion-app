@@ -10,6 +10,7 @@ import {
   sanitizeCsvCell,
 } from '../src/lib/enterpriseAccounting';
 import { normalizeProductCostState } from '../src/lib/inventoryCostingEngine';
+import { IRAN_STATUTORY_PRESETS } from '../src/lib/iranStatutoryParams';
 import { ALL_HOLOO_INDEXED_DBS } from '../src/lib/operationalDb';
 import {
   computeContrastRatio,
@@ -160,6 +161,7 @@ runCase('4. Tamin DSK & TTMS exports apply fiscal year 1404 vs 1405 statutory pa
     housingAllowance: 10_000_000,
     foodAllowance: 15_000_000,
     childrenCount: 1,
+    childAllowanceEligible: true,
     overtimeHours: 0,
     active: true,
   };
@@ -168,16 +170,38 @@ runCase('4. Tamin DSK & TTMS exports apply fiscal year 1404 vs 1405 statutory pa
     displayName: 'مدیر مالی',
     role: 'accountant',
     companyName: '@شرکت نمونه',
+    nationalId: '12345678901',
+    economicCode: '123456789012',
     fiscalYear: '1404',
     currencyUnit: 'IRR',
+    statutoryParamsByYear: {
+      '1404': {
+        ...IRAN_STATUTORY_PRESETS['1404'],
+        verifiedByUser: true,
+        verifiedAt: '2026-12-07T00:00:00.000Z',
+        verificationStatus: 'verified',
+        requiresUserVerification: false,
+      },
+    },
   };
   const profile1405: CompanyProfile = {
     uid: 'u1',
     displayName: 'مدیر مالی',
     role: 'accountant',
     companyName: '@شرکت نمونه',
+    nationalId: '12345678901',
+    economicCode: '123456789012',
     fiscalYear: '1405',
     currencyUnit: 'IRR',
+    statutoryParamsByYear: {
+      '1405': {
+        ...IRAN_STATUTORY_PRESETS['1405'],
+        verifiedByUser: true,
+        verifiedAt: '2026-12-07T00:00:00.000Z',
+        verificationStatus: 'verified',
+        requiresUserVerification: false,
+      },
+    },
   };
 
   const ttms1404 = buildTtmsSalaryCsv([emp], profile1404, 'فروردین ۱۴۰۴');
