@@ -952,7 +952,7 @@ export function buildTtmsSalaryCsv(
       sanitizeCsvCell(emp.fullName, true),
       calc.grossPay,
       calc.employeeInsurance,
-      Math.max(0, calc.grossPay - calc.employeeInsurance),
+      calc.taxableIncome,
       calc.incomeTax,
       calc.netPay,
     ].join(',');
