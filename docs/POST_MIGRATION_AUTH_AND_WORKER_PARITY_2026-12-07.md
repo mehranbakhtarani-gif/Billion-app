@@ -142,3 +142,12 @@ The earlier sections above are historical checkpoints. Current status supersedes
 - The six-hour Cron Trigger `0 */6 * * *` remains configured. A read-only count after the canary still shows 3 rate-limit rows, 2 older than 48 hours; no rows were deleted. Therefore cleanup code is in the canary but successful scheduled execution has not yet been evidenced.
 - External Workers.dev smoke tests could not be run from this execution environment; Cloudflare Browser Rendering remains under its recorded cooldown. Do not ramp beyond 1% until authenticated endpoint smoke tests and user/browser acceptance pass. Production is not certified ready.
 - Latest documentation CI run `47831459049` passed dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. GitHub Pages run `47831459194` passed build and deploy.
+
+
+### Canary telemetry checkpoint — 2026-12-07 13:43 UTC
+
+- Cloudflare deployment API still reports v35 at 1% and v30 at 99% under deployment `35eef6bc-71f2-4cad-97ca-f827de5c07fa`; no rollout percentage was changed.
+- Cloudflare Observability returned 0 detected Worker issues for `holoo-apex-api`. In the preceding 24-hour telemetry query, 63 requests were attributed to the older isolated Preview version `dae283f1-3b21-4b15-a4ad-c9cb348b6286` (Preview ID `43d586e6bddd42daa9448bd4c210d7ba`); the recent error-filtered query returned zero error events.
+- This telemetry is **Preview-only evidence**. It does not show production v35 requests or establish that the 1% canary has been exercised. The production version therefore remains unverified by external smoke test; keep v30 at 99% and do not increase v35 until the actual production endpoint can be checked.
+- The current execution environment cannot resolve external Workers.dev hosts (DNS failure), and Cloudflare Browser Rendering remains under its recorded cooldown. This is an environment limitation, not evidence that the Worker or Cloudflare API is disconnected.
+- CI run `47831927830` and Pages run `47831927930` both completed successfully after the release-readiness documentation changes. The automated delivery-manifest refresh moved `main` to `1ba75b462018f91af354bcee90432c9a00962ece`.
