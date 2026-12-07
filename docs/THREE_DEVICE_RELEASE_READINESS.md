@@ -29,6 +29,8 @@ This document separates implemented software from infrastructure and physical-de
 - New manual backup downloads are AES-256-GCM encrypted. The local automatic IndexedDB/localStorage snapshots remain unencrypted at the application layer; keep device OS/browser profile security in scope.
 - DSK/TTMS payroll exports now accept the actual period day count and use the capped insurable wage base. Child allowance is only applied after per-employee eligibility is explicitly confirmed. These controls do not replace physical sync/recovery acceptance.
 
+- A separate Cloudflare validation Worker completed a real end-to-end synthetic DB suite in GitHub Actions run `47862909599`: scrypt reference match, workspace/device insert, duplicate-operation rejection, same-workspace restore, cross-workspace restore rejection, fixture cleanup and one-time-token consumption. The Worker secret and workers.dev exposure were removed/disabled after the run. This is not a physical-device sync test or a complete Production login-cookie test; see `docs/ISOLATED_VALIDATION_WORKER_RESULT_2026-12-07.md`.
+
 ## Known blockers / not yet proven
 
 1. **Physical three-device test:** not run. CI/static contract tests do not prove radio/network behavior, browser lifecycle behavior, or real-world convergence.
