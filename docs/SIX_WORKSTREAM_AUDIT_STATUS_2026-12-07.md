@@ -343,3 +343,14 @@ CI success is engineering validation for this commit, not a production-readiness
 ### Dependency audit detail — CI run 47912619374
 
 The uploaded npm audit JSON artifact was inspected after the successful CI run. It reports **0 vulnerabilities** across 709 dependency entries (545 production, 59 development, 134 optional, 20 peer). This is the registry advisory snapshot at the time of that run; it does not replace ongoing dependency monitoring or application-level security testing.
+
+
+## Repository governance and latest delivery checkpoint — 2026-12-08
+
+- CI run `47913001355` completed successfully on source/documentation commit `1aa36f7dd4e55a7736d77a2f9d3ecbba1c3771d1`: dependency audit, TypeScript, ESLint, full tests, production build, manifest refresh and SHA-256 verification all passed.
+- Pages run `47913001646` completed successfully for PWA build and artifact upload. The deploy job was skipped by the explicit `BILLION_PIN_ROLLOUT_APPROVED` gate; no Pages production deployment occurred.
+- The current `main` head is `3c99ffd8a92db8052fd5e4e081572b14b44e01b6`, a generated delivery-manifest/checksum refresh commit whose parent is the CI-tested `1aa36f7` commit.
+- A read-only GitHub branch metadata check reports `main` as unprotected, with required status checks disabled. This is a repository-governance gap: the CI workflow runs on pushes, but GitHub does not currently enforce passing checks before changes can land on `main`. Configure branch protection or a repository ruleset requiring the CI checks and preventing force-push/deletion before commercial release. No branch protection setting was changed in this audit.
+- The code-search endpoint returned no indexed matches for the exploratory queries in this pass; that is not evidence that the patterns are absent from the repository. No source-code security conclusion is drawn from those empty search results.
+- Existing release blockers remain: staging-only three-device/auth/restore/load acceptance, physical device and accessibility testing, accountant/tax and legal/privacy/support approvals, MFA and legacy-RPC compatibility decisions, alert/incident rehearsal, and explicit owner authorization.
+- No Production Worker, secret, route, binding, deployment, traffic allocation, database ACL, or business data was changed.
