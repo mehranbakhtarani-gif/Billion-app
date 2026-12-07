@@ -482,13 +482,13 @@ export async function saveLocalSnapshot(params: {
   return { ...meta, encryptionStatus: 'encrypted' };
 }
 
-function listLocalSnapshotsRaw(db: IDBDatabase): Promise<LocalBackupSnapshot[]> {
+function listLocalSnapshotsRaw(db: IDBDatabase): Promise<StoredLocalBackupSnapshot[]> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readonly');
     const store = tx.objectStore(STORE_NAME);
     const req = store.getAll();
     req.onsuccess = () => {
-      const rows = (req.result as LocalBackupSnapshot[]) || [];
+      const rows = (req.result as StoredLocalBackupSnapshot[]) || [];
       rows.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
       resolve(rows);
     };
@@ -497,32 +497,55 @@ function listLocalSnapshotsRaw(db: IDBDatabase): Promise<LocalBackupSnapshot[]> 
 }
 
 export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
-  const syncSnap = readSyncCloseSnapshot();
+  const syncSnap = await readSyncCloseSnapshot();
   let db: IDBDatabase | null = null;
   try {
     db = await openBackupDb();
-    const rows = await listLocalSnapshotsRaw(db);
-    // If sync close snapshot is newer than anything in IndexedDB, promote it into IndexedDB.
-    // The localStorage copy remains authoritative if this best-effort promotion fails.
-    if (syncSnap && !rows.some((r) => r.id === syncSnap.id)) {
-      // Never promote a corrupt synchronous fallback into the primary IndexedDB store.
-      if (verifyLocalBackupIntegrity(syncSnap).valid) {
-        await new Promise<void>((resolve) => {
-          const tx = db!.transaction(STORE_NAME, 'readwrite');
-          tx.objectStore(STORE_NAME).put(syncSnap);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
-          tx.onabort = () => resolve();
-        });
+    const storedRows = await listLocalSnapshotsRaw(db);
+    const rows = await Promise.all(storedRows.map((row) => decodeStoredLocalSnapshot(row)));
+
+    // Promote the latest close-slot snapshot only after encrypted persistence and read-back verification.
+    if (syncSnap && !rows.some((row) => row.id === syncSnap.id)) {
+      if (syncSnap.encryptionStatus !== 'unavailable' && verifyLocalBackupIntegrity(syncSnap).valid) {
+        try {
+          const encrypted = await encodeStoredLocalSnapshot(syncSnap);
+          await new Promise<void>((resolve, reject) => {
+            const tx = db!.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(encrypted);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error || new Error('Local backup promotion failed'));
+            tx.onabort = () => reject(tx.error || new Error('Local backup promotion aborted'));
+          });
+          const readBack = await getStoredLocalSnapshot(db, syncSnap.id);
+          const decoded = readBack ? await decodeStoredLocalSnapshot(readBack) : null;
+          if (
+            decoded &&
+            decoded.encryptionStatus === 'encrypted' &&
+            decoded.payloadJson === syncSnap.payloadJson &&
+            decoded.checksum256 === syncSnap.checksum256
+          ) {
+            try {
+              localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(encrypted));
+            } catch {
+              // The verified IndexedDB copy remains available if localStorage is unavailable.
+            }
+            rows.unshift(decoded);
+          } else {
+            rows.unshift(syncSnap);
+          }
+        } catch {
+          rows.unshift(syncSnap);
+        }
+      } else {
+        // Keep unavailable/corrupt fallbacks visible so users can identify and remove them.
+        rows.unshift(syncSnap);
       }
-      // Keep even a corrupt fallback visible so the user can identify and remove it.
-      rows.unshift(syncSnap);
       rows.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
     }
-    return rows.slice(0, MAX_SNAPSHOTS).map(({ payloadJson: _p, ...meta }) => meta);
+    return rows.slice(0, MAX_SNAPSHOTS).map(({ payloadJson: _payload, ...meta }) => meta);
   } catch {
     if (syncSnap) {
-      const { payloadJson: _p, ...meta } = syncSnap;
+      const { payloadJson: _payload, ...meta } = syncSnap;
       return [meta];
     }
     return [];
@@ -532,20 +555,29 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
 }
 
 export async function loadLocalSnapshotRecord(snapshotId: string): Promise<LocalBackupSnapshot | null> {
-  const syncSnap = readSyncCloseSnapshot();
+  const syncSnap = await readSyncCloseSnapshot();
   const matchingFallback = syncSnap?.id === snapshotId ? syncSnap : null;
-  if (matchingFallback && verifyLocalBackupIntegrity(matchingFallback).valid) return matchingFallback;
+  if (
+    matchingFallback &&
+    matchingFallback.encryptionStatus !== 'unavailable' &&
+    verifyLocalBackupIntegrity(matchingFallback).valid
+  ) {
+    return matchingFallback;
+  }
   let db: IDBDatabase | null = null;
   try {
     db = await openBackupDb();
-    const indexedRecord = await new Promise<LocalBackupSnapshot | null>((resolve, reject) => {
-      const tx = db!.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).get(snapshotId);
-      req.onsuccess = () => resolve((req.result as LocalBackupSnapshot | undefined) ?? null);
-      req.onerror = () => reject(req.error || new Error('Local backup read failed'));
-    });
-    // A corrupt localStorage shadow must not mask a valid IndexedDB copy with the same ID.
-    return indexedRecord ?? matchingFallback;
+    const stored = await getStoredLocalSnapshot(db, snapshotId);
+    const indexedRecord = stored ? await decodeStoredLocalSnapshot(stored) : null;
+    // A corrupt or undecryptable localStorage shadow must not mask a valid IndexedDB copy.
+    if (
+      indexedRecord &&
+      indexedRecord.encryptionStatus !== 'unavailable' &&
+      verifyLocalBackupIntegrity(indexedRecord).valid
+    ) {
+      return indexedRecord;
+    }
+    return matchingFallback;
   } catch {
     return matchingFallback;
   } finally {
@@ -561,15 +593,25 @@ export async function loadLocalSnapshotPayload(snapshotId: string): Promise<stri
 }
 
 export async function deleteLocalSnapshot(snapshotId: string): Promise<void> {
-  const syncSnap = readSyncCloseSnapshot();
   let fallbackRemovalFailed = false;
-  if (syncSnap && syncSnap.id === snapshotId) {
-    try {
-      localStorage.removeItem(LAST_CLOSE_KEY);
-      fallbackRemovalFailed = readSyncCloseSnapshot()?.id === snapshotId;
-    } catch {
-      fallbackRemovalFailed = true;
+  try {
+    const raw = localStorage.getItem(LAST_CLOSE_KEY);
+    if (raw) {
+      const stored = JSON.parse(raw) as { id?: unknown };
+      if (stored?.id === snapshotId) {
+        localStorage.removeItem(LAST_CLOSE_KEY);
+        const remaining = localStorage.getItem(LAST_CLOSE_KEY);
+        if (remaining) {
+          try {
+            fallbackRemovalFailed = (JSON.parse(remaining) as { id?: unknown }).id === snapshotId;
+          } catch {
+            fallbackRemovalFailed = true;
+          }
+        }
+      }
     }
+  } catch {
+    fallbackRemovalFailed = true;
   }
 
   let db: IDBDatabase | null = null;
