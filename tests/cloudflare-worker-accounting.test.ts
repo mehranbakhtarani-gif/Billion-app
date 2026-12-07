@@ -410,6 +410,19 @@ const customStatusCall = calls.slice(customStatusCallStart).find((call) => call.
 assert.ok(customStatusCall, 'Worker status probe must use the configured workspace table');
 assert.equal(customStatusCall?.method, 'GET');
 
+const anonStatusResponse = await worker.fetch(
+  request('/api/supabase/status'),
+  { ...env, SUPABASE_SERVICE_ROLE_KEY: 'eyJhbGciOiJub25lIn0.eyJyb2xlIjoiYW5vbiJ9.signature' },
+  context,
+);
+assert.equal(anonStatusResponse.status, 200);
+const anonStatusBody = await anonStatusResponse.json() as { configured?: boolean; connected?: boolean; tableReady?: boolean; errorCode?: string };
+assert.equal(anonStatusBody.configured, true);
+assert.equal(anonStatusBody.connected, true);
+assert.equal(anonStatusBody.tableReady, false, 'Read-only anon keys must not be reported as write-ready');
+assert.equal(anonStatusBody.errorCode, 'INVALID_ANON_KEY');
+
+
 
 
 
