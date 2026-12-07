@@ -2668,6 +2668,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
             <div className="flex gap-2">
               <button
                 type="button"
+                disabled={!statutoryParamsVerified}
                 onClick={() => {
                   try {
                     const { karFile } = buildTaminDskFiles(employees, profile, statutoryMonth, statutoryWorkDays);
@@ -2677,12 +2678,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                     showToast(error instanceof Error ? error.message : 'ساخت فایل DSKKAR00 ناموفق بود.', 'error');
                   }
                 }}
-                className="flex-1 py-2 px-3 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold"
+                className="flex-1 py-2 px-3 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold disabled:opacity-40"
               >
                 دانلود DSKKAR00
               </button>
               <button
                 type="button"
+                disabled={!statutoryParamsVerified}
                 onClick={() => {
                   try {
                     const { worFile } = buildTaminDskFiles(employees, profile, statutoryMonth, statutoryWorkDays);
@@ -2692,7 +2694,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                     showToast(error instanceof Error ? error.message : 'ساخت فایل DSKWOR00 ناموفق بود.', 'error');
                   }
                 }}
-                className="flex-1 py-2 px-3 rounded-lg border border-teal-700 text-teal-800 dark:text-teal-300 font-semibold hover:bg-teal-50 dark:hover:bg-teal-950/30"
+                className="flex-1 py-2 px-3 rounded-lg border border-teal-700 text-teal-800 dark:text-teal-300 font-semibold hover:bg-teal-50 dark:hover:bg-teal-950/30 disabled:opacity-40"
               >
                 دانلود DSKWOR00
               </button>
@@ -2712,12 +2714,17 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
             </div>
             <button
               type="button"
+              disabled={!statutoryParamsVerified}
               onClick={() => {
-                const csv = buildTtmsSalaryCsv(employees, profile, statutoryMonth);
-                downloadTextFile(`TTMS-Salary-${profile.fiscalYear}.csv`, csv, 'text/csv;charset=utf-8');
-                showToast('فایل مالیات حقوق TTMS با موفقیت دریافت شد.');
+                try {
+                  const csv = buildTtmsSalaryCsv(employees, profile, statutoryMonth, statutoryWorkDays);
+                  downloadTextFile(`TTMS-Salary-${profile.fiscalYear}.csv`, csv, 'text/csv;charset=utf-8');
+                  showToast('فایل مالیات حقوق TTMS با موفقیت دریافت شد.');
+                } catch (error) {
+                  showToast(error instanceof Error ? error.message : 'ساخت فایل TTMS ناموفق بود.', 'error');
+                }
               }}
-              className="w-full py-2.5 px-4 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold"
+              className="w-full py-2.5 px-4 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold disabled:opacity-40"
             >
               دریافت فایل مالیات حقوق (CSV / TTMS)
             </button>
@@ -2752,7 +2759,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
             </div>
             <button
               type="button"
+              disabled={!statutoryParamsVerified}
               onClick={() => {
+                try {
                 const inv =
                   invoices.find((i) => i.id === selectedMoadianInvId) ||
                   invoices.find((i) => i.invoiceType === 'sale');
