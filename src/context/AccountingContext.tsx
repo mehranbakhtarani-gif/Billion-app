@@ -84,6 +84,7 @@ import {
   commitStockAdjustmentOperationalTx,
   getOperationalDbStats,
   listPreUpdateSafetyBackups,
+  deletePreUpdateSafetyBackup,
   OP_DB_VERSION,
   type PreUpdateSafetyBackupRecord,
   savePreUpdateSafetyBackup,
@@ -5130,28 +5131,41 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         showToast('بارگذاری نسخه انتخاب‌شده انجام نشد؛ پشتیبان وضعیت فعلی حفظ شده است.');
         return false;
       }
-      if (selected.encryptionStatus === 'legacy_plaintext') {
+      const requiresSafetyMetadataMigration =
+        selected.encryptionStatus === 'legacy_plaintext' ||
+        (selected.encryptionStatus === 'encrypted' && selected.metadata !== undefined && selected.metadata !== null);
+      if (requiresSafetyMetadataMigration) {
         let legacyEncryptedAndVerified = false;
         try {
-          const migrated = await savePreUpdateSafetyBackup(selected, {
-            preserveIds: [currentBackupId],
-          });
+          // Keep the source row intact while a distinct encrypted candidate is written and verified.
+          const migratedId = selected.id + '_enc_migrated_' +
+            Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+          const migrated = await savePreUpdateSafetyBackup(
+            { ...selected, id: migratedId },
+            { preserveIds: [selected.id, currentBackupId] },
+          );
           if (migrated) {
             const refreshed = await listPreUpdateSafetyBackups();
-            const verified = refreshed.find((item) => item.id === selected.id);
-            legacyEncryptedAndVerified = Boolean(
+            const verified = refreshed.find((item) => item.id === migratedId);
+            const candidateVerified = Boolean(
               verified &&
               verified.encryptionStatus === 'encrypted' &&
-              verified.snapshotJson === selected.snapshotJson
+              verified.snapshotJson === selected.snapshotJson &&
+              verified.sha256 === selected.sha256 &&
+              JSON.stringify(verified.metadata ?? null) === JSON.stringify(selected.metadata ?? null)
             );
+            if (candidateVerified) {
+              // The plaintext/partially exposed source is deleted only after independent read-back succeeds.
+              legacyEncryptedAndVerified = await deletePreUpdateSafetyBackup(selected.id);
+            }
           }
         } catch {
           legacyEncryptedAndVerified = false;
         }
         showToast(
           legacyEncryptedAndVerified
-            ? 'نسخه ایمنی بازیابی و نسخه قدیمی آن نیز با رمزنگاری جدید تأیید شد.'
-            : 'بازیابی انجام شد؛ نسخه ایمنی قدیمی هنوز بدون رمزنگاری باقی مانده و باید بعداً مهاجرت شود.',
+            ? 'نسخه ایمنی بازیابی و نسخه رمزگذاری‌شده جایگزین پس از تأیید کامل ثبت شد.'
+            : 'بازیابی انجام شد؛ نسخه منبع حفظ شده است و مهاجرت امن آن هنوز کامل نشده.',
           legacyEncryptedAndVerified ? 'success' : 'warning'
         );
       } else {
