@@ -3826,8 +3826,23 @@ export function planYearEndClosing(input: {
     throw new Error(`سال مالی ${fy} قبلاً بسته و قفل شده است.`);
   }
 
+  const fyPrefix = `${fy}/`;
+  const malformedFiscalYearVouchers = vouchers.filter(
+    (v) =>
+      typeof v.date === 'string' &&
+      v.date.startsWith(fyPrefix) &&
+      !isValidJalaliDate(v.date)
+  );
+  if (malformedFiscalYearVouchers.length > 0) {
+    throw new Error(
+      `امکان بستن سال مالی ${fy} وجود ندارد: ${malformedFiscalYearVouchers.length} سند دارای تاریخ شمسی نامعتبر است.`
+    );
+  }
   const fyVouchers = vouchers.filter(
-    (v) => isValidJalaliDate(v.date) && v.date.startsWith(`${fy}/`)
+    (v) =>
+      typeof v.date === 'string' &&
+      v.date.startsWith(fyPrefix) &&
+      isValidJalaliDate(v.date)
   );
   if (fyVouchers.some((v) => v.voucherType === 'closing' && v.status === 'permanent')) {
     throw new Error(`سند اختتامیه سال مالی ${fy} قبلاً صادر شده است.`);
