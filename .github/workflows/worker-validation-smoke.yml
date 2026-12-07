@@ -22,8 +22,11 @@ jobs:
 
       - name: Run one-time synthetic validation
         run: |
-          response="$(curl --fail --silent --show-error --max-time 60 \
+          http_status="$(curl --silent --show-error --output /tmp/validation.json --write-out '%{http_code}' --max-time 60 \
             https://billion-validation-worker.mehranbakhtarani.workers.dev/validate)"
+          cat /tmp/validation.json
+          test "$http_status" = "200"
+          response="$(cat /tmp/validation.json)"
           printf '%s' "$response" | node -e '
             let data = "";
             process.stdin.on("data", chunk => data += chunk);
