@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T11:29:19.627Z",
+  "generatedAt": "2026-12-07T11:30:13.068Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1415,8 +1415,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 70618,
-      "sha256": "7781cbd51f4b4ed83b1693226d82a2d367af965f0c8a6edad14f9b5c3b5c188a"
+      "bytes": 71304,
+      "sha256": "ef4e6c430032b775432fcc763557dc3eab3f8896c06e5c1b38e0a5d790976c31"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
