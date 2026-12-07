@@ -75,12 +75,20 @@ interface MockChangeEvent {
 }
 
 function createThreeDeviceMockEnv() {
+  const testPin = '123456';
+  const testPepper = 'autonomous-audit-shared-pin-pepper-32bytes';
+  const testSalt = 'aabbccddeeff00112233445566778899';
+  const testHash = crypto.scryptSync(testPin + ':' + testPepper, testSalt, 32, {
+    N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
+  }).toString('hex');
   const env = {
     SUPABASE_URL: 'https://audit-sim.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_audit_sim_key_1234567890abcdef',
     SESSION_SIGNING_SECRET: 'audit_session_signing_secret_32bytes_min_ok',
     DEVICE_ENROLLMENT_SECRET: 'AUDIT-ENROLL-2026',
     ALLOWED_ORIGINS: 'https://mehranbakhtarani-gif.github.io',
+    SHARED_DEVICE_LOGIN_PIN_VERIFIER: 'scrypt$16384$8$1$' + testSalt + '$' + testHash,
+    SHARED_DEVICE_LOGIN_PIN_PEPPER: testPepper,
   };
 
   const trustedDevices = new Map<string, {
@@ -381,16 +389,19 @@ function createThreeDeviceMockEnv() {
   };
 
   const callWorker = async (path: string, method: string, body?: unknown, cookie?: string) => {
+    const requestBody = path === '/api/supabase/auth/device/login' && body && typeof body === 'object'
+      ? { ...(body as Record<string, unknown>), pin: (body as Record<string, unknown>).pin ?? '123456' }
+      : body;
     const headers: Record<string, string> = {
       Origin: 'https://mehranbakhtarani-gif.github.io',
       'X-Requested-With': 'HolooApex',
     };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (requestBody !== undefined) headers['Content-Type'] = 'application/json';
     if (cookie) headers.Cookie = cookie;
     const req = new Request(`https://api.holoo.test${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: requestBody !== undefined ? JSON.stringify(requestBody) : undefined,
     });
     const res = await worker.fetch(req, env, { waitUntil: () => {} });
     const json = await res.json().catch(() => ({}));
