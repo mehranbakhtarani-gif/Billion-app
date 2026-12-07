@@ -479,3 +479,12 @@ Important scope distinctions recorded:
 Official references: GDPR Articles 30, 32–36 and 88 (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/); European Commission DPIA overview (https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/obligations_en); EDPB SME guide (https://www.edpb.europa.eu/sme/be-compliant/be-compliant_en).
 
 No application code, Production configuration, customer data or deployment was changed. The privacy/legal launch gate remains open pending actual owner/counsel inputs and approvals.
+
+
+## Repository governance recheck — 2026-12-08
+
+A fresh read-only GitHub API check of `main` reports `protected: false`; the repository rulesets endpoint returned an empty list (`[]`). The branch-protection detail endpoint is not readable through the current GitHub integration (403), so no additional required-check or force-push settings are inferred from that endpoint. The observable branch flag and empty ruleset list are sufficient to keep branch governance as an open release blocker.
+
+Required owner/admin action outside this integration: protect `main`; require the successful CI workflow/checks for merges; prohibit force-push and branch deletion; require review for security-sensitive changes; and ensure administrators are covered by the policy or document an explicit exception. Recheck the effective rules after configuration. No repository protection settings were changed because the connected integration exposes read-only repository access for these controls.
+
+Current main source includes the GDPR screening worksheet update. Documentation-only CI/Pages runs are being evaluated separately; do not infer the final head SHA is CI-verified until its own run completes.
