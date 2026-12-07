@@ -14,6 +14,7 @@
 import { Voucher } from '../types/accounting';
 import { addIrr, subIrr, sumIrr, toExactIrr } from './moneyMath';
 import { shamsiToDayIndex } from './format';
+import { isValidJalaliDate } from './jalaliCalendar';
 
 export type BankMatchConfidence =
   | 'exact_ref_amount'
@@ -185,7 +186,7 @@ export function parseBankStatementInput(rawText: string): BankStatementLine[] {
           const withdrawalIrr = parseAmountField(
             (r.withdrawalIrr ?? r.withdrawal ?? r.debit ?? r.outflow ?? 0) as string | number
           );
-          if (!date || (depositIrr === 0 && withdrawalIrr === 0)) return null;
+          if (!isValidJalaliDate(date) || (depositIrr === 0 && withdrawalIrr === 0)) return null;
           const balanceRaw = r.balanceIrr ?? r.balance;
           return {
             id: String(r.id || `bnk_${idx + 1}`),
