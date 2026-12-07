@@ -78,10 +78,32 @@ export function getStatutoryParamsForYear(
 ): IranFiscalYearStatutoryParams {
   const cleanYear = String(fiscalYear || '1405').trim();
   const custom = customOverrides?.[cleanYear];
-  if (custom) {
-    return custom;
-  }
   const preset = IRAN_STATUTORY_PRESETS[cleanYear];
+  if (custom) {
+    const defaults = preset ?? {
+      ...IRAN_STATUTORY_PRESETS['1405'],
+      fiscalYear: cleanYear,
+      monthlyHousingAllowanceTaxExemptionIrr: 0,
+      monthlyFoodAllowanceTaxExemptionIrr: 0,
+      childAllowanceTaxExemptionPerChildIrr: 0,
+    };
+    const merged = { ...defaults, ...custom };
+    const hasReviewedAllowanceRules =
+      Number.isSafeInteger(custom.monthlyHousingAllowanceTaxExemptionIrr) &&
+      Number.isSafeInteger(custom.monthlyFoodAllowanceTaxExemptionIrr) &&
+      Number.isSafeInteger(custom.childAllowanceTaxExemptionPerChildIrr);
+    if (!hasReviewedAllowanceRules) {
+      return {
+        ...merged,
+        verifiedByUser: false,
+        verifiedAt: undefined,
+        verificationStatus: 'provisional_needs_confirmation',
+        requiresUserVerification: true,
+        verificationNote: 'پارامترهای ذخیره‌شده پیش از ثبت معافیت‌های مالیاتی مسکن، اقلام مصرفی و حق اولاد هستند؛ مقادیر سال را دوباره بررسی و تأیید کنید.',
+      };
+    }
+    return merged;
+  }
   if (preset) {
     return preset;
   }
