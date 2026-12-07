@@ -97,3 +97,11 @@
 - Database-level synthetic checks passed: unique operation id rejects duplicates; composite workspace/snapshot foreign key rejects cross-workspace restore; valid same-workspace restore event is accepted.
 - All test fixtures were run in a transaction and rolled back. Post-check confirmed zero rows in all five fixture tables.
 - This is a private database constraint/isolation harness only. The Worker still targets the production `public` schema; these tests do not validate live Worker setup/login/scrypt, Supabase Auth, production RPC behavior, or restore handler integration. Do not grant the Worker service role access to this schema or route production traffic to it.
+
+
+### Follow-up: CI contract and Worker isolation boundary — 2026-12-07
+
+- Added `tests/billion-validation-schema.test.ts` to the standard `npm test` chain. It checks that the private schema remains revoked from all API roles, all five fixture tables retain RLS + FORCE RLS, SQL negative-test coverage remains present, and the Production Worker contains no reference or runtime schema override for `billion_validation`.
+- Source inspection confirms the current Worker uses PostgREST endpoints under the default exposed schema and the existing `SUPABASE_SERVICE_ROLE_KEY`; it does not support a dedicated database role or a separately scoped connection. The private schema deliberately grants no USAGE to `service_role`. Therefore pointing the existing Worker at this schema is not currently possible and granting its broad service role access would weaken the isolation guarantee.
+- The private schema is therefore retained as a database-level synthetic constraint harness, not represented as a live Worker staging environment. Auth/scrypt, trusted-device login, sync and restore HTTP integration remain mocked in CI only.
+- Safe next implementation gate: provision a separately scoped database connection identity for the validation schema (or an independently isolated Supabase branch). This requires a dedicated credential and Cloudflare binding; no such credential was created and no Production Worker binding or traffic was changed.
