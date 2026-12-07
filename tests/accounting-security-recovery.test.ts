@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
 import { createHolooSeedData } from '../src/data/holooSeed';
 import {
@@ -45,6 +47,14 @@ const tests: TestCase[] = [];
 function test(name: string, fn: () => void | Promise<void>) {
   tests.push({ name, fn });
 }
+
+// Bank statement reconciliation must never start with synthetic transactions.
+test('Treasury bank reconciliation starts empty and keeps sample CSV as placeholder only', () => {
+  const treasurySource = fs.readFileSync(path.join(process.cwd(), 'src/components/TreasuryView.tsx'), 'utf8');
+  assert.match(treasurySource, /const \\[bankCsvText, setBankCsvText\\] = useState\\(''\\);/);
+  assert.match(treasurySource, /placeholder="1405\\/08\\/22,کارمزد حواله ساتنا,0,18500000"/);
+  assert.doesNotMatch(treasurySource, /useState\\(\\s*'1405\\/08\\/18,واریز تسویه فاکتور فروش نخ/);
+});
 
 // ============================================================================
 // 1. ACCOUNTING ENGINE TESTS
