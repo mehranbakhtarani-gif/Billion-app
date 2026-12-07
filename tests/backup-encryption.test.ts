@@ -23,6 +23,7 @@ const run = async () => {
 
   const encrypted = await encryptBackupJson(plaintext);
   assert.equal(isEncryptedBackupEnvelope(encrypted), true);
+  assert.equal(JSON.parse(encrypted).iterations, 600_000);
   assert.equal(encrypted.includes('Synthetic Confidential Company'), false);
   assert.equal(await decryptBackupJson(encrypted, passphrase), plaintext);
 
