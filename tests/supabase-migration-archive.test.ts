@@ -15,6 +15,18 @@ assert.equal(archive.entry_count, 63);
 assert.equal(archive.entries.length, 63);
 assert.equal(new Set(archive.entries.map((entry) => entry.version)).size, 63);
 
+const replayBaseline = fs.readFileSync(
+  path.join(root, 'supabase/replay/bootstrap/00000000000000_live_rls_auto_enable_baseline.sql'),
+  'utf8',
+);
+assert.match(replayBaseline, /create or replace function public\\.rls_auto_enable\\(\\)/i);
+assert.match(replayBaseline, /returns event_trigger/i);
+assert.match(replayBaseline, /security definer/i);
+assert.match(replayBaseline, /set search_path to 'pg_catalog'/i);
+assert.match(replayBaseline, /create event trigger ensure_rls/i);
+assert.match(replayBaseline, /on ddl_command_end/i);
+assert.match(replayBaseline, /when tag in \\('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO'\\)/i);
+
 assert.throws(
   () => reconstructMigrations(path.join(root, 'supabase/migrations')),
   /Refusing to overwrite the tracked production migration directory/,
