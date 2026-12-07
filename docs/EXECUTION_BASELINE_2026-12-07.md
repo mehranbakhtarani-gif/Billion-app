@@ -370,3 +370,12 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Corrected test commit `17af9e8a42b4950d12a96ba8bf75cb1d15ba00d4` passed CI run **47806404511** and GitHub Pages run **47806404547**. TypeScript, full regression suite, production build, and Pages deployment passed.
 - No production accounting records or database state were read or changed.
 
+
+
+## Stage 1 — balance sheet and cash flow classification regression coverage (2026-12-07)
+
+- Added a fixed-asset / accumulated-depreciation scenario proving that contra-asset credit balances reduce the net carrying value in the balance sheet and preserve Assets = Liabilities + Equity.
+- Added a direct-method cash-flow scenario covering a fixed-asset cash purchase and an owner capital injection. Assertions verify investing outflow, financing inflow, net cash change, closing cash, and reconciliation to GL cash/bank accounts.
+- CI run **47806676562** passed on test commit `37b14741913be2c9f7ee35f2615adcce4b6e4f47`; TypeScript, ESLint, full regression suite, production build, dependency audit, and delivery checksum verification succeeded. GitHub Pages run **47806676688** passed.
+- These are additional regression controls; they do not replace accountant review of statutory presentation or reconciliation against anonymized production-like ledgers.
+
