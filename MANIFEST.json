@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T00:07:15.867Z",
+  "generatedAt": "2026-12-07T00:10:02.958Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -735,8 +735,8 @@
     },
     {
       "path": "src/components/TreasuryView.tsx",
-      "bytes": 133434,
-      "sha256": "b30eddd36e2914325b60d3cbe5ff7ef30318c670189d38bbebd885359f9518f2"
+      "bytes": 133280,
+      "sha256": "ea02deabd22b6c5d5e63a17b7ddf1a6a18fd1110840411e9acc722001e50e235"
     },
     {
       "path": "src/components/UiThemeCustomizerPanel.tsx",
@@ -870,8 +870,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 207139,
-      "sha256": "2cf645be6a5d0347cca10d5813c1b145b1d8bf0470dc3a8893f64362032d7b39"
+      "bytes": 207348,
+      "sha256": "a0d1ea0ad44709a951964b505b64da961392f914022559c28baef5c24887522b"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1080,8 +1080,8 @@
     },
     {
       "path": "src/lib/iranStatutoryParams.ts",
-      "bytes": 11265,
-      "sha256": "d24de9bad6862171c492d8679be0d634449f3b1e4ee04d83b9ad3b1a2653b05f"
+      "bytes": 12035,
+      "sha256": "7216ced38bf867109456a5c790af4d2331df358fab2029ea7444c3f846e7fe2a"
     },
     {
       "path": "src/lib/jalaliCalendar.ts",
@@ -1410,8 +1410,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 52973,
-      "sha256": "952c938be2b4bb79ac11dfbcc6e6d33024652a3265ee70cbfab85278bbf2bc2b"
+      "bytes": 54754,
+      "sha256": "d88540caaf5138c98c516470f1520772c2be0d2f8e6067ab1201998cec6ffced"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
