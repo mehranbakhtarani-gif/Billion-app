@@ -283,7 +283,7 @@ interface AccountingContextValue {
   addEmployee: (emp: Omit<Employee, 'id' | 'ownerId'>) => Promise<void>;
   updateEmployee: (empId: string, patch: Partial<Omit<Employee, 'id' | 'ownerId' | 'personnelCode'>>) => Promise<void>;
   deleteEmployee: (empId: string) => Promise<void>;
-  postMonthlyPayrollVoucher: (monthName: string) => Promise<void>;
+  postMonthlyPayrollVoucher: (monthName: string, periodDays?: number) => Promise<void>;
   paySalariesVoucher: (monthName: string, bankAccountCode: string, amount: number) => Promise<void>;
   addFixedAsset: (asset: Omit<FixedAsset, 'id' | 'ownerId'>) => Promise<void>;
   updateFixedAsset: (assetId: string, patch: Partial<Omit<FixedAsset, 'id' | 'ownerId' | 'assetCode'>>) => Promise<void>;
@@ -2727,8 +2727,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 
   const postMonthlyPayrollVoucher = useCallback(
-    async (monthName: string) => {
+    async (monthName: string, periodDays = 30) => {
       if (!assertPermission('canCreateVoucher') || !assertPermission('canFinalizeVoucher')) return;
+      if (!Number.isInteger(periodDays) || periodDays < 1 || periodDays > 31) {
+        showToast('تعداد روزهای دوره حقوق باید عدد صحیح بین ۱ تا ۳۱ باشد.', 'error');
+        return;
+      }
       const activeEmps = employees.filter((e) => e.active);
       if (activeEmps.length === 0) return;
       try {
@@ -2741,7 +2745,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return;
       }
       const calcs = activeEmps.map((emp) =>
-        calculateEmployeePayroll(emp, profile.fiscalYear, profile.statutoryParamsByYear)
+        calculateEmployeePayroll(emp, profile.fiscalYear, profile.statutoryParamsByYear, periodDays)
       );
       const totalExpense = calcs.reduce((s, c) => s + c.totalEmployerCost, 0);
       const totalNet = calcs.reduce((s, c) => s + c.netPay, 0);
