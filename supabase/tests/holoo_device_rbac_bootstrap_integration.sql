@@ -86,10 +86,10 @@ begin
   begin
     perform public.holoo_enroll_trusted_device(
       'synthetic-rbac-ws',
-      'synthetic-admin-02',
-      'مهران',
+      'synthetic-replay-attempt-02',
+      'احسان',
       repeat('c',64),
-      'admin',
+      'accountant',
       '127.0.0.1',
       repeat('a',64)
     );
