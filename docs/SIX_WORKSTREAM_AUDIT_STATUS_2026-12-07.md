@@ -2,48 +2,86 @@
 
 ## Decision
 
-**Overall release decision: NOT PRODUCTION READY.** The six workstreams have been advanced as far as can be safely verified through repository, CI, Supabase, and Cloudflare access. This is not a production approval. Physical-device testing, browser QA, statutory-accounting sign-off, and the migration-lineage reconciliation still require external evidence or human review.
+**Overall release decision: NOT PRODUCTION READY.** Repository hardening, clean-room migration reconstruction, statutory export safeguards, privacy controls, and automated browser/database tests have advanced. Several external/legal/physical acceptance gates remain open. No Production approval is issued.
 
-All repository changes in this audit are applied directly to `main`. The Production Worker rollout was not changed and remains v35 at 1% / v30 at 99%. No production accounting records were read for test fixtures, modified, or deleted.
+All source changes are committed directly to `main` in `mehranbakhtarani-gif/Billion-app`. The Production Cloudflare Worker and its traffic allocation have not been changed. No Production setup/login/sync/restore POST or destructive business-data test was run.
 
 ## Workstream status
 
-| # | Workstream | Verified completed | Remaining gate |
+| # | Workstream | Completed evidence | Remaining gate |
 |---|---|---|---|
-| 1 | Accounting and architecture | Existing accounting engine, integer-safe monetary boundaries, ledger guards, append-only audit controls, sync/restore regression coverage, and synthetic restore isolation are present. | Full ledger-to-report reconciliation, statutory payroll/tax sign-off by fiscal year, voucher concurrency/reversal and fiscal-close acceptance against approved accounting fixtures. No professional statutory opinion is implied. |
-| 2 | Security and data integrity | 42/42 public tables had RLS enabled at the prior verified catalog check; the isolated synthetic Worker → Edge Function → restricted RPC path passed six checks; one-time token replay was rejected; synthetic rows and tokens are zero after cleanup. Worker CSRF and cross-workspace backup-delete regression tests are present. | One Supabase Security Advisor warning remains on `public.billion_apply_record_batch(...)`: authenticated EXECUTE on SECURITY DEFINER. Function body checks `auth.uid()`, company membership, active device enrollment and record-level RBAC; manual security-owner review is still required. Live setup/login/RBAC/restore tests on the production Worker remain intentionally unrun. |
-| 3 | Performance and reliability | Synthetic restore-event foreign-key index was added; Supabase Performance Advisor now reports zero unindexed-FK findings. CI contains TypeScript, lint, test, build and manifest verification. | No representative cold/warm startup, dashboard, large-ledger, sync latency, memory, storage-quota, reconnect or conflict benchmarks on target hardware. Sixteen unused-index notices are informational and have not been used as grounds to drop indexes. |
-| 4 | UI/UX and PWA | RTL Persian UI and PWA build are present; draft Liquid Glass PR #51 was inspected at metadata/diff level and remains unmerged. | PR #51 is based on an old base commit and explicitly lacks real-browser QA. Chrome/Edge, Firefox, Safari/iOS, Android Chrome, keyboard, contrast, reduced-motion/transparency, and responsive RTL acceptance remain open. |
-| 5 | Product capabilities | Existing modules and regression coverage for sync, snapshots, restore, inventory and accounting workflows were inspected. | A complete business-owner acceptance matrix for bank reconciliation, fiscal close, approvals, permissions, tax exports, management reports and audit trails is not signed off. Any missing feature must be confirmed against real requirements before implementation. |
-| 6 | Commercial release readiness | CI and Pages passed on the preceding verified main checkpoint; isolated synthetic Worker smoke passed; canary and rollback allocation were re-read without changes. | Three physical devices, live service acceptance, backup/restore drill, browser/device QA, monitoring thresholds, rollback rehearsal, legal/privacy/support decisions and final release authorization remain outstanding. |
+| 1 | Accounting, tax and financial controls | Integer-safe money paths, ledger guards, append-only audit controls and sync/restore regressions remain in place. 1404/1405 insurance daily ceilings and 30-day values were corrected. Payroll uses actual period days, DSK exports capped insurable base, and child allowance requires explicit per-employee eligibility. Payroll posting and statutory exports fail closed until accountant sign-off. | Qualified Iranian accountant must approve annual tax/insurance parameters, taxability of allowances, child-allowance entitlement rules, payroll file formats, fiscal close, voucher reversals and ledger/report reconciliation. |
+| 2 | Security, RBAC and data integrity | 42/42 previously audited public tables had RLS enabled. Private `billion_validation` schema has FORCE RLS on five tables and no API-role grants. Worker RPCs are service-role-only. Local integration SQL now covers bootstrap grant, three synthetic device roles, permission denials, batch idempotency and replay mismatch. | Clean-room database integration workflow is running. One legacy authenticated SECURITY DEFINER RPC warning remains intentionally visible. Supabase MFA factors are zero and no app MFA challenge/aal2 flow was found. Legacy RPC compatibility and MFA policy require owner decision. |
+| 3 | Performance and reliability | Playwright browser QA covers Chromium, Firefox, WebKit, mobile/tablet/desktop viewports and three isolated browser contexts. Existing build code-splits major modules and heavy PDF/chart/Excel/P2P/Dexie dependencies. A compressed initial-entry budget is now enforced. | Latest post-change browser/bundle run is pending. No representative large-ledger, sync-latency, memory, storage-quota or reconnect benchmarks on target hardware. |
+| 4 | UI/UX and PWA | RTL Persian PWA and responsive UI are present. Browser smoke automation checks application boot, uncaught runtime errors, horizontal overflow and DOM-content-load budget. Settings now includes statutory review/sign-off and encrypted backup controls. | Latest UI run must pass. Physical Android/iOS/Windows acceptance, keyboard/screen-reader/contrast/reduced-motion audit and detailed usability review remain open. |
+| 5 | Privacy, legal and support | Internal privacy data map, legal release checklist and support incident runbook added. Manual backup exports now use PBKDF2-SHA-256 (310,000 iterations) + AES-256-GCM; legacy plaintext import requires explicit warning/confirmation. | No published privacy notice, terms, DPA, subprocessor register, retention/deletion policy, support contact or SLA exists. Local IndexedDB/localStorage snapshots remain unencrypted at application layer. Legal/privacy counsel and support owner must sign off. |
+| 6 | Commercial release and operations | Production canary and rollback allocation were re-read and left unchanged. CI and Pages passed on commit `a94bceef`; clean-room replay and browser reruns are in progress. | Physical three-device acceptance, isolated live auth/scrypt/restore, domestic network/TURN, attachment storage, recovery drill, monitoring/rollback rehearsal, Moadian certification and final business-owner authorization remain open. |
 
-## Migration lineage finding
+## Migration lineage and reproducible install
 
-The live Supabase migration history contains **63 entries**. The repository currently tracks **26 SQL migration files**. Only the newly added private synthetic validation index migration has an exact filename-version match with its live history entry; the other **62 live history versions** and **25 repository migration prefixes** do not match by exact version identifier. Some names are semantically similar, but name similarity is not proof that SQL bodies, execution order, or resulting schema are equivalent.
+- The live Supabase migration history snapshot contains **63 recorded migrations**.
+- The repository contains **27 tracked SQL migrations**; normalized SQL comparison found 18 exact matches and 9 current files that are changed, consolidated or superseded. The other 45 live history entries do not have one-to-one exact source files in the current migration directory.
+- Clean-room replay exposed a pre-history dependency: Production had an enabled `ensure_rls` DDL event trigger bound to `public.rls_auto_enable()`, which the first live migration revokes but does not create.
+- The live function definition, pinned search path, ACL and trigger behavior are captured in `supabase/migration-history/prehistory-bootstrap.sql` as version `20261123001512`.
+- The reconstruction now creates **64 replay files**: one pre-history bootstrap plus the 63 exact archived live SQL entries. A local `supabase db reset` successfully applied the full chain. The first verification attempt exposed a parser issue, which was corrected; the current workflow also runs synthetic private-schema and RBAC/bootstrap SQL regressions. Final run `47859982221` is in progress.
+- Do not replay this reconstruction against Production, bulk-mark migrations applied, or rewrite live migration history. Use the clean-room output as evidence for source reconciliation only.
 
-This is a material source-of-truth/reproducibility gap. Do not bulk-mark migrations as applied, replay the full repository migration directory against the live database, or rewrite migration history. The safe next action is to build a reviewed mapping of each live migration to its exact SQL source and resulting schema effects, using archived SQL, Git history, and catalog definitions. Until then, a clean-room database reconstruction is not certified.
+Detailed lineage: `docs/MIGRATION_LINEAGE_RECONCILIATION_2026-12-07.md`.
 
-## Supabase findings
+## Security and MFA findings
 
-- Security Advisor: one warning remains for the five-argument `public.billion_apply_record_batch` SECURITY DEFINER function.
-- Performance Advisor: zero unindexed foreign-key findings after the synthetic restore-event index; 16 unused-index informational notices remain. The newly created synthetic index is naturally unused immediately after creation.
-- The private `billion_validation` schema remains isolated from API roles. Synthetic fixture tables and one-time-token table were verified empty after the successful test.
-- The private synthetic index migration is `20261207152712_billion_validation_restore_event_fk_indexes`; it adds only `billion_validation.restore_events(workspace_id, snapshot_id)`.
+- Current Worker RPC path: `holoo_apply_accounting_batch`, `holoo_assert_device_collection_permission`, `holoo_enroll_trusted_device`, and `holoo_provision_workspace_bootstrap_grant` are `SECURITY DEFINER`, use pinned `search_path = pg_catalog, public, pg_temp`, and are executable by `service_role` only.
+- The current Worker calls `holoo_apply_accounting_batch`; no current source reference to the legacy `billion_apply_record_batch` was found.
+- The five-argument `billion_apply_record_batch` SECURITY DEFINER function still grants EXECUTE to `authenticated`. This is the single remaining Supabase Security Advisor warning. It has not been revoked because a complete legacy-client compatibility check has not been completed.
+- `auth.mfa_factors` currently contains zero factors; no app MFA enrollment/challenge/TOTP/aal2 flow was found. MFA is **not implemented or verified**.
 
-## Cloudflare and release safety
+Detailed review: `docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md`.
 
-- Production Worker `holoo-apex-api` remains at v35 **1%** / v30 **99%**.
-- The isolated validation Worker is retained as a script but its public workers.dev subdomain is disabled; its temporary secret was deleted.
-- Supabase Edge Function JWT verification was restored to `true`.
-- No Production setup/login/sync/restore POST, traffic ramp, secret rotation, or live business-data mutation was performed.
+## Payroll and e-invoice safety
 
-## Required closeout evidence
+- 1404: daily insurance ceiling basis 24,245,592 IRR; 30-day cap 727,367,760 IRR.
+- 1405: daily minimum wage basis 5,541,850 IRR; daily insurance ceiling 38,792,950 IRR; 30-day cap 1,163,788,500 IRR; child allowance preset 16,625,550 IRR per eligible child.
+- DSK/TTMS use an explicit 1–31 day period input. DSK exports `insurableBase`, not gross pay. Employee child count alone no longer triggers allowance; eligibility must be manually confirmed against currently effective rules.
+- Official payroll exports and payroll voucher posting are blocked until the company accountant confirms the fiscal-year values in Settings.
+- Moadian JSON is labelled `BILLION-MOADIAN-DRAFT-NOT-VALIDATED` and `submissionReady: false`; it is not certified against the current official schema/sandbox and must not be submitted.
 
-1. Reconcile all 63 live migration history entries to exact source SQL and a reproducible schema baseline.
-2. Have the security owner review the remaining SECURITY DEFINER RPC warning and document the intended authenticated execution boundary.
-3. Run accounting acceptance against approved synthetic books and have a qualified accounting/tax reviewer approve statutory parameters and reports.
-4. Execute the full three-device and real-browser matrix on the intended target hardware and browsers.
-5. Measure performance against agreed thresholds and document monitoring/rollback rehearsal.
-6. Obtain business-owner, privacy/legal, support and release-owner sign-off.
+Detailed checklist: `docs/LEGAL_DOCUMENTS_RELEASE_CHECKLIST_2026-12-07.md`.
 
-**No percentage of Production readiness is claimed until these gates have evidence.**
+## Privacy, support and backup state
+
+- Manual backup files are encrypted with AES-256-GCM; PBKDF2-SHA-256 uses 310,000 iterations, random salt and IV. The passphrase stays in memory for the session and is not recoverable by support.
+- System reset now stops if the encrypted backup download did not complete.
+- Legacy plaintext backup import requires explicit confirmation.
+- Automatic local browser snapshots remain unencrypted at the application layer; this is documented as an outstanding privacy/security limitation.
+- No public privacy notice, terms, DPA, retention/deletion workflow, official support contact or SLA has been supplied.
+
+Detailed records: `docs/PRIVACY_DATA_MAP_2026-12-07.md` and `docs/SUPPORT_RUNBOOK_2026-12-07.md`.
+
+## Cloudflare and Production safety
+
+- Production Worker: `holoo-apex-api`.
+- Current rollout: v35 at **1%** / v30 at **99%**.
+- The v35 Preview inherits the Production `SUPABASE_SERVICE_ROLE_KEY` binding and is not an isolated staging environment. Do not invoke setup/login/sync/restore mutations on it.
+- No Production secret, route, deployment, binding or traffic allocation was changed during this audit.
+
+## Current CI checkpoints
+
+- CI run **47859982314** passed on commit `a94bceef`, including the standard test/build pipeline.
+- GitHub Pages build/deploy run **47859982193** passed on the same commit.
+- Supabase clean-room replay run **47859982221** is in progress, including the 64-migration replay and synthetic SQL tests.
+- Browser QA run **47860202120** is in progress after reverting the vendor split that inflated the entry chunk; the budget now measures compressed entry bytes (200 KiB gzip).
+
+## Final release gate
+
+Production remains **NOT PRODUCTION READY** until all of the following are evidenced:
+
+1. Clean-room migration replay and synthetic DB/RBAC tests pass on the final workflow run.
+2. MFA policy is decided and, if required, implemented and tested.
+3. Legacy authenticated SECURITY DEFINER RPC compatibility is reviewed and documented.
+4. Qualified accountant approves statutory parameters and payroll rules.
+5. Official Moadian schema is validated through an authorized sandbox/certified route.
+6. Physical acceptance passes on two Android devices and one Windows laptop, including offline LAN, conflict, reconnect, restore and revocation.
+7. Performance, accessibility, privacy/legal, support/SLA and rollback evidence is complete.
+8. Business owner and release owner explicitly authorize Production.
+
+No readiness percentage is claimed while these gates remain open.
