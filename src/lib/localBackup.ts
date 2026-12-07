@@ -416,17 +416,18 @@ export async function loadLocalSnapshotPayload(snapshotId: string): Promise<stri
 
 export async function deleteLocalSnapshot(snapshotId: string): Promise<void> {
   const syncSnap = readSyncCloseSnapshot();
-  let fallbackDeleted = false;
+  let fallbackRemovalFailed = false;
   if (syncSnap && syncSnap.id === snapshotId) {
     try {
       localStorage.removeItem(LAST_CLOSE_KEY);
-      fallbackDeleted = readSyncCloseSnapshot() === null;
+      fallbackRemovalFailed = readSyncCloseSnapshot()?.id === snapshotId;
     } catch {
-      // IndexedDB may still contain the requested snapshot.
+      fallbackRemovalFailed = true;
     }
   }
 
   let db: IDBDatabase | null = null;
+  let databaseDeletionFailed = false;
   try {
     db = await openBackupDb();
     await new Promise<void>((resolve, reject) => {
@@ -436,15 +437,16 @@ export async function deleteLocalSnapshot(snapshotId: string): Promise<void> {
       tx.onerror = () => reject(tx.error || new Error('Local backup deletion failed'));
       tx.onabort = () => reject(tx.error || new Error('Local backup deletion aborted'));
     });
-  } catch (error) {
-    if (!fallbackDeleted) {
-      throw error instanceof Error ? error : new Error('Local backup deletion failed');
-    }
+  } catch {
+    databaseDeletionFailed = true;
   } finally {
     db?.close();
   }
-}
 
+  if (fallbackRemovalFailed || databaseDeletionFailed) {
+    throw new Error('Local backup deletion was incomplete; one or more local copies may remain.');
+  }
+}
 export function downloadBackupFileToDevice(payloadJson: string, fiscalYear: string): void {
   const stamp = getTodayShamsi().replace(/\//g, '-');
   const blob = new Blob([payloadJson], { type: 'application/json;charset=utf-8' });
