@@ -55,3 +55,16 @@ GitHub Pages success is not a production release approval.
 Overall execution estimate remains **59% complete / 41% remaining**. No progress increase is claimed because positive live RBAC testing, clean-room migration replay, Worker Preview parity, physical-device/browser QA, statutory sign-off, and commercial/legal gates remain open.
 
 Production remains **NOT APPROVED / NOT PRODUCTION READY**.
+
+
+## Worker configuration and Preview-readiness inventory
+
+A read-only settings review of the production Worker confirmed the following configuration metadata (secret values were not requested or exposed):
+- Compatibility date: `2026-11-27`; compatibility flag: `nodejs_compat`; usage model: `standard`.
+- Production bindings: `SUPABASE_URL` (plain text) and `SUPABASE_SERVICE_ROLE_KEY` (secret binding). The secret-name inventory contains only `SUPABASE_SERVICE_ROLE_KEY`.
+- Cron schedule: `0 */6 * * *`, matching the checked-in `worker/wrangler.toml` schedule.
+- The checked-in Worker source references optional `NETARZ_FX_API_KEY`, `ALLOWED_ORIGINS`, `SESSION_SIGNING_SECRET`, `SUPABASE_TABLE_NAME`, and `SUPABASE_AUDIT_TABLE_NAME`. The session signer has a documented derivation fallback from the Supabase service key; table names have code defaults; additional origins are optional. Selecting the NetArz FX provider without `NETARZ_FX_API_KEY` intentionally returns a configuration error. The legacy shared enrollment secret is explicitly rejected as an enrollment credential.
+
+This inventory is not proof of complete runtime compatibility: production currently runs a materially different source revision. In particular, the deployed build's isolate-local rate-limit fallback must be removed, then the candidate must pass the Worker integration suite against mocked Supabase success, denial, malformed RPC response, timeout, and outage cases. A non-production Preview also needs a separately provisioned test Supabase project/credentials and explicit confirmation of bindings before any version upload. No Preview version was uploaded or created, no production secret was read, and no Cloudflare resource was modified in this pass.
+
+The Pages workflow for the preceding parity-document commit completed successfully: build and deploy jobs both concluded `success` (run `47817131151`).
