@@ -1,0 +1,67 @@
+name: Supabase migration clean-room replay
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/migration-history/**"
+      - "scripts/reconstruct-supabase-migrations.mjs"
+      - "tests/supabase-migration-archive.test.ts"
+      - ".github/workflows/supabase-migration-replay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migration-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Create disposable local Supabase project
+        shell: bash
+        run: |
+          mkdir -p .migration-replay
+          cd .migration-replay
+          supabase init
+          cd ..
+          node scripts/reconstruct-supabase-migrations.mjs "$GITHUB_WORKSPACE/.migration-replay/supabase/migrations"
+
+      - name: Start disposable local Supabase stack
+        working-directory: .migration-replay
+        run: supabase start
+
+      - name: Replay and verify all recorded migrations
+        working-directory: .migration-replay
+        shell: bash
+        run: |
+          supabase db reset
+          supabase migration list > ../migration-replay-list.txt
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const output = fs.readFileSync('../migration-replay-list.txt', 'utf8');
+          const versions = output.split(/\r?\n/).filter((line) => /^\s*\d{14}\s/.test(line));
+          if (versions.length !== 63) {
+            process.stderr.write(output);
+            throw new Error(`Expected 63 replayed migrations, found ${versions.length}`);
+          }
+          process.stdout.write(`Clean-room replay applied ${versions.length} migrations.\\n`);
+          NODE
+
+      - name: Stop disposable local Supabase stack
+        if: always()
+        working-directory: .migration-replay
+        run: supabase stop --no-backup
