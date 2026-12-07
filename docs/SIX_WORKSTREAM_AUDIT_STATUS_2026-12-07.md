@@ -399,3 +399,22 @@ Remediation on `main`:
 - Added `tests/moadian-qr-safety.test.ts` to the full `npm test` sequence. It asserts no SVG pseudo-code, no local ID synthesis in invoice workflows, the explicit missing-ID disclosure, and the fail-closed generator.
 
 This remediation does not implement the official Moadian API, sandbox certification, or standards-compliant QR generation. Existing historical invoice metadata is not rewritten or deleted; previously stored IDs are labeled unverified and require reconciliation against the official platform. Accountant/tax advisor verification of annual parameters and official payload schema remains mandatory. No Production database data or statutory submissions were changed.
+
+
+## Payroll statutory-base remediation — 2026-12-08
+
+The payroll review identified three implementation gaps against the 1405 statutory sources: eligible child allowance was included in the insurable wage base; approved housing/household-consumption/child allowances were included in the payroll tax base; and the TTMS salary CSV independently reconstructed taxable income instead of exporting the payroll engine's computed value.
+
+Implemented on `main`:
+- Insurable wage now excludes eligible child allowance while retaining housing, household-consumption and overtime amounts in the insurance base; the official daily ceiling still applies to the actual period days.
+- 1405 taxable income now excludes approved monthly housing allowance up to 9,000,000 IRR, household-consumption allowance up to 22,000,000 IRR, and eligible child allowance up to the configured per-child cap. The employee insurance share is then deducted from the taxable base.
+- TTMS CSV now exports `PayrollCalculation.taxableIncome`, avoiding a second, inconsistent formula.
+- Statutory settings expose all three exemption caps for accountant review. 1404 and unknown/future-year defaults are explicit zero until that year's rules are entered and verified.
+- Previously stored custom statutory profiles missing the new fields are merged with year defaults but forcibly downgraded to provisional, invalidating prior approval and blocking official exports until the accountant re-reviews and approves them.
+- Regression tests cover the insurance exclusion, 1405 tax exemptions, TTMS output parity and legacy-profile reapproval.
+
+Source references reviewed: Social Security 1405 wage-base circular (7 Ordibehesht 1405), including 7× daily minimum-wage ceiling and the 22m food / 9m housing / 5m marriage allowances subject to insurance; Tax Administration circular `200/1405/59` dated 27 Mehr 1405, clarifying customary approved housing, family/child and household-consumption benefits as non-taxable. The child/family allowance insurance exclusion follows the Social Security contribution rules. Useful reproduced source texts: https://hoghogh.ai/circulars/c-37c3a40f and https://www.ekhtebar.ir/بخشنامه-معافیت-مالیاتی-حق-مسکن-و-حق-اولاد-کارمندان/ .
+
+**Remaining payroll scope:** the Employee model does not yet represent the 5,000,000 IRR monthly marriage allowance (حق تأهل) specified for 1405, so payroll gross pay and insurance can still be understated for eligible married employees. It needs an explicit employee eligibility/input field and tax treatment confirmed by the accountant. The 1405 tax circular's effective-date/retroactivity must also be confirmed before recalculating earlier monthly periods. The 1405 values remain provisional and official DSK/TTMS exports stay blocked until the company accountant verifies the year's settings.
+
+Latest full CI passed on source commit `cc5cedeb9ea894681cf9562d26bba3835c268af9`: dependency audit, TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification. Pages artifact build/upload also passed; deploy remained skipped by the explicit release approval gate. Automated delivery-manifest refresh advanced main to `a59d7fa42124392631a6cb81e35c3b90944cb412`. No Production database, payroll records, tax submissions, Worker, secrets, routes, bindings or traffic allocations were changed.
