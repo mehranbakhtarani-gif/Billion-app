@@ -22,7 +22,7 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     verificationStatus: 'provisional_needs_confirmation',
     requiresUserVerification: true,
     verificationNote:
-      'نرخ مالیات حقوق پلکانی و ارزش افزوده ۱۰٪ بر اساس قانون بودجه ۱۴۰۴ تنظیم شده است؛ سقف دستمزد مشمول بیمه و حق اولاد را مطابق بخشنامه نهایی شورای عالی کار ۱۴۰۴ کنترل یا ویرایش کنید.',
+      'نرخ مالیات حقوق پلکانی و ارزش افزوده ۱۰٪ بر اساس قانون بودجه ۱۴۰۴ تنظیم شده است. سقف بیمه بر مبنای ۷ برابر حداقل مزد روزانه و حق اولاد بر مبنای ۳ برابر حداقل مزد روزانه محاسبه شده‌اند؛ شرایط استحقاق هر کارمند همچنان باید جداگانه احراز شود.',
     vatRate: 0.1,
     monthlyTaxExemptionIrr: 240_000_000, // 24 میلیون تومان ماهانه (288 میلیون تومان سالانه)
     monthlyTaxBrackets: [
@@ -34,7 +34,8 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     ],
     employeeInsuranceRate: 0.07,
     employerInsuranceRate: 0.23, // 20% کارفرما + 3% بیمه بیکاری
-    insurableWageCeilingIrr: 727_366_850, // برآورد ۷ برابر حداقل مزد ماهانه ۱۴۰۴ — قابل ویرایش مطابق بخشنامه رسمی تأمین اجتماعی
+    insurableWageCeilingIrr: 727_367_760, // ۷ × ۳,۴۶۳,۶۵۶ ریال حداقل مزد روزانه × ۳۰ روز
+    insurableWageCeilingDailyIrr: 24_245_592,
     childAllowancePerChildIrr: 10_390_968, // ۳ برابر حداقل مزد روزانه ۱۴۰۴ — قابل ویرایش مطابق مصوبه شورای عالی کار
     overtimeMultiplier: 1.4, // ماده ۵۹ قانون کار
     monthlyWorkingHoursBase: 220, // مبنای ساعات کار ماهانه قانون کار
@@ -48,7 +49,7 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     verificationStatus: 'provisional_needs_confirmation',
     requiresUserVerification: true,
     verificationNote:
-      'سقف معافیت حقوق (۴۰۰ میلیون ریال ماهانه)، پله‌های مالیاتی ۱۰٪ تا ۳۰٪ و ارزش افزوده ۱۰٪ مطابق قانون بودجه ۱۴۰۵ است. مبلغ دقیق سقف دستمزد مشمول بیمه و حق اولاد ۱۴۰۵ را مطابق بخشنامه رسمی شورای عالی کار و سازمان تأمین اجتماعی در تنظیمات سال مالی تأیید/به‌روزرسانی کنید.',
+      'سقف معافیت حقوق (۴۰۰ میلیون ریال ماهانه)، پله‌های مالیاتی ۱۰٪ تا ۳۰٪ و ارزش افزوده ۱۰٪ مطابق احکام بودجه ۱۴۰۵ است. حداقل مزد روزانه ۵,۵۴۱,۸۵۰ ریال، سقف روزانه بیمه ۷ برابر آن و حق اولاد ۳ برابر آن محاسبه شده‌اند؛ پیش از خروجی رسمی، بخشنامه نهایی و شرایط استحقاق هر کارمند را با حسابدار مسئول تطبیق دهید.',
     vatRate: 0.1,
     monthlyTaxExemptionIrr: 400_000_000, // 40 میلیون تومان ماهانه (480 میلیون تومان سالانه)
     monthlyTaxBrackets: [
@@ -60,8 +61,9 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     ],
     employeeInsuranceRate: 0.07,
     employerInsuranceRate: 0.23, // 20% کارفرما + 3% بیمه بیکاری
-    insurableWageCeilingIrr: 950_000_000, // مقدار پیش‌فرض قابل تنظیم — نیازمند تطبیق با بخشنامه رسمی دستمزد ۱۴۰۵
-    childAllowancePerChildIrr: 14_000_000, // مقدار پیش‌فرض قابل تنظیم — نیازمند تطبیق با مصوبه شورای عالی کار ۱۴۰۵
+    insurableWageCeilingIrr: 1_163_788_500, // ۷ × ۵,۵۴۱,۸۵۰ ریال حداقل مزد روزانه × ۳۰ روز
+    insurableWageCeilingDailyIrr: 38_792_950, // ۷ × حداقل مزد روزانه ۱۴۰۵
+    childAllowancePerChildIrr: 16_625_550, // ۳ × حداقل مزد روزانه ۱۴۰۵ (ماده ۸۶ قانون تأمین اجتماعی)
     overtimeMultiplier: 1.4,
     monthlyWorkingHoursBase: 220,
   },
@@ -181,11 +183,42 @@ export function validateStatutoryParams(params: IranFiscalYearStatutoryParams): 
   ) {
     errors.push('نرخ بیمه سهم کارفرما نامعتبر است.');
   }
-  if (!Number.isFinite(params.insurableWageCeilingIrr) || params.insurableWageCeilingIrr <= 0) {
-    errors.push('سقف دستمزد مشمول بیمه باید بزرگ‌تر از صفر باشد.');
+  if (!Number.isSafeInteger(params.insurableWageCeilingIrr) || params.insurableWageCeilingIrr <= 0) {
+    errors.push('سقف دستمزد مشمول بیمه باید عدد صحیح ریالی امن و بزرگ‌تر از صفر باشد.');
+  }
+  if (params.insurableWageCeilingDailyIrr !== undefined) {
+    if (!Number.isSafeInteger(params.insurableWageCeilingDailyIrr) || params.insurableWageCeilingDailyIrr <= 0) {
+      errors.push('سقف روزانه دستمزد مشمول بیمه باید عدد صحیح ریالی امن و بزرگ‌تر از صفر باشد.');
+    } else if (params.insurableWageCeilingIrr !== params.insurableWageCeilingDailyIrr * 30) {
+      errors.push('سقف ماهانه بیمه باید دقیقاً معادل ۳۰ برابر سقف روزانه باشد.');
+    }
   }
   errors.push(...validatePayrollTaxBrackets(params.monthlyTaxExemptionIrr, params.monthlyTaxBrackets));
   return errors;
+}
+
+
+/**
+ * Blocks statutory file generation until a company accountant explicitly confirms
+ * the fiscal-year values. Payroll previews remain available, but official exports
+ * must never silently use provisional annual parameters.
+ */
+export function assertStatutoryParamsVerified(
+  params: IranFiscalYearStatutoryParams,
+  outputName = 'خروجی رسمی'
+): void {
+  const errors = validateStatutoryParams(params);
+  if (errors.length > 0) {
+    throw new Error(`پارامترهای قانونی سال مالی ${params.fiscalYear} نامعتبر است: ${errors.join(' ')}`);
+  }
+  if (
+    params.verifiedByUser !== true ||
+    params.verificationStatus !== 'verified' ||
+    params.requiresUserVerification !== false ||
+    !params.verifiedAt
+  ) {
+    throw new Error(`صدور ${outputName} متوقف شد: پارامترهای قانونی سال مالی ${params.fiscalYear} هنوز توسط حسابدار شرکت تأیید نشده‌اند. ابتدا بخش «تأیید پارامترهای قانونی» را در تنظیمات تکمیل کنید.`);
+  }
 }
 
 /**
