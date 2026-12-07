@@ -3,6 +3,8 @@ import {
   CheckCircle2,
   FolderOpen,
   HardDrive,
+  Eye,
+  EyeOff,
   KeyRound,
   Laptop,
   Network,
@@ -20,12 +22,13 @@ export const MeshInitialSetupModal: React.FC<{
     localMesh.selectedPeerId || 'holoo-mesh-mehran-laptop'
   );
   const [passphraseInput, setPassphraseInput] = useState(localMesh.meshPassphrase);
+  const [showPassphrase, setShowPassphrase] = useState(false);
 
   if (!localMesh.needsInitialSetup) return null;
 
   const handleConfirm = async (pickFolderAfter: boolean) => {
-    if (passphraseInput.trim().length >= 4 && passphraseInput.trim() !== localMesh.meshPassphrase) {
-      localMesh.updateMeshPassphrase(passphraseInput.trim());
+    if (passphraseInput.trim() !== localMesh.meshPassphrase) {
+      if (!localMesh.updateMeshPassphrase(passphraseInput.trim())) return;
     }
     localMesh.selectDevicePeerRole(chosenPeer);
     if (pickFolderAfter) {
@@ -116,15 +119,28 @@ export const MeshInitialSetupModal: React.FC<{
               <KeyRound className="w-3.5 h-3.5 text-teal-600" />
               <span>۲. کلید امنیتی مشترک شبکه ۳ دستگاه (باید در هر ۳ دستگاه یکسان باشد)</span>
             </label>
-            <input
-              id="mesh-shared-passphrase"
-              type="text"
-              value={passphraseInput}
-              onChange={(e) => setPassphraseInput(e.target.value)}
-              dir="ltr"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-code text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/30"
-              placeholder="holoo-apex-private-mesh"
-            />
+            <div className="relative">
+              <input
+                id="mesh-shared-passphrase"
+                type={showPassphrase ? 'text' : 'password'}
+                autoComplete="new-password"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={passphraseInput}
+                onChange={(e) => setPassphraseInput(e.target.value)}
+                dir="ltr"
+                className="w-full px-3 py-2 pl-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-code text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                placeholder="حداقل ۱۲ کاراکتر با تنوع کافی"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassphrase((visible) => !visible)}
+                aria-label={showPassphrase ? 'پنهان‌کردن کلید امنیتی' : 'نمایش کلید امنیتی'}
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
+              >
+                {showPassphrase ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           {/* Step 3: Local Folder Explanation */}
