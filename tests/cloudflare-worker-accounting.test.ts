@@ -943,6 +943,38 @@ try {
   assert.equal(legacyMeBody.authSource, 'supabase_workspace');
   assert.equal(legacyMeBody.workspaceId, 'legacy_test');
 
+  // Legacy workspace sessions must remain usable by the old snapshot, pull, and backup APIs.
+  const legacyPull = await worker.fetch(
+    request('/api/supabase/pull', 'GET', undefined, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacyPull.status, 200, 'Legacy workspace session must authenticate snapshot pull');
+  assert.equal(((await legacyPull.json()) as { found?: boolean }).found, false,
+    'An empty legacy workspace must return a clean not-found snapshot result');
+
+  const legacyBackups = await worker.fetch(
+    request('/api/supabase/backups', 'GET', undefined, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacyBackups.status, 200, 'Legacy workspace session must authenticate cloud backup listing');
+  assert.deepEqual(((await legacyBackups.json()) as { backups?: unknown[] }).backups, []);
+
+  const legacySyncWithoutCsrf = await worker.fetch(
+    request('/api/supabase/sync', 'POST', { snapshotJson: '{}' }, legacyLoginCookie, true),
+    env,
+    context,
+  );
+  assert.equal(legacySyncWithoutCsrf.status, 403, 'Legacy snapshot sync must retain CSRF protection');
+
+  const legacySyncEmpty = await worker.fetch(
+    request('/api/supabase/sync', 'POST', {}, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacySyncEmpty.status, 400, 'Legacy snapshot sync must recognize the authenticated session before payload validation');
+
   // Existing Express installations may use an explicit SUPABASE_SESSION_SECRET.
   const explicitSessionSecret = 'legacy-explicit-session-secret-0123456789';
   const explicitPayload = Buffer.from(JSON.stringify({
