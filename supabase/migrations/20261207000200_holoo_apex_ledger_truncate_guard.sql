@@ -1,3 +1,44 @@
+-- This forward-only migration targets a live schema whose authoritative
+-- historical DDL is not fully represented in the checked-in migration directory.
+-- Fail before any DDL if the required live objects are absent.
+DO $preflight$
+DECLARE
+  v_signature text;
+  v_required_functions text[] := ARRAY[
+    'public.holoo_safe_reset_workspace(text,text,text)',
+    'public.holoo_apply_accounting_batch(text,text,uuid,text,jsonb)',
+    'public.holoo_apply_accounting_record_mutation(text,text,uuid,text,text,text,text,bigint,jsonb,text,bigint)',
+    'public.holoo_assert_device_collection_permission(text,text,text,text)',
+    'public.holoo_assert_device_workspace_role(text,text,text[])',
+    'public.holoo_check_and_increment_rate_limit(text,integer,integer)',
+    'public.holoo_create_workspace_snapshot(text,text,text,jsonb,text,integer,integer,integer,integer,integer)',
+    'public.holoo_enroll_trusted_device(text,text,text,text,text,text,text)',
+    'public.holoo_is_tenant_member(text)',
+    'public.holoo_provision_workspace_bootstrap_grant(text,text,text,integer)',
+    'public.holoo_reserve_voucher_number(text,text,bigint,text,uuid,text)',
+    'public.holoo_reserve_voucher_number(text,text,bigint,text)',
+    'public.holoo_save_workspace_extensions(text,text,jsonb)',
+    'public.holoo_save_workspace_extensions(text,text,jsonb,bigint)'
+  ];
+BEGIN
+  IF to_regclass('public.holoo_apex_ledger_journals') IS NULL
+     OR to_regclass('public.holoo_apex_ledger_lines') IS NULL
+     OR to_regclass('public.holoo_apex_audit_log') IS NULL THEN
+    RAISE EXCEPTION 'required_holoo_ledger_schema_missing'
+      USING ERRCODE = '55000',
+            HINT = 'Reconcile and apply the authoritative historical schema migrations before this forward-only remediation.';
+  END IF;
+
+  FOREACH v_signature IN ARRAY v_required_functions LOOP
+    IF to_regprocedure(v_signature) IS NULL THEN
+      RAISE EXCEPTION 'required_holoo_function_missing: %', v_signature
+        USING ERRCODE = '55000',
+              HINT = 'Reconcile and apply the authoritative historical schema migrations before this forward-only remediation.';
+    END IF;
+  END LOOP;
+END;
+$preflight$;
+
 -- Harden append-only posted ledgers against privileged accidental or compromised-role mutation.
 -- This is a forward remediation only; it does not reconstruct historical live-only migrations.
 CREATE OR REPLACE FUNCTION public.holoo_apex_reject_ledger_mutation()
