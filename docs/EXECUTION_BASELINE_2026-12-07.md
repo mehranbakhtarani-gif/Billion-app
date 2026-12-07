@@ -525,3 +525,34 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Commits: focus management `13819bc76a1faf2efe0491dd2d50072e22784d44`; keyboard regression test `80ca3cd4777790e51757371515f22c75a69f6bc6`; passphrase toggle semantics `2db3f8205c494dd5e81cd6e3bcc803f41fdfe925`; toggle regression test `3a6fc28a9189a687d2b3857ad1503154c34b08a1`.
 - Verification: CI run `47824057908` passed (focus-management and release-readiness correction); CI run `47824331227` passed (passphrase toggle semantics); Pages run `47824057876` and `47824331266` both completed build and deployment successfully.
 - No production Worker, Supabase data, or traffic configuration was changed by this follow-up.
+
+
+## Browser QA and Worker auth-state route parity — 2026-12-07
+
+### Live PWA browser acceptance — first pass
+
+- Chromium loaded the deployed GitHub Pages PWA successfully (HTTP 200). Checked 390×844, 844×390, 768×1024, and 1440×900. No horizontal document overflow was observed at any viewport.
+- The first-run mesh setup dialog exposed `role=dialog`, `aria-modal=true`, and its `aria-labelledby` target at each viewport.
+- Interactive checks confirmed initial focus inside the dialog; Shift+Tab and Tab remain within the dialog; Escape dismisses it and restores focus to the prior connected element; the shared-key visibility control changes the input to text and exposes `aria-pressed=true`.
+- This is a targeted browser smoke pass, not complete WCAG acceptance. Screen-reader testing, 200% zoom, measured contrast, offline/update flows, performance metrics, and physical-device acceptance remain open.
+
+### Network trace and remediation
+
+- The browser trace identified a genuine HTTP 501: `GET /api/supabase/auth/state?workspaceId=atlasris_main`. The client calls this during independent Supabase workspace setup. `server.ts` implemented the read-only preflight, but `worker/index.js` did not, causing the Worker to fall through to `API_NOT_MIGRATED`.
+- Implemented the Worker route as GET-only, validates the workspace slug, queries only `owner_id,updated_at` with `limit=1`, and returns only `workspaceId` and `initialized`. No passcode hash is returned and no data is written.
+- Added regression coverage for response status/body, configured workspace table lookup, exact auth-owner key, and GET-only behavior.
+- Main commits: test `1e33f86a32c97dc025e24a55ae8649ab711744a1`; implementation `b76b6743356e5081f2b0c1b75748261e29813032`; automated manifest refresh `a8b873570fcb6f5e7033743e28f080c5f1cbc3f4`.
+- CI run `47825835858` passed dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. Pages run `47825835734` passed build and deployment.
+- Other traced requests: same-origin `/api/health` HTTP 404 is the optional-backend discovery probe on static Pages; 401 responses from presence/workspace-extension endpoints occur before device authentication. These are not treated as successful authenticated flows.
+
+### Cloudflare Preview-only version
+
+- Uploaded Worker version 31 (`8ca0350e-ba77-40ca-9ba8-11f816a5d9b9`) and aliased version 32 (`16499b4d-29db-4675-b5c8-0004044dfc7d`) from commit `b76b6743356e5081f2b0c1b75748261e29813032`.
+- Version 32 carries alias `main-readonly-validation` and explicitly has an empty bindings list. It contains no Supabase URL/key, secrets, cron, or Production routes. The upload created versions only; it did not create a deployment or shift traffic.
+- Re-checked active Production deployment: deployment `02c1f2f6-4b7c-4f97-a642-a16b10e8b041` still routes 100% traffic to v30 `fb4035b1-ca70-4dfb-bd26-d47144eef0ad`; its own version metadata still retains its existing bindings. No Production Worker traffic/configuration or Supabase data was changed by the version uploads.
+- Preview endpoint smoke test for the new alias is pending; a first guessed version-prefix URL returned 404 and must not be used. The existing alias URL is known from the earlier Preview milestone, but the latest version's endpoint response has not yet been verified.
+
+### Progress and remaining gates
+
+- Overall execution estimate remains **60% complete / 40% remaining**. Stage 4 remains **50%** in the baseline until the full responsive/accessibility/performance matrix is completed. This first-pass browser evidence does not close Stage 4.
+- Production Worker v30 parity, authenticated end-to-end flows, restore drills, live RBAC acceptance, statutory review, legal/commercial readiness, and explicit Production release approval remain open.
