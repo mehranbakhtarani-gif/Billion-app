@@ -428,11 +428,27 @@ export async function verifyLocalOfflinePasscode(
   candidatePasscode: string,
   nowMs = Date.now()
 ): Promise<{ valid: boolean; expired: boolean }> {
+  if (
+    !record ||
+    record.authScope !== 'local_only' ||
+    record.kdf !== 'PBKDF2-SHA256' ||
+    !Number.isInteger(record.iterations) ||
+    record.iterations < 100_000 ||
+    record.iterations > 1_000_000 ||
+    typeof record.saltB64 !== 'string' ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(record.saltB64) ||
+    typeof record.hashHex !== 'string' ||
+    !/^[a-f0-9]{64}$/i.test(record.hashHex) ||
+    typeof candidatePasscode !== 'string'
+  ) {
+    return { valid: false, expired: false };
+  }
   const expMs = Date.parse(record.expiresAt);
   if (!Number.isFinite(expMs) || nowMs > expMs) {
     return { valid: false, expired: true };
   }
   const salt = base64ToBytes(record.saltB64);
+  if (salt.byteLength !== 16) return { valid: false, expired: false };
   const subtle = globalThis.crypto.subtle;
   const keyMaterial = await subtle.importKey(
     'raw',
