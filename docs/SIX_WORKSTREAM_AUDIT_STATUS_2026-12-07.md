@@ -261,3 +261,10 @@ CI success is engineering validation for this commit, not a production-readiness
 - Subsequent commits through the current application source checkpoint changed only tests and documentation; the current main HEAD `ca299face18fe1c5adfc09247c821cf54a5fd212` additionally refreshes generated delivery manifest/checksum metadata. No application source changes occurred after the Browser QA source commit in this sequence.
 - This remains automated browser smoke evidence. It does not replace physical Android/iOS/Windows acceptance, assistive-technology testing, or a formal WCAG accessibility audit.
 - CI run `47907406445` passed on `05ccef425061fba99384a8ebd8848c9e7147b6d5`; Pages build/artifact run `47907406466` also passed on that SHA, with deployment skipped by the release gate.
+
+## Performance/reliability workstream update
+
+- Added `docs/PERFORMANCE_RELIABILITY_ACCEPTANCE_PLAN_2026-12-07.md` on main (commit `e23cfa7d88deff770263a0d3d4cf311258bbec56`).
+- The plan records the existing 25,001-voucher / 50,003-line / 10,000-invoice / 2,500-product synthetic stress coverage and distinguishes it from real database/network load testing.
+- It defines staging-only acceptance for three-device synchronization, pagination/change-feed catch-up, idempotent replay, version conflicts, interrupted-sync recovery, snapshot restore, metrics collection, and physical-device checks.
+- No staging load run or restore drill is claimed complete. Numeric latency/throughput objectives require owner agreement before execution; Production remains excluded.
