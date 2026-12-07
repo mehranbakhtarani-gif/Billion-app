@@ -183,7 +183,7 @@ export function verifyLocalBackupIntegrity(
   if (snapshot.checksum256) {
     const actualHash = computeDeterministicHash256(snapshot.payloadJson);
     if (actualHash !== snapshot.checksum256) {
-      errors.push('مهر صحت (Checksum) نسخه پشتیبان مطابقت ندارد؛ فایل ممکن است خراب یا دستکاری شده باشد.');
+      errors.push('اثر انگشت ساختاری (Checksum) نسخه پشتیبان مطابقت ندارد؛ فایل ممکن است در ذخیره‌سازی خراب شده باشد.');
     } else {
       checksumVerified = true;
     }
