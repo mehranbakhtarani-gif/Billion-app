@@ -836,10 +836,18 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
       if (!response.ok) {
         return reply({ error: 'بررسی وضعیت حساب مستقل Supabase ناموفق بود.', code: 'WORKSPACE_AUTH_STATE_UNAVAILABLE' }, 503);
       }
-      const rows = await response.json().catch(() => []);
+      let rows;
+      try {
+        rows = await response.json();
+      } catch {
+        return reply({ error: 'پاسخ وضعیت حساب مستقل Supabase معتبر نیست.', code: 'WORKSPACE_AUTH_STATE_INVALID_RESPONSE' }, 502);
+      }
+      if (!Array.isArray(rows)) {
+        return reply({ error: 'ساختار پاسخ وضعیت حساب مستقل Supabase معتبر نیست.', code: 'WORKSPACE_AUTH_STATE_INVALID_RESPONSE' }, 502);
+      }
       return reply({
         workspaceId,
-        initialized: Array.isArray(rows) && rows.length > 0,
+        initialized: rows.length > 0,
       }, 200);
     } catch {
       return reply({ error: 'ارتباط با Supabase برای بررسی فضای کاری برقرار نشد.', code: 'WORKSPACE_AUTH_STATE_UNAVAILABLE' }, 502);
