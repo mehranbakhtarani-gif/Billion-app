@@ -134,3 +134,11 @@ Until these are assigned and tested, Billion.co remains **NOT PRODUCTION READY**
 - The plan explicitly keeps Production isolated from load, fault-injection, synthetic setup/sync/restore and destructive tests. It also prohibits using the non-isolated Worker Preview for authentication or mutation testing.
 - RPO/RTO remain unset until a timed staging restore drill is completed and objectives are approved. Monitoring thresholds, alert destinations and on-call owners remain open rather than invented.
 - This is an execution plan, not evidence that a restore drill, alert test, incident exercise or Production acceptance has been performed.
+
+
+## Latest documentation checkpoint verification — 2026-12-07
+
+- Exact main checkpoint: `7145c05bbc946bb00c552eee884e47a02500340d`.
+- CI run `47910644543` passed: dependency security audit, TypeScript, ESLint, full test suite, production build, direct-push delivery manifest refresh and SHA-256 verification.
+- Pages run `47910644499` passed the PWA build and artifact upload. Its deploy job was **skipped** by the existing owner-approval gate; no Pages production deployment is claimed.
+- This was a documentation-only checkpoint. It does not constitute a staging restore drill, Production health check, alert-delivery test, physical-device acceptance or release approval.
