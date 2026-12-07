@@ -286,3 +286,11 @@ CI success is engineering validation for this commit, not a production-readiness
 - It records that Cloudflare, Supabase and GitHub delivery/CI need provider-contract and data-flow verification; the configured Supabase project region alone does not establish that all processing is in the EEA or establish GDPR compliance.
 - The worksheet is not a published privacy notice, DPA, terms of service, legal opinion or compliance certification. Counsel and the business owner must complete and approve the applicable fields before public launch.
 - No application code, Production configuration, secrets, Worker deployment, traffic allocation or Production data was changed.
+
+
+## Production operations acceptance update — 2026-12-07
+
+- Added `docs/PRODUCTION_OPERATIONS_ACCEPTANCE_PLAN_2026-12-07.md` on main (commit `12c2ae7882becb25f1e0c92c5fdfcb021a35ae8d`).
+- The plan defines exact-SHA release gates, isolated staging restore steps and financial invariants, monitoring/alert validation, incident tabletop exercises, operational ownership and final sign-off evidence.
+- The plan does not claim that staging restore, RPO/RTO measurement, alert delivery, on-call escalation or physical-device acceptance has occurred. These remain open gates.
+- No Production deployment, Worker traffic change, route/binding/secret mutation, Production data operation or destructive test occurred.
