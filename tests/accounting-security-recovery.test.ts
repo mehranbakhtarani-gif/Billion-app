@@ -66,6 +66,9 @@ test('Security: Immutable Holoo ledgers reject TRUNCATE and revoke privileged mu
   assert.ok(migration.includes('BEFORE TRUNCATE ON public.holoo_apex_audit_log'));
   assert.ok(migration.includes('ALTER FUNCTION public.holoo_safe_reset_workspace(text, text, text)'));
   assert.ok(migration.includes("SET search_path TO 'pg_catalog', 'public', 'pg_temp'"));
+  assert.ok(migration.includes('ALTER FUNCTION public.holoo_apply_accounting_batch'));
+  assert.ok(migration.includes('ALTER FUNCTION public.holoo_check_and_increment_rate_limit'));
+  assert.ok(migration.includes('ALTER FUNCTION public.holoo_reserve_voucher_number'));
 });
 
 // Bank statement reconciliation must never start with synthetic transactions.
