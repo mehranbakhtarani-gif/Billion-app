@@ -204,3 +204,25 @@ Read-only catalog verification after the earlier RLS review:
 - Function definitions and live ACLs were inspected read-only. No SQL was applied and no secret/pepper value was selected or exposed.
 
 This improves confidence in the live privilege posture, but does **not** solve migration reproducibility: catalog definitions are not a substitute for the original, ordered migration source. Do not synthesize and apply migration files without a complete object-by-object diff and a clean disposable-branch replay.
+
+
+## Stage 2 — full migration-history reconciliation and current advisor review (2026-12-07)
+
+A fresh read-only comparison of Supabase migration history against `main/supabase/migrations` found a wider history mismatch than the post-2026-12-05 delta previously recorded:
+
+- Live Supabase reports **58 migration-history rows**; the repository contains **22 SQL migration files**.
+- Only **2** repository files have an exact version match in live history (`20261205203000` and `20261205221804`).
+- **18** additional live entries have a plausible name-level correspondence to repository files, but their applied versions differ. These must be checked against SQL contents before treating them as equivalent.
+- **40** live entries have no same-name source file in the repository. This includes the 11 latest Billion security/RBAC/password-hardening migrations recorded above, plus older core, inventory/FIFO, device, event-engine, ledger and validation migrations.
+- **20** repository migration files have no exact version entry in live history; 18 of those have a plausible name-level match to a live entry. This is evidence of version/name drift, not proof that those files were never applied.
+
+Therefore the earlier statement that the migration gap consisted only of 11 live-only migrations is incomplete: 11 is the newest contiguous set after the last checked-in migration, while the full history has a much broader version/name divergence. The live catalog can document current objects and ACLs, but cannot recover the original ordered SQL for all historical migrations. No migration file was synthesized and no schema SQL was applied.
+
+### Fresh Security Advisor review
+
+- Security Advisor still reports one warning for the five-argument `public.billion_apply_record_batch(uuid,jsonb,text,uuid,timestamptz)` RPC: it is SECURITY DEFINER and executable by `authenticated`.
+- Read-only inspection confirms the function pins `search_path` to `pg_catalog, public, auth, pg_temp` and checks authenticated identity, company membership, active device enrollment, per-device sequence, batch shape/size, duplicate identities, expected revisions, and record-level RBAC before writes.
+- This function's definer privileges are consistent with the RPC-only write model: authenticated users have SELECT-only table grants on the Billion application tables. Switching it to SECURITY INVOKER without redesigning grants would break the intended write path. The warning remains an explicit manual security-review gate; do not suppress it or revoke EXECUTE without replacement-path tests.
+- Performance Advisor reports 15 unused indexes. No indexes were removed: usage counters may be low because of recent deployment or limited traffic, and removal requires workload evidence and query-plan comparison.
+
+**Migration reproducibility remains blocked.** Next safe step is a disposable database replay using recovered, authoritative migration source and a content-level diff against the live catalog. Do not mark the migration chain reproducible based on filename matching alone.
