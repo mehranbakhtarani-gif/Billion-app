@@ -226,3 +226,22 @@ Therefore the earlier statement that the migration gap consisted only of 11 live
 - Performance Advisor reports 15 unused indexes. No indexes were removed: usage counters may be low because of recent deployment or limited traffic, and removal requires workload evidence and query-plan comparison.
 
 **Migration reproducibility remains blocked.** Next safe step is a disposable database replay using recovered, authoritative migration source and a content-level diff against the live catalog. Do not mark the migration chain reproducible based on filename matching alone.
+
+
+## Stage 2 follow-up — authoritative source recovery boundary (2026-12-07)
+
+A second pass examined GitHub commit history for `supabase/migrations` and the live migration ledger:
+
+- The repository contains 22 SQL migration files. Git history shows 14 commits touching the migration directory; no additional migration SQL source was found in the accessible path history beyond the checked-in files.
+- 18 of 58 live migration rows have a plausible filename/name correspondence to one of the 22 checked-in SQL files, but only 2 also have the same version identifier. The other 40 live rows have no plausible same-name source in the current repository. Four checked-in SQL files have no corresponding live migration name/version.
+- Several live rows share names or have renamed timestamp-prefixed identifiers, so name similarity is only a lead for content comparison, not proof of equivalence or execution order.
+- The project has no existing disposable Supabase development branch; only the default branch is listed. Creating a branch can incur compute charges and was not performed. No branch or production database was created or modified.
+- GitHub Actions for commit `d65ee6bd763b1849714c3daa126c6083dab42c2e` completed successfully: CI and GitHub Pages deployment both report success.
+
+### Safe recovery decision
+
+The missing historical SQL cannot be reconstructed safely from the current catalog alone. The migration commit history provides source for the tracked migrations, but not the 40 unmatched live entries. No migration source has been fabricated, no migration ledger row has been edited, and no schema replay has been attempted. A paid disposable branch is a prerequisite for an isolated replay, but it is not sufficient until authoritative SQL for the missing migrations is recovered from the original authoring environment or trusted backup.
+
+### Worker preview boundary
+
+Cloudflare reports Worker version 30 as deployed to 100% of production traffic and indicates preview capability on uploaded versions. No preview upload or deployment was performed. The source/content endpoint returned an unexpectedly large unstructured payload through the available integration, so no reliable source-level parity or preview smoke-test result is claimed. Production traffic remains untouched.
