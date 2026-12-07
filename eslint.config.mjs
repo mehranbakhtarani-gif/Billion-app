@@ -37,6 +37,7 @@ export default [
         crypto: 'readonly',
         fetch: 'readonly',
         process: 'readonly',
+        performance: 'readonly',
         setTimeout: 'readonly',
       },
     },
