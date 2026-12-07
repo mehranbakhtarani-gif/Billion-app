@@ -22,6 +22,10 @@ assert.match(persistentLimiterSource, /catch \{\s*return null;\s*\}/);
 assert.match(workerSource, /const ip = req\.headers\.get\('cf-connecting-ip'\) \|\| 'unknown';/);
 assert.match(workerSource, /`device-login:\$\{ip\}`/);
 assert.doesNotMatch(workerSource, /x-forwarded-for/);
+assert.match(workerSource, /const pruneExpiredAuthRateLimits = async \(env\) =>/);
+assert.match(workerSource, /updated_at: 'lt\.' \+ cutoff/);
+assert.match(workerSource, /method: 'DELETE'/);
+assert.match(workerSource, /48 \* 60 \* 60 \* 1000/);
 
 const origin = 'https://mehranbakhtarani-gif.github.io';
 const env = {
@@ -747,6 +751,25 @@ try {
   assert.equal(logoutResp.status, 200);
   const afterLogoutChanges = await worker.fetch(request('/api/supabase/accounting/changes', 'GET', undefined, cookie), env, context);
   assert.equal(afterLogoutChanges.status, 401, 'Revoked session token MUST be rejected after logout');
+
+  // Scheduled maintenance removes only rate-limit buckets older than the maximum supported window.
+  const scheduledCallStart = calls.length;
+  const scheduledPromises: Promise<unknown>[] = [];
+  worker.scheduled(
+    { cron: '0 */6 * * *' } as never,
+    env as never,
+    { waitUntil: (promise: Promise<unknown>) => scheduledPromises.push(promise) } as never,
+  );
+  await Promise.all(scheduledPromises);
+  const cleanupCall = calls.slice(scheduledCallStart).find((call) =>
+    call.method === 'DELETE' && call.url.includes('/rest/v1/holoo_apex_auth_rate_limits?'),
+  );
+  assert.ok(cleanupCall, 'Scheduled maintenance must prune expired shared auth rate-limit buckets');
+  const cleanupUrl = new URL(cleanupCall.url);
+  const cleanupCutoff = cleanupUrl.searchParams.get('updated_at') || '';
+  assert.match(cleanupCutoff, /^lt\\./);
+  assert.ok(Date.parse(cleanupCutoff.slice(3)) <= Date.now() - 47 * 60 * 60 * 1000);
+
 
   console.log('PASS  Cloudflare Worker signed device auth, security PoC blocks, and normalized accounting API integration');
 } finally {
