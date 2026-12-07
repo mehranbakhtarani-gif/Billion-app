@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T20:16:58.357Z",
+  "generatedAt": "2026-12-07T20:18:09.505Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 369,
+  "fileCount": 370,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -275,8 +275,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3772,
-      "sha256": "e8990f24631e461b922f99a66916f6c2385b7559ebf7fde68df53ef8a7803746"
+      "bytes": 3814,
+      "sha256": "ef5ffe030e6b60a4ff73627a9ba3932af920bdaf0358334ba82ac1214e323108"
     },
     {
       "path": "playwright.config.mjs",
@@ -1772,6 +1772,11 @@
       "path": "tests/qa-stress-security-inventory.test.ts",
       "bytes": 38617,
       "sha256": "eaa9fb5277f540b854388b5afa4bd02dcf587a7a63983b91dc1650c9c270c48d"
+    },
+    {
+      "path": "tests/release-safety-gates.test.ts",
+      "bytes": 1751,
+      "sha256": "4804390aaf07858004c23f9b3774e2c940cfa38707de8f4e7a1fa652c3754df2"
     },
     {
       "path": "tests/report-pdf-print-columns.test.ts",
