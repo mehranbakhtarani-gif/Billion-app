@@ -423,3 +423,11 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Added a balanced-voucher regression test for supplier advances, asserting asset classification, no negative liability presentation, and exact Assets = Liabilities + Equity balance.
 - Removed the fixed `10%` suffix from the seeded sales-VAT account title. Statutory VAT is configured by fiscal year and must not be represented by a hardcoded chart-of-accounts label.
 - CI run **47810247126** and Pages run **47810247121** both passed on commit `adfcdb24ae0f974a8db80048edbd09fe489c451c`. No live database, production financial data, or deployed services were changed.
+
+
+## Stage 1 and 5 follow-up — bank-statement date validation and ledger regression coverage (2026-12-07)
+
+- `parseBankStatementInput` now validates normalized Jalali dates in both CSV/TSV and JSON input paths using the shared Jalali calendar validator. Rows with impossible dates (including `1405/12/31`) are rejected rather than entering reconciliation as low-confidence unmatched rows.
+- Added regression coverage for invalid CSV and JSON dates, valid Persian-digit CSV dates, and valid JSON dates. Added party-ledger `fromDate` opening-balance coverage and a test preventing a fixed VAT percentage from reappearing in the seeded sales VAT account title.
+- CI run **47810902071** passed; Pages run **47810901933** passed. Main advanced through automated delivery-manifest refresh to `700ce1bee0838671a09f0a8693230c96c5474786`.
+- No production accounting records, bank statement data, Supabase schema, or deployed services were modified.
