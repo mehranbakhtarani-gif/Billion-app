@@ -30,6 +30,11 @@ function cachedImport<T>(key: string, loader: () => Promise<T>): Promise<T> {
 }
 
 // Unified module loaders shared between React.lazy() and background/hover prefetcher
+export const loadDashboardView = (): LazyComponentModule =>
+  cachedImport('module:dashboard', () =>
+    import('../components/DashboardView').then((m) => ({ default: m.DashboardView }))
+  );
+
 export const loadInvoicesView = (): LazyComponentModule =>
   cachedImport('module:invoices', () =>
     import('../components/InvoicesView').then((m) => ({ default: m.InvoicesView }))
@@ -153,6 +158,7 @@ export const loadPrintPreviewModal = (): LazyComponentModule =>
   );
 
 const MODULE_LOADERS: Partial<Record<ActiveModule, () => LazyComponentModule>> = {
+  dashboard: loadDashboardView,
   invoices: loadInvoicesView,
   vouchers: loadVouchersView,
   audit: loadAuditView,
@@ -188,7 +194,6 @@ const DRAWER_LOADERS: Record<PrefetchableDrawer, () => LazyComponentModule> = {
 };
 
 export function isModuleLoaded(mod: ActiveModule): boolean {
-  if (mod === 'dashboard') return true;
   return loadedKeys.has(`module:${mod}`);
 }
 
