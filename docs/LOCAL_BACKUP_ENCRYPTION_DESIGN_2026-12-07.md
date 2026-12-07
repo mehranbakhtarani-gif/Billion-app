@@ -123,3 +123,8 @@ Apply the same envelope and read-back rules to `preUpdateBackups`, but preserve 
 - Functional test coverage now also checks authenticated context binding for record type, schema version, timestamp and record ID, and verifies that the UTF-8 byte-size guard rejects oversized payloads.
 - The privacy data map was corrected to distinguish encrypted new backup artifacts from legacy plaintext snapshots awaiting verified migration and primary operational IndexedDB data that remains plaintext.
 - Latest main HEAD: 97b18d641a56d24db70c21fb12ac2827a300ddf4. Current HEAD has no visible completed CI/browser QA run. Latest visible CI run 1157 and Pages run 650 ended in runner-level startup_failure; CI run 1155 remains queued on an earlier commit. Do not treat these as test passes or code failures.
+
+
+## Compatibility caveat — legacy safety metadata
+
+New safety-backup records store the metadata object inside the AES-GCM ciphertext and omit the plaintext `metadata` property. However, encrypted safety rows written by an earlier intermediate build may still contain a plaintext `metadata` property. For backward compatibility, the current reader preserves that property when the decrypted payload does not contain metadata. No automatic re-encryption-and-read-back migration removes this historical field yet. Treat those rows as partially exposed metadata until a dedicated, verified migration is implemented. Do not infer metadata confidentiality for every historical encrypted row from the current write path.
