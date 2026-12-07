@@ -72,3 +72,6 @@ A fresh read-only SQL verification against the primary Supabase project confirme
 The current Security Advisor reports exactly one warning for the legacy authenticated SECURITY DEFINER RPC. The current Performance Advisor reports 15 unused-index INFO notices. No index was dropped: usage counters alone are insufficient evidence to remove potentially workload-critical indexes.
 
 This recheck was read-only. No production business rows, grants, functions, schema objects, Worker bindings, secrets, routes, deployments, or traffic allocations were modified.
+
+
+A second catalog-level read-only check of the validation RPC confirmed that `public.billion_validation_run(text)` is SECURITY DEFINER, owned by `billion_validation_executor`, and pins `search_path=pg_catalog, billion_validation`. `anon` and `authenticated` cannot execute it; `billion_validation_executor` and `service_role` can. The executor has SELECT/INSERT/DELETE on the six synthetic validation tables as required by fixture creation and cleanup, but no UPDATE or TRUNCATE privileges. It has no CREATE privilege on `public`. No grants or function definitions were changed.
