@@ -104,3 +104,12 @@ No Production approval is claimed while these gates remain open.
 - Manifest refresh commit `32ce12b274f7e57ce348535079a55446c388df16` changes only `MANIFEST.json` and `SHA256SUMS.txt`; application source is unchanged from the CI-tested commit.
 - Local snapshot confidentiality remains unresolved: `src/lib/localBackup.ts` stores JSON payloads in IndexedDB and a synchronous localStorage close slot; `src/lib/operationalDb.ts` stores safety snapshot JSON in IndexedDB. Existing restore flows consume these plaintext formats. The current warning is disclosure, not encryption. A safe migration needs an explicit key lifecycle, legacy-read strategy, and close/pagehide durability design; no at-rest encryption change is claimed in this checkpoint.
 - No Production deployment, traffic shift, secret/binding change, login/setup/sync/restore mutation or destructive business-data test was performed.
+
+
+### Additional migration safety correction
+
+- The Holo 2.0.3 migration path now calculates the migration plan without mutating workspace state, then requires a successful local pre-migration snapshot write, reloads that exact snapshot, compares the payload byte-for-byte, and validates its structure/checksum before allowing state changes. A failed write, reload, payload comparison or integrity check forces `canCommit = false` and returns before the first accounting state mutation.
+- Regression coverage is in `tests/local-backup-persistence-integrity.test.ts`.
+- CI run `47892406339` (run 1098) passed on test commit `332113f5addc8846a3e88d04dd907437fa638836`, including dependency audit, TypeScript, ESLint, full tests, production build and delivery checksum verification.
+- Pages run `47892247520` built and uploaded its artifact successfully; the deploy job was skipped by the owner-approval gate. The source change was on `main`; no Production deployment was made.
+- Browser QA run `47892064911` is still in progress at the browser-install step; cross-browser smoke tests have not yet been claimed for this latest source change.
