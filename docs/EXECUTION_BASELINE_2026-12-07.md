@@ -173,12 +173,12 @@ Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification a
 | Workstream | Estimated completion |
 |---|---:|
 | 1. Accounting core and architecture | 84% |
-| 2. Security, database, sync and restore | 70% |
+| 2. Security, database, sync and restore | 72% |
 | 3. Encryption and key management | 75% |
-| 4. UI/UX and performance | 45% |
+| 4. UI/UX and performance | 50% |
 | 5. Product capabilities and statutory workflows | 61% |
-| 6. Commercial release readiness | 20% |
-| **Overall across all six workstreams** | **59%** |
+| 6. Commercial release readiness | 22% |
+| **Overall across all six workstreams** | **60%** |
 
 These are execution estimates, not certification scores. Production release remains **NOT APPROVED** until the external and live-environment gates above are closed.
 
@@ -632,3 +632,11 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - CI run `47831176760` passed dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification. GitHub Pages run `47831176745` passed build and deploy.
 - Cloudflare Worker version 35 (`e9765b6d-cd24-461b-94c9-b70804935840`) was created from the tested main source and inherits the existing production `SUPABASE_SERVICE_ROLE_KEY` binding from v34. Deployment `35eef6bc-71f2-4cad-97ca-f827de5c07fa` routes 1% to v35 and retains 99% on v30. No secret values were read or exposed.
 - External Workers.dev smoke testing remains unavailable in this execution environment and Browser Rendering remains under cooldown. Keep the 1% canary until live endpoint checks and user/browser acceptance are completed; do not ramp to 100% solely on CI success.
+
+
+### Progress estimate refresh — legacy Worker auth parity and operations runbook
+
+- Stage 2 increases from 70% to 72% after the Worker gained the legacy scrypt workspace setup/login contract, session verification, and regression coverage for legacy pull/backup routes. The live production canary remains limited to 1%; this does not count as end-to-end acceptance.
+- Stage 4 remains 50%; no new physical-device, screen-reader, 200%-zoom, or complete responsive QA evidence was obtained in this step.
+- Stage 6 increases from 20% to 22% after adding `docs/OPERATIONS_RUNBOOK.md`. This is an internal draft; support ownership, SLA, RPO/RTO, legal policies, MFA enrollment, and final approval remain open.
+- Overall estimate remains 60% complete / 40% remaining. The estimate is a planning aid, not production certification. CI and Pages passed for the latest legacy route regression commit (`47833831858`, `47833831777`).
