@@ -1538,7 +1538,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
       `holoo-yarn-invoices-${profile.fiscalYear}.csv`,
       [
         'شماره فاکتور',
-        'شماره مالیاتی مودیان',
+        'شناسه ثبت‌شده مالیاتی (تأییدنشده)',
         'نوع',
         'وضعیت',
         'تاریخ',
@@ -4304,7 +4304,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                     <div>تاریخ: {toPersianDigits(printInvoice.date)}</div>
                     {printSettings.showTaxQrBox && (
                       <div className="text-[10.5px] opacity-95">
-                        شناسه ۲۲ رقمی مودیان:{' '}
+                        شناسه ثبت‌شده مودیان (تأییدنشده):{' '}
                         <strong>
                           {moadianLinks[printInvoice.id]?.taxId22 || 'هنوز از سامانه مودیان دریافت نشده'}
                         </strong>
