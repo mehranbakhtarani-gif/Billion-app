@@ -102,6 +102,22 @@ const sbBase = (env) => {
   }
 };
 
+// Rate-limit buckets are keyed by edge IP and must not grow indefinitely as client IPs rotate.
+// The longest supported limiter window is 24 hours; retain rows for 48 hours before pruning.
+const pruneExpiredAuthRateLimits = async (env) => {
+  const cfg = sbBase(env);
+  if (!cfg) return { ok: false, skipped: true };
+  const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  const query = new URLSearchParams({ updated_at: 'lt.' + cutoff });
+  const response = await fetch(cfg.base + '/rest/v1/holoo_apex_auth_rate_limits?' + query, {
+    method: 'DELETE',
+    headers: sbHeaders(cfg, { Prefer: 'return=minimal' }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw Error('AUTH_RATE_LIMIT_CLEANUP_HTTP_' + response.status);
+  return { ok: true, cutoff };
+};
+
 // Canonical 3-role × 16-collection RBAC matrix (identical to server.ts; append-only audit log enforced in DB migration 0016)
 const DEVICE_ROLE_BY_LABEL = { مهران: 'admin', احسان: 'accountant', مغازه: 'store_clerk' };
 const VALID_DEVICE_ROLES = new Set(['admin', 'accountant', 'store_clerk']);
@@ -2308,7 +2324,7 @@ async function runDailyCloudSnapshots(env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(
+    const jobs = [
       runDailyCloudSnapshots(env)
         .then((result) => console.info('Daily cloud snapshot job completed', JSON.stringify({
           cron: controller?.cron || null,
@@ -2316,9 +2332,17 @@ export default {
           createdCount: result.createdCount,
           skippedCount: result.skippedCount,
           ok: result.ok,
-        })))
-        .catch((error) => console.error('Daily cloud snapshot job failed', String(error?.message || error)))
-    );
+        }))),
+      pruneExpiredAuthRateLimits(env)
+        .then((result) => console.info('Auth rate-limit retention cleanup completed', JSON.stringify(result))),
+    ];
+    ctx.waitUntil(Promise.allSettled(jobs).then((results) => {
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          console.error('Scheduled maintenance job failed', String(result.reason?.message || result.reason));
+        }
+      }
+    }));
   },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
