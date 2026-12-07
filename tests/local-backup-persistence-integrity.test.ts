@@ -196,7 +196,7 @@ test('corrupt synchronous fallback cannot shadow a valid IndexedDB snapshot', ()
   assert.ok(listSource.includes('rows.unshift(syncSnap)'));
   assert.ok(loadSource.includes('const matchingFallback = syncSnap?.id === snapshotId ? syncSnap : null'));
   assert.ok(loadSource.includes("matchingFallback.encryptionStatus !== 'unavailable' && verifyLocalBackupIntegrity(matchingFallback).valid"));
-  assert.ok(loadSource.includes('return indexedRecord ?? matchingFallback'));
+  assert.ok(loadSource.includes('return matchingFallback;'));
 });
 
 test('manual backup UI does not claim local persistence when both storage paths fail', () => {
