@@ -29,4 +29,41 @@ for (const operation of ['setDoc(', 'updateDoc(', 'deleteDoc(', 'onSnapshot(', '
 }
 assert.ok(operationalDb.includes("'syncOutbox'") && operationalDb.includes("'syncInbox'"), 'Existing offline outbox/inbox stores must be preserved');
 
+const tenantSecurity = fs.readFileSync(
+  path.join(root, 'supabase/migrations/202611300010_enterprise_tenant_rls_and_balance_guards.sql'),
+  'utf8'
+);
+const deviceSecurity = fs.readFileSync(
+  path.join(root, 'supabase/migrations/202611300015_secure_enrollment_grants_and_admin_guard.sql'),
+  'utf8'
+);
+const triggerAcl = fs.readFileSync(
+  path.join(root, 'supabase/migrations/202612050003_harden_service_only_enrollment_and_trigger_function_acl.sql'),
+  'utf8'
+);
+const definerHardening = fs.readFileSync(
+  path.join(root, 'supabase/migrations/20261207000200_holoo_apex_ledger_truncate_guard.sql'),
+  'utf8'
+);
+for (const rpc of [
+  'holoo_enroll_trusted_device',
+  'holoo_assert_device_workspace_role',
+  'holoo_assert_device_collection_permission',
+  'holoo_apply_accounting_record_mutation',
+  'holoo_apply_accounting_batch',
+  'holoo_save_workspace_extensions',
+  'holoo_create_workspace_snapshot',
+  'holoo_provision_workspace_bootstrap_grant',
+]) {
+  assert.ok(deviceSecurity.includes(`revoke all on function public.${rpc}`), `Client roles must be revoked from ${rpc}`);
+  assert.ok(deviceSecurity.includes(`grant execute on function public.${rpc}`), `${rpc} must have an explicit trusted-server grant`);
+}
+assert.ok(tenantSecurity.includes('revoke all on function public.holoo_safe_reset_workspace(text, text, text)'));
+assert.ok(tenantSecurity.includes('grant execute on function public.holoo_safe_reset_workspace(text, text, text)'));
+assert.ok(tenantSecurity.includes('grant execute on function public.holoo_is_tenant_member(text) to authenticated, service_role'));
+assert.ok(triggerAcl.includes('REVOKE EXECUTE ON FUNCTION public.holoo_enforce_balanced_voucher_record() FROM PUBLIC, anon, authenticated'));
+assert.ok(triggerAcl.includes('REVOKE EXECUTE ON FUNCTION public.holoo_guard_trusted_device_label_immutable() FROM PUBLIC, anon, authenticated'));
+assert.ok(definerHardening.includes("ALTER FUNCTION public.holoo_is_tenant_member(text)\n  SET search_path TO 'pg_catalog', 'public', 'pg_temp'"));
+
+
 console.log('PASS  Supabase accounting schema contract and Firebase auth cutover guards');
