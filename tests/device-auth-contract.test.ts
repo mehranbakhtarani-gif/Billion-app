@@ -68,6 +68,8 @@ assert.ok(client.includes('deviceSecret'), 'Client must send the local cryptogra
 assert.ok(client.includes('pin: string') && client.includes('deviceSecret, pin'), 'Client must send the shared PIN only in the login request body');
 assert.ok(client.includes('if (!/^\\d{6}$/.test(pin))'), 'Client must require exactly six numeric PIN digits');
 assert.ok(app.includes('inputMode="numeric"') && app.includes('type="password"'), 'UI must use a masked numeric PIN input after device selection');
+const settingsView = fs.readFileSync(path.join(root, 'src/components/SettingsView.tsx'), 'utf8');
+assert.ok(settingsView.includes('dualCloud.loginWithDeviceAuth(selectedCloudDeviceLabel, sharedDevicePin)'), 'Settings login must also require the selected device and shared PIN');
 assert.ok(client.includes('Never replace a previously persisted wrapping key'), 'Recovery must never overwrite an existing device wrapping key');
 assert.ok(client.includes('if (existingEnv !== undefined)'), 'Existing encrypted device secrets must be handled as immutable recovery state');
 assert.ok(client.includes('findExistingProtectedTrustedDeviceCredentials'), 'Login must discover previously sealed credentials if localStorage device ID changed');
