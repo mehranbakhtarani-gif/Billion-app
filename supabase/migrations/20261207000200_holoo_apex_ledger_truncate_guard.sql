@@ -103,3 +103,33 @@ REVOKE UPDATE, DELETE, TRUNCATE
 -- The reset RPC is service_role-only, but keep its SECURITY DEFINER search path pinned.
 ALTER FUNCTION public.holoo_safe_reset_workspace(text, text, text)
   SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+
+-- Normalize the remaining service_role-only SECURITY DEFINER RPCs whose
+-- function-level search_path was public-only. Keep pg_temp last so temp
+-- objects cannot shadow public objects inside a definer function.
+ALTER FUNCTION public.holoo_apply_accounting_batch(text, text, uuid, text, jsonb)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_apply_accounting_record_mutation(text, text, uuid, text, text, text, text, bigint, jsonb, text, bigint)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_assert_device_collection_permission(text, text, text, text)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_assert_device_workspace_role(text, text, text[])
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_check_and_increment_rate_limit(text, integer, integer)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_create_workspace_snapshot(text, text, text, jsonb, text, integer, integer, integer, integer, integer)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_enroll_trusted_device(text, text, text, text, text, text, text)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_is_tenant_member(text)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_provision_workspace_bootstrap_grant(text, text, text, integer)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_reserve_voucher_number(text, text, bigint, text, uuid, text)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_reserve_voucher_number(text, text, bigint, text)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_save_workspace_extensions(text, text, jsonb)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
+ALTER FUNCTION public.holoo_save_workspace_extensions(text, text, jsonb, bigint)
+  SET search_path TO 'pg_catalog', 'public', 'pg_temp';
