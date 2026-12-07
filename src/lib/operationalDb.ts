@@ -1600,6 +1600,36 @@ export async function listPreUpdateSafetyBackups(): Promise<PreUpdateSafetyBacku
   }
 }
 
+/**
+ * Deletes a safety backup only after a separately stored encrypted replacement
+ * has been read back and verified by the caller.
+ */
+export async function deletePreUpdateSafetyBackup(id: string): Promise<boolean> {
+  if (!isIndexedDbAvailable() || !id || typeof id !== 'string') return false;
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openOperationalDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db!.transaction(['preUpdateBackups'], 'readwrite');
+      tx.objectStore('preUpdateBackups').delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Safety backup deletion aborted'));
+    });
+    const checkTx = db.transaction(['preUpdateBackups'], 'readonly');
+    const remaining = await new Promise<boolean>((resolve, reject) => {
+      const request = checkTx.objectStore('preUpdateBackups').get(id);
+      request.onsuccess = () => resolve(Boolean(request.result));
+      request.onerror = () => reject(request.error);
+    });
+    return !remaining;
+  } catch {
+    return false;
+  } finally {
+    db?.close();
+  }
+}
+
 /** Indexed cursor-based pagination query for high-volume IndexedDB operational stores */
 export async function queryOperationalStorePaginated<T>(
   storeName: OperationalStoreName,
