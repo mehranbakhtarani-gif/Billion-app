@@ -389,3 +389,13 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Added forward-only candidate migration `20261207000200_holoo_apex_ledger_truncate_guard.sql`: it extends the immutable-ledger trigger function to reject TRUNCATE, adds statement-level TRUNCATE triggers on both ledger tables, and revokes UPDATE/DELETE/TRUNCATE from PUBLIC, anon, authenticated, and service_role while preserving the INSERT/SELECT path.
 - Added a static regression test for the migration contract. CI run **47807454477** passed on test commit `008457f945392b51e9ae0171c773d2c1210636bf`; GitHub Pages run **47807454579** passed.
 - **Not applied to the live database.** No Supabase branch was available and no disposable branch was created because branch creation may incur cost. The migration remains pending isolated database execution, negative TRUNCATE/DML tests, and live migration-history reconciliation. No production schema, grants, or data were changed.
+
+
+### Stage 2 follow-up — legacy audit-log immutability and reset-RPC search path
+
+- Read-only inspection found `holoo_apex_audit_log` is written by the service-role-only `holoo_safe_reset_workspace` SECURITY DEFINER RPC, which labels the event `immutable_audit` and reports `auditTrailPreserved=true`. The table had no UPDATE/DELETE/TRUNCATE triggers, while `service_role` held those privileges.
+- The reset RPC is not executable by `anon` or `authenticated`; it is executable by `service_role` only. Its SECURITY DEFINER search_path was `public` only. Client/service roles do not have CREATE on `public`, but the function was still normalized to the standard pinned `pg_catalog, public, pg_temp` path in the candidate migration.
+- Extended candidate migration `20261207000200_holoo_apex_ledger_truncate_guard.sql` to add row-level UPDATE/DELETE and statement-level TRUNCATE guards to `holoo_apex_audit_log`, revoke UPDATE/DELETE/TRUNCATE from PUBLIC/anon/authenticated/service_role, and pin `holoo_safe_reset_workspace` search_path. Its INSERT/SELECT path remains available to the server workflow.
+- Static migration regression coverage and full CI passed on commit `499383174243f9c9cc256024357b0a75d72f2270`: CI run **47808012799** and Pages run **47808012885** both succeeded.
+- This is still a candidate forward migration only. It has not been applied to the live Supabase project; isolated migration execution and negative tests for UPDATE/DELETE/TRUNCATE are required before production rollout.
+
