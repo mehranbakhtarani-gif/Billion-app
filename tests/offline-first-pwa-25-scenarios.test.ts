@@ -59,6 +59,15 @@ async function main() {
     assert.ok(viteCfg.includes("theme_color: '#0B0F17'"));
   });
 
+
+  await runCase('Mesh setup protects the shared passphrase and blocks confirmation when a changed key is rejected', () => {
+    const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
+    assert.match(meshModal, /type=\"password\"/);
+    assert.match(meshModal, /autoComplete=\"new-password\"/);
+    assert.match(meshModal, /spellCheck=\{false\}/);
+    assert.match(meshModal, /if \(!localMesh\.updateMeshPassphrase\(passphraseInput\.trim\(\)\)\) return;/);
+    assert.match(meshModal, /aria-label=\{showPassphrase \? 'پنهان‌کردن کلید امنیتی' : 'نمایش کلید امنیتی'\}/);
+  });
   await runCase('Mesh initial setup exposes programmatic labels and selected device state to assistive technology', () => {
     const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
     assert.match(meshModal, /aria-labelledby="mesh-initial-setup-title"/);
