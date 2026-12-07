@@ -113,6 +113,9 @@ test('out-of-order encryption jobs cannot overwrite a newer close-slot cache', (
   assert.ok(backupSource.includes('generation !== localSnapshotWriteGeneration'));
   assert.ok(backupSource.includes('observedGeneration !== localSnapshotWriteGeneration'));
   assert.ok(backupSource.includes('fallbackEncrypted = observedGeneration === localSnapshotWriteGeneration'));
+  assert.ok(backupSource.includes('function writeCloseSlotIfNotOlder'));
+  assert.ok(backupSource.includes('current.savedAt > snapshot.savedAt'));
+  assert.ok(backupSource.includes('localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(snapshot))'));
 });
 
 test('legacy rolling snapshots migrate only after encrypted read-back verifies exact plaintext', () => {
