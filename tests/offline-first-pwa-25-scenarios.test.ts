@@ -62,7 +62,7 @@ async function main() {
 
   await runCase('Mesh setup protects the shared passphrase and blocks confirmation when a changed key is rejected', () => {
     const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
-    assert.match(meshModal, /type=\"password\"/);
+    assert.match(meshModal, /type=\{showPassphrase \? 'text' : 'password'\}/);
     assert.match(meshModal, /autoComplete=\"new-password\"/);
     assert.match(meshModal, /spellCheck=\{false\}/);
     assert.match(meshModal, /if \(!localMesh\.updateMeshPassphrase\(passphraseInput\.trim\(\)\)\) return;/);
