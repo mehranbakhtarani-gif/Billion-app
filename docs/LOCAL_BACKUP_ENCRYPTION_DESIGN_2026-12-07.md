@@ -116,3 +116,10 @@ Apply the same envelope and read-back rules to `preUpdateBackups`, but preserve 
 
 - Safety-backup persistence now has a mandatory read-back verification after the IndexedDB transaction. `savePreUpdateSafetyBackup` returns true only when the inventory/decryption path returns an encrypted record whose snapshot JSON and SHA-256 exactly match the requested record.
 - Latest source/test HEAD before this documentation update: d449c55d99cf87ef8b17619a6483ecb4fe7aa60b. CI/browser validation remains outstanding.
+
+
+## Follow-up validation and documentation status
+
+- Functional test coverage now also checks authenticated context binding for record type, schema version, timestamp and record ID, and verifies that the UTF-8 byte-size guard rejects oversized payloads.
+- The privacy data map was corrected to distinguish encrypted new backup artifacts from legacy plaintext snapshots awaiting verified migration and primary operational IndexedDB data that remains plaintext.
+- Latest main HEAD: 97b18d641a56d24db70c21fb12ac2827a300ddf4. Current HEAD has no visible completed CI/browser QA run. Latest visible CI run 1157 and Pages run 650 ended in runner-level startup_failure; CI run 1155 remains queued on an earlier commit. Do not treat these as test passes or code failures.

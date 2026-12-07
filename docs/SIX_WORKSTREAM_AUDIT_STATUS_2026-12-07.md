@@ -206,3 +206,12 @@ No Production approval is claimed while these gates remain open.
 
 - Safety-backup save now performs a post-transaction read-back through the inventory/decryption path and returns success only if the stored snapshot is encrypted and both snapshot JSON and SHA-256 match the submitted record.
 - Current source/test HEAD before this doc update: d449c55d99cf87ef8b17619a6483ecb4fe7aa60b. No CI run has been created for the latest source changes; prior workflow dispatches via the connected GitHub integration are not visible for those commits. The latest known CI attempts remain runner-level startup failures or queued jobs.
+
+
+### Current follow-up — test coverage and privacy map
+
+- Added functional crypto regression assertions for AES-GCM additional authenticated data binding to recordType, schemaVersion, createdAt, and recordId, plus UTF-8 byte-limit rejection. Commit: c22be125e28ab3d0865c4ce406f572d26126b7d1.
+- Updated docs/PRIVACY_DATA_MAP_2026-12-07.md to remove the stale claim that all local snapshots remain plaintext. It now distinguishes newly encrypted rolling/safety backup artifacts, legacy snapshots pending verified migration, and primary operational IndexedDB tables that remain plaintext. Commit: 97b18d641a56d24db70c21fb12ac2827a300ddf4.
+- Latest main HEAD: 97b18d641a56d24db70c21fb12ac2827a300ddf4.
+- GitHub Actions evidence: latest visible CI run 1157 (run ID 47900459116) and Pages run 650 (run ID 47900467550) ended with runner-level startup_failure; no job-level test result was produced. CI run 1155 (run ID 47899972048) remains queued on an earlier commit. No newer Actions run is visible for the latest commits, so CI, browser QA, and Pages build status for current HEAD are unverified. A retry of run 1157 was rejected by GitHub because the run is not retryable.
+- No Production deployment, Worker traffic change, secret change, or Production data operation occurred.
