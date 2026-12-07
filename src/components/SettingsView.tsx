@@ -1163,26 +1163,51 @@ export const SettingsView: React.FC<{
         <SafetyBackupManagerPanel />
       </div>
 
-      {/* Manual application update */}
+      {/* Offline Web Audio API Sound Feedback Controls */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <RefreshCw className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">دریافت و اعمال دستی بروزرسانی برنامه</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
-              نسخه منتشرشده در GitHub را همین حالا بررسی و در صورت وجود، پس از تهیه پشتیبان ایمنی دریافت و اعمال می‌کند.
+          {audioEnabled ? (
+            <Volume2 className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
+          ) : (
+            <VolumeX className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+          )}
+          <div>
+            <div className="text-sm font-bold text-slate-900 dark:text-white">
+              سیستم بازخورد صوتی بومی (Web Audio API — ۱۰۰٪ آفلاین)
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">
+              تولید صدای نرم و مدرن تایید هنگام ثبت موفق اسناد، فاکتورها و تراکنش‌ها، و صدای متمایز خطا هنگام مغایرت حسابداری یا هشدار بدون نیاز به اینترنت و دانلود فایل صوتی.
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => void handleManualAppUpdate()}
-          disabled={manualUpdateBusy}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg whitespace-nowrap"
-        >
-          <RefreshCw className={`w-4 h-4 ${manualUpdateBusy ? 'animate-spin' : ''}`} />
-          <span>{manualUpdateBusy ? 'در حال بررسی و بروزرسانی...' : 'بررسی و دریافت بروزرسانی'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => playSuccessChime(true)}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/40 hover:bg-teal-100/80 transition-colors"
+          >
+            تست صدای تایید
+          </button>
+          <button
+            type="button"
+            onClick={() => playErrorTone(true)}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100/80 transition-colors"
+          >
+            تست صدای خطا
+          </button>
+          <button
+            type="button"
+            onClick={() => setAudioEnabled(!audioEnabled)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+              audioEnabled
+                ? 'bg-teal-700 hover:bg-teal-800 text-white'
+                : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700'
+            }`}
+          >
+            {audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span>{audioEnabled ? 'صدا فعال است' : 'بی‌صدا (Mute)'}</span>
+          </button>
+        </div>
       </div>
 
       {/* PWA & Desktop App Installation Center */}
@@ -1206,16 +1231,19 @@ export const SettingsView: React.FC<{
       </div>
 
 
-      {/* Enterprise System Health, 3-Device Offline Sync & Stress Audit Simulator */}
-      <EnterpriseAuditPanel
-        activeWorkspaceId={dualCloud?.supabaseWorkspaceId}
-        pendingQueueCount={dualCloud?.pendingQueueCount ?? 0}
-      />
-
-      {/* UI Theme Customizer (Brand Primary & Semantic Accents persisted in localStorage) */}
-      <div ref={uiThemeRef}>
-        <UiThemeCustomizerPanel highlighted={highlightedSection === 'ui-theme'} />
-      </div>
+      {/* Native PWA Notifications Center (Web Notifications API) */}
+      {nativeNotifications && (
+        <div ref={notificationsRef} className="scroll-mt-20">
+          <NativeNotificationsPanel
+            controller={nativeNotifications}
+            urgentChequeCount={urgentChequeCount}
+            draftVoucherCount={draftVoucherCount}
+            highlighted={highlightedSection === 'notifications'}
+            onNavigate={onNavigate}
+            showToast={showToast}
+          />
+        </div>
+      )}
 
       </section>
 
@@ -2480,19 +2508,33 @@ export const SettingsView: React.FC<{
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">سلامت سامانه و به‌روزرسانی</h2>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">بررسی وضعیت فنی و دریافت نسخه‌های جدید برنامه.</p>
         </div>
-      {/* Native PWA Notifications Center (Web Notifications API) */}
-      {nativeNotifications && (
-        <div ref={notificationsRef} className="scroll-mt-20">
-          <NativeNotificationsPanel
-            controller={nativeNotifications}
-            urgentChequeCount={urgentChequeCount}
-            draftVoucherCount={draftVoucherCount}
-            highlighted={highlightedSection === 'notifications'}
-            onNavigate={onNavigate}
-            showToast={showToast}
-          />
+      {/* Enterprise System Health, 3-Device Offline Sync & Stress Audit Simulator */}
+      <EnterpriseAuditPanel
+        activeWorkspaceId={dualCloud?.supabaseWorkspaceId}
+        pendingQueueCount={dualCloud?.pendingQueueCount ?? 0}
+      />
+
+      {/* Manual application update */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <RefreshCw className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">دریافت و اعمال دستی بروزرسانی برنامه</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+              نسخه منتشرشده در GitHub را همین حالا بررسی و در صورت وجود، پس از تهیه پشتیبان ایمنی دریافت و اعمال می‌کند.
+            </p>
+          </div>
         </div>
-      )}
+        <button
+          type="button"
+          onClick={() => void handleManualAppUpdate()}
+          disabled={manualUpdateBusy}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg whitespace-nowrap"
+        >
+          <RefreshCw className={`w-4 h-4 ${manualUpdateBusy ? 'animate-spin' : ''}`} />
+          <span>{manualUpdateBusy ? 'در حال بررسی و بروزرسانی...' : 'بررسی و دریافت بروزرسانی'}</span>
+        </button>
+      </div>
 
       {/* Security Reminder */}
       <div className="p-4 rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400">
