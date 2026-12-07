@@ -73,7 +73,10 @@ test('new safety snapshots are encrypted at rest and legacy records remain reada
   const listEnd = operationalDbSource.indexOf('/** Indexed cursor-based pagination query', listStart);
   const saveSource = operationalDbSource.slice(saveStart, listStart);
   const listSource = operationalDbSource.slice(listStart, listEnd);
+  assert.ok(saveSource.includes('getLocalBackupDeviceKey()'));
   assert.ok(saveSource.includes('getOrCreateLocalBackupDeviceKey()'));
+  assert.ok(saveSource.includes("backup.encryptionStatus === 'unavailable'"));
+  assert.ok(saveSource.includes('prevented') === false);
   assert.ok(saveSource.includes('encryptLocalBackupPayload('));
   assert.ok(saveSource.includes('encryptedPayload'));
   assert.ok(saveSource.includes('JSON.stringify({ snapshotJson: rec.snapshotJson, sha256: rec.sha256 })'));
