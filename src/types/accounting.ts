@@ -81,6 +81,9 @@ export interface IranFiscalYearStatutoryParams {
   insurableWageCeilingIrr: number; // سقف دستمزد مشمول بیمه برای ماه ۳۰ روزه (ریال)
   insurableWageCeilingDailyIrr?: number; // سقف روزانه رسمی؛ برای ماه‌های ۲۹/۳۱ روزه در تعداد روزهای کارکرد ضرب می‌شود
   childAllowancePerChildIrr: number; // حق اولاد ماهانه به ازای هر فرزند (ریال)
+  monthlyHousingAllowanceTaxExemptionIrr?: number; // معافیت ماهانه مسکن تا سقف مصوب (ریال)
+  monthlyFoodAllowanceTaxExemptionIrr?: number; // معافیت ماهانه اقلام مصرفی تا سقف مصوب (ریال)
+  childAllowanceTaxExemptionPerChildIrr?: number; // معافیت مالیاتی حق اولاد هر فرزند (ریال)
   overtimeMultiplier: number; // ضریب اضافه‌کاری قانون کار (1.4)
   monthlyWorkingHoursBase: number; // مبنای ساعات ماهانه قانون کار (220)
 }
