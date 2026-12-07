@@ -943,6 +943,24 @@ try {
   assert.equal(legacyMeBody.authSource, 'supabase_workspace');
   assert.equal(legacyMeBody.workspaceId, 'legacy_test');
 
+  // Existing Express installations may use an explicit SUPABASE_SESSION_SECRET.
+  const explicitSessionSecret = 'legacy-explicit-session-secret-0123456789';
+  const explicitPayload = Buffer.from(JSON.stringify({
+    wid: 'legacy_test',
+    exp: Date.now() + 60_000,
+    v: 1,
+  })).toString('base64url');
+  const explicitSignature = crypto.createHmac('sha256', explicitSessionSecret).update(explicitPayload).digest('base64url');
+  const explicitLegacyCookie = 'holoo_sb_session=sbw1.' + explicitPayload + '.' + explicitSignature;
+  const explicitLegacyMe = await worker.fetch(
+    request('/api/supabase/auth/me', 'GET', undefined, explicitLegacyCookie),
+    { ...env, SUPABASE_SESSION_SECRET: explicitSessionSecret },
+    context,
+  );
+  assert.equal(explicitLegacyMe.status, 200);
+  assert.equal(((await explicitLegacyMe.json()) as { authenticated?: boolean }).authenticated, true,
+    'Worker must verify legacy sbw1 sessions signed with an explicitly configured server secret');
+
   rateLimitFailureMode = 'network';
   try {
     const legacyRateLimitFailure = await worker.fetch(
