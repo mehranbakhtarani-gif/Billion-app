@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import worker from '../worker/billion-validation.js';
 
 const makeEnv = (overrides = {}) => ({
@@ -14,6 +16,17 @@ const post = (body: unknown) =>
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body) ?? 'null',
   });
+
+test('Supabase validation function uses strict one-time token auth without JWT gateway verification', () => {
+  const config = readFileSync(resolve(process.cwd(), 'supabase/config.toml'), 'utf8');
+  const edgeFunction = readFileSync(
+    resolve(process.cwd(), 'supabase/functions/billion-validation/index.ts'),
+    'utf8',
+  );
+  assert.match(config, /\\[functions\\.billion-validation\\][\\s\\S]*verify_jwt = false/);
+  assert.ok(edgeFunction.includes('token.length !== 64'));
+  assert.ok(edgeFunction.includes('!/^[0-9a-f]{64}$/.test(token)'));
+});
 
 test('validation Worker exposes a non-database health check', async () => {
   const response = await worker.fetch(new Request('https://validation.example/health'), makeEnv());
