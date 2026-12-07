@@ -30,9 +30,20 @@ export interface LocalBackupSnapshot extends LocalBackupSnapshotMeta {
   payloadJson: string;
 }
 
-interface StoredLocalBackupSnapshot extends Omit<LocalBackupSnapshotMeta, 'checksum256' | 'encryptionStatus'> {
+interface StoredLocalBackupSnapshot extends Omit<
+  LocalBackupSnapshotMeta,
+  'checksum256' | 'encryptionStatus' | 'deviceId' | 'deviceLabel' | 'companyName' |
+  'voucherCount' | 'invoiceCount' | 'productCount' | 'sizeKb'
+> {
   checksum256?: string;
   payloadJson?: string;
+  deviceId?: string;
+  deviceLabel?: string;
+  companyName?: string;
+  voucherCount?: number;
+  invoiceCount?: number;
+  productCount?: number;
+  sizeKb?: number;
   encryptedPayload?: string;
 }
 
@@ -109,7 +120,17 @@ async function getLocalSnapshotDeviceKeyForWrite(): Promise<{ keyId: string; key
 async function encodeStoredLocalSnapshot(snapshot: LocalBackupSnapshot): Promise<StoredLocalBackupSnapshot> {
   const deviceKey = await getLocalSnapshotDeviceKeyForWrite();
   const encryptedPayload = await encryptLocalBackupPayload(
-    JSON.stringify({ payloadJson: snapshot.payloadJson, checksum256: snapshot.checksum256 ?? '' }),
+    JSON.stringify({
+      payloadJson: snapshot.payloadJson,
+      checksum256: snapshot.checksum256 ?? '',
+      deviceId: snapshot.deviceId,
+      deviceLabel: snapshot.deviceLabel,
+      companyName: snapshot.companyName,
+      voucherCount: snapshot.voucherCount,
+      invoiceCount: snapshot.invoiceCount,
+      productCount: snapshot.productCount,
+      sizeKb: snapshot.sizeKb,
+    }),
     localSnapshotCryptoContext(snapshot),
     deviceKey,
   );
@@ -119,13 +140,6 @@ async function encodeStoredLocalSnapshot(snapshot: LocalBackupSnapshot): Promise
     savedAt: snapshot.savedAt,
     savedAtShamsi: snapshot.savedAtShamsi,
     reason: snapshot.reason,
-    deviceId: snapshot.deviceId,
-    deviceLabel: snapshot.deviceLabel,
-    companyName: snapshot.companyName,
-    voucherCount: snapshot.voucherCount,
-    invoiceCount: snapshot.invoiceCount,
-    productCount: snapshot.productCount,
-    sizeKb: snapshot.sizeKb,
     encryptedPayload,
   };
 }
@@ -150,13 +164,30 @@ async function decodeStoredLocalSnapshot(stored: StoredLocalBackupSnapshot): Pro
         },
         deviceKey,
       )) as { payloadJson?: unknown; checksum256?: unknown };
-      if (typeof decoded.payloadJson !== 'string' || typeof decoded.checksum256 !== 'string') {
+      if (
+        typeof decoded.payloadJson !== 'string' ||
+        typeof decoded.checksum256 !== 'string' ||
+        typeof decoded.deviceId !== 'string' ||
+        typeof decoded.deviceLabel !== 'string' ||
+        typeof decoded.companyName !== 'string' ||
+        !Number.isSafeInteger(decoded.voucherCount) ||
+        !Number.isSafeInteger(decoded.invoiceCount) ||
+        !Number.isSafeInteger(decoded.productCount) ||
+        !Number.isSafeInteger(decoded.sizeKb)
+      ) {
         throw new Error('Invalid decrypted local snapshot payload.');
       }
       return {
         ...metadata,
         payloadJson: decoded.payloadJson,
         checksum256: decoded.checksum256,
+        deviceId: decoded.deviceId,
+        deviceLabel: decoded.deviceLabel,
+        companyName: decoded.companyName,
+        voucherCount: decoded.voucherCount as number,
+        invoiceCount: decoded.invoiceCount as number,
+        productCount: decoded.productCount as number,
+        sizeKb: decoded.sizeKb as number,
         encryptionStatus: 'encrypted',
       };
     } catch {
