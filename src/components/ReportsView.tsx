@@ -2664,7 +2664,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                   ))}
                 </div>
               )}
-              {employees.some((employee) => employee.active) && (
+              {statutoryParams.maritalAllowancePerMonthIrr > 0 && employees.some((employee) => employee.active) && (
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
                   <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">احراز استحقاق حق تأهل</div>
                   <p className="text-[11px] leading-5 text-slate-500">حق تأهل ماهانه سال ۱۴۰۵ فقط برای کارکنان واجد شرایط و پس از احراز وضعیت تأهل توسط حسابدار محاسبه می‌شود؛ مبلغ مصوب در پارامترهای قانونی سال تعیین شده است.</p>
