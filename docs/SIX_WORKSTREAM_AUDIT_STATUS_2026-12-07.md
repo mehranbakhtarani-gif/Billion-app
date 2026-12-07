@@ -113,3 +113,15 @@ No Production approval is claimed while these gates remain open.
 - CI run `47892406339` (run 1098) passed on test commit `332113f5addc8846a3e88d04dd907437fa638836`, including dependency audit, TypeScript, ESLint, full tests, production build and delivery checksum verification.
 - Pages run `47892247520` built and uploaded its artifact successfully; the deploy job was skipped by the owner-approval gate. The source change was on `main`; no Production deployment was made.
 - Browser QA run `47892064911` is still in progress at the browser-install step; cross-browser smoke tests have not yet been claimed for this latest source change.
+
+
+### Local backup storage lifecycle hardening
+
+- `src/lib/localBackup.ts`: `listLocalSnapshots()` now closes its IndexedDB connection in a `finally` block, including read failures, and explicitly settles its best-effort localStorage-to-IndexedDB promotion transaction on abort.
+- `src/lib/operationalDb.ts`: `listPreUpdateSafetyBackups()` now closes its IndexedDB connection in `finally`, including failed reads.
+- Regression tests cover both cleanup paths and promotion abort handling in `tests/local-backup-persistence-integrity.test.ts`.
+- CI run `47893376287` (run 1103) passed on commit `1b319cddcb5641a8735f4dbed0c67b9404bab8fc`: dependency audit, TypeScript, ESLint, full tests, production build and checksum verification.
+- Pages run `47893376427` built and uploaded its artifact; the deploy job was skipped by the owner-approval gate. No Pages deployment occurred.
+- Manifest refresh HEAD `9659e2c75e1937a4c3779193db74dbfae400b7ef` changes only `MANIFEST.json` and `SHA256SUMS.txt` relative to the CI-tested commit.
+- Browser QA run `47893347795` (run 29) is still in progress at Chromium/Firefox/WebKit installation. Cross-browser tests are not yet confirmed.
+- Confidentiality limitation remains: automatic local snapshots and safety snapshots are still plaintext at the application layer. The UI warnings remain in place. A proper encryption design must define key ownership/unlock, offline and close-event behavior, legacy snapshot migration, and recovery on device replacement; this change does not claim to solve that issue.
