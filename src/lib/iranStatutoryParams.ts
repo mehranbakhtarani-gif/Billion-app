@@ -54,7 +54,7 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     verificationStatus: 'provisional_needs_confirmation',
     requiresUserVerification: true,
     verificationNote:
-      'سقف معافیت حقوق و پلکان‌ها مطابق بودجه ۱۴۰۵ است. کمک‌هزینه مسکن تا ۹,۰۰۰,۰۰۰ ریال و اقلام مصرفی تا ۲۲,۰۰۰,۰۰۰ ریال در حدود متعارف مصوب و حق اولاد واجد شرایط از پایه مالیات مستثنا می‌شوند؛ این مبالغ باید با بخشنامه ۲۰۰/۱۴۰۵/۵۹ و مدارک کارکنان تطبیق داده شوند. حداقل مزد روزانه ۵,۵۴۱,۸۵۰ ریال و سقف روزانه بیمه ۷ برابر آن است؛ حق اولاد از پایه بیمه کسر نمی‌شود. پیش از خروجی رسمی، حسابدار مسئول باید همه مبالغ و استحقاق هر کارمند را تأیید کند.',
+      'سقف معافیت حقوق و پلکان‌ها مطابق بودجه ۱۴۰۵ است. کمک‌هزینه مسکن تا ۹,۰۰۰,۰۰۰ ریال و اقلام مصرفی تا ۲۲,۰۰۰,۰۰۰ ریال در حدود متعارف مصوب و حق اولاد واجد شرایط از پایه مالیات مستثنا می‌شوند؛ این مبالغ باید با بخشنامه ۲۰۰/۱۴۰۵/۵۹ و مدارک کارکنان تطبیق داده شوند. حداقل مزد روزانه ۵,۵۴۱,۸۵۰ ریال و سقف روزانه بیمه ۷ برابر آن است؛ حق اولاد از پایه بیمه کسر نمی‌شود؛ حق تأهل ماهانه ۵,۰۰۰,۰۰۰ ریال در پایه بیمه منظور می‌شود و معافیت مالیاتی آن تا تأیید حسابدار صفر فرض شده است. پیش از خروجی رسمی، حسابدار مسئول باید مبالغ، تاریخ اثر و استحقاق هر کارمند را تأیید کند.',
     vatRate: 0.1,
     monthlyTaxExemptionIrr: 400_000_000, // 40 میلیون تومان ماهانه (480 میلیون تومان سالانه)
     monthlyTaxBrackets: [
@@ -93,6 +93,8 @@ export function getStatutoryParamsForYear(
       monthlyHousingAllowanceTaxExemptionIrr: 0,
       monthlyFoodAllowanceTaxExemptionIrr: 0,
       childAllowanceTaxExemptionPerChildIrr: 0,
+      maritalAllowancePerMonthIrr: 0,
+      maritalAllowanceTaxExemptionIrr: 0,
     };
     const merged = { ...defaults, ...custom };
     const hasReviewedAllowanceRules =
@@ -124,6 +126,8 @@ export function getStatutoryParamsForYear(
     monthlyHousingAllowanceTaxExemptionIrr: 0,
     monthlyFoodAllowanceTaxExemptionIrr: 0,
     childAllowanceTaxExemptionPerChildIrr: 0,
+    maritalAllowancePerMonthIrr: 0,
+    maritalAllowanceTaxExemptionIrr: 0,
     verifiedByUser: false,
     verifiedAt: undefined,
     verificationStatus: 'provisional_needs_confirmation',
