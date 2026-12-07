@@ -6,6 +6,8 @@ The primary Supabase project's `supabase_migrations.schema_migrations` table con
 
 The current repository has 27 SQL files in `supabase/migrations/`. Normalized SQL comparison (comments and formatting ignored) found 18 exact matches and 9 current files that are changed, consolidated, or superseded. The other 45 live history entries do not have a one-to-one exact source file in the current migration directory.
 
+A clean-room replay exposed one additional pre-history dependency: the first live migration revokes access to `public.rls_auto_enable()`, and Production has an enabled `ensure_rls` DDL event trigger bound to that function. Neither object is present in the 63-row migration history. Their live function definition, pinned `pg_catalog` search path, owner, ACL, and enabled event-trigger behavior were inspected read-only. The replay therefore includes one explicit bootstrap migration, version `20261123001512`, before the 63 recorded migrations.
+
 No production migration history was edited, no migration was marked as applied, and no production DDL was run for this reconciliation.
 
 ## Exact source matches
@@ -57,9 +59,9 @@ Run:
 node scripts/reconstruct-supabase-migrations.mjs
 ```
 
-The script writes 63 files under `supabase/replay/supabase/migrations/`, using each exact live version, name, and stored SQL statement. It refuses to overwrite the tracked `supabase/migrations/` directory and refuses to write into a non-empty output directory.
+The script writes 64 files under `supabase/replay/supabase/migrations/`: one pre-history RLS event-trigger bootstrap followed by the 63 exact live version/name/SQL entries. It refuses to overwrite the tracked `supabase/migrations/` directory and refuses to write into a non-empty output directory.
 
-The reconstruction test is part of `npm test`. A separate local-only GitHub Actions workflow runs the reconstructed migrations against a disposable Supabase local stack. It does not link to, authenticate against, or mutate the Production project.
+The reconstruction test is part of `npm test`. A separate local-only GitHub Actions workflow runs all 64 migrations against a disposable Supabase local stack and verifies the replay count. It does not link to, authenticate against, or mutate the Production project.
 
 ## Remaining qualification
 
