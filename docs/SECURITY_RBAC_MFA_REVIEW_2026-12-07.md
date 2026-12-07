@@ -1,0 +1,49 @@
+# Security, RBAC, bootstrap and MFA review — 2026-12-07
+
+## Current device-auth architecture
+
+The current Worker path is device/session based. The following RPCs are `SECURITY DEFINER`, have a pinned `search_path = pg_catalog, public, pg_temp`, and are executable by `service_role` only (not `anon` or `authenticated`):
+
+- `holoo_apply_accounting_batch(text,text,uuid,text,jsonb)`
+- `holoo_assert_device_collection_permission(text,text,text,text)`
+- `holoo_enroll_trusted_device(text,text,text,text,text,text,text)`
+- `holoo_provision_workspace_bootstrap_grant(text,text,text,integer)`
+
+The accounting batch RPC validates the complete mutation list before locks or writes, checks every mutation against device RBAC, enforces optimistic record versions and idempotency, and applies source-invoice/return quantity guards.
+
+## Bootstrap controls verified from the live function definitions
+
+- First admin provisioning is restricted to `service_role`.
+- Initial bootstrap grant has a bounded expiry (default 30 minutes), is bound to the expected device ID, and is refused once any trusted device exists in the workspace.
+- Enrollment requires a single-use grant hash; missing, expired, consumed or mismatched grants fail closed.
+- Only three configured labels and roles are accepted: admin (`مهران`), accountant (`احسان`), and store clerk (`مغازه`).
+- Duplicate device IDs and already-active labels are rejected.
+- Enrollment consumes the grant and inserts the trusted device atomically.
+
+## RBAC matrix
+
+The database permission function enforces:
+- Admin: full access to permitted collections, including operator/RBAC administration.
+- Accountant: accounting read/write, but no RBAC operator administration and no deletion of protected account records.
+- Store clerk: operational read/write for permitted sales/inventory collections; cannot write accounts, manage RBAC, delete invoices, or delete audit history.
+- Audit logs are append-only; delete is rejected for every device role.
+
+The new local-only integration test creates synthetic admin/accountant/store-clerk devices, exercises the bootstrap grant, permission allow/deny cases, a real accounting batch, idempotent retry, and request-hash mismatch. All test rows are rolled back. It is run only against a disposable Supabase local stack.
+
+## MFA status
+
+- The live `auth.mfa_factors` table currently contains zero enrolled factors.
+- No `supabase.auth.mfa`, TOTP, challenge/verify, or `aal2` enforcement flow was found in the inspected application authentication path.
+- Current device authentication is not equivalent to MFA. MFA must be treated as **not implemented / not verified**, not as enabled.
+
+Before Production approval, the product owner must decide whether MFA is mandatory for admin/accountant roles. If required, implement and test enrollment, recovery, challenge enforcement, session assurance, device replacement and recovery codes. Do not mark MFA enabled solely by changing a dashboard toggle.
+
+## Remaining Supabase Security Advisor warning
+
+One warning remains for the legacy five-argument `billion_apply_record_batch(uuid,jsonb,text,uuid,timestamptz)` SECURITY DEFINER RPC: `authenticated` still has EXECUTE permission. Its search path is pinned and its body checks `auth.uid()`, company membership, active device enrollment, operation identity, version conflicts and `billion_can_write_record` RBAC.
+
+The current repository's Worker and sync path call `holoo_apply_accounting_batch`, not this legacy RPC. The authenticated grant has deliberately not been revoked or hidden in this pass because doing so without a complete legacy-client compatibility check could break older clients. Keep the warning visible and obtain an explicit compatibility decision before revoking or retaining the old path. The current Security Advisor state is one warning; the Performance Advisor's unused-index notices are informational.
+
+## Release gate
+
+RBAC/bootstrap logic has local database integration coverage, but MFA is absent and the legacy RPC warning remains. Production authorization is therefore still denied pending the MFA decision, legacy-client compatibility decision, physical device acceptance, and the other release gates.
