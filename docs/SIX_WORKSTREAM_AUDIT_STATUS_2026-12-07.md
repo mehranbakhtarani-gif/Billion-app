@@ -329,3 +329,13 @@ CI success is engineering validation for this commit, not a production-readiness
 - Browser QA remains evidenced by run `47909657877` on source commit `da3898959e8f016f07b2267bf22f23757fc527fd`; no later application-source change is represented by the documentation-only commits in this checkpoint sequence. Physical Android/iOS/Windows and assistive-technology acceptance remain open.
 - No staging restore, staging load test, three-physical-device acceptance, legal/accountant sign-off, MFA implementation, legacy RPC compatibility decision, alert-delivery test, or Production rollout is inferred from CI success.
 - No Production Worker, secret, route, binding, deployment, traffic allocation, or business data was changed.
+
+## Follow-up verification — 2026-12-08
+
+- Audit checkpoint commit `c7f77286da4d3ef1b68b757a051011d10657c65d`: CI run `47912619374` completed successfully. Dependency audit report upload, TypeScript, ESLint, full test suite, production build, direct-push delivery manifest refresh and SHA-256 verification all passed.
+- Pages run `47912619302` completed successfully for build and artifact upload. Deployment was skipped by the explicit owner-controlled `BILLION_PIN_ROLLOUT_APPROVED` gate; this was not a Production deployment.
+- CI generated follow-up commit `6a5781330ea89b9214fece5fe0bdef8403fac2e4`. Its diff is limited to generated `MANIFEST.json` timestamp/file metadata and corresponding `SHA256SUMS.txt` hashes; it contains no application source change.
+- The latest automated Browser QA evidence remains run `47909657877` on source checkpoint `da3898959e8f016f07b2267bf22f23757fc527fd`. The intervening commits in this sequence are documentation and generated delivery metadata only. Physical devices, screen readers and formal WCAG conformance remain unverified.
+- No new Production or staging acceptance is inferred. MFA and legacy RPC compatibility decisions, staging PIN secrets and isolated staging environment, load/restore drills, accountant/tax validation, legal/privacy/support approvals, monitoring rehearsal, and physical three-device testing remain open.
+- Planning estimates remain 92% remote engineering/audit implementation and 65% Production readiness. They are separate estimates and are not recalculated from CI alone.
+- No Production Worker, secret, route, binding, deployment, traffic allocation or business data was changed.
