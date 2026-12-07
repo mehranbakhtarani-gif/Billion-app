@@ -8,7 +8,7 @@
 - Worker binding: `SUPABASE_VALIDATION_FUNCTION_URL` points to the dedicated Supabase Edge Function.
 - Supabase Edge Function: `billion-validation`, version 6, `verify_jwt = false` because it validates its own fixed-length, 64-character, single-use token.
 - Database execution identity: `billion_validation_executor` is a NOLOGIN, NOINHERIT, NOSUPERUSER, NOBYPASSRLS role. It owns `public.billion_validation_run(text)`, has access only to the private `billion_validation` schema, and has no CREATE privilege on `public`.
-- The Worker never receives `SUPABASE_SERVICE_ROLE_KEY`. The Edge Function holds the server-side service key and can invoke only the restricted validation RPC.
+- The Worker never receives `SUPABASE_SERVICE_ROLE_KEY`. The Edge Function keeps that key server-side; its reviewed code path calls only the restricted validation RPC.
 - The token is stored in the database as a SHA-256 hash in `billion_validation.access_tokens`; the RPC consumes it once.
 
 This avoids creating a direct database login/password for the Worker. A restricted function-owner identity plus a one-time capability token is narrower than a reusable database connection credential.
