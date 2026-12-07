@@ -77,7 +77,8 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
     monthlyWorkingHoursBase: draft.monthlyWorkingHoursBase,
   }), [params, draft]);
   const validationErrors = useMemo(() => validateStatutoryParams(candidate), [candidate]);
-  const hasYearSpecificParameters = Boolean(IRAN_STATUTORY_PRESETS[year] || profile.statutoryParamsByYear?.[year]);
+  const hasYearSpecificParameters = Object.prototype.hasOwnProperty.call(IRAN_STATUTORY_PRESETS, year)
+    || Boolean(profile.statutoryParamsByYear?.[year]);
   const verified = !dirty
     && params.verifiedByUser === true
     && params.verificationStatus === 'verified'
