@@ -94,3 +94,13 @@ Production remains **NOT PRODUCTION READY** until all of the following are evide
 8. Business owner and release owner explicitly authorize Production.
 
 No Production approval is claimed while these gates remain open.
+
+
+## Follow-up verification — 2026-12-07 (latest)
+
+- CI run `47890487150` passed on code/test commit `262b367213b54b38e11157f93002da7c5e6bec77`: dependency audit, TypeScript, ESLint, full test suite, production build, manifest/checksum refresh and checksum verification.
+- Browser QA run `47890477287` completed successfully on commit `a27af2894a0713d581d3691563d9c50ec1b67c8f`. Chromium, Firefox and WebKit installation and the cross-browser/mobile/tablet/three-context smoke-test step all passed. This run predates the later test-only commit `262b367`; CI passed on that later commit.
+- Pages workflow run `47890487301` built and uploaded its artifact successfully, but the deploy job was **skipped** by the owner-approval gate. No Pages deployment occurred.
+- Manifest refresh commit `32ce12b274f7e57ce348535079a55446c388df16` changes only `MANIFEST.json` and `SHA256SUMS.txt`; application source is unchanged from the CI-tested commit.
+- Local snapshot confidentiality remains unresolved: `src/lib/localBackup.ts` stores JSON payloads in IndexedDB and a synchronous localStorage close slot; `src/lib/operationalDb.ts` stores safety snapshot JSON in IndexedDB. Existing restore flows consume these plaintext formats. The current warning is disclosure, not encryption. A safe migration needs an explicit key lifecycle, legacy-read strategy, and close/pagehide durability design; no at-rest encryption change is claimed in this checkpoint.
+- No Production deployment, traffic shift, secret/binding change, login/setup/sync/restore mutation or destructive business-data test was performed.
