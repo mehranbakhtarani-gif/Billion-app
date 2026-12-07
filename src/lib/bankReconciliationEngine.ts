@@ -217,7 +217,7 @@ export function parseBankStatementInput(rawText: string): BankStatementLine[] {
     if (cols.length < 4) continue;
     const firstCol = normalizeShamsiDate(cols[0]);
     // Skip header lines
-    if (!/^\d{4}\/\d{2}\/\d{2}$/.test(firstCol)) continue;
+    if (!/^\d{4}\/\d{2}\/\d{2}$/.test(firstCol) || !isValidJalaliDate(firstCol)) continue;
 
     const description = cols[1]?.replace(/^"|"$/g, '').trim() || 'گردش بانکی';
     const depositIrr = Math.max(0, parseAmountField(cols[2]));
