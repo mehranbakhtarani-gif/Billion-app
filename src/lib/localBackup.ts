@@ -1,5 +1,11 @@
 import { getTodayShamsi } from './format';
 import { computeDeterministicHash256 } from './moneyMath';
+import {
+  decryptLocalBackupPayload,
+  encryptLocalBackupPayload,
+  getLocalBackupDeviceKey,
+  getOrCreateLocalBackupDeviceKey,
+} from './localBackupCrypto';
 
 export type LocalBackupReason = 'auto_change' | 'before_close' | 'manual' | 'pre_migration';
 
@@ -17,10 +23,17 @@ export interface LocalBackupSnapshotMeta {
   invoiceCount: number;
   productCount: number;
   sizeKb: number;
+  encryptionStatus?: 'encrypted' | 'legacy_plaintext' | 'unavailable';
 }
 
 export interface LocalBackupSnapshot extends LocalBackupSnapshotMeta {
   payloadJson: string;
+}
+
+interface StoredLocalBackupSnapshot extends Omit<LocalBackupSnapshotMeta, 'checksum256' | 'encryptionStatus'> {
+  checksum256?: string;
+  payloadJson?: string;
+  encryptedPayload?: string;
 }
 
 export interface BackupIntegrityResult {
@@ -46,6 +59,100 @@ const DEVICE_ID_KEY = 'holoo_apex_device_id_v1';
 const DEVICE_LABEL_KEY = 'holoo_apex_device_label_v1';
 const LAST_CLOSE_KEY = 'holoo_apex_last_close_snapshot_v1';
 const AUTO_CLOSE_PREF_KEY = 'holoo_apex_auto_backup_close_v1';
+
+function localSnapshotCryptoContext(snapshot: LocalBackupSnapshot) {
+  return {
+    recordId: snapshot.id,
+    recordType: 'rolling_snapshot' as const,
+    schemaVersion: snapshot.schemaVersion ?? 2,
+    createdAt: snapshot.savedAt,
+  };
+}
+
+async function encodeStoredLocalSnapshot(snapshot: LocalBackupSnapshot): Promise<StoredLocalBackupSnapshot> {
+  const deviceKey = await getOrCreateLocalBackupDeviceKey();
+  const encryptedPayload = await encryptLocalBackupPayload(
+    JSON.stringify({ payloadJson: snapshot.payloadJson, checksum256: snapshot.checksum256 ?? '' }),
+    localSnapshotCryptoContext(snapshot),
+    deviceKey,
+  );
+  return {
+    id: snapshot.id,
+    schemaVersion: snapshot.schemaVersion,
+    savedAt: snapshot.savedAt,
+    savedAtShamsi: snapshot.savedAtShamsi,
+    reason: snapshot.reason,
+    deviceId: snapshot.deviceId,
+    deviceLabel: snapshot.deviceLabel,
+    companyName: snapshot.companyName,
+    voucherCount: snapshot.voucherCount,
+    invoiceCount: snapshot.invoiceCount,
+    productCount: snapshot.productCount,
+    sizeKb: snapshot.sizeKb,
+    encryptedPayload,
+  };
+}
+
+async function decodeStoredLocalSnapshot(stored: StoredLocalBackupSnapshot): Promise<LocalBackupSnapshot> {
+  const {
+    encryptedPayload,
+    payloadJson: legacyPayload,
+    checksum256: legacyChecksum,
+    ...metadata
+  } = stored;
+  if (typeof encryptedPayload === 'string') {
+    try {
+      const deviceKey = await getLocalBackupDeviceKey();
+      const decoded = JSON.parse(await decryptLocalBackupPayload(
+        encryptedPayload,
+        {
+          recordId: stored.id,
+          recordType: 'rolling_snapshot',
+          schemaVersion: stored.schemaVersion ?? 2,
+          createdAt: stored.savedAt,
+        },
+        deviceKey,
+      )) as { payloadJson?: unknown; checksum256?: unknown };
+      if (typeof decoded.payloadJson !== 'string' || typeof decoded.checksum256 !== 'string') {
+        throw new Error('Invalid decrypted local snapshot payload.');
+      }
+      return {
+        ...metadata,
+        payloadJson: decoded.payloadJson,
+        checksum256: decoded.checksum256,
+        encryptionStatus: 'encrypted',
+      };
+    } catch {
+      return {
+        ...metadata,
+        payloadJson: '',
+        encryptionStatus: 'unavailable',
+      };
+    }
+  }
+  if (typeof legacyPayload === 'string') {
+    return {
+      ...metadata,
+      payloadJson: legacyPayload,
+      checksum256: legacyChecksum,
+      encryptionStatus: 'legacy_plaintext',
+    };
+  }
+  return {
+    ...metadata,
+    payloadJson: '',
+    encryptionStatus: 'unavailable',
+  };
+}
+
+async function getStoredLocalSnapshot(db: IDBDatabase, snapshotId: string): Promise<StoredLocalBackupSnapshot | null> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).get(snapshotId);
+    req.onsuccess = () => resolve((req.result as StoredLocalBackupSnapshot | undefined) ?? null);
+    req.onerror = () => reject(req.error || new Error('Local backup read failed'));
+  });
+}
 
 function detectDefaultDeviceLabel(): string {
   if (typeof window === 'undefined') return 'دستگاه کاری';
