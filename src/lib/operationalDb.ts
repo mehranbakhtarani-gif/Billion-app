@@ -6,6 +6,13 @@
  */
 
 import {
+  decryptLocalBackupPayload,
+  encryptLocalBackupPayload,
+  getLocalBackupDeviceKey,
+  getOrCreateLocalBackupDeviceKey,
+} from './localBackupCrypto';
+
+import {
   Account,
   AuditActivityLog,
   Cheque,
@@ -1398,7 +1405,13 @@ export interface PreUpdateSafetyBackupRecord {
   sha256: string;
   snapshotJson: string;
   createdAt: string;
+  encryptionStatus?: 'encrypted' | 'legacy_plaintext' | 'unavailable';
   metadata?: Record<string, unknown>;
+}
+
+interface StoredPreUpdateSafetyBackupRecord extends Omit<PreUpdateSafetyBackupRecord, 'snapshotJson' | 'encryptionStatus'> {
+  snapshotJson?: string;
+  encryptedPayload?: string;
 }
 
 /** Maximum retained safety snapshots; the newest and explicitly protected snapshots are kept. */
@@ -1413,21 +1426,38 @@ export async function savePreUpdateSafetyBackup(
   rec: PreUpdateSafetyBackupRecord,
   options: { preserveIds?: string[] } = {}
 ): Promise<boolean> {
-  if (!isIndexedDbAvailable()) return false;
+  if (!isIndexedDbAvailable() || !rec.snapshotJson || rec.snapshotJson.length > 8_000_000) return false;
   let db: IDBDatabase | null = null;
   try {
+    const deviceKey = await getOrCreateLocalBackupDeviceKey();
+    const encryptedPayload = await encryptLocalBackupPayload(
+      rec.snapshotJson,
+      {
+        recordId: rec.id,
+        recordType: 'safety_snapshot',
+        schemaVersion: rec.schemaVersion,
+        createdAt: rec.createdAt,
+      },
+      deviceKey,
+    );
+    const { snapshotJson: _plaintext, encryptionStatus: _status, ...metadata } = rec;
+    const storedRecord: StoredPreUpdateSafetyBackupRecord = {
+      ...metadata,
+      encryptedPayload,
+    };
+
     db = await openOperationalDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db!.transaction(['preUpdateBackups'], 'readwrite');
       const store = tx.objectStore('preUpdateBackups');
-      store.put(rec);
+      store.put(storedRecord);
       const rowsRequest = store.getAll();
       rowsRequest.onsuccess = () => {
-        const byId = new Map<string, PreUpdateSafetyBackupRecord>();
-        for (const row of (rowsRequest.result as PreUpdateSafetyBackupRecord[]) || []) {
+        const byId = new Map<string, StoredPreUpdateSafetyBackupRecord>();
+        for (const row of (rowsRequest.result as StoredPreUpdateSafetyBackupRecord[]) || []) {
           if (row && typeof row.id === 'string') byId.set(row.id, row);
         }
-        byId.set(rec.id, rec);
+        byId.set(storedRecord.id, storedRecord);
         const rows = [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
         const protectedIds = new Set([rec.id, ...(options.preserveIds || [])]);
         let excess = Math.max(0, rows.length - MAX_PRE_UPDATE_SAFETY_BACKUPS);
@@ -1457,8 +1487,50 @@ export async function listPreUpdateSafetyBackups(): Promise<PreUpdateSafetyBacku
   try {
     db = await openOperationalDb();
     const tx = db.transaction(['preUpdateBackups'], 'readonly');
-    const rows = await readAllFromStore<PreUpdateSafetyBackupRecord>(tx, 'preUpdateBackups');
-    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const rows = (await readAllFromStore<StoredPreUpdateSafetyBackupRecord>(tx, 'preUpdateBackups'))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    db.close();
+    db = null;
+
+    const encryptedRows = rows.filter((row) => typeof row.encryptedPayload === 'string');
+    let deviceKey: { keyId: string; key: CryptoKey } | null = null;
+    if (encryptedRows.length > 0) {
+      try {
+        // Never create a replacement key while reading: that would strand old ciphertext.
+        deviceKey = await getLocalBackupDeviceKey();
+      } catch {
+        deviceKey = null;
+      }
+    }
+
+    return await Promise.all(rows.map(async (row): Promise<PreUpdateSafetyBackupRecord> => {
+      if (typeof row.encryptedPayload === 'string') {
+        if (!deviceKey) {
+          return { ...row, snapshotJson: '', encryptionStatus: 'unavailable' };
+        }
+        try {
+          const snapshotJson = await decryptLocalBackupPayload(
+            row.encryptedPayload,
+            {
+              recordId: row.id,
+              recordType: 'safety_snapshot',
+              schemaVersion: row.schemaVersion,
+              createdAt: row.createdAt,
+            },
+            deviceKey,
+          );
+          return { ...row, snapshotJson, encryptionStatus: 'encrypted' };
+        } catch {
+          return { ...row, snapshotJson: '', encryptionStatus: 'unavailable' };
+        }
+      }
+      // Legacy plaintext records remain readable and are not deleted or silently rewritten.
+      return {
+        ...row,
+        snapshotJson: typeof row.snapshotJson === 'string' ? row.snapshotJson : '',
+        encryptionStatus: 'legacy_plaintext',
+      };
+    }));
   } catch {
     return [];
   } finally {
