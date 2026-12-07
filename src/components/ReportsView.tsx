@@ -34,6 +34,7 @@ import {
 import { computeAbcIntelligence } from '../lib/apexExtensions';
 import { exportToCsv, formatMoney, formatWeight, getTodayShamsi, toPersianDigits } from '../lib/format';
 import { buildStandardReportSpec } from '../lib/accountingReportBuilders';
+import { getStatutoryParamsForYear, validateStatutoryParams } from '../lib/iranStatutoryParams';
 import {
   loadSavedReportColumnState,
   printStandardAccountingReport,
@@ -112,6 +113,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
     parties,
     products,
     employees,
+    updateEmployee,
     vouchers,
     invoices,
     cheques,
@@ -122,11 +124,24 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
     showToast,
   } = useAccounting();
   const unit = profile.currencyUnit;
+  const statutoryParams = useMemo(
+    () => getStatutoryParamsForYear(profile.fiscalYear || '1405', profile.statutoryParamsByYear),
+    [profile.fiscalYear, profile.statutoryParamsByYear],
+  );
+  const statutoryParamsVerified = useMemo(
+    () => statutoryParams.verifiedByUser === true
+      && statutoryParams.verificationStatus === 'verified'
+      && statutoryParams.requiresUserVerification === false
+      && Boolean(statutoryParams.verifiedAt)
+      && validateStatutoryParams(statutoryParams).length === 0,
+    [statutoryParams],
+  );
 
   const [tab, setTab] = useState<ReportTab>('trial');
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [drillVoucher, setDrillVoucher] = useState<Voucher | null>(null);
   const [statutoryMonth, setStatutoryMonth] = useState('آبان ۱۴۰۵');
+  const [statutoryWorkDays, setStatutoryWorkDays] = useState(30);
   const [selectedMoadianInvId, setSelectedMoadianInvId] = useState('');
   const [trialCols, setTrialCols] = useState<2 | 4 | 6 | 8>(8);
   const [ledgerCode, setLedgerCode] = useState('10201');
@@ -2595,6 +2610,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
       {/* Official Statutory Exporters: Tamin DSK, Salary Tax TTMS, Moadian JSON */}
       {tab === 'statutory' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
+          {!statutoryParamsVerified && (
+            <div className="lg:col-span-3 rounded-xl border border-amber-300 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-amber-900 dark:text-amber-200 leading-6">
+                پارامترهای قانونی سال {toPersianDigits(profile.fiscalYear || '1405')} هنوز توسط حسابدار تأیید نشده‌اند؛ خروجی‌های رسمی بیمه، مالیات حقوق و مودیان تا زمان تأیید غیرفعال هستند.
+              </div>
+              <button type="button" onClick={() => onNavigate?.('settings', 'statutory-review')} className="rounded-lg bg-amber-700 px-3 py-2 text-white font-semibold">بازبینی در تنظیمات</button>
+            </div>
+          )}
           {/* Tamin Social Security Diskette */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
@@ -2613,14 +2636,46 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
               </div>
+              <div>
+                <label className="block text-slate-500 mb-1">روزهای دوره بیمه / حقوق</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={statutoryWorkDays}
+                  onChange={(e) => setStatutoryWorkDays(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                />
+              </div>
+              {employees.some((employee) => employee.active && employee.childrenCount > 0) && (
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                  <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">احراز استحقاق حق اولاد</div>
+                  <p className="text-[11px] leading-5 text-slate-500">حق اولاد فقط برای کارکنانی محاسبه می‌شود که شرایط قانونی و مدارک مربوط به ماده ۸۶ توسط حسابدار احراز شده باشد.</p>
+                  {employees.filter((employee) => employee.active && employee.childrenCount > 0).map((employee) => (
+                    <label key={employee.id} className="flex items-center justify-between gap-3 text-xs">
+                      <span>{employee.fullName} · {toPersianDigits(employee.childrenCount)} فرزند</span>
+                      <input
+                        type="checkbox"
+                        checked={employee.childAllowanceEligible === true}
+                        disabled={!activeOperator.permissions.canManageSettings}
+                        onChange={(event) => void updateEmployee(employee.id, { childAllowanceEligible: event.target.checked })}
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => {
-                  const { karFile } = buildTaminDskFiles(employees, profile, statutoryMonth);
-                  downloadTextFile('DSKKAR00.TXT', karFile);
-                  showToast('فایل کارگاهی DSKKAR00.TXT با موفقیت دریافت شد.');
+                  try {
+                    const { karFile } = buildTaminDskFiles(employees, profile, statutoryMonth, statutoryWorkDays);
+                    downloadTextFile('DSKKAR00.TXT', karFile);
+                    showToast('فایل کارگاهی DSKKAR00.TXT با موفقیت دریافت شد.');
+                  } catch (error) {
+                    showToast(error instanceof Error ? error.message : 'ساخت فایل DSKKAR00 ناموفق بود.', 'error');
+                  }
                 }}
                 className="flex-1 py-2 px-3 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold"
               >
@@ -2629,9 +2684,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
               <button
                 type="button"
                 onClick={() => {
-                  const { worFile } = buildTaminDskFiles(employees, profile, statutoryMonth);
-                  downloadTextFile('DSKWOR00.TXT', worFile);
-                  showToast('فایل ریز کارکنان DSKWOR00.TXT با موفقیت دریافت شد.');
+                  try {
+                    const { worFile } = buildTaminDskFiles(employees, profile, statutoryMonth, statutoryWorkDays);
+                    downloadTextFile('DSKWOR00.TXT', worFile);
+                    showToast('فایل ریز کارکنان DSKWOR00.TXT با موفقیت دریافت شد.');
+                  } catch (error) {
+                    showToast(error instanceof Error ? error.message : 'ساخت فایل DSKWOR00 ناموفق بود.', 'error');
+                  }
                 }}
                 className="flex-1 py-2 px-3 rounded-lg border border-teal-700 text-teal-800 dark:text-teal-300 font-semibold hover:bg-teal-50 dark:hover:bg-teal-950/30"
               >
@@ -2705,8 +2764,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                 const json = buildMoadianInvoiceJson(inv, profile, party);
                 downloadTextFile(`Moadian-${inv.invoiceNumber}.json`, json, 'application/json;charset=utf-8');
                 showToast(`فایل JSON سامانه مودیان فاکتور ${inv.invoiceNumber} دریافت شد.`);
+                } catch (error) {
+                  showToast(error instanceof Error ? error.message : 'ساخت خروجی مودیان ناموفق بود.', 'error');
+                }
               }}
-              className="w-full py-2.5 px-4 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold"
+              className="w-full py-2.5 px-4 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold disabled:opacity-40"
             >
               دانلود JSON استاندارد سامانه مودیان
             </button>
