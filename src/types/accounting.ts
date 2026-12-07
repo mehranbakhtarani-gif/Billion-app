@@ -78,7 +78,8 @@ export interface IranFiscalYearStatutoryParams {
   monthlyTaxBrackets: IranTaxBracket[];
   employeeInsuranceRate: number; // سهم کارگر (معمولاً 0.07)
   employerInsuranceRate: number; // سهم کارفرما شامل بیمه بیکاری (معمولاً 0.23)
-  insurableWageCeilingIrr: number; // سقف دستمزد مشمول بیمه ماهانه (ریال)
+  insurableWageCeilingIrr: number; // سقف دستمزد مشمول بیمه برای ماه ۳۰ روزه (ریال)
+  insurableWageCeilingDailyIrr?: number; // سقف روزانه رسمی؛ برای ماه‌های ۲۹/۳۱ روزه در تعداد روزهای کارکرد ضرب می‌شود
   childAllowancePerChildIrr: number; // حق اولاد ماهانه به ازای هر فرزند (ریال)
   overtimeMultiplier: number; // ضریب اضافه‌کاری قانون کار (1.4)
   monthlyWorkingHoursBase: number; // مبنای ساعات ماهانه قانون کار (220)
@@ -316,6 +317,7 @@ export interface Employee {
   housingAllowance: number;
   foodAllowance: number;
   childrenCount: number;
+  childAllowanceEligible?: boolean; // احراز شرایط قانونی حق اولاد توسط حسابدار؛ پیش‌فرض false
   overtimeHours: number;
   costCenterId?: string;
   active: boolean;
