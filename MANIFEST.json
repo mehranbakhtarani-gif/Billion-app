@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T21:15:45.080Z",
+  "generatedAt": "2026-12-07T21:21:26.532Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1060,8 +1060,8 @@
     },
     {
       "path": "src/lib/accountingEngine.ts",
-      "bytes": 200572,
-      "sha256": "18d63d4f18673de304eeb739e6fff31a8b159a8ff14b833acad1cf48bf1591d7"
+      "bytes": 201036,
+      "sha256": "48d8a5706837fd8e8cf13e87bf4c60eb5979d8f0fe612a9da93cfe05301c09f8"
     },
     {
       "path": "src/lib/accountingIntegrityEngine.ts",
@@ -1155,8 +1155,8 @@
     },
     {
       "path": "src/lib/enterpriseAccounting.ts",
-      "bytes": 39205,
-      "sha256": "e4b04f1ddbe328ebc500e12e9daa6a4c1553ccf4af2be73c73396cd56b52c580"
+      "bytes": 41255,
+      "sha256": "bf758f5c05ccd86b4eb811ade372355d5bf387089995f3cbca7b6a7fba7f4e84"
     },
     {
       "path": "src/lib/enterpriseAuditRunner.ts",
@@ -1615,8 +1615,8 @@
     },
     {
       "path": "tests/audit-10point-remediation.test.ts",
-      "bytes": 11919,
-      "sha256": "20532bcd1431acc9e8ca2993ea95017d905fce0d7ecb1dc306a6b84f2ab6284a"
+      "bytes": 11913,
+      "sha256": "19e3738d1b852c511f666a6a916560890603ff116fa24d305db6812f79d9cbf5"
     },
     {
       "path": "tests/audit-21-remediation.test.ts",
@@ -1810,8 +1810,8 @@
     },
     {
       "path": "tests/statutory-export-gate.test.ts",
-      "bytes": 9347,
-      "sha256": "3aa5534ce7eb47ae2aefc70a2ba2d1ffb9729cfa239ebb85fece43db88fb830e"
+      "bytes": 10146,
+      "sha256": "2dce7d8e9ffadc528df520ecbb74059e68e7e89b77881190513ac2655830d2b2"
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
