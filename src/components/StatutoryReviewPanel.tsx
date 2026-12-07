@@ -17,6 +17,8 @@ interface StatutoryDraft {
   monthlyHousingAllowanceTaxExemptionIrr: number;
   monthlyFoodAllowanceTaxExemptionIrr: number;
   childAllowanceTaxExemptionPerChildIrr: number;
+  maritalAllowancePerMonthIrr: number;
+  maritalAllowanceTaxExemptionIrr: number;
   employeeInsuranceRatePercent: number;
   employerInsuranceRatePercent: number;
   overtimeMultiplier: number;
@@ -45,6 +47,8 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
     monthlyHousingAllowanceTaxExemptionIrr: params.monthlyHousingAllowanceTaxExemptionIrr ?? 0,
     monthlyFoodAllowanceTaxExemptionIrr: params.monthlyFoodAllowanceTaxExemptionIrr ?? 0,
     childAllowanceTaxExemptionPerChildIrr: params.childAllowanceTaxExemptionPerChildIrr ?? 0,
+    maritalAllowancePerMonthIrr: params.maritalAllowancePerMonthIrr ?? 0,
+    maritalAllowanceTaxExemptionIrr: params.maritalAllowanceTaxExemptionIrr ?? 0,
     employeeInsuranceRatePercent: params.employeeInsuranceRate * 100,
     employerInsuranceRatePercent: params.employerInsuranceRate * 100,
     overtimeMultiplier: params.overtimeMultiplier,
@@ -64,6 +68,8 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
       monthlyHousingAllowanceTaxExemptionIrr: params.monthlyHousingAllowanceTaxExemptionIrr ?? 0,
       monthlyFoodAllowanceTaxExemptionIrr: params.monthlyFoodAllowanceTaxExemptionIrr ?? 0,
       childAllowanceTaxExemptionPerChildIrr: params.childAllowanceTaxExemptionPerChildIrr ?? 0,
+      maritalAllowancePerMonthIrr: params.maritalAllowancePerMonthIrr ?? 0,
+      maritalAllowanceTaxExemptionIrr: params.maritalAllowanceTaxExemptionIrr ?? 0,
       employeeInsuranceRatePercent: params.employeeInsuranceRate * 100,
       employerInsuranceRatePercent: params.employerInsuranceRate * 100,
       overtimeMultiplier: params.overtimeMultiplier,
@@ -83,6 +89,8 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
     monthlyHousingAllowanceTaxExemptionIrr: draft.monthlyHousingAllowanceTaxExemptionIrr,
     monthlyFoodAllowanceTaxExemptionIrr: draft.monthlyFoodAllowanceTaxExemptionIrr,
     childAllowanceTaxExemptionPerChildIrr: draft.childAllowanceTaxExemptionPerChildIrr,
+    maritalAllowancePerMonthIrr: draft.maritalAllowancePerMonthIrr,
+    maritalAllowanceTaxExemptionIrr: draft.maritalAllowanceTaxExemptionIrr,
     employeeInsuranceRate: draft.employeeInsuranceRatePercent / 100,
     employerInsuranceRate: draft.employerInsuranceRatePercent / 100,
     overtimeMultiplier: draft.overtimeMultiplier,
@@ -176,6 +184,8 @@ export const StatutoryReviewPanel: React.FC<StatutoryReviewPanelProps> = ({
     { key: 'monthlyHousingAllowanceTaxExemptionIrr', label: 'معافیت ماهانه مالیاتی مسکن (ریال)' },
     { key: 'monthlyFoodAllowanceTaxExemptionIrr', label: 'معافیت ماهانه مالیاتی اقلام مصرفی (ریال)' },
     { key: 'childAllowanceTaxExemptionPerChildIrr', label: 'معافیت مالیاتی حق اولاد هر فرزند (ریال)' },
+    { key: 'maritalAllowancePerMonthIrr', label: 'حق تأهل ماهانه (ریال)' },
+    { key: 'maritalAllowanceTaxExemptionIrr', label: 'معافیت مالیاتی حق تأهل (ریال)' },
     { key: 'employeeInsuranceRatePercent', label: 'بیمه سهم کارگر (%)', step: '0.01' },
     { key: 'employerInsuranceRatePercent', label: 'بیمه سهم کارفرما (%)', step: '0.01' },
     { key: 'overtimeMultiplier', label: 'ضریب اضافه‌کاری', step: '0.01' },
