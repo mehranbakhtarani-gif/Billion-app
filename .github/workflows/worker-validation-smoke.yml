@@ -1,0 +1,65 @@
+name: Isolated validation Worker smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "worker/validation-trigger.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-validation-worker-smoke
+  cancel-in-progress: false
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify validation Worker health endpoint
+        env:
+          VALIDATION_WORKER_URL: https://billion-validation-worker.mehranbakhtarani.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            "$VALIDATION_WORKER_URL/health" -o health.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const health = JSON.parse(fs.readFileSync('health.json', 'utf8'));
+          if (health.status !== 'ok' || health.service !== 'billion-validation-worker') {
+            throw new Error('Isolated validation Worker health check failed.');
+          }
+          console.log('Isolated validation Worker health: PASS');
+          NODE
+
+      - name: Run one-time database, scrypt and restore integration suite
+        env:
+          VALIDATION_WORKER_URL: https://billion-validation-worker.mehranbakhtarani.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            "$VALIDATION_WORKER_URL/validate" -o validation-result.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const result = JSON.parse(fs.readFileSync('validation-result.json', 'utf8'));
+          if (result.status !== 'passed') {
+            throw new Error(`Synthetic integration suite failed: ${result.code || 'unknown'}`);
+          }
+          if (result.scrypt?.reference_match !== true || result.scrypt?.digest_bytes !== 32) {
+            throw new Error('Cloudflare Worker scrypt runtime reference check failed.');
+          }
+          console.log(JSON.stringify({
+            status: result.status,
+            suite: result.suite || 'billion-validation',
+            checks: result.checks || result.results || [],
+            scrypt: {
+              reference_match: result.scrypt.reference_match,
+              digest_bytes: result.scrypt.digest_bytes,
+              derivation_ms: result.scrypt.derivation_ms,
+              wall_ms: result.scrypt.wall_ms
+            }
+          }, null, 2));
+          NODE
