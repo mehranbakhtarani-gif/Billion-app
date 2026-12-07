@@ -1887,7 +1887,7 @@ async function startServer() {
     const ip = String(req.ip || req.socket.remoteAddress || 'unknown').trim();
     const allowed = await checkExpressPersistentRateLimit(cfg, `device-login:${ip}`);
     const pinRateAllowed = allowed === true ? await checkExpressPersistentRateLimit(cfg, `shared-pin:${ip}`, 5, 900) : allowed;
-    if (allowed === null) {
+    if (allowed === null || pinRateAllowed === null) {
       res.status(503).json({
         error: 'سرویس محدودسازی تلاش‌های ورود در دسترس نیست؛ برای جلوگیری از دور زدن کنترل امنیتی، ورود موقتاً مسدود شد.',
         code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE',
