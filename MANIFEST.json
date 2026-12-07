@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T19:05:50.116Z",
+  "generatedAt": "2026-12-07T20:05:30.460Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -180,8 +180,8 @@
     },
     {
       "path": "docs/LOCAL_BACKUP_ENCRYPTION_DESIGN_2026-12-07.md",
-      "bytes": 9664,
-      "sha256": "719fe8fa3104ab1b64464393c2e57c2cf882d730a792d4d146c734359ed51596"
+      "bytes": 15541,
+      "sha256": "bc320c5f5d667db99589aa0371df129d88b791f11e8fd66f58db47de3c389996"
     },
     {
       "path": "docs/MIGRATION_LINEAGE_RECONCILIATION_2026-12-07.md",
@@ -200,8 +200,8 @@
     },
     {
       "path": "docs/PRIVACY_DATA_MAP_2026-12-07.md",
-      "bytes": 4897,
-      "sha256": "2d55c7c0ed49dc3f867360a1c568a3015d7a220f7d5821597654844b472fb797"
+      "bytes": 7955,
+      "sha256": "cf970f6313bbdfca5941a3fab2c17e77d48695b250e09dee4ec848b35eaa42d1"
     },
     {
       "path": "docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md",
@@ -225,8 +225,8 @@
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 24962,
-      "sha256": "791cd4bbd42b620bd2e128d23544a16c2ea8b851198719de7d461b323cfa219c"
+      "bytes": 33056,
+      "sha256": "61f6dbd8e5ac424834d07db46b5c6d60fb98002f63264c7aff3d12921cd8f2a5"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -755,8 +755,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 133330,
-      "sha256": "185442cdea83939e60fb0ff01c4388f40c573af8823db456522fcb4eefdde145"
+      "bytes": 134702,
+      "sha256": "8f2a935c3af566d5dcea430614903b0bf3190b32ba50392c3c0f82a9a6166b7c"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -980,8 +980,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 210478,
-      "sha256": "089f9d685729a91f2d7c668384e91e44e132cff51c12c8857a8a411004691c6c"
+      "bytes": 211945,
+      "sha256": "f9256558a04144c83549a81c09fb890aa6e607dbe18cee4950ad7ff1c7292545"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1205,13 +1205,13 @@
     },
     {
       "path": "src/lib/localBackup.ts",
-      "bytes": 16629,
-      "sha256": "ba2e346042cd12425e3178868a6376beb69b417f70a0656a585fc3e00283c8d5"
+      "bytes": 31428,
+      "sha256": "22f6896b2d411a877bce9bdb1e190da20f2dc0308c4a8f0ff5296f7811971b75"
     },
     {
       "path": "src/lib/localBackupCrypto.ts",
-      "bytes": 12573,
-      "sha256": "0a6fe5ae5d8648819fee4d57167635fe80627a64657aeb52fb49c295e30de546"
+      "bytes": 15626,
+      "sha256": "e1e082e87fb7c03af29c67c1d9bd7d52bcd01b59704c41d4127b7d53be83b234"
     },
     {
       "path": "src/lib/localFolderDexieDb.ts",
@@ -1290,8 +1290,8 @@
     },
     {
       "path": "src/lib/operationalDb.ts",
-      "bytes": 65111,
-      "sha256": "6f29e1d3663eeb8ae4ddfe53caa6b2ec64a8e4d526e247f00c7e7dc9899b808a"
+      "bytes": 66840,
+      "sha256": "0d76d9403303f6d25362a0240c83965b0062f6160351707714cb97224d15933e"
     },
     {
       "path": "src/lib/p2pMeshSync.ts",
@@ -1665,8 +1665,8 @@
     },
     {
       "path": "tests/device-auth-contract.test.ts",
-      "bytes": 13384,
-      "sha256": "2bb8e1f4ff5dfa6ed1d9c06dcc413201b03ffc1c4707d4d4f4589b91241d34b0"
+      "bytes": 15567,
+      "sha256": "faa6754756847b2caef40f7325d4daa379fba14c53c018a0eb6355880472a114"
     },
     {
       "path": "tests/enterprise-mesh-atomicity-audit.test.ts",
@@ -1710,13 +1710,13 @@
     },
     {
       "path": "tests/local-backup-crypto.test.ts",
-      "bytes": 2495,
-      "sha256": "74fc6508535d8a1f158a416662fcdbdc08ec21579b4e2bed620268bc744f0ce5"
+      "bytes": 3113,
+      "sha256": "189f0c4ef89a62bb6e6440e7160545849b942f0043d1f1e50358f486781bda1c"
     },
     {
       "path": "tests/local-backup-persistence-integrity.test.ts",
-      "bytes": 14597,
-      "sha256": "3f3c5c1b93d25e3fe5cfdcfe7cd74e8fec6d71ad96f3b41b3f821c5ce097f45f"
+      "bytes": 21770,
+      "sha256": "158fc12330b80c14570a8a708d05a0be98b4ed81f34078b3f127e8092b3693ab"
     },
     {
       "path": "tests/local-llm-runtime.test.ts",
