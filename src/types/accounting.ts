@@ -84,6 +84,8 @@ export interface IranFiscalYearStatutoryParams {
   monthlyHousingAllowanceTaxExemptionIrr?: number; // معافیت ماهانه مسکن تا سقف مصوب (ریال)
   monthlyFoodAllowanceTaxExemptionIrr?: number; // معافیت ماهانه اقلام مصرفی تا سقف مصوب (ریال)
   childAllowanceTaxExemptionPerChildIrr?: number; // معافیت مالیاتی حق اولاد هر فرزند (ریال)
+  maritalAllowancePerMonthIrr?: number; // حق تأهل ماهانه مصوب (ریال)
+  maritalAllowanceTaxExemptionIrr?: number; // سقف معافیت مالیاتی حق تأهل (ریال)
   overtimeMultiplier: number; // ضریب اضافه‌کاری قانون کار (1.4)
   monthlyWorkingHoursBase: number; // مبنای ساعات ماهانه قانون کار (220)
 }
@@ -321,6 +323,7 @@ export interface Employee {
   foodAllowance: number;
   childrenCount: number;
   childAllowanceEligible?: boolean; // احراز شرایط قانونی حق اولاد توسط حسابدار؛ پیش‌فرض false
+  maritalAllowanceEligible?: boolean; // احراز استحقاق حق تأهل توسط حسابدار؛ پیش‌فرض false
   overtimeHours: number;
   costCenterId?: string;
   active: boolean;
