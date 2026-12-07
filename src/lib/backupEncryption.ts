@@ -28,6 +28,12 @@ function ensureCrypto(): Crypto {
   return globalThis.crypto;
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer as ArrayBuffer;
+}
+
 function toBase64(bytes: Uint8Array): string {
   let binary = '';
   for (let offset = 0; offset < bytes.length; offset += 0x8000) {
@@ -49,13 +55,13 @@ async function deriveKey(passphrase: string, salt: Uint8Array, iterations: numbe
   const cryptoApi = ensureCrypto();
   const material = await cryptoApi.subtle.importKey(
     'raw',
-    new TextEncoder().encode(passphrase),
+    toArrayBuffer(new TextEncoder().encode(passphrase)),
     'PBKDF2',
     false,
     ['deriveKey'],
   );
   return cryptoApi.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: toArrayBuffer(salt), iterations, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -80,9 +86,9 @@ export async function encryptBackupJson(plaintext: string): Promise<string> {
   const iv = cryptoApi.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(passphrase, salt, ITERATIONS);
   const ciphertext = await cryptoApi.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: AAD, tagLength: 128 },
+    { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: toArrayBuffer(AAD), tagLength: 128 },
     key,
-    new TextEncoder().encode(plaintext),
+    toArrayBuffer(new TextEncoder().encode(plaintext)),
   );
 
   const envelope: EncryptedBackupEnvelope = {
@@ -128,9 +134,9 @@ export async function decryptBackupJson(envelopeText: string, passphrase: string
 
     const key = await deriveKey(passphrase, salt, envelope.iterations as number);
     const plaintext = await ensureCrypto().subtle.decrypt(
-      { name: 'AES-GCM', iv, additionalData: AAD, tagLength: 128 },
+      { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: toArrayBuffer(AAD), tagLength: 128 },
       key,
-      ciphertext,
+      toArrayBuffer(ciphertext),
     );
     return new TextDecoder().decode(plaintext);
   } catch {
