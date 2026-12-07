@@ -762,11 +762,185 @@ export const SettingsView: React.FC<{
         </div>
       </div>
 
+      <section className="space-y-3">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-2">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">ظاهر، اطلاعات شرکت و فاکتورها</h2>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">شخصی‌سازی محیط، مشخصات سازمان و قالب اسناد.</p>
+        </div>
       {/* UI Theme Customizer (Brand Primary & Semantic Accents persisted in localStorage) */}
       <div ref={uiThemeRef}>
         <UiThemeCustomizerPanel highlighted={highlightedSection === 'ui-theme'} />
       </div>
 
+      {/* Holoo Invoice Designer & Customization Studio */}
+      <div
+        ref={designerRef}
+        className={`bg-white dark:bg-slate-900 border rounded-xl p-6 space-y-5 text-xs scroll-mt-20 transition-all ${
+          highlightedSection === 'designer'
+            ? 'border-teal-500 ring-2 ring-teal-500/20'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
+        <InvoiceTemplateDesigner
+          settings={invSettings}
+          companyName={companyName}
+          nationalId={nationalId}
+          economicCode={economicCode}
+          onUpdate={updateInvSettings}
+          onReset={resetInvSettings}
+          onNotify={(msg) => showToast(msg)}
+        />
+      </div>
+
+      {/* Company Form */}
+      <form
+        ref={companyRef}
+        onSubmit={handleSave}
+        className={`bg-white dark:bg-slate-900 border rounded-xl p-6 space-y-5 text-xs scroll-mt-20 transition-all ${
+          highlightedSection === 'company'
+            ? 'border-teal-500 ring-2 ring-teal-500/20'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
+        <h2 className="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-800 pb-3">
+          مشخصات حقوقی شرکت و تنظیمات پایه هلو
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            {profile.profilePhotoData ? (
+              <img
+                src={profile.profilePhotoData}
+                alt={displayName || 'پروفایل کاربر'}
+                className="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-full bg-teal-700/10 text-teal-700 dark:text-teal-400 flex items-center justify-center font-bold text-sm shrink-0">
+                {(displayName || companyName || 'ه').slice(0, 1)}
+              </div>
+            )}
+            <div>
+              <div className="font-semibold text-slate-800 dark:text-slate-100">تصویر پروفایل مدیر مالی</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                فشرده‌سازی خودکار به فرمت JPEG (حداکثر ۱۵۰ کیلوبایت) با همگام‌سازی ابری
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              ref={profilePhotoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleProfilePhotoChange(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={profilePhotoBusy}
+              onClick={() => profilePhotoInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold disabled:opacity-50"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>{profilePhotoBusy ? 'در حال ذخیره...' : 'انتخاب تصویر'}</span>
+            </button>
+            {profile.profilePhotoData && (
+              <button
+                type="button"
+                disabled={profilePhotoBusy}
+                onClick={() => void handleRemoveProfilePhoto()}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>حذف</span>
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-slate-500 mb-1">نام رسمی شرکت (درج در فاکتور رسمی)</label>
+            <input
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              placeholder="ورود نام ثبتی و رسمی شرکت"
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            />
+          </div>
+          <div>
+            <label className="block text-slate-500 mb-1">نام مدیر مالی / کاربر</label>
+            <input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="نام و نام خانوادگی مدیر مالی یا کاربر اصلی"
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            />
+          </div>
+          <div>
+            <label className="block text-slate-500 mb-1">شناسه ملی شرکت</label>
+            <input
+              value={nationalId}
+              onChange={(e) => setNationalId(e.target.value)}
+              placeholder="ورود شناسه ملی ۱۱ رقمی شرکت"
+              className="w-full px-3 py-2 font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            />
+          </div>
+          <div>
+            <label className="block text-slate-500 mb-1">کد اقتصادی (۱۲ رقمی مودیان)</label>
+            <input
+              value={economicCode}
+              onChange={(e) => setEconomicCode(e.target.value)}
+              placeholder="ورود کد اقتصادی ۱۲ رقمی سامانه مودیان"
+              className="w-full px-3 py-2 font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            />
+          </div>
+          <div>
+            <label className="block text-slate-500 mb-1">سال مالی فعال</label>
+            <select
+              value={fiscalYear}
+              onChange={(e) => setFiscalYear(e.target.value)}
+              className="w-full px-3 py-2 font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            >
+              <option value="1404">1404</option>
+              <option value="1405">1405</option>
+              <option value="1406">1406</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-slate-500 mb-1">واحد نمایش مبالغ</label>
+            <select
+              value={currencyUnit}
+              onChange={(e) => setCurrencyUnit(e.target.value as 'IRR' | 'IRT')}
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            >
+              <option value="IRT">تومان (نمایش خوانا — ثبت دقیق ریالی)</option>
+              <option value="IRR">ریال (مطابق دفاتر رسمی مالیاتی)</option>
+            </select>
+          </div>
+        </div>
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+          >
+            <Save className="w-4 h-4" />
+            <span>ذخیره تنظیمات</span>
+          </button>
+        </div>
+      </form>
+
+      <StatutoryReviewPanel
+        profile={profile}
+        canManage={activeOperator.permissions.canManageSettings}
+        updateCompanyProfile={updateCompanyProfile}
+        showToast={(message) => showToast(message)}
+      />
+
+      </section>
+
+      <section className="space-y-3">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-2">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">دستگاه‌ها، آفلاین و اعلان‌ها</h2>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">مدیریت نصب برنامه، ذخیره محلی، همگام‌سازی بین دستگاه‌ها و اعلان‌ها.</p>
+        </div>
       {/* Standalone Offline-First PWA Control Center (3 Modes, AES-256-GCM Backups, PBKDF2 Auth, Storage & Safe Updates) */}
       <div ref={offlineFirstRef}>
         <OfflineFirstControlPanel highlighted={highlightedSection === 'offline-first'} />
@@ -784,6 +958,272 @@ export const SettingsView: React.FC<{
         </div>
       )}
 
+      {/* Multi-Device Concurrency (3 Simultaneous Devices) & Automatic Local Internal Storage Backup */}
+      <div
+        ref={localBackupRef}
+        className={`bg-white dark:bg-slate-900 border rounded-xl p-6 space-y-5 text-xs scroll-mt-20 transition-all ${
+          highlightedSection === 'local-backup'
+            ? 'border-teal-500 ring-2 ring-teal-500/20'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+          <div className="flex items-start gap-2.5">
+            <span className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
+              <Smartphone className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                پشتیبان‌گیری خودکار روی حافظه داخلی دستگاه و همزمانی بدون تداخل (۳ دستگاه همزمان)
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-5">
+                شماره‌گذاری اتمی اسناد، تراکنش اتمی موجودی انبار و کنترل نسخه (_version) از تداخل ورود همزمان روی موبایل، تبلت و کامپیوتر جلوگیری می‌کند. علاوه بر همگام‌سازی ابری Supabase، هنگام بستن برنامه به‌صورت خودکار یک پشتیبان در حافظه داخلی این دستگاه ذخیره می‌شود.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void triggerLocalBackupNow(false)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg whitespace-nowrap"
+            >
+              <HardDrive className="w-3.5 h-3.5" />
+              <span>پشتیبان فوری روی حافظه دستگاه</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void triggerLocalBackupNow(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>ذخیره + دانلود فایل JSON</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Device Identity & Auto-Backup Toggle */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <Laptop className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                <span>هویت این دستگاه در ثبت همزمان</span>
+              </span>
+              <span className="font-code text-[11px] text-slate-500">
+                ID: {deviceId.slice(-8)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                value={deviceNameInput}
+                onChange={(e) => setDeviceNameInput(e.target.value)}
+                placeholder="مثلاً: کامپیوتر دفتر، تبلت انبار، گوشی مدیر..."
+                className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+              <button
+                type="button"
+                onClick={() => setDeviceLabel(deviceNameInput)}
+                className="px-3 py-1.5 font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg whitespace-nowrap"
+              >
+                ثبت نام دستگاه
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              نام دستگاه در تاریخچه ممیزی و هر ویرایش همزمان ثبت می‌شود تا تداخلی میان کاربران ۳ دستگاه رخ ندهد.
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2.5">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoBackupOnClose}
+                onChange={(e) => setAutoBackupOnClose(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300 text-indigo-600"
+              />
+              <div>
+                <div className="font-bold text-slate-800 dark:text-slate-200">
+                  پشتیبان‌گیری خودکار در حافظه داخلی هنگام بستن برنامه (و پس از تغییرات)
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  پس از تغییرات، نسخه پشتیبان با کلید محلی دستگاه رمزگذاری می‌شود. هنگام خروج فقط آخرین نسخه رمزگذاری‌شده‌ای که آماده‌سازی آن کامل شده تضمین می‌شود؛ تغییرات بسیار تازه ممکن است در نسخه خروج نباشند.
+                </div>
+              </div>
+            </label>
+            <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-200/70 dark:border-slate-800 text-slate-600 dark:text-slate-400">
+              <span>تعداد نسخه‌های ذخیره‌شده روی این دستگاه:</span>
+              <span className="font-code font-bold text-indigo-700 dark:text-indigo-400">
+                {toPersianDigits(localSnapshots.length)} نسخه ·{' '}
+                {lastLocalBackupAt ? `آخرین: ${toPersianDigits(lastLocalBackupAt)}` : 'آماده'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div
+          role="note"
+          aria-label="هشدار امنیتی نسخه‌های پشتیبان محلی"
+          className="rounded-lg border border-amber-300/70 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2.5 text-[11px] leading-6 text-amber-900 dark:text-amber-200"
+        >
+          پشتیبان‌های محلی جدید با AES-256-GCM و کلید غیرقابل‌استخراج همین دستگاه رمزگذاری می‌شوند؛ نسخه‌های قدیمی ممکن است تا زمان بازیابی و مهاجرت ایمن همچنان بدون رمزنگاری باشند. این حفاظت در برابر اجرای کد مخرب در مبدأ برنامه یا دسترسی فعال به نشست مرورگر نیست. جداول عملیاتی اصلی IndexedDB نیز خارج از دامنه این تغییر و همچنان بدون رمزنگاری مستقل برنامه هستند. فایل JSON دانلودی جداگانه نیز لزوماً رمزگذاری‌شده نیست؛ برای انتقال امن بین دستگاه‌ها از خروجی پشتیبان رمزگذاری‌شده استفاده کنید.
+        </div>
+
+        {/* Local Device Snapshots Table */}
+        <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+          <table className="w-full text-right text-xs border-collapse">
+            <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th className="py-2.5 px-3">تاریخ و ساعت ذخیره</th>
+                <th className="py-2.5 px-3">نحوه ثبت</th>
+                <th className="py-2.5 px-3">دستگاه</th>
+                <th className="py-2.5 px-3">آمار اطلاعات</th>
+                <th className="py-2.5 px-3">حجم</th>
+                <th className="py-2.5 px-3 text-left">عملیات</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {localSnapshots.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-5 text-center text-slate-500">
+                    هنوز نسخه پشتیبانی در حافظه داخلی ثبت نشده است — روی دکمه «پشتیبان فوری» کلیک کنید یا هنگام بستن برنامه به‌صورت خودکار ذخیره می‌شود.
+                  </td>
+                </tr>
+              ) : (
+                localSnapshots.map((snap) => (
+                  <tr key={snap.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td className="py-2.5 px-3 font-code font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                      {toPersianDigits(snap.savedAtShamsi)}
+                      <span className="block mt-1 text-[10px] font-sans font-medium">
+                        {snap.encryptionStatus === 'encrypted'
+                          ? 'رمزگذاری‌شده روی دستگاه'
+                          : snap.encryptionStatus === 'legacy_plaintext'
+                            ? 'نسخه قدیمی؛ بدون رمزنگاری'
+                            : snap.encryptionStatus === 'unavailable'
+                              ? 'رمزگشایی در دسترس نیست'
+                              : 'وضعیت رمزنگاری نامشخص'}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <span
+                        className={`font-medium ${
+                          snap.reason === 'before_close'
+                            ? 'text-indigo-700 dark:text-indigo-400'
+                            : snap.reason === 'manual'
+                              ? 'text-teal-700 dark:text-teal-400'
+                              : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {snap.reason === 'before_close'
+                          ? 'خودکار هنگام خروج'
+                          : snap.reason === 'manual'
+                            ? 'ذخیره دستی'
+                            : 'خودکار پس از تغییر'}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
+                      {snap.deviceLabel}
+                    </td>
+                    <td className="py-2.5 px-3 font-code tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      {toPersianDigits(snap.voucherCount)} سند ·{' '}
+                      {toPersianDigits(snap.invoiceCount)} فاکتور ·{' '}
+                      {toPersianDigits(snap.productCount)} کالا
+                    </td>
+                    <td className="py-2.5 px-3 font-code tabular-nums text-slate-500 whitespace-nowrap">
+                      {toPersianDigits(snap.sizeKb)} KB
+                    </td>
+                    <td className="py-2.5 px-3 text-left whitespace-nowrap">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void restoreFromLocalSnapshot(snap.id)}
+                          disabled={snap.encryptionStatus === 'unavailable'}
+                          title={snap.encryptionStatus === 'unavailable' ? 'کلید یا محتوای رمزگذاری‌شده در دسترس نیست' : undefined}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/50 rounded-md disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          <span>بازیابی</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void removeLocalSnapshot(snap.id)}
+                          title="حذف از حافظه دستگاه"
+                          className="p-1 text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <SafetyBackupManagerPanel />
+      </div>
+
+      {/* Manual application update */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <RefreshCw className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">دریافت و اعمال دستی بروزرسانی برنامه</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+              نسخه منتشرشده در GitHub را همین حالا بررسی و در صورت وجود، پس از تهیه پشتیبان ایمنی دریافت و اعمال می‌کند.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleManualAppUpdate()}
+          disabled={manualUpdateBusy}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg whitespace-nowrap"
+        >
+          <RefreshCw className={`w-4 h-4 ${manualUpdateBusy ? 'animate-spin' : ''}`} />
+          <span>{manualUpdateBusy ? 'در حال بررسی و بروزرسانی...' : 'بررسی و دریافت بروزرسانی'}</span>
+        </button>
+      </div>
+
+      {/* PWA & Desktop App Installation Center */}
+      <div
+        ref={pwaRef}
+        className={`bg-white dark:bg-slate-900 border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 scroll-mt-20 transition-all ${
+          highlightedSection === 'pwa'
+            ? 'border-teal-500 ring-2 ring-teal-500/20'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
+        <div className="space-y-1">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            نصب اپلیکیشن دسکتاپ و موبایل (PWA) برای کارکنان
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+            این سامانه به‌صورت کامل از استاندارد PWA (Service Worker، کش آفلاین و میانبرهای سریع) پشتیبانی می‌کند و بدون نیاز به فروشگاه نرم‌افزاری روی ویندوز، مک، اندروید و آیفون نصب می‌شود.
+          </p>
+        </div>
+        <PWAInstallButton />
+      </div>
+
+
+      {/* Enterprise System Health, 3-Device Offline Sync & Stress Audit Simulator */}
+      <EnterpriseAuditPanel
+        activeWorkspaceId={dualCloud?.supabaseWorkspaceId}
+        pendingQueueCount={dualCloud?.pendingQueueCount ?? 0}
+      />
+
+      {/* UI Theme Customizer (Brand Primary & Semantic Accents persisted in localStorage) */}
+      <div ref={uiThemeRef}>
+        <UiThemeCustomizerPanel highlighted={highlightedSection === 'ui-theme'} />
+      </div>
+
+      </section>
+
+      <section className="space-y-3">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-2">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">فضای ابری، پشتیبان‌گیری و بازیابی</h2>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">اتصال سرور، تنظیم همگام‌سازی، نسخه‌های پشتیبان و بازنشانی امن.</p>
+        </div>
       {/* Supabase Cloud Auto-Sync & 3-Version Rolling Backup Panel */}
       <div
         ref={cloudRef}
@@ -1462,258 +1902,6 @@ export const SettingsView: React.FC<{
         )}
       </div>
 
-      {/* Offline Web Audio API Sound Feedback Controls */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          {audioEnabled ? (
-            <Volume2 className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
-          ) : (
-            <VolumeX className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
-          )}
-          <div>
-            <div className="text-sm font-bold text-slate-900 dark:text-white">
-              سیستم بازخورد صوتی بومی (Web Audio API — ۱۰۰٪ آفلاین)
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">
-              تولید صدای نرم و مدرن تایید هنگام ثبت موفق اسناد، فاکتورها و تراکنش‌ها، و صدای متمایز خطا هنگام مغایرت حسابداری یا هشدار بدون نیاز به اینترنت و دانلود فایل صوتی.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => playSuccessChime(true)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/40 hover:bg-teal-100/80 transition-colors"
-          >
-            تست صدای تایید
-          </button>
-          <button
-            type="button"
-            onClick={() => playErrorTone(true)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100/80 transition-colors"
-          >
-            تست صدای خطا
-          </button>
-          <button
-            type="button"
-            onClick={() => setAudioEnabled(!audioEnabled)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-              audioEnabled
-                ? 'bg-teal-700 hover:bg-teal-800 text-white'
-                : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700'
-            }`}
-          >
-            {audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span>{audioEnabled ? 'صدا فعال است' : 'بی‌صدا (Mute)'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Multi-Device Concurrency (3 Simultaneous Devices) & Automatic Local Internal Storage Backup */}
-      <div
-        ref={localBackupRef}
-        className={`bg-white dark:bg-slate-900 border rounded-xl p-6 space-y-5 text-xs scroll-mt-20 transition-all ${
-          highlightedSection === 'local-backup'
-            ? 'border-teal-500 ring-2 ring-teal-500/20'
-            : 'border-slate-200 dark:border-slate-800'
-        }`}
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3.5">
-          <div className="flex items-start gap-2.5">
-            <span className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
-              <Smartphone className="w-4 h-4" />
-            </span>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                پشتیبان‌گیری خودکار روی حافظه داخلی دستگاه و همزمانی بدون تداخل (۳ دستگاه همزمان)
-              </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-5">
-                شماره‌گذاری اتمی اسناد، تراکنش اتمی موجودی انبار و کنترل نسخه (_version) از تداخل ورود همزمان روی موبایل، تبلت و کامپیوتر جلوگیری می‌کند. علاوه بر همگام‌سازی ابری Supabase، هنگام بستن برنامه به‌صورت خودکار یک پشتیبان در حافظه داخلی این دستگاه ذخیره می‌شود.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => void triggerLocalBackupNow(false)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg whitespace-nowrap"
-            >
-              <HardDrive className="w-3.5 h-3.5" />
-              <span>پشتیبان فوری روی حافظه دستگاه</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void triggerLocalBackupNow(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>ذخیره + دانلود فایل JSON</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Device Identity & Auto-Backup Toggle */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <Laptop className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                <span>هویت این دستگاه در ثبت همزمان</span>
-              </span>
-              <span className="font-code text-[11px] text-slate-500">
-                ID: {deviceId.slice(-8)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                value={deviceNameInput}
-                onChange={(e) => setDeviceNameInput(e.target.value)}
-                placeholder="مثلاً: کامپیوتر دفتر، تبلت انبار، گوشی مدیر..."
-                className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-              />
-              <button
-                type="button"
-                onClick={() => setDeviceLabel(deviceNameInput)}
-                className="px-3 py-1.5 font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg whitespace-nowrap"
-              >
-                ثبت نام دستگاه
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              نام دستگاه در تاریخچه ممیزی و هر ویرایش همزمان ثبت می‌شود تا تداخلی میان کاربران ۳ دستگاه رخ ندهد.
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2.5">
-            <label className="flex items-start gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={autoBackupOnClose}
-                onChange={(e) => setAutoBackupOnClose(e.target.checked)}
-                className="mt-0.5 rounded border-slate-300 text-indigo-600"
-              />
-              <div>
-                <div className="font-bold text-slate-800 dark:text-slate-200">
-                  پشتیبان‌گیری خودکار در حافظه داخلی هنگام بستن برنامه (و پس از تغییرات)
-                </div>
-                <div className="text-[11px] text-slate-500 mt-0.5">
-                  پس از تغییرات، نسخه پشتیبان با کلید محلی دستگاه رمزگذاری می‌شود. هنگام خروج فقط آخرین نسخه رمزگذاری‌شده‌ای که آماده‌سازی آن کامل شده تضمین می‌شود؛ تغییرات بسیار تازه ممکن است در نسخه خروج نباشند.
-                </div>
-              </div>
-            </label>
-            <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-200/70 dark:border-slate-800 text-slate-600 dark:text-slate-400">
-              <span>تعداد نسخه‌های ذخیره‌شده روی این دستگاه:</span>
-              <span className="font-code font-bold text-indigo-700 dark:text-indigo-400">
-                {toPersianDigits(localSnapshots.length)} نسخه ·{' '}
-                {lastLocalBackupAt ? `آخرین: ${toPersianDigits(lastLocalBackupAt)}` : 'آماده'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div
-          role="note"
-          aria-label="هشدار امنیتی نسخه‌های پشتیبان محلی"
-          className="rounded-lg border border-amber-300/70 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2.5 text-[11px] leading-6 text-amber-900 dark:text-amber-200"
-        >
-          پشتیبان‌های محلی جدید با AES-256-GCM و کلید غیرقابل‌استخراج همین دستگاه رمزگذاری می‌شوند؛ نسخه‌های قدیمی ممکن است تا زمان بازیابی و مهاجرت ایمن همچنان بدون رمزنگاری باشند. این حفاظت در برابر اجرای کد مخرب در مبدأ برنامه یا دسترسی فعال به نشست مرورگر نیست. جداول عملیاتی اصلی IndexedDB نیز خارج از دامنه این تغییر و همچنان بدون رمزنگاری مستقل برنامه هستند. فایل JSON دانلودی جداگانه نیز لزوماً رمزگذاری‌شده نیست؛ برای انتقال امن بین دستگاه‌ها از خروجی پشتیبان رمزگذاری‌شده استفاده کنید.
-        </div>
-
-        {/* Local Device Snapshots Table */}
-        <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
-          <table className="w-full text-right text-xs border-collapse">
-            <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="py-2.5 px-3">تاریخ و ساعت ذخیره</th>
-                <th className="py-2.5 px-3">نحوه ثبت</th>
-                <th className="py-2.5 px-3">دستگاه</th>
-                <th className="py-2.5 px-3">آمار اطلاعات</th>
-                <th className="py-2.5 px-3">حجم</th>
-                <th className="py-2.5 px-3 text-left">عملیات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {localSnapshots.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-5 text-center text-slate-500">
-                    هنوز نسخه پشتیبانی در حافظه داخلی ثبت نشده است — روی دکمه «پشتیبان فوری» کلیک کنید یا هنگام بستن برنامه به‌صورت خودکار ذخیره می‌شود.
-                  </td>
-                </tr>
-              ) : (
-                localSnapshots.map((snap) => (
-                  <tr key={snap.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="py-2.5 px-3 font-code font-semibold text-slate-900 dark:text-white whitespace-nowrap">
-                      {toPersianDigits(snap.savedAtShamsi)}
-                      <span className="block mt-1 text-[10px] font-sans font-medium">
-                        {snap.encryptionStatus === 'encrypted'
-                          ? 'رمزگذاری‌شده روی دستگاه'
-                          : snap.encryptionStatus === 'legacy_plaintext'
-                            ? 'نسخه قدیمی؛ بدون رمزنگاری'
-                            : snap.encryptionStatus === 'unavailable'
-                              ? 'رمزگشایی در دسترس نیست'
-                              : 'وضعیت رمزنگاری نامشخص'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <span
-                        className={`font-medium ${
-                          snap.reason === 'before_close'
-                            ? 'text-indigo-700 dark:text-indigo-400'
-                            : snap.reason === 'manual'
-                              ? 'text-teal-700 dark:text-teal-400'
-                              : 'text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        {snap.reason === 'before_close'
-                          ? 'خودکار هنگام خروج'
-                          : snap.reason === 'manual'
-                            ? 'ذخیره دستی'
-                            : 'خودکار پس از تغییر'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
-                      {snap.deviceLabel}
-                    </td>
-                    <td className="py-2.5 px-3 font-code tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                      {toPersianDigits(snap.voucherCount)} سند ·{' '}
-                      {toPersianDigits(snap.invoiceCount)} فاکتور ·{' '}
-                      {toPersianDigits(snap.productCount)} کالا
-                    </td>
-                    <td className="py-2.5 px-3 font-code tabular-nums text-slate-500 whitespace-nowrap">
-                      {toPersianDigits(snap.sizeKb)} KB
-                    </td>
-                    <td className="py-2.5 px-3 text-left whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void restoreFromLocalSnapshot(snap.id)}
-                          disabled={snap.encryptionStatus === 'unavailable'}
-                          title={snap.encryptionStatus === 'unavailable' ? 'کلید یا محتوای رمزگذاری‌شده در دسترس نیست' : undefined}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/50 rounded-md disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                          <span>بازیابی</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void removeLocalSnapshot(snap.id)}
-                          title="حذف از حافظه دستگاه"
-                          className="p-1 text-slate-400 hover:text-rose-600"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <SafetyBackupManagerPanel />
-      </div>
-
       {/* Unified backup, recovery and reset workspace */}
       <div className="space-y-3 scroll-mt-20">
         <div className="px-1">
@@ -1819,168 +2007,13 @@ export const SettingsView: React.FC<{
 
       </div>
 
-      {/* Holoo Invoice Designer & Customization Studio */}
-      <div
-        ref={designerRef}
-        className={`bg-white dark:bg-slate-900 border rounded-xl p-6 space-y-5 text-xs scroll-mt-20 transition-all ${
-          highlightedSection === 'designer'
-            ? 'border-teal-500 ring-2 ring-teal-500/20'
-            : 'border-slate-200 dark:border-slate-800'
-        }`}
-      >
-        <InvoiceTemplateDesigner
-          settings={invSettings}
-          companyName={companyName}
-          nationalId={nationalId}
-          economicCode={economicCode}
-          onUpdate={updateInvSettings}
-          onReset={resetInvSettings}
-          onNotify={(msg) => showToast(msg)}
-        />
-      </div>
+      </section>
 
-      {/* Company Form */}
-      <form
-        ref={companyRef}
-        onSubmit={handleSave}
-        className={`bg-white dark:bg-slate-900 border rounded-xl p-6 space-y-5 text-xs scroll-mt-20 transition-all ${
-          highlightedSection === 'company'
-            ? 'border-teal-500 ring-2 ring-teal-500/20'
-            : 'border-slate-200 dark:border-slate-800'
-        }`}
-      >
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-800 pb-3">
-          مشخصات حقوقی شرکت و تنظیمات پایه هلو
-        </h2>
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            {profile.profilePhotoData ? (
-              <img
-                src={profile.profilePhotoData}
-                alt={displayName || 'پروفایل کاربر'}
-                className="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-full bg-teal-700/10 text-teal-700 dark:text-teal-400 flex items-center justify-center font-bold text-sm shrink-0">
-                {(displayName || companyName || 'ه').slice(0, 1)}
-              </div>
-            )}
-            <div>
-              <div className="font-semibold text-slate-800 dark:text-slate-100">تصویر پروفایل مدیر مالی</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                فشرده‌سازی خودکار به فرمت JPEG (حداکثر ۱۵۰ کیلوبایت) با همگام‌سازی ابری
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              ref={profilePhotoInputRef}
-              type="file"
-              accept="image/*"
-              onChange={(e) => void handleProfilePhotoChange(e)}
-              className="hidden"
-            />
-            <button
-              type="button"
-              disabled={profilePhotoBusy}
-              onClick={() => profilePhotoInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold disabled:opacity-50"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>{profilePhotoBusy ? 'در حال ذخیره...' : 'انتخاب تصویر'}</span>
-            </button>
-            {profile.profilePhotoData && (
-              <button
-                type="button"
-                disabled={profilePhotoBusy}
-                onClick={() => void handleRemoveProfilePhoto()}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium disabled:opacity-50"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>حذف</span>
-              </button>
-            )}
-          </div>
+      <section className="space-y-3">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-2">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">کاربران، دسترسی و امنیت</h2>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">نقش‌ها، دستگاه‌های مورداعتماد و سوابق ممیزی.</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-slate-500 mb-1">نام رسمی شرکت (درج در فاکتور رسمی)</label>
-            <input
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="ورود نام ثبتی و رسمی شرکت"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-            />
-          </div>
-          <div>
-            <label className="block text-slate-500 mb-1">نام مدیر مالی / کاربر</label>
-            <input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="نام و نام خانوادگی مدیر مالی یا کاربر اصلی"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-            />
-          </div>
-          <div>
-            <label className="block text-slate-500 mb-1">شناسه ملی شرکت</label>
-            <input
-              value={nationalId}
-              onChange={(e) => setNationalId(e.target.value)}
-              placeholder="ورود شناسه ملی ۱۱ رقمی شرکت"
-              className="w-full px-3 py-2 font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-            />
-          </div>
-          <div>
-            <label className="block text-slate-500 mb-1">کد اقتصادی (۱۲ رقمی مودیان)</label>
-            <input
-              value={economicCode}
-              onChange={(e) => setEconomicCode(e.target.value)}
-              placeholder="ورود کد اقتصادی ۱۲ رقمی سامانه مودیان"
-              className="w-full px-3 py-2 font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-            />
-          </div>
-          <div>
-            <label className="block text-slate-500 mb-1">سال مالی فعال</label>
-            <select
-              value={fiscalYear}
-              onChange={(e) => setFiscalYear(e.target.value)}
-              className="w-full px-3 py-2 font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-            >
-              <option value="1404">1404</option>
-              <option value="1405">1405</option>
-              <option value="1406">1406</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-slate-500 mb-1">واحد نمایش مبالغ</label>
-            <select
-              value={currencyUnit}
-              onChange={(e) => setCurrencyUnit(e.target.value as 'IRR' | 'IRT')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-            >
-              <option value="IRT">تومان (نمایش خوانا — ثبت دقیق ریالی)</option>
-              <option value="IRR">ریال (مطابق دفاتر رسمی مالیاتی)</option>
-            </select>
-          </div>
-        </div>
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
-          >
-            <Save className="w-4 h-4" />
-            <span>ذخیره تنظیمات</span>
-          </button>
-        </div>
-      </form>
-
-      <StatutoryReviewPanel
-        profile={profile}
-        canManage={activeOperator.permissions.canManageSettings}
-        updateCompanyProfile={updateCompanyProfile}
-        showToast={(message) => showToast(message)}
-      />
-
       {/* Multi-User RBAC Roles & Operator Switcher */}
       <div
         ref={rbacRef}
@@ -2285,6 +2318,69 @@ export const SettingsView: React.FC<{
         </div>
       </div>
 
+      {/* Trusted Device Enrollment */}
+      {deviceLabel === 'مهران' && (
+        <section className="rounded-xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-5 space-y-4">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">مدیریت دستگاه‌ها و صدور کد ثبت</h3>
+              <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                فقط مدیر اصلی می‌تواند برای دستگاه احسان یا مغازه کد ثبت یک‌بارمصرف صادر کند. کد پس از ۱۵ دقیقه منقضی می‌شود و فقط یک بار قابل استفاده است.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void handleIssueDeviceGrant('احسان')} disabled={deviceGrantBusy}
+              className="rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50">
+              {deviceGrantBusy ? 'در حال صدور...' : 'صدور کد برای احسان'}
+            </button>
+            <button type="button" onClick={() => void handleIssueDeviceGrant('مغازه')} disabled={deviceGrantBusy}
+              className="rounded-lg bg-slate-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50">
+              {deviceGrantBusy ? 'در حال صدور...' : 'صدور کد برای مغازه'}
+            </button>
+          </div>
+          <div className="space-y-2 border-t border-slate-200 dark:border-slate-800 pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">دستگاه‌های ثبت‌شده</h4>
+              <button type="button" onClick={() => void refreshTrustedDevices()} disabled={trustedDevicesBusy}
+                className="text-xs font-semibold text-teal-700 dark:text-teal-400 disabled:opacity-50">
+                {trustedDevicesBusy ? 'در حال دریافت...' : 'به‌روزرسانی فهرست'}
+              </button>
+            </div>
+            {trustedDevices.length === 0 ? (
+              <p className="text-xs text-slate-500">دستگاهی در فهرست دریافت‌شده وجود ندارد.</p>
+            ) : trustedDevices.map((device) => (
+              <div key={device.device_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 p-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{device.device_label} · {device.role === 'admin' ? 'مدیر' : device.role === 'accountant' ? 'حسابدار' : 'انباردار'}</p>
+                  <p className="text-[11px] text-slate-500">وضعیت: {device.status === 'active' ? 'فعال' : 'لغوشده'} · آخرین فعالیت: {device.last_seen_at ? new Date(device.last_seen_at).toLocaleString('fa-IR') : 'ثبت نشده'}</p>
+                </div>
+                {device.status === 'active' && device.device_label !== 'مهران' && (
+                  <button type="button" onClick={() => void handleRevokeTrustedDevice(device.device_id)}
+                    className="rounded-md border border-rose-300 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:border-rose-900 dark:text-rose-300">
+                    لغو دسترسی
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {issuedDeviceGrant && (
+            <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-2">
+              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                کد ثبت «{issuedDeviceGrant.targetLabel}» — فقط همین بار نمایش داده می‌شود
+              </p>
+              <code dir="ltr" className="block break-all rounded bg-white dark:bg-slate-950 p-3 text-sm font-bold text-slate-900 dark:text-white select-all">
+                {issuedDeviceGrant.enrollmentGrantToken}
+              </code>
+              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                اعتبار تا {new Date(issuedDeviceGrant.expiresAt).toLocaleTimeString('fa-IR')}؛ کد را فقط به صاحب همان دستگاه بده.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Live Audit Activity Log (گزارش ممیزی و تاریخچه عملیات کاربران) */}
       <div
         ref={auditLogRef}
@@ -2377,12 +2473,13 @@ export const SettingsView: React.FC<{
         </div>
       </div>
 
-      {/* Enterprise System Health, 3-Device Offline Sync & Stress Audit Simulator */}
-      <EnterpriseAuditPanel
-        activeWorkspaceId={dualCloud?.supabaseWorkspaceId}
-        pendingQueueCount={dualCloud?.pendingQueueCount ?? 0}
-      />
+      </section>
 
+      <section className="space-y-3">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-2">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">سلامت سامانه و به‌روزرسانی</h2>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">بررسی وضعیت فنی و دریافت نسخه‌های جدید برنامه.</p>
+        </div>
       {/* Native PWA Notifications Center (Web Notifications API) */}
       {nativeNotifications && (
         <div ref={notificationsRef} className="scroll-mt-20">
@@ -2397,112 +2494,6 @@ export const SettingsView: React.FC<{
         </div>
       )}
 
-      {/* Manual application update */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <RefreshCw className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">دریافت و اعمال دستی بروزرسانی برنامه</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
-              نسخه منتشرشده در GitHub را همین حالا بررسی و در صورت وجود، پس از تهیه پشتیبان ایمنی دریافت و اعمال می‌کند.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => void handleManualAppUpdate()}
-          disabled={manualUpdateBusy}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg whitespace-nowrap"
-        >
-          <RefreshCw className={`w-4 h-4 ${manualUpdateBusy ? 'animate-spin' : ''}`} />
-          <span>{manualUpdateBusy ? 'در حال بررسی و بروزرسانی...' : 'بررسی و دریافت بروزرسانی'}</span>
-        </button>
-      </div>
-
-      {/* PWA & Desktop App Installation Center */}
-      <div
-        ref={pwaRef}
-        className={`bg-white dark:bg-slate-900 border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 scroll-mt-20 transition-all ${
-          highlightedSection === 'pwa'
-            ? 'border-teal-500 ring-2 ring-teal-500/20'
-            : 'border-slate-200 dark:border-slate-800'
-        }`}
-      >
-        <div className="space-y-1">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            نصب اپلیکیشن دسکتاپ و موبایل (PWA) برای کارکنان
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
-            این سامانه به‌صورت کامل از استاندارد PWA (Service Worker، کش آفلاین و میانبرهای سریع) پشتیبانی می‌کند و بدون نیاز به فروشگاه نرم‌افزاری روی ویندوز، مک، اندروید و آیفون نصب می‌شود.
-          </p>
-        </div>
-        <PWAInstallButton />
-      </div>
-
-
-      {/* Trusted Device Enrollment */}
-      {deviceLabel === 'مهران' && (
-        <section className="rounded-xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-5 space-y-4">
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">مدیریت دستگاه‌ها و صدور کد ثبت</h3>
-              <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-                فقط مدیر اصلی می‌تواند برای دستگاه احسان یا مغازه کد ثبت یک‌بارمصرف صادر کند. کد پس از ۱۵ دقیقه منقضی می‌شود و فقط یک بار قابل استفاده است.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void handleIssueDeviceGrant('احسان')} disabled={deviceGrantBusy}
-              className="rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50">
-              {deviceGrantBusy ? 'در حال صدور...' : 'صدور کد برای احسان'}
-            </button>
-            <button type="button" onClick={() => void handleIssueDeviceGrant('مغازه')} disabled={deviceGrantBusy}
-              className="rounded-lg bg-slate-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50">
-              {deviceGrantBusy ? 'در حال صدور...' : 'صدور کد برای مغازه'}
-            </button>
-          </div>
-          <div className="space-y-2 border-t border-slate-200 dark:border-slate-800 pt-4">
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">دستگاه‌های ثبت‌شده</h4>
-              <button type="button" onClick={() => void refreshTrustedDevices()} disabled={trustedDevicesBusy}
-                className="text-xs font-semibold text-teal-700 dark:text-teal-400 disabled:opacity-50">
-                {trustedDevicesBusy ? 'در حال دریافت...' : 'به‌روزرسانی فهرست'}
-              </button>
-            </div>
-            {trustedDevices.length === 0 ? (
-              <p className="text-xs text-slate-500">دستگاهی در فهرست دریافت‌شده وجود ندارد.</p>
-            ) : trustedDevices.map((device) => (
-              <div key={device.device_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 p-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{device.device_label} · {device.role === 'admin' ? 'مدیر' : device.role === 'accountant' ? 'حسابدار' : 'انباردار'}</p>
-                  <p className="text-[11px] text-slate-500">وضعیت: {device.status === 'active' ? 'فعال' : 'لغوشده'} · آخرین فعالیت: {device.last_seen_at ? new Date(device.last_seen_at).toLocaleString('fa-IR') : 'ثبت نشده'}</p>
-                </div>
-                {device.status === 'active' && device.device_label !== 'مهران' && (
-                  <button type="button" onClick={() => void handleRevokeTrustedDevice(device.device_id)}
-                    className="rounded-md border border-rose-300 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:border-rose-900 dark:text-rose-300">
-                    لغو دسترسی
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-          {issuedDeviceGrant && (
-            <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-2">
-              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                کد ثبت «{issuedDeviceGrant.targetLabel}» — فقط همین بار نمایش داده می‌شود
-              </p>
-              <code dir="ltr" className="block break-all rounded bg-white dark:bg-slate-950 p-3 text-sm font-bold text-slate-900 dark:text-white select-all">
-                {issuedDeviceGrant.enrollmentGrantToken}
-              </code>
-              <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                اعتبار تا {new Date(issuedDeviceGrant.expiresAt).toLocaleTimeString('fa-IR')}؛ کد را فقط به صاحب همان دستگاه بده.
-              </p>
-            </div>
-          )}
-        </section>
-      )}
-
       {/* Security Reminder */}
       <div className="p-4 rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400">
         <ShieldCheck className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
@@ -2513,3 +2504,5 @@ export const SettingsView: React.FC<{
     </div>
   );
 };
+      </section>
+
