@@ -880,7 +880,7 @@ export function buildTaminDskFiles(
   const active = employees.filter((e) => e.active);
   const fy = profile.fiscalYear || '1405';
   assertStatutoryParamsVerified(getStatutoryParamsForYear(fy, profile.statutoryParamsByYear), 'فایل تأمین اجتماعی');
-  if (!/^\\d{11}$/.test(String(profile.nationalId || ''))) {
+  if (!/^[0-9]{11}$/.test(String(profile.nationalId || ''))) {
     throw new Error('شناسه ملی ۱۱ رقمی شرکت برای فایل تأمین اجتماعی ثبت نشده یا نامعتبر است.');
   }
   let totalGross = 0;
@@ -937,7 +937,7 @@ export function buildTtmsSalaryCsv(
   const active = employees.filter((e) => e.active);
   const fy = profile.fiscalYear || '1405';
   assertStatutoryParamsVerified(getStatutoryParamsForYear(fy, profile.statutoryParamsByYear), 'فایل مالیات حقوق');
-  if (!/^\\d{12}$/.test(String(profile.economicCode || ''))) {
+  if (!/^[0-9]{12}$/.test(String(profile.economicCode || ''))) {
     throw new Error('کد اقتصادی ۱۲ رقمی شرکت برای فایل مالیات حقوق ثبت نشده یا نامعتبر است.');
   }
   const header = 'COMPANY,ECONOMIC_CODE,PERIOD,PERSONNEL_CODE,FULL_NAME,GROSS_SALARY_IRR,INSURANCE_DEDUCTION_IRR,TAXABLE_INCOME_IRR,SALARY_TAX_IRR,NET_PAYABLE_IRR';
@@ -970,12 +970,14 @@ export function buildMoadianInvoiceJson(
     throw new Error('شناسه یکتای مالیاتی ۲۲ کاراکتری صورتحساب معتبر نیست؛ شناسه نمونه تولید نمی‌شود.');
   }
   const sellerTaxId = String(profile.economicCode || profile.nationalId || '').trim();
-  if (!/^\\d{11,12}$/.test(sellerTaxId)) {
+  if (!/^[0-9]{11,12}$/.test(sellerTaxId)) {
     throw new Error('شناسه مالیاتی فروشنده باید شناسه ملی ۱۱ رقمی یا کد اقتصادی ۱۲ رقمی معتبر باشد.');
   }
   const vatRatePercent = Math.round(statutoryParams.vatRate * 100);
   const payload = {
-    schema: 'IR-MOADIAN-TPIS-V2',
+    schema: 'BILLION-MOADIAN-DRAFT-NOT-VALIDATED',
+    submissionReady: false,
+    schemaStatus: 'draft_not_validated_against_official_sandbox',
     generatedAt: new Date().toISOString(),
     header: {
       taxid: invoice.taxSerial,
