@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T16:10:21.217Z",
+  "generatedAt": "2026-12-07T16:11:57.484Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 360,
+  "fileCount": 361,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -55,8 +55,8 @@
     },
     {
       "path": ".github/workflows/worker-validation-smoke.yml",
-      "bytes": 2469,
-      "sha256": "8a8f7be30babc15f844f02c8805d186f15d833442fb07d2a9d5078e0d17f1bb6"
+      "bytes": 2523,
+      "sha256": "bf9c4d4b8a975fcf035a6c3b26fae38f3f8182f73c35a5843ca85bbaad2efc76"
     },
     {
       "path": ".gitignore",
@@ -162,6 +162,11 @@
       "path": "docs/EXECUTION_BASELINE_2026-12-07.md",
       "bytes": 82067,
       "sha256": "1057927042c756ea4080ce65433b170d9f949b6b40f3dbb0d6965dcbe8ffa0cb"
+    },
+    {
+      "path": "docs/ISOLATED_VALIDATION_WORKER_RESULT_2026-12-07.md",
+      "bytes": 3723,
+      "sha256": "ffc281f1a1d724eda0ec64b8e8b3c6097aadd2c098cafc20195f517be9f99ff8"
     },
     {
       "path": "docs/LEGAL_DOCUMENTS_RELEASE_CHECKLIST_2026-12-07.md",
@@ -1369,6 +1374,11 @@
       "sha256": "e1198a8ac15989a75bc17c48a63ffae7e0a0b626d47040a71592f80e796dad78"
     },
     {
+      "path": "supabase/config.toml",
+      "bytes": 244,
+      "sha256": "753bd61582108787807c52d50939ec639acbe62c8bcb7ed278e2af37d814f49c"
+    },
+    {
       "path": "supabase/functions/billion-validation/index.ts",
       "bytes": 2551,
       "sha256": "f4c48d75556f2f454b2228d84d37b9e8f8b42c8e3ebc4471b204ff4c485c3bcb"
@@ -1802,11 +1812,6 @@
       "path": "worker/index.js",
       "bytes": 156399,
       "sha256": "868482f2e1c095e1cb347896642dd658c860c41c08b48580828ccfa86c4ed1b8"
-    },
-    {
-      "path": "worker/validation-trigger.txt",
-      "bytes": 35,
-      "sha256": "bdd17967ee4d41477f5c830f71d3bebc2bb046cb0b7efe66838e15583d3059b6"
     },
     {
       "path": "worker/wrangler.toml",
