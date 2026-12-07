@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T13:27:50.943Z",
+  "generatedAt": "2026-12-07T13:29:23.718Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1460,8 +1460,8 @@
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
-      "bytes": 41306,
-      "sha256": "ede22018fc28c7df1efc5bdfb2ace3c4cca07bf8bd28a80994e611bdb4e6c5da"
+      "bytes": 46458,
+      "sha256": "8ed546537eef751c573b7e05d0386f18768c21bdf90787aa813575a40be9e0e6"
     },
     {
       "path": "tests/comprehensive-security-rbac-bootstrap-p2p-irr-outbox.test.ts",
@@ -1645,8 +1645,8 @@
     },
     {
       "path": "worker/index.js",
-      "bytes": 143574,
-      "sha256": "7bb0ebd883688a7f3bb4673d828d36a9a2b8be37f88b8f109d9057c877ae0178"
+      "bytes": 156014,
+      "sha256": "7d810bc980f9859c3bdefa3744a3b62bb79fb361814cfc0f8488fe56fb634074"
     },
     {
       "path": "worker/wrangler.toml",
