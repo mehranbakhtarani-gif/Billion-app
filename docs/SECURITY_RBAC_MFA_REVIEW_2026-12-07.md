@@ -57,3 +57,18 @@ The current repository's Worker and sync path call `holoo_apply_accounting_batch
 ## Release gate
 
 RBAC/bootstrap logic has local database integration coverage, but MFA is absent and the legacy RPC warning remains. Production authorization is therefore still denied pending the MFA decision, legacy-client compatibility decision, physical device acceptance, and the other release gates.
+
+
+## Independent live read-only recheck — 2026-12-07 16:43 UTC
+
+A fresh read-only SQL verification against the primary Supabase project confirmed:
+
+- `billion_validation_executor` exists and remains `NOLOGIN`, `NOINHERIT`, `NOSUPERUSER`, and `NOBYPASSRLS`.
+- Only the executor role has `USAGE` on `billion_validation`; `anon`, `authenticated`, and `service_role` do not.
+- All six validation tables have both RLS and FORCE RLS enabled. The six tables (`workspaces`, `devices`, `operations`, `snapshots`, `restore_events`, and `access_tokens`) each contain zero rows after the isolated test cleanup.
+- The legacy five-argument `public.billion_apply_record_batch` remains executable by `authenticated` and `service_role`, but not `anon`. This confirms the existing Security Advisor warning; no ACL was changed.
+- `auth.mfa_factors` still contains zero rows.
+
+The current Security Advisor reports exactly one warning for the legacy authenticated SECURITY DEFINER RPC. The current Performance Advisor reports 15 unused-index INFO notices. No index was dropped: usage counters alone are insufficient evidence to remove potentially workload-critical indexes.
+
+This recheck was read-only. No production business rows, grants, functions, schema objects, Worker bindings, secrets, routes, deployments, or traffic allocations were modified.
