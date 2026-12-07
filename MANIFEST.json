@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T20:54:12.778Z",
+  "generatedAt": "2026-12-07T20:56:54.785Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -185,8 +185,8 @@
     },
     {
       "path": "docs/MIGRATION_LINEAGE_RECONCILIATION_2026-12-07.md",
-      "bytes": 7298,
-      "sha256": "b45882554c05410a947eff51ccf1a48a0b9dfac10974f23aeb35138e6e102d64"
+      "bytes": 9213,
+      "sha256": "ffbe7f7ea0e719228924cf56ed42cad9108a976aa65ddf7baa2a12cefb0cd1d5"
     },
     {
       "path": "docs/OPERATIONS_RUNBOOK.md",
@@ -220,8 +220,8 @@
     },
     {
       "path": "docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md",
-      "bytes": 15899,
-      "sha256": "935910fa0cc632da5043a02c46084b469ba0b090167deec4a7eb200c22a56e93"
+      "bytes": 17275,
+      "sha256": "3c2d5385a2de3b641b728e767164da1728764a247e65136095aa7a98b034b6fd"
     },
     {
       "path": "docs/SHARED_SIX_DIGIT_PIN_PHASE1_AUDIT_2026-12-07.md",
@@ -240,8 +240,8 @@
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 54358,
-      "sha256": "11777f418b6d595a1bf55e47e8eaf35fd390a95a9f27949821c6bf66dbd649a7"
+      "bytes": 56119,
+      "sha256": "b0930d2669e439cd5f6eeaa78adf9b15149b600b68ca883006a40b347a3420f6"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
