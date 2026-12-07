@@ -39,6 +39,13 @@ test('retention cleanup failure does not invalidate an already committed backup'
   assert.ok(source.indexOf('indexedDbSaved = true') < source.indexOf('// Retention cleanup is best-effort'));
 });
 
+test('safety backup inventory discloses that local safety snapshots are not application-encrypted', () => {
+  const panelSource = fs.readFileSync(path.join(root, 'src/components/SafetyBackupManagerPanel.tsx'), 'utf8');
+  assert.ok(panelSource.includes('هشدار حریم خصوصی'));
+  assert.ok(panelSource.includes('رمزنگاری مستقل برنامه ندارند'));
+  assert.ok(panelSource.includes('role="note"'));
+});
+
 test('local snapshot deletion propagates storage failures instead of reporting a false success', () => {
   const start = backupSource.indexOf('export async function deleteLocalSnapshot');
   const end = backupSource.indexOf('export function downloadBackupFileToDevice', start);
