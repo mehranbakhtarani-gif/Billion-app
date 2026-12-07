@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T14:54:57.255Z",
+  "generatedAt": "2026-12-07T15:09:51.306Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 333,
+  "fileCount": 338,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -180,8 +180,8 @@
     },
     {
       "path": "eslint.config.mjs",
-      "bytes": 2128,
-      "sha256": "f92fe1ac47e34953ed823846749fe9173feda92340e2d2b836caecb4ca5eeb3b"
+      "bytes": 2161,
+      "sha256": "a20f72e4c982fcb4fbbb7ce4765c2d0c029884edb20b22b31bf96abeaed4319c"
     },
     {
       "path": "index.html",
@@ -200,8 +200,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3563,
-      "sha256": "96405a8b91e2ed11f8140d631b54d6135dd9e5d16f021c83083583ce64105159"
+      "bytes": 3601,
+      "sha256": "5e925a975498a2530c61d970da2b10d80e8fea62756b3b4bb7bb09445ea9ca9c"
     },
     {
       "path": "public/_redirects",
@@ -1304,6 +1304,11 @@
       "sha256": "e1198a8ac15989a75bc17c48a63ffae7e0a0b626d47040a71592f80e796dad78"
     },
     {
+      "path": "supabase/functions/billion-validation/index.ts",
+      "bytes": 2538,
+      "sha256": "ea533d5eb09d17c98fa3e3eb6dd548970e68f71c31601150ec4e2d9b9df0acdd"
+    },
+    {
       "path": "supabase/migrations/202611300001_accounting_records_and_voucher_counters.sql",
       "bytes": 4158,
       "sha256": "72b71524bb1f4817db7b4f4012bf53ac8b941607599c5b96194c781f7da88dfd"
@@ -1424,6 +1429,16 @@
       "sha256": "58164657bdd09216ec9dae3fd8e63c37678c796c7443e5f5ae33d98deb877f02"
     },
     {
+      "path": "supabase/migrations/20261207170000_billion_validation_worker_rpc.sql",
+      "bytes": 7686,
+      "sha256": "62e6bdedb9dbf465a5778893302428bb711e0cf37f92d8d3c8bef8da52b8207e"
+    },
+    {
+      "path": "supabase/migrations/20261207180000_billion_validation_one_time_token.sql",
+      "bytes": 5099,
+      "sha256": "b49e50bcaed628675c602c4ec4fff36e9d0f95a338582a900602fb3c30ad17b1"
+    },
+    {
       "path": "supabase/schema.sql",
       "bytes": 2606,
       "sha256": "211194f02faf0e981f75d0781923318982fa6c38ddabf481354a87b600d58bfc"
@@ -1482,6 +1497,11 @@
       "path": "tests/billion-validation-schema.test.ts",
       "bytes": 2093,
       "sha256": "f48b76c02d7c077fda3a36e5b636983bd7a80b258228f836f53d9f46ab4f5e11"
+    },
+    {
+      "path": "tests/billion-validation-worker.test.ts",
+      "bytes": 5085,
+      "sha256": "cd7dd5ae4878ac1a0846543bb0bc6a61a0072a1fd2748787b55484b451cb375a"
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
@@ -1667,6 +1687,11 @@
       "path": "vite.config.ts",
       "bytes": 6879,
       "sha256": "6f804ebf42f8b918d84023a1f1bffae5f0a925e5327c0157d7c4ab3a3109dec9"
+    },
+    {
+      "path": "worker/billion-validation.js",
+      "bytes": 3101,
+      "sha256": "b9f3099be07a5093270e6ab1740bbe419f8f7290c95dd6088947511cd9ae8585"
     },
     {
       "path": "worker/index.js",
