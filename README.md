@@ -2,7 +2,9 @@
 
 سامانه جامع حسابداری و مدیریت مالی با رابط فارسی و راست‌چین، معماری Offline-first و قابلیت نصب به‌صورت Progressive Web App (PWA).
 
-## نسخه عملیاتی
+## نسخه میزبانی‌شده (GitHub Pages)
+
+> **هشدار انتشار:** این نسخه هنوز `NOT PRODUCTION READY` است. تا زمان تکمیل آزمون‌های عملیاتی، بازیابی، امنیت و سه‌دستگاهی، از آن برای ثبت یا نگهداری دفاتر مالی واقعی استفاده نکنید.
 
 - برنامه: https://mehranbakhtarani-gif.github.io/Billion-app/
 - مخزن: https://github.com/mehranbakhtarani-gif/Billion-app
@@ -16,6 +18,8 @@
 - نصب روی موبایل و دسکتاپ از طریق PWA
 - همگام‌سازی ابری مستقل با کنترل تعارض و ثبت رویداد
 - پشتیبان‌گیری و ابزارهای ممیزی فقط‌خواندنی
+
+وضعیت ممیزی و موانع انتشار: [`docs/EXECUTION_BASELINE_2026-12-07.md`](docs/EXECUTION_BASELINE_2026-12-07.md) و [Issue #52](https://github.com/mehranbakhtarani-gif/Billion-app/issues/52).
 
 ## توسعه محلی
 
