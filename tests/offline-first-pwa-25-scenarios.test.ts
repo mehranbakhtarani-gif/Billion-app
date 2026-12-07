@@ -343,6 +343,7 @@ async function main() {
       profile: { companyName: 'شرکت ریسندگی آفلاین', fiscalYear: '1404' },
       vouchers: [{ id: 'v_bk_1', voucherNumber: 1, totalDebit: 25_000_000, totalCredit: 25_000_000 }],
     });
+    await assert.rejects(() => encryptBackupEnvelope(snap, 'short-pass'), /حداقل ۱۲ کاراکتر/);
     const env = await encryptBackupEnvelope(snap, 'OfflineRestore#1404');
     assert.equal(env.cipher, 'AES-256-GCM');
     assert.equal(env.kdf, 'PBKDF2-SHA256');
