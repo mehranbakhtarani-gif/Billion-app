@@ -783,6 +783,7 @@ try {
   // Persistent rate-limit outage must fail closed; an isolate-local fallback is bypassable.
   rateLimitFailureMode = 'http';
   try {
+    const callsBeforeFailure = calls.length;
     const rateLimitUnavailableResp = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
       workspaceId: 'atlasris_main',
       deviceLabel: 'مهران',
@@ -791,6 +792,11 @@ try {
     }), env, context);
     assert.equal(rateLimitUnavailableResp.status, 503);
     assert.equal(((await rateLimitUnavailableResp.json()) as { code?: string }).code, 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE');
+    assert.equal(rateLimitUnavailableResp.headers.get('set-cookie'), null, 'Rate-limit outage must not issue an authentication cookie');
+    assert.ok(
+      calls.slice(callsBeforeFailure).every((call) => call.url.includes('/rpc/holoo_check_and_increment_rate_limit')),
+      'Rate-limit outage must stop before trusted-device/session reads or writes'
+    );
   } finally {
     rateLimitFailureMode = 'none';
   }
@@ -798,6 +804,7 @@ try {
   for (const failureMode of ['network', 'malformed', 'invalid'] as const) {
     rateLimitFailureMode = failureMode;
     try {
+      const callsBeforeFailure = calls.length;
       const unavailableResp = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
         workspaceId: 'atlasris_main',
         deviceLabel: 'مهران',
@@ -806,6 +813,11 @@ try {
       }), env, context);
       assert.equal(unavailableResp.status, 503, `Rate-limit ${failureMode} failure must fail closed`);
       assert.equal(((await unavailableResp.json()) as { code?: string }).code, 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE');
+      assert.equal(unavailableResp.headers.get('set-cookie'), null, `Rate-limit ${failureMode} failure must not issue an authentication cookie`);
+      assert.ok(
+        calls.slice(callsBeforeFailure).every((call) => call.url.includes('/rpc/holoo_check_and_increment_rate_limit')),
+        `Rate-limit ${failureMode} failure must stop before trusted-device/session reads or writes`
+      );
     } finally {
       rateLimitFailureMode = 'none';
     }
