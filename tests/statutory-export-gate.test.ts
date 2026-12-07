@@ -179,11 +179,11 @@ assert.equal(maritalAllowancePayroll.incomeTax, 2_098_000);
 
 assert.throws(
   () => getIranPayrollTaxBenefitExemptionProration('فروردین ۱۴۰۵', '1405'),
-  /قاعده تجمیعی «حد متعارف» بخشنامه ۲۰۰/۱۴۰۳/۳۹/,
+  /قاعده تجمیعی «حد متعارف» بخشنامه ۲۰۰\/۱۴۰۳\/۳۹/,
 );
 assert.throws(
   () => buildTtmsSalaryCsv([employee], profile, 'فروردین ۱۴۰۵', 30),
-  /قاعده تجمیعی «حد متعارف» بخشنامه ۲۰۰/۱۴۰۳/۳۹/,
+  /قاعده تجمیعی «حد متعارف» بخشنامه ۲۰۰\/۱۴۰۳\/۳۹/,
 );
 assert.throws(
   () => getIranPayrollTaxBenefitExemptionProration('مهر ۱۴۰۵', '1405'),
