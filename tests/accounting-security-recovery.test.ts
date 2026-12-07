@@ -7,6 +7,8 @@ import {
   calculateEmployeePayroll,
   computeAuditReport,
   computeBalanceSheet,
+  computeAccountLedger,
+  computePartyLedger,
   computeCashFlowStatement,
   computeGeneralJournal,
   computeIncomeStatement,
@@ -74,6 +76,71 @@ test('Accounting: Seed data produces balanced Trial Balance and Balance Sheet (A
 
   const bs = computeBalanceSheet(tb);
   assert.equal(bs.isBalanced, true, 'Balance sheet must satisfy Assets = Liabilities + Equity');
+});
+
+test('Accounting: Account and party ledgers use chronological dates for running balances', () => {
+  const makeVoucher = (id: string, voucherNumber: number, date: string, amount: number): Voucher => ({
+    id,
+    ownerId: 'test_owner',
+    voucherNumber,
+    date,
+    fiscalYear: '1405',
+    description: id,
+    voucherType: 'general',
+    status: 'permanent',
+    totalDebit: amount * 2,
+    totalCredit: amount * 2,
+    lines: [
+      {
+        accountCode: '10401',
+        accountTitle: 'بدهکاران تجاری',
+        description: id,
+        partyId: 'party_ledger_test',
+        partyName: 'مشتری آزمایشی',
+        debit: amount,
+        credit: 0,
+      },
+      {
+        accountCode: '50101',
+        accountTitle: 'سرمایه',
+        description: id,
+        debit: 0,
+        credit: amount,
+      },
+      {
+        accountCode: '10101',
+        accountTitle: 'صندوق',
+        description: id,
+        debit: amount,
+        credit: 0,
+      },
+      {
+        accountCode: '50101',
+        accountTitle: 'سرمایه',
+        description: id,
+        debit: 0,
+        credit: amount,
+      },
+    ],
+  });
+
+  // Voucher numbers intentionally run opposite to their transaction dates.
+  const vouchers = [
+    makeVoucher('later_date', 1, '1405/02/01', 200),
+    makeVoucher('earlier_date', 2, '1405/01/01', 100),
+  ];
+
+  const accountLedger = computeAccountLedger('10401', vouchers);
+  assert.deepEqual(accountLedger.map((row) => row.voucherId), ['earlier_date', 'later_date']);
+  assert.deepEqual(accountLedger.map((row) => row.runningBalance), [100, 300]);
+
+  const partyLedger = computePartyLedger('party_ledger_test', vouchers);
+  assert.deepEqual(partyLedger.map((row) => row.voucherId), ['earlier_date', 'later_date']);
+  assert.deepEqual(partyLedger.map((row) => row.runningBalance), [100, 300]);
+
+  const dateScopedLedger = computeAccountLedger('10401', vouchers, '1405/02/01');
+  assert.deepEqual(dateScopedLedger.map((row) => row.runningBalance), [300],
+    'Opening running balance must include all prior dated entries before the selected fromDate');
 });
 
 test('Accounting: Draft vouchers are excluded from official reports by default and included only when toggled', () => {
