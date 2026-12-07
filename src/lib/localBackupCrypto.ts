@@ -134,6 +134,45 @@ function openKeyDb(): Promise<IDBDatabase> {
   });
 }
 
+/** Reads the current device key without generating or rotating one. */
+export async function getLocalBackupDeviceKey(): Promise<{ keyId: string; key: CryptoKey }> {
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openKeyDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db!.transaction(KEY_STORE, 'readonly');
+      const request = tx.objectStore(KEY_STORE).get(DEVICE_KEY_RECORD_ID);
+      let result: { keyId: string; key: CryptoKey } | null = null;
+      let operationError: Error | null = null;
+      request.onsuccess = () => {
+        const existing = request.result as DeviceKeyRecord | undefined;
+        if (
+          !existing ||
+          typeof existing.keyId !== 'string' ||
+          existing.keyId.length < 16 ||
+          !isUsableDeviceKey(existing.key)
+        ) {
+          operationError = new Error('کلید رمزنگاری قبلی دستگاه یافت نشد یا معتبر نیست.');
+          return;
+        }
+        result = { keyId: existing.keyId, key: existing.key };
+      };
+      request.onerror = () => {
+        operationError = request.error || new Error('Reading local backup device key failed.');
+      };
+      tx.oncomplete = () => {
+        if (operationError) reject(operationError);
+        else if (result) resolve(result);
+        else reject(new Error('Local backup device key is unavailable.'));
+      };
+      tx.onerror = () => reject(operationError || tx.error || new Error('Reading local backup device key failed.'));
+      tx.onabort = () => reject(operationError || tx.error || new Error('Reading local backup device key aborted.'));
+    });
+  } finally {
+    db?.close();
+  }
+}
+
 /**
  * Creates one non-extractable AES-256-GCM key per browser installation.
  * The read/write transaction serializes competing tabs; a losing tab uses
