@@ -253,3 +253,11 @@ This section supersedes earlier statements in this document that the latest inte
 6. **Commercial release/operations:** multi-device physical acceptance, restore drills, monitoring/alerting verification, and owner release approval remain outstanding.
 
 CI success is engineering validation for this commit, not a production-readiness certification. No readiness percentage is recalculated from CI alone.
+
+## Browser QA evidence — 2026-12-07
+
+- Browser and responsive UI QA run `47905868948` passed on source commit `1b4d0be59d99d2141e665eaca0f8756d5612d116`.
+- The run passed production bundle build, the initial JavaScript entry gzip budget, pinned Playwright setup, Chromium/Firefox/WebKit installation, and the cross-browser/mobile/tablet/three-context smoke suite.
+- Subsequent commits through the current application source checkpoint changed only tests and documentation; the current main HEAD `ca299face18fe1c5adfc09247c821cf54a5fd212` additionally refreshes generated delivery manifest/checksum metadata. No application source changes occurred after the Browser QA source commit in this sequence.
+- This remains automated browser smoke evidence. It does not replace physical Android/iOS/Windows acceptance, assistive-technology testing, or a formal WCAG accessibility audit.
+- CI run `47907406445` passed on `05ccef425061fba99384a8ebd8848c9e7147b6d5`; Pages build/artifact run `47907406466` also passed on that SHA, with deployment skipped by the release gate.
