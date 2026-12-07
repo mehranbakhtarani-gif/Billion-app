@@ -23,6 +23,10 @@ assert.match(workerSource, /const ip = req\.headers\.get\('cf-connecting-ip'\) \
 assert.match(workerSource, /`device-login:\$\{ip\}`/);
 assert.doesNotMatch(workerSource, /x-forwarded-for/);
 assert.match(workerSource, /const pruneExpiredAuthRateLimits = async \(env\) =>/);
+assert.match(workerSource, /path === '\/api\/supabase\/auth\/setup'/, 'Worker must preserve legacy workspace setup API compatibility');
+assert.match(workerSource, /path === '\/api\/supabase\/auth\/login'/, 'Worker must preserve legacy workspace login API compatibility');
+assert.match(workerSource, /scryptSync\(passcode, saltHex, 32\)/, 'Legacy workspace setup must retain the existing scrypt hash format');
+assert.match(workerSource, /verifyLegacyWorkspaceToken/, 'Worker must validate legacy sbw1 workspace sessions');
 assert.match(workerSource, /updated_at: 'lt\.' \+ cutoff/);
 assert.match(workerSource, /method: 'DELETE'/);
 assert.match(workerSource, /48 \* 60 \* 60 \* 1000/);
@@ -36,6 +40,7 @@ const env = {
 };
 const calls: Array<{ url: string; method: string; body?: Record<string, unknown> }> = [];
 let workspaceAuthStateResponseMode: 'array' | 'malformed-json' | 'object' = 'array';
+const workspaceAuthRecords = new Map<string, Record<string, unknown>>();
 const trustedDevices = new Map<string, { workspace_id: string; device_id: string; device_label: string; device_secret_hash: string; role: string; status: string }>();
 const BOOT_ADMIN_TOKEN = 'hboot_test_admin_bootstrap_token_0001';
 const enrollmentGrants = new Map<string, { grant_id: string; workspace_id: string; target_label: string; target_role: string; expected_device_id?: string | null; grant_token_hash: string; expires_at: string; consumed_at: string | null; consumed_by_device: string | null }>([
@@ -299,7 +304,15 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (workspaceAuthStateResponseMode === 'object') {
       return new Response(JSON.stringify({ initialized: false }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
-    return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+    if (method === 'POST' && body) {
+      workspaceAuthRecords.set(String(body.owner_id), body);
+      return new Response('[]', { status: 201, headers: { 'content-type': 'application/json' } });
+    }
+    const parsedUrl = new URL(url);
+    const ownerFilter = parsedUrl.searchParams.get('owner_id') || '';
+    const ownerId = ownerFilter.startsWith('eq.') ? ownerFilter.slice(3) : '';
+    const record = ownerId ? workspaceAuthRecords.get(ownerId) : undefined;
+    return new Response(JSON.stringify(record ? [record] : []), { status: 200, headers: { 'content-type': 'application/json' } });
   }
   if (url.includes('holoo_apex_workspace_extensions')) {
     return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
@@ -864,6 +877,84 @@ try {
   assert.match(cleanupCutoff, /^lt\./);
   assert.ok(Date.parse(cleanupCutoff.slice(3)) <= Date.now() - 47 * 60 * 60 * 1000);
 
+
+
+  // 15. Legacy workspace password onboarding remains compatible with existing scrypt records and sbw1 sessions.
+  const legacySetupCsrf = await worker.fetch(
+    request('/api/supabase/auth/setup', 'POST', { workspaceId: 'legacy_test', passcode: 'legacy-passcode-123' }, undefined, true),
+    env,
+    context,
+  );
+  assert.equal(legacySetupCsrf.status, 403, 'Legacy workspace setup must retain CSRF protection');
+
+  const legacySetup = await worker.fetch(
+    request('/api/supabase/auth/setup', 'POST', { workspaceId: 'legacy_test', passcode: 'legacy-passcode-123' }),
+    env,
+    context,
+  );
+  assert.equal(legacySetup.status, 200, 'Legacy workspace setup must be available on Worker');
+  const legacySetupBody = await legacySetup.json() as { ok?: boolean; workspaceId?: string; token?: string; expiresAt?: string };
+  assert.equal(legacySetupBody.ok, true);
+  assert.equal(legacySetupBody.workspaceId, 'legacy_test');
+  assert.match(String(legacySetupBody.token || ''), /^sbw1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  const legacyAuthRecord = workspaceAuthRecords.get('__sb_auth__legacy_test');
+  assert.ok(legacyAuthRecord, 'Setup must create the auth record under the reserved owner key');
+  const legacyAuthPayload = legacyAuthRecord?.snapshot_json as { saltHex?: string; hashHex?: string; kind?: string };
+  assert.equal(legacyAuthPayload.kind, 'supabase_workspace_auth_v1');
+  assert.match(String(legacyAuthPayload.saltHex || ''), /^[a-f0-9]{32}$/);
+  assert.match(String(legacyAuthPayload.hashHex || ''), /^[a-f0-9]{64}$/);
+  assert.notEqual(legacyAuthPayload.hashHex, 'legacy-passcode-123', 'Passcodes must never be stored in plaintext');
+  const legacySetupCookie = (legacySetup.headers.get('set-cookie') || '').split(';')[0];
+  assert.match(legacySetupCookie, /^holoo_sb_session=sbw1\./);
+
+  const legacyDuplicateSetup = await worker.fetch(
+    request('/api/supabase/auth/setup', 'POST', { workspaceId: 'legacy_test', passcode: 'another-passcode-123' }),
+    env,
+    context,
+  );
+  assert.equal(legacyDuplicateSetup.status, 409, 'Setup must never overwrite an already claimed workspace');
+
+  const legacyBadPassword = await worker.fetch(
+    request('/api/supabase/auth/login', 'POST', { workspaceId: 'legacy_test', passcode: 'incorrect-passcode' }),
+    env,
+    context,
+  );
+  assert.equal(legacyBadPassword.status, 401, 'Legacy login must reject an incorrect passcode');
+
+  const legacyLogin = await worker.fetch(
+    request('/api/supabase/auth/login', 'POST', { workspaceId: 'legacy_test', passcode: 'legacy-passcode-123' }),
+    env,
+    context,
+  );
+  assert.equal(legacyLogin.status, 200, 'Legacy login must verify existing scrypt hashes');
+  const legacyLoginBody = await legacyLogin.json() as { ok?: boolean; token?: string; workspaceId?: string };
+  assert.equal(legacyLoginBody.ok, true);
+  assert.equal(legacyLoginBody.workspaceId, 'legacy_test');
+  assert.match(String(legacyLoginBody.token || ''), /^sbw1\./);
+  const legacyLoginCookie = (legacyLogin.headers.get('set-cookie') || '').split(';')[0];
+  const legacyMe = await worker.fetch(
+    request('/api/supabase/auth/me', 'GET', undefined, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacyMe.status, 200);
+  const legacyMeBody = await legacyMe.json() as { authenticated?: boolean; authSource?: string; workspaceId?: string };
+  assert.equal(legacyMeBody.authenticated, true);
+  assert.equal(legacyMeBody.authSource, 'supabase_workspace');
+  assert.equal(legacyMeBody.workspaceId, 'legacy_test');
+
+  rateLimitFailureMode = 'network';
+  try {
+    const legacyRateLimitFailure = await worker.fetch(
+      request('/api/supabase/auth/login', 'POST', { workspaceId: 'legacy_test', passcode: 'legacy-passcode-123' }),
+      env,
+      context,
+    );
+    assert.equal(legacyRateLimitFailure.status, 503, 'Legacy login must fail closed if persistent rate limiting is unavailable');
+    assert.equal(((await legacyRateLimitFailure.json()) as { code?: string }).code, 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE');
+  } finally {
+    rateLimitFailureMode = 'none';
+  }
 
   console.log('PASS  Cloudflare Worker signed device auth, security PoC blocks, and normalized accounting API integration');
 } finally {
