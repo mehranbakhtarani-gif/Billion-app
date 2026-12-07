@@ -1611,6 +1611,14 @@ export const SettingsView: React.FC<{
           </div>
         </div>
 
+        <div
+          role="note"
+          aria-label="هشدار امنیتی نسخه‌های پشتیبان محلی"
+          className="rounded-lg border border-amber-300/70 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2.5 text-[11px] leading-6 text-amber-900 dark:text-amber-200"
+        >
+          هشدار حریم خصوصی: پشتیبان‌های خودکار داخلی و بافر خروجی این دستگاه در نسخه فعلی رمزنگاری مستقل در سطح برنامه ندارند. دسترسی به پروفایل مرورگر یا دستگاه می‌تواند محتوای آن‌ها را در معرض مشاهده قرار دهد. برای نگهداری امن فایل قابل انتقال، از خروجی پشتیبان رمزگذاری‌شده استفاده کنید.
+        </div>
+
         {/* Local Device Snapshots Table */}
         <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
           <table className="w-full text-right text-xs border-collapse">
