@@ -363,21 +363,23 @@ function listLocalSnapshotsRaw(db: IDBDatabase): Promise<LocalBackupSnapshot[]> 
 
 export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
   const syncSnap = readSyncCloseSnapshot();
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openBackupDb();
+    db = await openBackupDb();
     const rows = await listLocalSnapshotsRaw(db);
-    // If sync close snapshot is newer than anything in IndexedDB, promote it into IndexedDB
+    // If sync close snapshot is newer than anything in IndexedDB, promote it into IndexedDB.
+    // The localStorage copy remains authoritative if this best-effort promotion fails.
     if (syncSnap && !rows.some((r) => r.id === syncSnap.id)) {
       await new Promise<void>((resolve) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const tx = db!.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).put(syncSnap);
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
       });
       rows.unshift(syncSnap);
       rows.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
     }
-    db.close();
     return rows.slice(0, MAX_SNAPSHOTS).map(({ payloadJson: _p, ...meta }) => meta);
   } catch {
     if (syncSnap) {
@@ -385,6 +387,8 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
       return [meta];
     }
     return [];
+  } finally {
+    db?.close();
   }
 }
 
