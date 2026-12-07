@@ -1098,11 +1098,19 @@ async function testWorkerThreeDeviceScenariosAndSecurityPocs() {
     throw new Error(`Unexpected Supabase URL: ${urlStr}`);
   }) as typeof fetch;
 
+  const TEST_SHARED_PIN = '123456';
+  const TEST_PIN_PEPPER = 'deep-erp-isolated-pin-pepper-32bytes';
+  const TEST_PIN_SALT = '0123abcdef4567890123abcdef456789';
+  const TEST_PIN_HASH = crypto.scryptSync(TEST_SHARED_PIN + ':' + TEST_PIN_PEPPER, TEST_PIN_SALT, 32, {
+    N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
+  }).toString('hex');
   const env = {
     SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
     DEVICE_ENROLLMENT_SECRET: ENROLL_SECRET,
     SESSION_SIGNING_SECRET: 'hardening-audit-signing-secret-2026-xyz',
+    SHARED_DEVICE_LOGIN_PIN_VERIFIER: 'scrypt$16384$8$1$' + TEST_PIN_SALT + '$' + TEST_PIN_HASH,
+    SHARED_DEVICE_LOGIN_PIN_PEPPER: TEST_PIN_PEPPER,
   };
   const ctx = { waitUntil: () => {} };
 
@@ -1112,17 +1120,21 @@ async function testWorkerThreeDeviceScenariosAndSecurityPocs() {
     body?: unknown,
     cookie?: string,
     opts?: { omitCsrf?: boolean; origin?: string }
-  ) =>
-    new Request(`https://worker.test${p}`, {
+  ) => {
+    const requestBody = p === '/api/supabase/auth/device/login' && body && typeof body === 'object'
+      ? { ...(body as Record<string, unknown>), pin: (body as Record<string, unknown>).pin ?? TEST_SHARED_PIN }
+      : body;
+    return new Request(`https://worker.test${p}`, {
       method,
       headers: {
         Origin: opts?.origin ?? ORIGIN,
         ...(opts?.omitCsrf ? {} : { 'X-Requested-With': 'HolooApex' }),
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(requestBody !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(cookie ? { Cookie: cookie } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: requestBody !== undefined ? JSON.stringify(requestBody) : undefined,
     });
+  };
 
   try {
     // --- Security PoCs ---
