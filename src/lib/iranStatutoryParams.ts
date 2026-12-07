@@ -193,6 +193,15 @@ export function validateStatutoryParams(params: IranFiscalYearStatutoryParams): 
       errors.push('سقف ماهانه بیمه باید دقیقاً معادل ۳۰ برابر سقف روزانه باشد.');
     }
   }
+  if (!Number.isSafeInteger(params.childAllowancePerChildIrr) || params.childAllowancePerChildIrr < 0) {
+    errors.push('مبلغ حق اولاد هر فرزند باید عدد صحیح ریالی امن و غیرمنفی باشد.');
+  }
+  if (!Number.isFinite(params.overtimeMultiplier) || params.overtimeMultiplier <= 0 || params.overtimeMultiplier > 3) {
+    errors.push('ضریب اضافه‌کاری باید عددی بزرگ‌تر از صفر و حداکثر ۳ باشد.');
+  }
+  if (!Number.isFinite(params.monthlyWorkingHoursBase) || params.monthlyWorkingHoursBase <= 0 || params.monthlyWorkingHoursBase > 300) {
+    errors.push('مبنای ساعات کار ماهانه باید عددی بین ۱ تا ۳۰۰ باشد.');
+  }
   errors.push(...validatePayrollTaxBrackets(params.monthlyTaxExemptionIrr, params.monthlyTaxBrackets));
   return errors;
 }
