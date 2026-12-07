@@ -1019,8 +1019,10 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
     }
     const cfg = sbBase(env);
     if (!cfg) return reply({ error: 'Supabase در تنظیمات Worker پیکربندی نشده است.', code: 'NOT_CONFIGURED' }, 503);
-    const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || 'unknown';
-    const rateAllowed = await checkPersistentAuthRateLimit(cfg, `device-login:${ip}:${wid}:${label}`);
+    // Use Cloudflare's edge-derived client IP only. A caller-controlled forwarded header must not
+    // select a fresh bucket, and the bucket must span workspaces/device labels to resist rotation.
+    const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+    const rateAllowed = await checkPersistentAuthRateLimit(cfg, `device-login:${ip}`);
     if (rateAllowed === null) {
       return reply(
         { error: 'سرویس محدودسازی تلاش‌های ورود در دسترس نیست؛ برای جلوگیری از دور زدن کنترل امنیتی، ورود موقتاً مسدود شد.', code: 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE' },
