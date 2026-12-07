@@ -1470,8 +1470,12 @@ export interface PayrollCalculation {
 export function calculateEmployeePayroll(
   emp: Employee,
   fiscalYear = '1405',
-  customStatutoryByYear?: Record<string, IranFiscalYearStatutoryParams>
+  customStatutoryByYear?: Record<string, IranFiscalYearStatutoryParams>,
+  periodDays = 30
 ): PayrollCalculation {
+  if (!Number.isInteger(periodDays) || periodDays < 1 || periodDays > 31) {
+    throw new Error('تعداد روزهای دوره حقوق باید عدد صحیح بین ۱ تا ۳۱ باشد.');
+  }
   const statutoryParams = getStatutoryParamsForYear(fiscalYear, customStatutoryByYear);
   const hoursBase = Math.max(1, Math.round(statutoryParams.monthlyWorkingHoursBase || 220));
   const baseSalaryIrr = toExactIrr(emp.baseSalary ?? 0);
@@ -1482,15 +1486,20 @@ export function calculateEmployeePayroll(
     baseSalaryIrr
   );
   const overtimePay = mulDivRoundIrr(overtimeBaseIrr, 1, hoursBase);
-  const childAllowance = Math.max(
-    0,
-    mulQtyByIrr(Math.max(0, emp.childrenCount || 0), toExactIrr(statutoryParams.childAllowancePerChildIrr))
-  );
+  const childAllowance = emp.childAllowanceEligible === true
+    ? Math.max(
+        0,
+        mulQtyByIrr(Math.max(0, emp.childrenCount || 0), toExactIrr(statutoryParams.childAllowancePerChildIrr))
+      )
+    : 0;
   const grossPay = Math.max(
     0,
     addIrr(baseSalaryIrr, housingIrr, foodIrr, childAllowance, overtimePay)
   );
-  const insurableBase = Math.min(grossPay, toExactIrr(statutoryParams.insurableWageCeilingIrr));
+  const periodInsuranceCeiling = statutoryParams.insurableWageCeilingDailyIrr !== undefined
+    ? mulQtyByIrr(periodDays, toExactIrr(statutoryParams.insurableWageCeilingDailyIrr))
+    : mulDivRoundIrr(toExactIrr(statutoryParams.insurableWageCeilingIrr), periodDays, 30);
+  const insurableBase = Math.min(grossPay, periodInsuranceCeiling);
   const employeeInsurance = mulQtyByIrr(statutoryParams.employeeInsuranceRate, insurableBase);
   const employerInsurance = mulQtyByIrr(statutoryParams.employerInsuranceRate, insurableBase);
 
