@@ -807,6 +807,45 @@ async function authRoutes(req, u, env, allow, allowedSet, reply) {
   const path = u.pathname;
   const method = req.method;
 
+  // Read-only preflight used by the independent workspace setup flow.
+  // It intentionally reveals only whether the workspace auth record exists;
+  // no passcode hash or other credential material is returned.
+  if (path === '/api/supabase/auth/state') {
+    if (method !== 'GET') {
+      return reply({ error: 'روش درخواست برای بررسی وضعیت فضای کاری پشتیبانی نمی‌شود.' }, 405);
+    }
+    const workspaceId = String(u.searchParams.get('workspaceId') || 'atlasris_main').trim();
+    if (!validWid(workspaceId)) {
+      return reply({ error: 'شناسه فضای کاری نامعتبر است.', code: 'INVALID_WORKSPACE_ID' }, 400);
+    }
+    const cfg = sbBase(env);
+    if (!cfg) {
+      return reply({ error: 'Supabase در تنظیمات Worker پیکربندی نشده است.', code: 'NOT_CONFIGURED' }, 503);
+    }
+    const q = new URLSearchParams({
+      owner_id: 'eq.__sb_auth__' + workspaceId,
+      select: 'owner_id,updated_at',
+      limit: '1',
+    });
+    try {
+      const response = await fetch(cfg.base + '/rest/v1/' + encodeURIComponent(cfg.table) + '?' + q, {
+        method: 'GET',
+        headers: sbHeaders(cfg),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) {
+        return reply({ error: 'بررسی وضعیت حساب مستقل Supabase ناموفق بود.', code: 'WORKSPACE_AUTH_STATE_UNAVAILABLE' }, 503);
+      }
+      const rows = await response.json().catch(() => []);
+      return reply({
+        workspaceId,
+        initialized: Array.isArray(rows) && rows.length > 0,
+      }, 200);
+    } catch {
+      return reply({ error: 'ارتباط با Supabase برای بررسی فضای کاری برقرار نشد.', code: 'WORKSPACE_AUTH_STATE_UNAVAILABLE' }, 502);
+    }
+  }
+
   if (path === '/api/supabase/auth/device/enrollment-grant' && method === 'POST') {
     if (req.headers.get('x-requested-with') !== 'HolooApex') {
       return reply({ error: 'درخواست صدور کد ثبت دستگاه نامعتبر است.', code: 'CSRF_DENIED' }, 403);
