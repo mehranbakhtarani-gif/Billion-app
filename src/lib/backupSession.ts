@@ -6,7 +6,7 @@ let activePassphrase: string | null = null;
 
 export function unlockBackupSession(passphrase: string): void {
   const clean = passphrase.trim();
-  if (clean.length < 6) throw new Error('رمز پشتیبان باید حداقل ۶ کاراکتر باشد.');
+  if (clean.length < 12) throw new Error('رمز پشتیبان باید حداقل ۱۲ کاراکتر باشد.');
   if (!globalThis.crypto?.subtle) throw new Error('Web Crypto در این محیط در دسترس نیست.');
   activePassphrase = clean;
 }
