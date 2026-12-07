@@ -974,8 +974,8 @@ export function buildTtmsSalaryCsv(
   }
   const active = employees.filter((e) => e.active);
   const fy = profile.fiscalYear || '1405';
-  const taxBenefitExemptionProration = getIranPayrollTaxBenefitExemptionProration(monthLabel, fy);
   assertStatutoryParamsVerified(getStatutoryParamsForYear(fy, profile.statutoryParamsByYear), 'فایل مالیات حقوق');
+  const taxBenefitExemptionProration = getIranPayrollTaxBenefitExemptionProration(monthLabel, fy);
   if (!/^[0-9]{12}$/.test(String(profile.economicCode || ''))) {
     throw new Error('کد اقتصادی ۱۲ رقمی شرکت برای فایل مالیات حقوق ثبت نشده یا نامعتبر است.');
   }
