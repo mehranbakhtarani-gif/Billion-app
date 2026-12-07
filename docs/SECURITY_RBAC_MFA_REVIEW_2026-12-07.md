@@ -30,6 +30,16 @@ The database permission function enforces:
 
 The new local-only integration test creates synthetic admin/accountant/store-clerk devices, exercises the bootstrap grant, permission allow/deny cases, a real accounting batch, idempotent retry, and request-hash mismatch. All test rows are rolled back. It is run only against a disposable Supabase local stack.
 
+## Isolated Worker-to-database integration
+
+A separate `billion-validation-worker` was configured and exercised through GitHub Actions run `47862909599` (PASS). It called the dedicated `billion-validation` Supabase Edge Function using a 64-character, single-use token; the function calls `public.billion_validation_run(text)`, owned by the restricted `billion_validation_executor` role.
+
+The executor role is NOLOGIN, NOINHERIT, NOSUPERUSER and NOBYPASSRLS. It has only the required private-schema/table privileges and no CREATE privilege on `public`. The Cloudflare Worker never received the Supabase service-role key. The function's JWT gateway verification is disabled because its body performs strict one-time token validation; this configuration is tracked in `supabase/config.toml`.
+
+The Worker integration verified the scrypt reference digest and these database checks: workspace/device insert, duplicate operation rejection, same-workspace restore acceptance, cross-workspace restore rejection, fixture cleanup, and one-time-token consumption. All six validation tables were empty after the run. The temporary Cloudflare token secret was deleted and the workers.dev subdomain disabled after the test.
+
+This is a successful isolated scrypt-runtime/database-restore integration, not proof of the complete Production login/session-cookie flow or physical multi-device behavior.
+
 ## MFA status
 
 - The live `auth.mfa_factors` table currently contains zero enrolled factors.
