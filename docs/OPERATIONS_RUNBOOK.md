@@ -126,3 +126,11 @@ Until these are assigned and tested, Billion.co remains **NOT PRODUCTION READY**
 - CI run `47909658511` passed on source checkpoint `da3898959e8f016f07b2267bf22f23757fc527fd`: dependency audit, TypeScript, ESLint, full test suite (including the new release-gate contract), production build and delivery manifest/checksum verification.
 - Pages build and artifact upload passed on run `47909657917`; the deploy job was skipped by the existing owner-approval gate. This is expected and is not a production deployment.
 - Browser/responsive QA run `47909657877` was still running at the time of this note. Its outcome must be checked separately.
+
+
+## Production operations acceptance plan — 2026-12-07
+
+- Added `docs/PRODUCTION_OPERATIONS_ACCEPTANCE_PLAN_2026-12-07.md` with release evidence gates, staging-only restore drill protocol, financial invariant checks, monitoring/alerting validation, incident tabletop exercises, operational ownership and final acceptance register.
+- The plan explicitly keeps Production isolated from load, fault-injection, synthetic setup/sync/restore and destructive tests. It also prohibits using the non-isolated Worker Preview for authentication or mutation testing.
+- RPO/RTO remain unset until a timed staging restore drill is completed and objectives are approved. Monitoring thresholds, alert destinations and on-call owners remain open rather than invented.
+- This is an execution plan, not evidence that a restore drill, alert test, incident exercise or Production acceptance has been performed.
