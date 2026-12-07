@@ -24,4 +24,8 @@ The persistent PIN bucket is per trusted client IP; distributed attempts from ma
 
 ## Verification
 
-Isolated Worker tests and static cross-runtime contracts were updated. Phase 2 must not be marked complete until CI reports success and the owner has configured the production secrets directly in the hosting secret managers. Production secrets, deployments, bindings, routes, traffic splits, login endpoints and business data were not changed.
+Isolated Worker tests and static cross-runtime contracts were updated. Phase 2 must not be marked complete until CI reports success and the owner has configured the production secrets directly in the hosting secret managers.
+
+## Production deployment containment
+
+A Pages push workflow briefly published the PIN-enabled frontend before the server-side verifier secrets were provisioned. The previous known-good Pages artifact from commit `0182b1e062e61066c0b189c673cd87457da59ec7` was redeployed successfully (workflow run `47864454371`, attempt 2). The current Pages workflow now gates its deploy job on the repository variable `BILLION_PIN_ROLLOUT_APPROVED == 'true'`; the latest build completed but its deploy job was skipped. The Cloudflare production Worker and Express backend were not deployed or modified, no production PIN secrets were configured, and no production login/setup/sync/restore request or business-data mutation was run. Keep the rollout variable unset until secret provisioning and physical-device acceptance are complete.
