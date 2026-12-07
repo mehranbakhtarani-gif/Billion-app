@@ -407,3 +407,11 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Fourteen functions had function-level `search_path=public` only (including the workspace reset RPC). The candidate migration now normalizes those functions to `pg_catalog, public, pg_temp`, keeping temporary objects last. The other functions already had `pg_temp` last, an empty pinned path, or explicit additional trusted schemas.
 - The migration remains forward-only and unapplied. Static tests assert the key ALTER FUNCTION statements; CI run **47808450292** and Pages run **47808450186** passed on test commit `c09fa2c343f84d0f38f2840bcb4126587e9bd120`.
 - This is defense-in-depth for server-only SECURITY DEFINER RPCs, not a claim that the authenticated batch RPC warning is closed. Negative authorization tests and isolated migration execution remain release gates.
+
+
+### Stage 2 follow-up — migration preflight and live-contract verification (2026-12-07)
+
+- Hardened candidate migration `20261207000200_holoo_apex_ledger_truncate_guard.sql` with a preflight block that runs before DDL. It fails clearly if the three required live ledger/audit tables or the existing ledger immutability trigger function are absent.
+- The preflight validates all 14 target RPC signatures against the expected live catalog contract: each exists, is `SECURITY DEFINER`, has the current `search_path=public`, and is executable by `service_role` only (not `anon` or `authenticated`). A read-only live catalog query confirmed all 14 signatures and ACLs.
+- Static regression coverage now checks all 14 signatures and preflight guard conditions. Full CI run **47809828847** passed; Pages run **47809828788** passed. Automated delivery-manifest refresh advanced `main` to `da0730f84b4b67a349afa08b6434463ab972738d`.
+- This preflight intentionally does not make the repository migration history replay-complete: the historical live schema still has 28 tables without direct CREATE TABLE definitions in the checked-in SQL. It prevents partial execution when prerequisites are missing, but authoritative migration recovery and isolated PostgreSQL execution remain mandatory. No production schema or grants were changed.
