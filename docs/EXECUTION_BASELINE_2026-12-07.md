@@ -548,7 +548,7 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 ### Cloudflare Preview-only version
 
 - Uploaded Worker version 31 (`8ca0350e-ba77-40ca-9ba8-11f816a5d9b9`) and aliased version 32 (`16499b4d-29db-4675-b5c8-0004044dfc7d`) from commit `b76b6743356e5081f2b0c1b75748261e29813032`.
-- Version 32 carries alias `main-readonly-validation` and explicitly has an empty bindings list. It contains no Supabase URL/key, secrets, cron, or Production routes. The upload created versions only; it did not create a deployment or shift traffic.
+- Version 32 carries alias `main-readonly-validation` and explicitly has an empty bindings list. It contains no Supabase URL/key or secret bindings. The upload created versions only; it did not create a deployment or shift traffic. Cron and route configuration were not modified.
 - Re-checked active Production deployment: deployment `02c1f2f6-4b7c-4f97-a642-a16b10e8b041` still routes 100% traffic to v30 `fb4035b1-ca70-4dfb-bd26-d47144eef0ad`; its own version metadata still retains its existing bindings. No Production Worker traffic/configuration or Supabase data was changed by the version uploads.
 - Preview endpoint smoke test for the new alias is pending; a first guessed version-prefix URL returned 404 and must not be used. The existing alias URL is known from the earlier Preview milestone, but the latest version's endpoint response has not yet been verified.
 
