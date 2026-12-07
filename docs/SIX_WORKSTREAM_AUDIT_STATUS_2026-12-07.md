@@ -464,3 +464,18 @@ The prior “Browser/responsive QA still in progress” status above is supersed
 The corrected full CI run `47922479316` passed on test checkpoint `a47bfb7b163a6e6fb716c20b0bb90f94f86c6ea8`: dependency audit (0 vulnerabilities reported), TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification. Pages artifact build/upload run `47922479209` passed; production deployment remained skipped by the release approval gate. Automated manifest refresh advanced `main` to `9c5a5cd9578a71431d71cb2e6e0f71b8fec6b265`.
 
 The 11.7% ratio clarification above is intentional: the cited historical announcement applies to 1402 and earlier, and no 1405 pre-27 Mehr annual ratio has been established from the sources reviewed. The TTMS gate therefore remains closed for those periods pending accountant verification. No Production payroll data or submissions were changed.
+
+
+## GDPR privacy-screening refinement — 2026-12-08
+
+The internal privacy/legal register now contains a conditional GDPR screening worksheet covering Article 30 records of processing, the narrow Article 30(5) small-organization exception, Article 35 DPIA threshold and content, Article 36 prior consultation where residual high risk remains, Article 88 national employment rules, and Articles 33–34 breach notification and communication.
+
+Important scope distinctions recorded:
+- Payroll functionality alone does not automatically make a DPIA mandatory; the controller must assess whether the actual processing is likely to result in high risk, including scale, employee/national identifier data, systematic monitoring or evaluation, automated decisions, vulnerable data subjects and likely consequences.
+- The Article 30(5) exception is not safely assumed for recurring payroll/accounting operations; it excludes non-occasional processing and processing likely to create risk, among other conditions.
+- A processor's notice to the controller without undue delay is distinct from the controller's supervisory-authority notification obligation (without undue delay and, where feasible, within 72 hours where the breach is likely to result in risk).
+- EEA applicability, controller/processor roles, national employment law, legal bases, DPO status and actual notification duties remain counsel/owner decisions. This is not a legal opinion or GDPR compliance claim.
+
+Official references: GDPR Articles 30, 32–36 and 88 (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/); European Commission DPIA overview (https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/obligations_en); EDPB SME guide (https://www.edpb.europa.eu/sme/be-compliant/be-compliant_en).
+
+No application code, Production configuration, customer data or deployment was changed. The privacy/legal launch gate remains open pending actual owner/counsel inputs and approvals.
