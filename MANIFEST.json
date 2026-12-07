@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T21:01:36.310Z",
+  "generatedAt": "2026-12-07T21:06:53.469Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -820,8 +820,8 @@
     },
     {
       "path": "src/components/StatutoryReviewPanel.tsx",
-      "bytes": 12312,
-      "sha256": "bca8dcecc0e6b2d4f72346fa51edc415689c10932c0df3dde8c0b2570b3b9c74"
+      "bytes": 13683,
+      "sha256": "23780ad28465ce7e5d8b7dc30b4129682647106d2d67b2d02f8954a4754ae28d"
     },
     {
       "path": "src/components/SupabaseAutoDiagnosticPanel.tsx",
@@ -1060,8 +1060,8 @@
     },
     {
       "path": "src/lib/accountingEngine.ts",
-      "bytes": 199379,
-      "sha256": "2096cedbdbf7f362db888bea5a2008bf50ca64b6b67f389c96cace706dc9caa1"
+      "bytes": 200170,
+      "sha256": "c749330e7d6494f3fc26bfa246b268159dca193838d39f82f3d81a6ebe90c97b"
     },
     {
       "path": "src/lib/accountingIntegrityEngine.ts",
@@ -1155,8 +1155,8 @@
     },
     {
       "path": "src/lib/enterpriseAccounting.ts",
-      "bytes": 39238,
-      "sha256": "801f7b143747c0bb0280ec760e7b224e4e618b7fe121cabb6dc25778137d8d5e"
+      "bytes": 39205,
+      "sha256": "e4b04f1ddbe328ebc500e12e9daa6a4c1553ccf4af2be73c73396cd56b52c580"
     },
     {
       "path": "src/lib/enterpriseAuditRunner.ts",
@@ -1210,8 +1210,8 @@
     },
     {
       "path": "src/lib/iranStatutoryParams.ts",
-      "bytes": 14684,
-      "sha256": "2efc69f7988458eb2073589fa281aae3b7f5be74418f7af384efe1731414fcb6"
+      "bytes": 17200,
+      "sha256": "f0c35fe0513073cb8056103b9ee68997d00149c5abe4c4010799e6e02616e202"
     },
     {
       "path": "src/lib/jalaliCalendar.ts",
@@ -1410,8 +1410,8 @@
     },
     {
       "path": "src/types/accounting.ts",
-      "bytes": 17039,
-      "sha256": "74329eea6d78fc23a8771e91b62544c4fcb9116a4c4ba33957821893c0b6d6b7"
+      "bytes": 17415,
+      "sha256": "20491eb49ffe6dfb0e89d04bd491acd8fc74c04471781dd8f6f9b4c0a439d8d6"
     },
     {
       "path": "src/workers/localLlm.worker.ts",
@@ -1810,8 +1810,8 @@
     },
     {
       "path": "tests/statutory-export-gate.test.ts",
-      "bytes": 4414,
-      "sha256": "47b879f32e17fa96f78ca1a1ad9ec4dff1a6d78459528437d1c6692840038d1c"
+      "bytes": 7058,
+      "sha256": "e75f5ca67c2476ff645afca0e71e19f194f6d326e8b7a562b850a2fe461c39dd"
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
