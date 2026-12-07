@@ -270,10 +270,10 @@ async function main() {
     assert.equal(Number.isFinite(inc.netProfit), true);
   });
 
-  // Pillar 6 & 7: Moadian 22-char Tax ID, Backup Retention (3), Migrations & Audit Runner
-  await runTest('Pillars 6-7: Moadian 22-char Tax ID, 3-backup retention & full Supabase migrations set', () => {
+  // Pillar 6 & 7: Moadian ID fail-closed safety, Backup Retention (3), Migrations & Audit Runner
+  await runTest('Pillars 6-7: no fabricated Moadian ID, 3-backup retention & full Supabase migrations set', () => {
     const taxId = generateMoadianTaxId22('INV-1405-1001', '1405/05/01', '411589203411');
-    assert.equal(taxId.length, 22);
+    assert.equal(taxId, '', 'Official Moadian IDs must be issued by the platform, never synthesized locally.');
     assert.equal(MAX_CLOUD_BACKUPS, 3);
 
     const migrationFiles = fs.readdirSync(path.join(ROOT, 'supabase/migrations')).filter((f) => f.endsWith('.sql'));
