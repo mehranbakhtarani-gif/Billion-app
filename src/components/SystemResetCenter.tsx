@@ -283,7 +283,7 @@ export const SystemResetCenter: React.FC<SystemResetCenterProps> = ({
         {onDownloadBackupBeforeReset && (
           <button
             type="button"
-            onClick={() => { void onDownloadBackupBeforeReset(); }}
+            onClick={() => { void onDownloadBackupBeforeReset?.(); }}
             className="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold inline-flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <Download className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
