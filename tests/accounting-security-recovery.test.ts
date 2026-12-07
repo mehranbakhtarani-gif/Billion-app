@@ -77,6 +77,7 @@ test('Security: Immutable Holoo ledgers reject TRUNCATE and revoke privileged mu
   assert.ok(migration.includes('required_ledger_immutability_trigger_function_missing'));
   assert.ok(migration.includes("p.prosecdef"));
   assert.ok(migration.includes("p.proconfig @> ARRAY['search_path=public']"));
+  assert.ok(migration.includes("p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']"));
   assert.ok(migration.includes("has_function_privilege('authenticated'"));
   assert.ok(migration.includes('Reconcile and apply the authoritative historical schema migrations'));
   for (const signature of [
