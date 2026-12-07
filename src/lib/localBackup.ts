@@ -359,30 +359,42 @@ export function verifyLocalBackupIntegrity(
  * Synchronous backup flush used on beforeunload / pagehide / visibilitychange so closing the app
  * on mobile, tablet, or desktop ALWAYS saves the latest complete snapshot into internal device storage.
  */
-export function saveSyncCloseSnapshot(params: {
+export async function saveSyncCloseSnapshot(params: {
   payloadJson: string;
   reason: LocalBackupReason;
   companyName: string;
   voucherCount: number;
   invoiceCount: number;
   productCount: number;
-}): LocalBackupSnapshot | null {
+}): Promise<LocalBackupSnapshot | null> {
   try {
-    const snap = buildSnapshotObject(params);
-    localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(snap));
-    return snap;
+    const snapshot = buildSnapshotObject(params);
+    const stored = await encodeStoredLocalSnapshot(snapshot);
+    localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(stored));
+    const persisted = await readSyncCloseSnapshot();
+    if (
+      persisted &&
+      persisted.id === snapshot.id &&
+      persisted.payloadJson === snapshot.payloadJson &&
+      persisted.checksum256 === snapshot.checksum256 &&
+      persisted.encryptionStatus === 'encrypted'
+    ) {
+      return persisted;
+    }
+    return null;
   } catch {
+    // Preserve the last successfully encrypted fallback; never replace it with plaintext.
     return null;
   }
 }
 
-export function readSyncCloseSnapshot(): LocalBackupSnapshot | null {
+export async function readSyncCloseSnapshot(): Promise<LocalBackupSnapshot | null> {
   try {
     const raw = localStorage.getItem(LAST_CLOSE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as LocalBackupSnapshot;
-    if (parsed && typeof parsed.payloadJson === 'string') return parsed;
-    return null;
+    const parsed = JSON.parse(raw) as StoredLocalBackupSnapshot;
+    if (!parsed || typeof parsed.id !== 'string' || typeof parsed.savedAt !== 'string') return null;
+    return await decodeStoredLocalSnapshot(parsed);
   } catch {
     return null;
   }
@@ -396,17 +408,25 @@ export async function saveLocalSnapshot(params: {
   invoiceCount: number;
   productCount: number;
 }): Promise<LocalBackupSnapshotMeta | null> {
-  const snap = buildSnapshotObject(params);
-  // Always update the synchronous latest-snapshot slot too
+  const snapshot = buildSnapshotObject(params);
+  let storedSnapshot: StoredLocalBackupSnapshot;
+  try {
+    storedSnapshot = await encodeStoredLocalSnapshot(snapshot);
+  } catch {
+    // Do not create a new plaintext snapshot if device encryption is unavailable.
+    return null;
+  }
+
   let fallbackSaved = false;
   try {
-    localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(snap));
-    const persisted = readSyncCloseSnapshot();
+    localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(storedSnapshot));
+    const persisted = await readSyncCloseSnapshot();
     fallbackSaved = Boolean(
       persisted &&
-      persisted.id === snap.id &&
-      persisted.payloadJson === snap.payloadJson &&
-      persisted.checksum256 === snap.checksum256
+      persisted.id === snapshot.id &&
+      persisted.payloadJson === snapshot.payloadJson &&
+      persisted.checksum256 === snapshot.checksum256 &&
+      persisted.encryptionStatus === 'encrypted'
     );
   } catch {
     // IndexedDB remains the primary durable path when localStorage is unavailable.
@@ -418,12 +438,20 @@ export async function saveLocalSnapshot(params: {
     db = await openBackupDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db!.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).put(snap);
+      tx.objectStore(STORE_NAME).put(storedSnapshot);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error || new Error('Local backup transaction failed'));
       tx.onabort = () => reject(tx.error || new Error('Local backup transaction aborted'));
     });
-    indexedDbSaved = true;
+
+    const readBack = await getStoredLocalSnapshot(db, snapshot.id);
+    const decoded = readBack ? await decodeStoredLocalSnapshot(readBack) : null;
+    indexedDbSaved = Boolean(
+      decoded &&
+      decoded.encryptionStatus === 'encrypted' &&
+      decoded.payloadJson === snapshot.payloadJson &&
+      decoded.checksum256 === snapshot.checksum256
+    );
 
     // Retention cleanup is best-effort; it must not invalidate a snapshot already committed.
     try {
@@ -433,7 +461,7 @@ export async function saveLocalSnapshot(params: {
         await new Promise<void>((resolve, reject) => {
           const tx = db!.transaction(STORE_NAME, 'readwrite');
           const store = tx.objectStore(STORE_NAME);
-          toDelete.forEach((s) => store.delete(s.id));
+          toDelete.forEach((item) => store.delete(item.id));
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error || new Error('Local backup retention failed'));
           tx.onabort = () => reject(tx.error || new Error('Local backup retention aborted'));
@@ -443,15 +471,15 @@ export async function saveLocalSnapshot(params: {
       // Keep the successfully committed backup even if pruning older versions fails.
     }
   } catch {
-    // A verified localStorage copy may still provide the fallback.
+    // A verified encrypted localStorage copy may still provide the fallback.
   } finally {
     db?.close();
   }
 
   if (!indexedDbSaved && !fallbackSaved) return null;
 
-  const { payloadJson: _ignored, ...meta } = snap;
-  return meta;
+  const { payloadJson: _ignored, ...meta } = snapshot;
+  return { ...meta, encryptionStatus: 'encrypted' };
 }
 
 function listLocalSnapshotsRaw(db: IDBDatabase): Promise<LocalBackupSnapshot[]> {
