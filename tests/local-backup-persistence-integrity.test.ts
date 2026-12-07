@@ -96,6 +96,23 @@ test('close handlers never write plaintext and startup awaits encrypted fallback
   assert.ok(contextSource.includes('await hydrateFallbackLocal()'));
 });
 
+test('device-key loss cannot silently rotate keys while either backup store contains ciphertext', () => {
+  const cryptoSource = fs.readFileSync(path.join(root, 'src/lib/localBackupCrypto.ts'), 'utf8');
+  assert.ok(cryptoSource.includes('async function hasExistingEncryptedBackupRecords'));
+  assert.ok(cryptoSource.includes("containsEncryptedPayload('holoo_apex_local_backups_v1', 'snapshots')"));
+  assert.ok(cryptoSource.includes("containsEncryptedPayload('holoo_apex_operational_db_v1', 'preUpdateBackups')"));
+  assert.ok(cryptoSource.includes('if (await hasExistingEncryptedBackupRecords())'));
+  assert.ok(cryptoSource.includes('automatic key replacement is blocked'));
+  assert.ok(cryptoSource.includes('key.extractable === false'));
+});
+
+test('out-of-order encryption jobs cannot overwrite a newer close-slot cache', () => {
+  assert.ok(backupSource.includes('let localSnapshotWriteGeneration = 0'));
+  assert.ok(backupSource.includes('generation !== localSnapshotWriteGeneration'));
+  assert.ok(backupSource.includes('observedGeneration !== localSnapshotWriteGeneration'));
+  assert.ok(backupSource.includes('fallbackEncrypted = observedGeneration === localSnapshotWriteGeneration'));
+});
+
 test('legacy rolling snapshots migrate only after encrypted read-back verifies exact plaintext', () => {
   const start = backupSource.indexOf('export async function migrateLegacyLocalSnapshot');
   const end = backupSource.indexOf('export async function loadLocalSnapshotPayload', start);
