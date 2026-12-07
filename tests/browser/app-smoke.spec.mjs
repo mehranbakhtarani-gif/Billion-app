@@ -1,0 +1,57 @@
+import { test, expect } from '@playwright/test';
+
+const viewports = [
+  { name: 'mobile', width: 390, height: 844 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'desktop', width: 1440, height: 900 },
+];
+
+test('application boots without uncaught errors or horizontal overflow', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveTitle(/Holo Accounting|Billion\.co/);
+  await expect(page.locator('#root')).not.toBeEmpty();
+
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.waitForTimeout(120);
+    const metrics = await page.evaluate(() => ({
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      rootHeight: document.querySelector('#root')?.scrollHeight ?? 0,
+      loadMs: performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd ?? 0,
+    }));
+
+    expect(metrics.rootHeight, `${viewport.name}: app root must render`).toBeGreaterThan(0);
+    expect(metrics.documentWidth, `${viewport.name}: document must not overflow horizontally`)
+      .toBeLessThanOrEqual(metrics.viewportWidth + 3);
+    expect(metrics.bodyWidth, `${viewport.name}: body must not overflow horizontally`)
+      .toBeLessThanOrEqual(metrics.viewportWidth + 3);
+    expect(metrics.loadMs, `${viewport.name}: DOM content load budget`).toBeLessThan(8_000);
+  }
+
+  expect(pageErrors, 'uncaught browser runtime errors').toEqual([]);
+});
+
+test('three isolated browser contexts can boot independently', async ({ browser }) => {
+  const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })));
+
+  try {
+    const pages = await Promise.all(contexts.map((context) => context.newPage()));
+    await Promise.all(pages.map(async (page) => {
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#root')).not.toBeEmpty();
+    }));
+    const roots = await Promise.all(pages.map((page) => page.locator('#root').evaluate((node) => node.childElementCount)));
+    expect(roots.every((count) => count > 0)).toBe(true);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});
