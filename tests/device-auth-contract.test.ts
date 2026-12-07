@@ -32,6 +32,7 @@ const expressLoginSource = server.slice(expressLoginStart, expressLoginEnd);
 assert.ok(expressLoginSource.includes('req.ip'), 'Express auth rate limiting must use proxy-aware resolved client IP');
 assert.ok(!expressLoginSource.includes("req.headers['x-forwarded-for']"), 'Express auth rate limiting must not trust raw caller-supplied X-Forwarded-For');
 assert.ok(expressLoginSource.includes('req.body?.pin') && expressLoginSource.includes('verifySharedDeviceLoginPin'), 'Express must enforce the shared PIN server-side');
+assert.ok(expressLoginSource.includes('allowed === null || pinRateAllowed === null'), 'Express must fail closed with unavailable status when either persistent login limiter is unavailable');
 assert.ok(expressLoginSource.includes('`shared-pin:${ip}`'), 'Express PIN rate limit must not vary by workspace or device label');
 assert.ok(server.includes('SHARED_DEVICE_LOGIN_PIN_VERIFIER') && server.includes('SHARED_DEVICE_LOGIN_PIN_PEPPER'), 'Express PIN secrets must remain server-only');
 assert.ok(server.includes('crypto.scryptSync') && server.includes('crypto.timingSafeEqual'), 'Express PIN verification must use scrypt and constant-time comparison');
