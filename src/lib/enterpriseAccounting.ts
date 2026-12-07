@@ -934,7 +934,7 @@ export function getIranPayrollTaxBenefitExemptionProration(monthLabel: string, f
     .toLowerCase();
   const monthNames = [
     ['فروردین', 'farvardin'],
-    ['اردیبهشت', 'ordibehesht', 'ordibehesht'],
+    ['اردیبهشت', 'ordibehesht'],
     ['خرداد', 'khordad'],
     ['تیر', 'tir'],
     ['مرداد', 'mordad'],
@@ -946,7 +946,7 @@ export function getIranPayrollTaxBenefitExemptionProration(monthLabel: string, f
     ['بهمن', 'bahman'],
     ['اسفند', 'esfand'],
   ];
-  const numericMonth = normalized.match(/(?:^|\\D)(0?[1-9]|1[0-2])(?:\\D|$)/)?.[1];
+  const numericMonth = normalized.match(/(?:^|\D)(0?[1-9]|1[0-2])(?:\D|$)/)?.[1];
   const monthIndex = numericMonth
     ? Number(numericMonth) - 1
     : monthNames.findIndex((aliases) => aliases.some((alias) => normalized.includes(alias)));
