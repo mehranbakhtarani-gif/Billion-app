@@ -291,6 +291,9 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     }
     return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
   }
+  if (url.includes('holoo_apex_workspaces')) {
+    return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+  }
   if (url.includes('holoo_apex_workspace_extensions')) {
     return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
   }
@@ -331,6 +334,23 @@ const request = (path: string, method = 'GET', body?: unknown, cookie?: string, 
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   },
 );
+
+const workspaceAuthStateCallStart = calls.length;
+const workspaceAuthState = await worker.fetch(
+  request('/api/supabase/auth/state?workspaceId=atlasris_main'),
+  env,
+  context,
+);
+assert.equal(workspaceAuthState.status, 200, 'Worker must implement the read-only workspace auth-state endpoint');
+const workspaceAuthStateBody = await workspaceAuthState.json() as { workspaceId?: string; initialized?: boolean };
+assert.equal(workspaceAuthStateBody.workspaceId, 'atlasris_main');
+assert.equal(workspaceAuthStateBody.initialized, false);
+const workspaceAuthStateCall = calls.slice(workspaceAuthStateCallStart).find((call) => call.url.includes('holoo_apex_workspaces'));
+assert.ok(workspaceAuthStateCall, 'Workspace auth-state check must query the configured workspace table');
+assert.equal(workspaceAuthStateCall?.method, 'GET', 'Workspace auth-state check must remain read-only');
+const workspaceAuthStateUrl = new URL(workspaceAuthStateCall!.url);
+assert.equal(workspaceAuthStateUrl.searchParams.get('owner_id'), 'eq.__sb_auth__atlasris_main');
+assert.equal(workspaceAuthStateUrl.searchParams.get('limit'), '1');
 
 const diagnosticCallStart = calls.length;
 const diagnosticResponse = await worker.fetch(request('/api/supabase/test', 'POST', {}), env, context);
