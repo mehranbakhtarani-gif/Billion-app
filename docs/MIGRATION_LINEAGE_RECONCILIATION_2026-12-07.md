@@ -72,3 +72,14 @@ The replay-only pre-history bootstrap includes the exact table shape and index f
 ## Remaining qualification
 
 The archive is an exact snapshot of the SQL recorded in the live migration-history table. The successful clean-room replay proves that this reconstructed chain installs in a disposable local Supabase stack; it does not prove that every out-of-band Production schema change is represented in migration history. A final Production catalog-to-source comparison and explicit reconciliation of remaining out-of-band objects are still required before certifying a complete clean-room recovery. The legacy `supabase/schema.sql` is explicitly V1 compatibility SQL and is not a substitute for this migration chain.
+
+
+## Production trigger and event-trigger catalog reconciliation — 2026-12-08 (read-only)
+
+A follow-up read-only catalog pass enumerated the live trigger layer rather than relying only on migration filenames:
+
+- 17 non-internal table triggers are attached to public tables and resolve to 12 distinct trigger functions. All 12 functions have an explicit function-level `search_path` configuration; none has a null/unpinned configuration. One is SECURITY DEFINER and its path is pinned to `pg_catalog, public, pg_temp`; the remaining trigger functions are SECURITY INVOKER. Four invoker trigger functions use `search_path=public`; this is not an untrusted-schema-write exposure in the current ACL because `anon`, `authenticated`, and the PUBLIC pseudo-role do not have CREATE on schema public.
+- Seven enabled database event triggers are present. The Billion-specific `ensure_rls` event trigger calls `public.rls_auto_enable()`, a SECURITY DEFINER function pinned to `pg_catalog`; it enables RLS for newly created public tables. The other six are Supabase-managed extension/PostgREST event triggers using empty search_path configurations.
+- The current trigger inventory includes the balanced-voucher guard, inventory validator, immutable audit/ledger guards, trusted-device label guard, accounting change-feed capture and posted-voucher-to-ledger capture. Their current function definitions were inspected read-only and the repository contains corresponding migration source for the app-owned trigger families.
+
+This is a live catalog inventory and source-presence reconciliation, not a byte-for-byte pg_dump diff of every trigger function, table, index, policy and extension object. The previously documented remaining Production catalog-to-source comparison is still open; do not certify out-of-band schema parity from this sample. No Production DDL, trigger, function, grant, event-trigger or data was changed.
