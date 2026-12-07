@@ -385,3 +385,17 @@ This checkpoint refines security evidence; it does not close the legacy RPC, MFA
 - CI and Pages for commit `f451218ada52a495fdec25970bb856d0805f38dc` both completed successfully: npm audit, TypeScript, ESLint, full test suite, production build, delivery manifest/SHA-256 verification, PWA build and artifact upload. The Pages deploy job was skipped by the explicit release approval gate; no deployment occurred. Main then advanced to `05f9ece0fb92d42189fc10bed49a485ba831cf08` via generated delivery-manifest/checksum refresh.
 - The next documentation-only follow-ups are being re-verified by CI; do not infer their status from the preceding successful SHA.
 - No Production schema, trigger, function, grant, Worker, secret, route, binding, deployment, traffic split or business data was changed.
+
+
+## Statutory export / Moadian identifier safety remediation — 2026-12-08
+
+A code-level review found that the previous `generateMoadianTaxId22` helper derived a 22-character string from invoice number/date/economic code, despite official Moadian tax IDs being issued by the tax platform. The prior `MoadianQrCode` component also drew a deterministic pseudo-QR matrix rather than encoding a standards-compliant QR symbol. These were potentially misleading in printed invoices.
+
+Remediation on `main`:
+- The generator is now a deprecated fail-closed compatibility shim returning an empty string; it no longer fabricates identifiers.
+- New invoice creation stores no local tax serial until an official identifier is supplied. Corrective/cancellation linkage no longer synthesizes a reference ID.
+- Printed invoice labels identify stored IDs as unverified, and a missing ID is explicitly shown as not yet received from the Moadian platform.
+- The pseudo-QR SVG was replaced with a clear `QR رسمی تولید نشده` notice. The official JSON export remains explicitly marked draft/not validated and rejects an empty or malformed 22-character tax ID.
+- Added `tests/moadian-qr-safety.test.ts` to the full `npm test` sequence. It asserts no SVG pseudo-code, no local ID synthesis in invoice workflows, the explicit missing-ID disclosure, and the fail-closed generator.
+
+This remediation does not implement the official Moadian API, sandbox certification, or standards-compliant QR generation. Existing historical invoice metadata is not rewritten or deleted; previously stored IDs are labeled unverified and require reconciliation against the official platform. Accountant/tax advisor verification of annual parameters and official payload schema remains mandatory. No Production database data or statutory submissions were changed.
