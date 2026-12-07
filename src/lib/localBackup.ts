@@ -370,13 +370,17 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
     // If sync close snapshot is newer than anything in IndexedDB, promote it into IndexedDB.
     // The localStorage copy remains authoritative if this best-effort promotion fails.
     if (syncSnap && !rows.some((r) => r.id === syncSnap.id)) {
-      await new Promise<void>((resolve) => {
-        const tx = db!.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(syncSnap);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-        tx.onabort = () => resolve();
-      });
+      // Never promote a corrupt synchronous fallback into the primary IndexedDB store.
+      if (verifyLocalBackupIntegrity(syncSnap).valid) {
+        await new Promise<void>((resolve) => {
+          const tx = db!.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(syncSnap);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+          tx.onabort = () => resolve();
+        });
+      }
+      // Keep even a corrupt fallback visible so the user can identify and remove it.
       rows.unshift(syncSnap);
       rows.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
     }
@@ -394,18 +398,21 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
 
 export async function loadLocalSnapshotRecord(snapshotId: string): Promise<LocalBackupSnapshot | null> {
   const syncSnap = readSyncCloseSnapshot();
-  if (syncSnap && syncSnap.id === snapshotId) return syncSnap;
+  const matchingFallback = syncSnap?.id === snapshotId ? syncSnap : null;
+  if (matchingFallback && verifyLocalBackupIntegrity(matchingFallback).valid) return matchingFallback;
   let db: IDBDatabase | null = null;
   try {
     db = await openBackupDb();
-    return await new Promise<LocalBackupSnapshot | null>((resolve, reject) => {
+    const indexedRecord = await new Promise<LocalBackupSnapshot | null>((resolve, reject) => {
       const tx = db!.transaction(STORE_NAME, 'readonly');
       const req = tx.objectStore(STORE_NAME).get(snapshotId);
       req.onsuccess = () => resolve((req.result as LocalBackupSnapshot | undefined) ?? null);
       req.onerror = () => reject(req.error || new Error('Local backup read failed'));
     });
+    // A corrupt localStorage shadow must not mask a valid IndexedDB copy with the same ID.
+    return indexedRecord ?? matchingFallback;
   } catch {
-    return null;
+    return matchingFallback;
   } finally {
     db?.close();
   }
