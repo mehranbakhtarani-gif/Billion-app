@@ -1,10 +1,8 @@
 name: Isolated validation Worker smoke
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "worker/validation-trigger.txt"
+  # Manual only. Requires a fresh one-time token, temporary secret binding,
+  # and temporary workers.dev enablement before dispatch.
   workflow_dispatch:
 
 permissions:
