@@ -185,7 +185,10 @@ assert.throws(
   () => buildTtmsSalaryCsv([employee], profile, 'فروردین ۱۴۰۵', 30),
   /قاعده تجمیعی ۱۱٫۷٪ بخشنامه قبلی/,
 );
-assert.equal(getIranPayrollTaxBenefitExemptionProration('مهر ۱۴۰۵', '1405'), 4 / 30);
+assert.throws(
+  () => getIranPayrollTaxBenefitExemptionProration('مهر ۱۴۰۵', '1405'),
+  /نحوه اعمال آن بر کل ماه مهر یا فقط روزهای پس از صدور نیازمند تأیید حسابدار/,
+);
 assert.equal(getIranPayrollTaxBenefitExemptionProration('آبان ۱۴۰۵', '1405'), 1);
 assert.equal(getIranPayrollTaxBenefitExemptionProration('08/1405', '1405'), 1);
 
