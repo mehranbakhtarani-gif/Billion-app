@@ -324,6 +324,12 @@ console.log('=== Running Comprehensive Security, RBAC, Bootstrap, P2P, IRR & Out
       const method = String(init?.method || 'GET').toUpperCase();
       const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
 
+      if (url.includes('/rpc/holoo_check_and_increment_rate_limit')) {
+        return new Response(JSON.stringify({ allowed: true, attempts: 1, retryAfterSeconds: 0 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
       if (url.includes('holoo_apex_device_sessions')) {
         const m = url.match(/session_id=eq\.([^&]+)/);
         const sid = m ? decodeURIComponent(m[1]) : '';
