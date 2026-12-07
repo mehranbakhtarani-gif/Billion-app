@@ -74,7 +74,7 @@ assert.ok(client.includes('findExistingProtectedTrustedDeviceCredentials'), 'Log
 assert.ok(client.includes('getAllKeys()'), 'Recovery must enumerate existing IndexedDB device-key records read-only');
 assert.ok(client.includes('DEVICE_RECOVERY_NOT_MATCHED'), 'Recovery must fail closed instead of silently enrolling a replacement device');
 assert.ok(client.includes('از ساخت کلید جایگزین خودداری شد'), 'Undecryptable existing device secrets must fail closed instead of silently rotating');
-assert.ok(app.includes('loginWithDeviceAuth(label)'), 'UI must expose the three device choices');
+assert.ok(app.includes('setSelectedDeviceLabel(label)') && app.includes('loginWithDeviceAuth(selectedDeviceLabel, deviceLoginPin'), 'UI must select a device before submitting the shared PIN');
 assert.ok(hook.includes('loginWithHolooDevice(label, supabaseWorkspaceId, deviceId'), 'Supabase hook must pass stable deviceInstanceId');
 
 const deviceLoginStart = hook.indexOf('const loginWithDeviceAuth');
