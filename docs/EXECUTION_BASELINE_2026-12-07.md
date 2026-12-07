@@ -507,3 +507,12 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 
 - Stage 1: 84%; Stage 2: 72%; Stage 3: 75%; Stage 4: 48%; Stage 5: 61%; Stage 6: 20%.
 - Overall execution estimate: **60% complete / 40% remaining**. This is a planning estimate, not a certification or release status. Production parity, live RBAC/restore, physical-device/accessibility acceptance, statutory review, commercial/legal readiness, and explicit release approval remain open.
+
+## UI accessibility follow-up — Mesh setup dialog (2026-12-07)
+
+- A screenshot/source review found that the first-run mesh setup dialog used an unassociated text label for the shared passphrase input and did not expose the selected device button state to assistive technology.
+- Added a regression test first. CI run `47822175082` failed at the expected missing `aria-labelledby` assertion (RED).
+- Fixed the dialog with `aria-labelledby` and `aria-describedby`, a semantic `fieldset/legend` for the device group, `aria-pressed` on each device selection button, and a programmatic `label htmlFor` association for the shared passphrase field.
+- The complete CI run `47822335557` passed (dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification). GitHub Pages run `47822335646` passed build and deploy.
+- Re-captured the live PWA at 390×844 after deployment; the three-device setup modal still renders and fits the portrait viewport. Keyboard/screen-reader execution, measured contrast, 200% zoom, and physical-device acceptance remain open.
+- Stage 4 estimate: **50%**. Overall execution estimate remains **60% complete / 40% remaining**; this is not a production-readiness certification.
