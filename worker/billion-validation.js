@@ -19,8 +19,9 @@ export default {
       return json({ status: "ok", service: "billion-validation-worker" });
     }
 
-    if (url.pathname !== "/validate") {
-      return json({ status: "error", code: "NOT_FOUND" }, 404);
+    const pathname = url.pathname.replace(/\\/+$/, "") || "/";
+    if (pathname !== "/validate") {
+      return json({ status: "error", code: "NOT_FOUND", path: pathname }, 404);
     }
 
     if (request.method === "POST") {
