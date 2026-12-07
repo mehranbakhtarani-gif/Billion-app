@@ -173,12 +173,76 @@ export async function getLocalBackupDeviceKey(): Promise<{ keyId: string; key: C
   }
 }
 
+async function containsEncryptedPayload(dbName: string, storeName: string): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName);
+    request.onsuccess = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(storeName)) {
+        db.close();
+        resolve(false);
+        return;
+      }
+      const tx = db.transaction(storeName, 'readonly');
+      const rows = tx.objectStore(storeName).getAll();
+      let found = false;
+      rows.onsuccess = () => {
+        found = ((rows.result as Array<{ encryptedPayload?: unknown }>) || [])
+          .some((row) => typeof row?.encryptedPayload === 'string');
+      };
+      rows.onerror = () => reject(rows.error || new Error('Encrypted backup inventory read failed.'));
+      tx.oncomplete = () => {
+        db.close();
+        resolve(found);
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error || new Error('Encrypted backup inventory transaction failed.'));
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error || new Error('Encrypted backup inventory transaction aborted.'));
+      };
+    };
+    request.onerror = () => reject(request.error || new Error('Opening encrypted backup inventory failed.'));
+    request.onblocked = () => reject(new Error('Encrypted backup inventory is blocked by another tab.'));
+  });
+}
+
+async function hasExistingEncryptedBackupRecords(): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') throw new Error('IndexedDB unavailable for backup-key recovery check.');
+  let localFallbackEncrypted = false;
+  try {
+    const raw = localStorage.getItem('holoo_apex_last_close_snapshot_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw) as { encryptedPayload?: unknown };
+      localFallbackEncrypted = typeof parsed.encryptedPayload === 'string';
+    }
+  } catch {
+    throw new Error('Cannot inspect local backup fallback before device-key creation.');
+  }
+  if (localFallbackEncrypted) return true;
+  const [rolling, safety] = await Promise.all([
+    containsEncryptedPayload('holoo_apex_local_backups_v1', 'snapshots'),
+    containsEncryptedPayload('holoo_apex_operational_db_v1', 'preUpdateBackups'),
+  ]);
+  return rolling || safety;
+}
+
 /**
  * Creates one non-extractable AES-256-GCM key per browser installation.
  * The read/write transaction serializes competing tabs; a losing tab uses
- * the winner's key rather than persisting a second key.
+ * the winner's key rather than persisting a second key. Key creation is
+ * refused if any encrypted backup exists but the original key is missing.
  */
 export async function getOrCreateLocalBackupDeviceKey(): Promise<{ keyId: string; key: CryptoKey }> {
+  try {
+    return await getLocalBackupDeviceKey();
+  } catch {
+    if (await hasExistingEncryptedBackupRecords()) {
+      throw new Error('Encrypted local backups exist but their device key is unavailable; automatic key replacement is blocked.');
+    }
+  }
   const cryptoApi = ensureCrypto();
   const candidate = await cryptoApi.subtle.generateKey(
     { name: 'AES-GCM', length: 256 },
