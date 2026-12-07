@@ -27,7 +27,7 @@ test('local snapshot is reported successful only after IndexedDB or verified loc
   assert.ok(source.includes('let fallbackSaved = false'));
   assert.ok(source.includes('persisted.id === snapshot.id'));
   assert.ok(source.includes('let indexedDbSaved = false'));
-  assert.ok(source.includes('indexedDbSaved = true'));
+  assert.ok(source.includes('indexedDbSaved = Boolean'));
   assert.ok(source.includes('if (!indexedDbSaved && !fallbackSaved) return null;'));
   assert.ok(source.includes('finally {\n    db?.close();'));
 });
@@ -195,10 +195,10 @@ test('corrupt synchronous fallback cannot shadow a valid IndexedDB snapshot', ()
   const loadStart = listEnd;
   const loadEnd = backupSource.indexOf('export async function loadLocalSnapshotPayload', loadStart);
   const loadSource = backupSource.slice(loadStart, loadEnd);
-  assert.ok(listSource.includes('if (verifyLocalBackupIntegrity(syncSnap).valid)'));
+  assert.ok(listSource.includes("syncSnap.encryptionStatus !== 'unavailable' && verifyLocalBackupIntegrity(syncSnap).valid"));
   assert.ok(listSource.includes('rows.unshift(syncSnap)'));
   assert.ok(loadSource.includes('const matchingFallback = syncSnap?.id === snapshotId ? syncSnap : null'));
-  assert.ok(loadSource.includes('if (matchingFallback && verifyLocalBackupIntegrity(matchingFallback).valid) return matchingFallback'));
+  assert.ok(loadSource.includes("matchingFallback.encryptionStatus !== 'unavailable' && verifyLocalBackupIntegrity(matchingFallback).valid"));
   assert.ok(loadSource.includes('return indexedRecord ?? matchingFallback'));
 });
 
