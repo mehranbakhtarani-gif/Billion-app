@@ -222,11 +222,19 @@ for (const file of runtimeFiles) {
 // 5. Security PoCs Against Live Worker Fetch Handler (Revoked Device, Enrollment Code, Expired Token)
 // ---------------------------------------------------------------------------
 const origin = 'https://mehranbakhtarani-gif.github.io';
+const SEC_TEST_PIN = '123456';
+const SEC_TEST_PEPPER = 'isolated-test-only-shared-pin-pepper-32bytes';
+const SEC_TEST_SALT = 'abcdef0123456789abcdef0123456789';
+const SEC_TEST_HASH = crypto.scryptSync(SEC_TEST_PIN + ':' + SEC_TEST_PEPPER, SEC_TEST_SALT, 32, {
+  N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
+}).toString('hex');
 const secEnv = {
   SUPABASE_URL: 'https://pnzxxdaxvjfacztussxl.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'service_role_test_key',
   SESSION_SIGNING_SECRET: 'super_secret_signing_key_32_bytes_min',
   DEVICE_ENROLLMENT_SECRET: 'HOLO-PAIR-2026',
+  SHARED_DEVICE_LOGIN_PIN_VERIFIER: 'scrypt$16384$8$1$' + SEC_TEST_SALT + '$' + SEC_TEST_HASH,
+  SHARED_DEVICE_LOGIN_PIN_PEPPER: SEC_TEST_PEPPER,
 };
 const originalFetch = globalThis.fetch;
 try {
@@ -270,6 +278,7 @@ try {
         deviceLabel: 'احسان',
         deviceInstanceId: 'dev_brand_new_01',
         deviceSecret: crypto.randomBytes(32).toString('hex'),
+        pin: SEC_TEST_PIN,
         enrollmentCode: 'WRONG-CODE',
       }),
     }),
@@ -289,6 +298,7 @@ try {
         deviceLabel: 'مغازه',
         deviceInstanceId: 'dev_revoked_99',
         deviceSecret: crypto.randomBytes(32).toString('hex'),
+        pin: SEC_TEST_PIN,
       }),
     }),
     secEnv,
