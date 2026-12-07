@@ -1512,7 +1512,7 @@ export function calculateEmployeePayroll(
   // Budget 1405 circular 200/1405/59 treats approved housing, household-consumption and
   // eligible child allowances as non-taxable within customary/statutory limits.
   const exemptHousingAllowance = Math.min(
-    housingIrr,
+    Math.max(0, housingIrr),
     toExactIrr(statutoryParams.monthlyHousingAllowanceTaxExemptionIrr ?? 0)
   );
   const exemptFoodAllowance = Math.min(
