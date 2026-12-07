@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T18:43:59.920Z",
+  "generatedAt": "2026-12-07T18:46:18.017Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -220,8 +220,8 @@
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 15303,
-      "sha256": "de616a8c862cfeecd62e7c5c1d0f0af5433eae57856ec7675d56b52a4178424d"
+      "bytes": 17538,
+      "sha256": "28291834a63e29f4efd08212c561c57619a84140a9e2535ac07b34bca953e277"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -1200,8 +1200,8 @@
     },
     {
       "path": "src/lib/localBackup.ts",
-      "bytes": 16098,
-      "sha256": "8c67a9fc8e1be6d22279eec179bba93b2b22d3a387cd89fd89680416b5aed567"
+      "bytes": 16629,
+      "sha256": "ba2e346042cd12425e3178868a6376beb69b417f70a0656a585fc3e00283c8d5"
     },
     {
       "path": "src/lib/localFolderDexieDb.ts",
@@ -1700,8 +1700,8 @@
     },
     {
       "path": "tests/local-backup-persistence-integrity.test.ts",
-      "bytes": 10926,
-      "sha256": "e851a3003bb6629f30be4ad4955b3487380743a2e125090aa9931098562c3a49"
+      "bytes": 11923,
+      "sha256": "6516da2737b04291495f59fc71d5e79b7ec8c851c3fecefc2a08a35bbbeae75c"
     },
     {
       "path": "tests/local-llm-runtime.test.ts",
