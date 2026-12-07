@@ -100,3 +100,32 @@ Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification a
 - Review and remove or wire up the currently session-only `backupSession.ts` passphrase helper; it is not currently connected to the encrypted export UI.
 
 **Stage 3 status: code hardening committed; pending CI and real-device validation.**
+
+
+## Stage 3 validation result
+
+- CI run **47720055194** passed on commit `758f1a9128a77091dad4a09ddf5cdc07761ae770`: npm dependency audit, TypeScript, ESLint, full sequential regression suite, production build, and delivery manifest/checksum verification.
+- GitHub Pages run **47720055199** passed on the same commit.
+- Automated validation is green. Physical Android KDF latency and browser-based encrypted backup E2E remain open, so Stage 3 is not fully accepted.
+
+## Stage 4 — UI/UX and performance static audit (2026-12-07)
+
+### Verified in source
+
+- Major ERP modules, drawers, and import/print modals are code-split with React lazy loading and Suspense fallbacks.
+- Dashboard aggregates and filtered views use memoization; quick search is debounced (90 ms); recent lists are bounded.
+- Supabase accounting-record and change-feed reads enforce bounded page sizes (maximum 200 records / 500 events).
+- Global keyboard focus-visible outlines and reduced-motion CSS rules exist.
+- The mobile quick-navigation targets use a minimum 44 px height.
+- Added explicit accessible names and autocomplete semantics to encrypted-backup password fields, with a regression assertion in the offline/PWA suite.
+- Draft PR #51 (Liquid Glass redesign) remains open, draft, and not mergeable in the observed GitHub state. It was not merged.
+
+### Still required for UI/performance acceptance
+
+- Real browser visual QA at phone, tablet, and desktop breakpoints, including RTL layout, landscape, 200% text zoom, and long Persian labels.
+- Keyboard-only and screen-reader testing of critical flows (voucher creation/finalization, restore, user/device enrollment, and settings).
+- Contrast measurements for all themes and semantic states; static CSS presence does not prove WCAG AA.
+- Lighthouse/Web Vitals and memory profiling on a representative low-end Android device and a desktop browser.
+- Test PWA install, update, offline start, cache refresh, and interrupted download/restore behavior on actual browsers.
+
+**Stage 4 status: static source audit and one targeted accessibility fix complete; visual, assistive-technology, and device performance validation pending.**
