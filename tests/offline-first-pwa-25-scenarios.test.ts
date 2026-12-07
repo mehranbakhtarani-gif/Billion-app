@@ -63,8 +63,8 @@ async function main() {
     const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
     assert.match(meshModal, /aria-labelledby="mesh-initial-setup-title"/);
     assert.match(meshModal, /<h2 id="mesh-initial-setup-title"/);
-    assert.match(meshModal, /<fieldset[\\s\\S]*?<legend[^>]*id="mesh-device-role-label"/);
-    assert.match(meshModal, /aria-pressed=\\{selected\\}/);
+    assert.match(meshModal, /<fieldset[\s\S]*?<legend[^>]*id="mesh-device-role-label"/);
+    assert.match(meshModal, /aria-pressed=\{selected\}/);
     assert.match(meshModal, /<label htmlFor="mesh-shared-passphrase"/);
     assert.match(meshModal, /id="mesh-shared-passphrase"/);
   });
