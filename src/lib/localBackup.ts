@@ -416,24 +416,32 @@ export async function loadLocalSnapshotPayload(snapshotId: string): Promise<stri
 
 export async function deleteLocalSnapshot(snapshotId: string): Promise<void> {
   const syncSnap = readSyncCloseSnapshot();
+  let fallbackDeleted = false;
   if (syncSnap && syncSnap.id === snapshotId) {
     try {
       localStorage.removeItem(LAST_CLOSE_KEY);
+      fallbackDeleted = readSyncCloseSnapshot() === null;
     } catch {
-      // ignore
+      // IndexedDB may still contain the requested snapshot.
     }
   }
+
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openBackupDb();
+    db = await openBackupDb();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const tx = db!.transaction(STORE_NAME, 'readwrite');
       tx.objectStore(STORE_NAME).delete(snapshotId);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error || new Error('Local backup deletion failed'));
+      tx.onabort = () => reject(tx.error || new Error('Local backup deletion aborted'));
     });
-    db.close();
-  } catch {
-    // ignore
+  } catch (error) {
+    if (!fallbackDeleted) {
+      throw error instanceof Error ? error : new Error('Local backup deletion failed');
+    }
+  } finally {
+    db?.close();
   }
 }
 
