@@ -54,7 +54,7 @@ test('retention cleanup failure does not invalidate an already committed backup'
 
 test('local snapshot settings disclose encryption scope and legacy status', () => {
   const settingsSource = fs.readFileSync(path.join(root, 'src/components/SettingsView.tsx'), 'utf8');
-  assert.ok(settingsSource.includes('هشدار حریم خصوصی'));
+  assert.ok(settingsSource.includes('aria-label="هشدار امنیتی نسخه‌های پشتیبان محلی"'));
   assert.ok(settingsSource.includes('پشتیبان‌های محلی جدید با AES-256-GCM'));
   assert.ok(settingsSource.includes('نسخه‌های قدیمی ممکن است'));
   assert.ok(settingsSource.includes('جداول عملیاتی اصلی IndexedDB نیز خارج از دامنه این تغییر'));
