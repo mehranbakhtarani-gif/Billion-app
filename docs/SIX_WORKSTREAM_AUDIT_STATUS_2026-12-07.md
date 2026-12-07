@@ -202,4 +202,7 @@ No Production approval is claimed while these gates remain open.
 - Safety-backup metadata is now included in the AES-GCM payload; new records no longer persist the metadata object as a plaintext IndexedDB field. Legacy records remain readable.
 - Rolling close-slot writes now use a synchronous compare-and-set-style timestamp/ID check against the current localStorage record, in addition to the per-tab generation counter. This prevents a slower older tab from overwriting a newer close cache after asynchronous encryption completes.
 - Regression source contracts were added for safety metadata encryption and cross-tab close-cache ordering.
-- Latest main HEAD: 42ebbddcb6a73322d722435bbe1b6bb5024a7be7. The new source/test changes have not yet received a completed CI/browser QA run. Recent Actions runs show runner startup_failure and queued jobs; these are not test pass/fail results.
+- Latest main HEAD before this documentation update: d449c55d99cf87ef8b17619a6483ecb4fe7aa60b. The new source/test changes have not yet received a completed CI/browser QA run. Recent Actions runs show runner startup_failure and queued jobs; these are not test pass/fail results.
+
+- Safety-backup save now performs a post-transaction read-back through the inventory/decryption path and returns success only if the stored snapshot is encrypted and both snapshot JSON and SHA-256 match the submitted record.
+- Current source/test HEAD before this doc update: d449c55d99cf87ef8b17619a6483ecb4fe7aa60b. No CI run has been created for the latest source changes; prior workflow dispatches via the connected GitHub integration are not visible for those commits. The latest known CI attempts remain runner-level startup failures or queued jobs.
