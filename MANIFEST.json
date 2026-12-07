@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T13:49:50.081Z",
+  "generatedAt": "2026-12-07T13:51:11.459Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -155,8 +155,8 @@
     },
     {
       "path": "docs/POST_MIGRATION_AUTH_AND_WORKER_PARITY_2026-12-07.md",
-      "bytes": 18872,
-      "sha256": "561f187cf9ddbd3735d4fad7dc7fc09edf81cf58e9b71c017bd3b6b6f2e03bbe"
+      "bytes": 20207,
+      "sha256": "a4890b8b9358d9bea129c117cfd10ada76ae63749c89414ed361300d86f6f295"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
