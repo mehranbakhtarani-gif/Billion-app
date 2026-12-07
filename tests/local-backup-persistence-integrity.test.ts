@@ -130,4 +130,22 @@ test('cloud snapshot download and restore verify the exact server-canonical JSON
   assert.ok(settingsSource.includes('snapshotCanonicalJson: res.snapshotCanonicalJson'));
 });
 
+test('Holo 2.0.3 migration fails closed unless its pre-migration snapshot is persisted and verified', () => {
+  const start = contextSource.indexOf('const commitHolo203Migration');
+  const end = contextSource.indexOf('const result = runHolo203Migration', start);
+  const migrationPrelude = contextSource.slice(start, end);
+  const backupStart = contextSource.indexOf('// Law #1: Migration must fail closed', start);
+  const backupEnd = contextSource.indexOf('if (result.newlyAdded.accounts.length > 0)', backupStart);
+  const guardedMigration = contextSource.slice(start, backupEnd);
+  assert.ok(start >= 0 && backupStart > start && backupEnd > backupStart);
+  assert.ok(guardedMigration.includes('preBackupMeta = await saveLocalSnapshot'));
+  assert.ok(guardedMigration.includes('loadLocalSnapshotRecord(preBackupMeta.id)'));
+  assert.ok(guardedMigration.includes('persistedPreBackup.payloadJson !== preBackupJson'));
+  assert.ok(guardedMigration.includes('!verifyLocalBackupIntegrity(persistedPreBackup).valid'));
+  assert.ok(guardedMigration.includes('result.canCommit = false'));
+  assert.ok(guardedMigration.includes('return result;'));
+  assert.ok(guardedMigration.indexOf('if (!persistedPreBackup') < guardedMigration.indexOf('if (result.newlyAdded.accounts.length > 0)'));
+  assert.ok(!migrationPrelude.includes('saveLocalSnapshot'));
+});
+
 console.log('\\nPASS  local backup persistence and restore integrity\\n');
