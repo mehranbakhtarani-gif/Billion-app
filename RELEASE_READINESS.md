@@ -88,3 +88,12 @@
 - Creation of a new Supabase development branch was attempted and correctly stopped at the provider's mandatory cost-confirmation gate. No branch was created and no additional usage charge was incurred.
 - Do not run setup/login, sync, restore, or other mutating integration tests against the production project or against the version-specific Worker Preview: that Preview inherits the production `SUPABASE_SERVICE_ROLE_KEY` binding.
 - The isolated live auth/scrypt and restore gate remains **BLOCKED** until a separately isolated Supabase environment is provisioned and its cost is explicitly approved. Production canary remains v35 1% / v30 99%; no traffic or deployment change was made.
+
+
+## Private synthetic validation schema — 2026-12-07
+
+- Added `billion_validation` as a private, non-PostgREST schema inside the existing Supabase project. No new project or branch was provisioned.
+- The schema has no USAGE grant for `anon`, `authenticated`, or `service_role`; its five fixture tables have FORCE ROW LEVEL SECURITY and no API-role table grants or policies.
+- Database-level synthetic checks passed: unique operation id rejects duplicates; composite workspace/snapshot foreign key rejects cross-workspace restore; valid same-workspace restore event is accepted.
+- All test fixtures were run in a transaction and rolled back. Post-check confirmed zero rows in all five fixture tables.
+- This is a private database constraint/isolation harness only. The Worker still targets the production `public` schema; these tests do not validate live Worker setup/login/scrypt, Supabase Auth, production RPC behavior, or restore handler integration. Do not grant the Worker service role access to this schema or route production traffic to it.
