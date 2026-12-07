@@ -956,9 +956,11 @@ export function getIranPayrollTaxBenefitExemptionProration(monthLabel: string, f
   if (monthIndex < 6) {
     throw new Error('برای دوره‌های پیش از ۲۷ مهر ۱۴۰۵، قاعده تجمیعی ۱۱٫۷٪ بخشنامه قبلی در این موتور پیاده‌سازی نشده است؛ خروجی رسمی مالیات حقوق تا تطبیق حسابدار متوقف شد.');
   }
-  // Circular 200/1405/59 replaced the previous "customary limit" rule from 1405/07/27.
-  // Mehr therefore receives only the final four days of the month under the new rule.
-  return monthIndex === 6 ? 4 / 30 : 1;
+  if (monthIndex === 6) {
+    throw new Error('بخشنامه جدید از ۲۷ مهر ۱۴۰۵ نافذ است؛ نحوه اعمال آن بر کل ماه مهر یا فقط روزهای پس از صدور نیازمند تأیید حسابدار است و خروجی رسمی متوقف شد.');
+  }
+  // Circular 200/1405/59 replaced the prior aggregate "customary limit" rule from 1405/07/27.
+  return 1;
 }
 
 export function buildTtmsSalaryCsv(
