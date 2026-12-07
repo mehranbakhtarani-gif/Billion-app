@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import {
+  buildMoadianInvoiceJson,
+  buildTaminDskFiles,
+  buildTtmsSalaryCsv,
+} from '../src/lib/enterpriseAccounting';
+import { calculateEmployeePayroll } from '../src/lib/accountingEngine';
+import { IRAN_STATUTORY_PRESETS } from '../src/lib/iranStatutoryParams';
+import type { CompanyProfile, Employee, Invoice } from '../src/types/accounting';
+
+const verifiedParams = {
+  ...IRAN_STATUTORY_PRESETS['1405'],
+  verifiedByUser: true,
+  verifiedAt: '2026-12-07T00:00:00.000Z',
+  verificationStatus: 'verified' as const,
+  requiresUserVerification: false,
+};
+
+const profile = {
+  uid: 'synthetic-user',
+  displayName: 'Synthetic Accountant',
+  role: 'accountant',
+  companyName: 'Synthetic Company',
+  nationalId: '12345678901',
+  economicCode: '123456789012',
+  fiscalYear: '1405',
+  currencyUnit: 'IRR',
+  statutoryParamsByYear: { '1405': verifiedParams },
+} as CompanyProfile;
+
+const unverifiedProfile = {
+  ...profile,
+  statutoryParamsByYear: undefined,
+} as CompanyProfile;
+
+const employee: Employee = {
+  id: 'synthetic-employee',
+  ownerId: 'synthetic-user',
+  personnelCode: 'EMP-001',
+  fullName: 'Synthetic Employee',
+  department: 'Finance',
+  baseSalary: 2_000_000_000,
+  housingAllowance: 0,
+  foodAllowance: 0,
+  childrenCount: 1,
+  childAllowanceEligible: true,
+  overtimeHours: 0,
+  active: true,
+};
+
+const invoice = {
+  id: 'synthetic-invoice',
+  ownerId: 'synthetic-user',
+  invoiceNumber: 'INV-001',
+  invoiceType: 'sale',
+  date: '1405/01/01',
+  status: 'permanent',
+  partyId: 'synthetic-party',
+  partyName: 'Synthetic Buyer',
+  currencyCode: 'IRR',
+  exchangeRate: 1,
+  subtotal: 100_000,
+  discount: 0,
+  vatAmount: 10_000,
+  grandTotal: 110_000,
+  creditAmount: 0,
+  paidCash: 110_000,
+  paidBank: 0,
+  paidCheque: 0,
+  taxSerial: 'ABCDEF1234567890123456',
+  items: [{
+    sku: 'SKU-001',
+    productName: 'Synthetic Item',
+    unit: 'عدد',
+    quantity: 1,
+    unitPrice: 100_000,
+    discount: 0,
+    vatAmount: 10_000,
+  }],
+} as Invoice;
+
+assert.throws(
+  () => buildTaminDskFiles([employee], unverifiedProfile, 'فروردین ۱۴۰۵'),
+  /هنوز توسط حسابدار شرکت تأیید نشده‌اند/,
+);
+assert.throws(
+  () => buildTtmsSalaryCsv([employee], unverifiedProfile, 'فروردین ۱۴۰۵'),
+  /هنوز توسط حسابدار شرکت تأیید نشده‌اند/,
+);
+assert.throws(
+  () => buildMoadianInvoiceJson(invoice, unverifiedProfile),
+  /هنوز توسط حسابدار شرکت تأیید نشده‌اند/,
+);
+
+const notEligible = calculateEmployeePayroll(
+  { ...employee, childAllowanceEligible: false },
+  '1405',
+  undefined,
+  31,
+);
+assert.equal(notEligible.childAllowance, 0, 'Child count alone must not trigger family allowance.');
+
+const eligible = calculateEmployeePayroll(employee, '1405', undefined, 31);
+assert.equal(eligible.childAllowance, 16_625_550);
+assert.equal(eligible.insurableBase, 1_202_581_450, '31-day cap must use seven times the 1405 daily minimum wage.');
+
+const dsk = buildTaminDskFiles([employee], profile, 'فروردین ۱۴۰۵', 31);
+const worRow = dsk.worFile.replace(/^\uFEFF/, '').split('\n')[1].split(',');
+assert.equal(worRow[4], '31');
+assert.equal(worRow[5], '1202581450', 'DSK must export the capped insurable base, not gross pay.');
+assert.ok(dsk.karFile.includes('12345678901'));
+
+const ttms = buildTtmsSalaryCsv([employee], profile, 'فروردین ۱۴۰۵', 31);
+assert.ok(ttms.includes('123456789012'));
+assert.throws(
+  () => buildTtmsSalaryCsv([employee], { ...profile, economicCode: '' }, 'فروردین ۱۴۰۵', 31),
+  /کد اقتصادی ۱۲ رقمی/,
+);
+assert.throws(
+  () => buildTaminDskFiles([employee], { ...profile, nationalId: '' }, 'فروردین ۱۴۰۵', 31),
+  /شناسه ملی ۱۱ رقمی/,
+);
+
+const moadianDraft = JSON.parse(buildMoadianInvoiceJson(invoice, profile));
+assert.equal(moadianDraft.schema, 'BILLION-MOADIAN-DRAFT-NOT-VALIDATED');
+assert.equal(moadianDraft.submissionReady, false);
+assert.equal(moadianDraft.header.tins, '123456789012');
+assert.equal(moadianDraft.body[0].vra, 10);
+assert.throws(
+  () => buildMoadianInvoiceJson({ ...invoice, taxSerial: '' } as Invoice, profile),
+  /شناسه یکتای مالیاتی ۲۲ کاراکتری/,
+);
+
+console.log('Statutory export gates, daily insurance caps, child eligibility, and Moadian draft safety tests passed.');
