@@ -52,6 +52,18 @@ function test(name: string, fn: () => void | Promise<void>) {
   tests.push({ name, fn });
 }
 
+test('Security: Immutable Holoo ledgers reject TRUNCATE and revoke privileged mutation grants', () => {
+  const migration = fs.readFileSync(
+    path.join(process.cwd(), 'supabase/migrations/20261207000200_holoo_apex_ledger_truncate_guard.sql'),
+    'utf8'
+  );
+  assert.ok(migration.includes("SET search_path = ''"));
+  assert.ok(migration.includes('BEFORE TRUNCATE ON public.holoo_apex_ledger_journals'));
+  assert.ok(migration.includes('BEFORE TRUNCATE ON public.holoo_apex_ledger_lines'));
+  assert.ok(migration.includes('REVOKE UPDATE, DELETE, TRUNCATE'));
+  assert.ok(migration.includes('FROM PUBLIC, anon, authenticated, service_role'));
+});
+
 // Bank statement reconciliation must never start with synthetic transactions.
 test('Treasury bank reconciliation starts empty and keeps sample CSV as placeholder only', () => {
   const treasurySource = fs.readFileSync(path.join(process.cwd(), 'src/components/TreasuryView.tsx'), 'utf8');
