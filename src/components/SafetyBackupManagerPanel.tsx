@@ -72,6 +72,14 @@ export const SafetyBackupManagerPanel: React.FC = () => {
         </button>
       </div>
 
+      <div
+        role="note"
+        aria-label="هشدار امنیتی پشتیبان محلی"
+        className="rounded-lg border border-amber-300/70 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2.5 text-[11px] leading-6 text-amber-900 dark:text-amber-200"
+      >
+        هشدار حریم خصوصی: این نسخه‌های ایمنی در IndexedDB دستگاه ذخیره می‌شوند و در این لایه، رمزنگاری مستقل برنامه ندارند. دسترسی به پروفایل مرورگر یا دستگاه می‌تواند داده‌ها را در معرض مشاهده قرار دهد؛ دستگاه را قفل نگه دارید و از حساب کاربری سیستم‌عامل محافظت کنید.
+      </div>
+
       <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
         <History className="w-3.5 h-3.5" />
         {loading ? 'در حال خواندن فهرست...' : `${toPersianDigits(backups.length)} نسخه پشتیبان ایمنی`}
