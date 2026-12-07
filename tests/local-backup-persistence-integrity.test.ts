@@ -76,7 +76,8 @@ test('new safety snapshots are encrypted at rest and legacy records remain reada
   assert.ok(saveSource.includes('getOrCreateLocalBackupDeviceKey()'));
   assert.ok(saveSource.includes('encryptLocalBackupPayload('));
   assert.ok(saveSource.includes('encryptedPayload'));
-  assert.ok(saveSource.includes('snapshotJson: _plaintext'));
+  assert.ok(saveSource.includes('JSON.stringify({ snapshotJson: rec.snapshotJson, sha256: rec.sha256 })'));
+  assert.ok(!saveSource.includes('sha256: rec.sha256,\n      encryptedPayload'));
   assert.ok(!saveSource.includes('store.put(rec)'));
   assert.ok(listSource.includes('getLocalBackupDeviceKey()'));
   assert.ok(listSource.includes('decryptLocalBackupPayload('));
