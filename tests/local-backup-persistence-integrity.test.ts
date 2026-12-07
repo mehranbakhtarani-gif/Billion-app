@@ -68,7 +68,9 @@ test('new rolling snapshots are encrypted in IndexedDB and the synchronous close
   const decodeEnd = backupSource.indexOf('async function getStoredLocalSnapshot', decodeStart);
   const decodeSource = backupSource.slice(decodeStart, decodeEnd);
   assert.ok(saveSource.includes('encodeStoredLocalSnapshot(snapshot)'));
-  assert.ok(saveSource.includes('localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(storedSnapshot))'));
+  assert.ok(saveSource.includes('writeCloseSlotIfNotOlder(storedSnapshot)'));
+  assert.ok(backupSource.includes('function writeCloseSlotIfNotOlder'));
+  assert.ok(backupSource.includes('localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(snapshot))'));
   assert.ok(saveSource.includes('store.put(storedSnapshot)'));
   assert.ok(saveSource.includes('decoded.encryptionStatus === \'encrypted\''));
   assert.ok(!saveSource.includes('store.put(snapshot)'));
