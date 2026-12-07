@@ -68,7 +68,7 @@ Detailed records: `docs/PRIVACY_DATA_MAP_2026-12-07.md` and `docs/SUPPORT_RUNBOO
 - Production Worker: `holoo-apex-api`.
 - Current rollout: v35 at **1%** / v30 at **99%**.
 - The v35 Preview inherits the Production `SUPABASE_SERVICE_ROLE_KEY` binding and is not an isolated staging environment. Do not invoke setup/login/sync/restore mutations on it.
-- No Production secret, route, deployment, binding or traffic allocation was changed during this audit.
+- No `holoo-apex-api` Production secret, route, deployment, binding or traffic allocation was changed. A one-time secret was created only on the separate `billion-validation-worker` for run `47862909599`, then deleted; that Worker subdomain was disabled.
 
 ## Current verification checkpoints
 
