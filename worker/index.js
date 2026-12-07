@@ -2466,7 +2466,8 @@ export default {
         });
         const latencyMs = Math.max(1, Date.now() - t);
         if (r.ok) {
-          return reply({ configured: true, connected: true, tableReady: true, keyRole: cfg.key.startsWith('sb_secret_') ? 'sb_secret' : 'service_role_or_legacy', projectRef, tableName: cfg.table, latencyMs, errorCode: null }, 200);
+          const invalidAnon = isReadOnlyKey(cfg.key);
+          return reply({ configured: true, connected: true, tableReady: !invalidAnon, keyRole: invalidAnon ? 'anon_jwt_or_publishable' : cfg.key.startsWith('sb_secret_') ? 'sb_secret' : 'service_role_or_legacy', projectRef, tableName: cfg.table, latencyMs, errorCode: invalidAnon ? 'INVALID_ANON_KEY' : null }, 200);
         }
         if (r.status === 404 || r.status === 400) {
           return reply({ configured: true, connected: true, tableReady: false, projectRef, tableName: cfg.table, latencyMs, errorCode: 'TABLE_MISSING' }, 200);
