@@ -500,6 +500,8 @@ async function main() {
     assert.equal((await verifyLocalOfflinePasscode(credAli, '112233')).valid, true);
     assert.equal((await verifyLocalOfflinePasscode(credAli, '998877')).valid, false);
     assert.equal((await verifyLocalOfflinePasscode(credSara, '998877')).valid, true);
+    assert.equal((await verifyLocalOfflinePasscode({ ...credAli, iterations: 2_000_000_000 }, '112233')).valid, false);
+    assert.equal((await verifyLocalOfflinePasscode({ ...credAli, saltB64: 'AQIDBA==' }, '112233')).valid, false);
     assert.equal(credAli.authScope, 'local_only');
   });
 
