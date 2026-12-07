@@ -112,3 +112,20 @@
 - Extended `supabase/tests/billion_validation_isolation.sql` to assert that `anon`, `authenticated`, and `service_role` have neither schema `USAGE/CREATE` nor table-level `SELECT/INSERT/UPDATE/DELETE/TRUNCATE` privileges across all five synthetic fixture tables.
 - Re-ran the complete SQL fixture against the existing Supabase project. The privilege assertions and synthetic unique-key / cross-workspace foreign-key checks completed successfully; the script ended with `ROLLBACK`, leaving no fixture rows behind.
 - Added static CI assertions so the API-role privilege checks cannot silently disappear from the SQL test. This remains a database-only isolation test and does not imply live Worker integration.
+
+
+## Worker backup deletion hardening — 2026-12-07
+
+- Added explicit handling for malformed percent-encoding in backup deletion path identifiers. Invalid encodings now return HTTP 400 with `BACKUP_ID_INVALID` instead of allowing URI decoding to throw out of the request handler.
+- Regression coverage also asserts CSRF-less deletion and cross-workspace backup deletion are rejected before any Supabase DELETE request is issued.
+- Commit `dcaa7063875b116bbf1a19a27aa46055a49d2275` added the CSRF and cross-workspace negative tests; CI run **47846782833** passed and Pages build/deploy run **47846782916** passed.
+- Commit `df536adc88e73e5882687823156ced25006114da` implemented malformed-encoding handling. Commit `cf3cfb22456a6ef86dc2e05bcb1264f47c506ddb` added its regression test.
+- Latest CI run **47847086233** passed; latest Pages build and deploy run **47847086440** passed.
+- These results establish code-level regression coverage only. They do not establish isolated live Worker-to-Supabase integration or Production restore/delete acceptance.
+
+## Remaining release blockers — 2026-12-07
+
+- **Isolated Worker integration:** blocked until an explicitly approved, separately scoped database identity/credential and dedicated Cloudflare binding are provisioned. Do not reuse the broad Production service-role key for the private synthetic schema.
+- **Live auth/scrypt and restore acceptance:** remains unverified until the isolated Worker integration environment is available.
+- **Production canary:** keep v35 at 1% / v30 at 99%; no rollout adjustment is authorized by this audit.
+- **Release status:** NOT PRODUCTION READY while the isolation and live integration gates remain open.
