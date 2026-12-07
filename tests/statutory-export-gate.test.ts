@@ -141,7 +141,7 @@ const allowanceEmployee = {
   foodAllowance: 22_000_000,
 };
 const allowanceTtms = buildTtmsSalaryCsv([allowanceEmployee], profile, 'فروردین ۱۴۰۵', 30);
-const allowanceTtmsRow = allowanceTtms.replace(/^\\uFEFF/, '').split('\\n')[1].split(',');
+const allowanceTtmsRow = allowanceTtms.replace(/^\uFEFF/, '').split('\n')[1].split(',');
 assert.equal(allowanceTtmsRow[7], '369830000', 'TTMS export must use the same statutory taxable base as payroll calculation.');
 
 const childAllowanceOnly = calculateEmployeePayroll({
