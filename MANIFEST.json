@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T11:26:27.505Z",
+  "generatedAt": "2026-12-07T11:28:10.820Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -880,8 +880,8 @@
     },
     {
       "path": "src/data/holooSeed.ts",
-      "bytes": 52764,
-      "sha256": "96fed7ee5716f16331d6ebf39c8e3ed8773dfc5726b1427208ff7f13bf0687f9"
+      "bytes": 52755,
+      "sha256": "b69c51f88654fa628a6d9ffd9017aa6825578f249e2519c23da1de8aca1d1a91"
     },
     {
       "path": "src/hooks/useDebouncedValue.ts",
@@ -935,8 +935,8 @@
     },
     {
       "path": "src/lib/accountingEngine.ts",
-      "bytes": 198602,
-      "sha256": "55fa2852e9456476f238337d1a242e373b9b948c90be1950b265a2c70c2f77fb"
+      "bytes": 198855,
+      "sha256": "511bc0f31ac5735d41c946dd2f95aad7ddd182ea1bc9909d946a4d7ab2bc09db"
     },
     {
       "path": "src/lib/accountingIntegrityEngine.ts",
@@ -1415,8 +1415,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 69020,
-      "sha256": "c0880d6dbef9ff9e779b1200d64addf5400cc25e42ea2a3a08fcc01a784cb68b"
+      "bytes": 70618,
+      "sha256": "7781cbd51f4b4ed83b1693226d82a2d367af965f0c8a6edad14f9b5c3b5c188a"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
