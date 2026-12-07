@@ -153,9 +153,8 @@ export const TreasuryView: React.FC<TreasuryViewProps> = ({ initialIntent, clear
 
   // Bank Reconciliation state
   const [reconBankCode, setReconBankCode] = useState('10201');
-  const [bankCsvText, setBankCsvText] = useState(
-    '1405/08/18,واریز تسویه فاکتور فروش نخ,12500000000,0\n1405/08/22,کارمزد صدور ضمانت‌نامه و حواله ساتنا,0,18500000\n1405/08/25,سود سپرده کوتاه‌مدت ماهانه,42000000,0'
-  );
+  // Start with an empty statement: sample transactions must never appear as live bank data.
+  const [bankCsvText, setBankCsvText] = useState('');
   const [reconDecisions, setReconDecisions] = useState<Record<string, SavedReconciliationDecision>>(
     () => loadBankReconciliationSession('10201')
   );
