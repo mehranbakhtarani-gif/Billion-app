@@ -71,7 +71,7 @@ export function createHolooSeedData(ownerId: string): {
     { id: 'acc_302', ownerId, code: '302', title: 'اسناد پرداختنی', level: 'kol', parentCode: '3', category: 'liability', nature: 'credit', isSystem: true },
     { id: 'acc_30201', ownerId, code: '30201', title: 'اسناد پرداختنی تجاری (چک‌های صادره)', level: 'moein', parentCode: '302', category: 'liability', nature: 'credit', isSystem: true },
     { id: 'acc_303', ownerId, code: '303', title: 'مالیات و عوارض پرداختنی', level: 'kol', parentCode: '3', category: 'liability', nature: 'credit', isSystem: true },
-    { id: 'acc_30301', ownerId, code: '30301', title: 'مالیات بر ارزش افزوده فروش (۱۰٪)', level: 'moein', parentCode: '303', category: 'liability', nature: 'credit', isSystem: true },
+    { id: 'acc_30301', ownerId, code: '30301', title: 'مالیات بر ارزش افزوده فروش', level: 'moein', parentCode: '303', category: 'liability', nature: 'credit', isSystem: true },
     { id: 'acc_30302', ownerId, code: '30302', title: 'مالیات بر ارزش افزوده خرید و گمرک', level: 'moein', parentCode: '303', category: 'liability', nature: 'debit', isSystem: true },
     { id: 'acc_304', ownerId, code: '304', title: 'حقوق و بیمه پرداختنی', level: 'kol', parentCode: '3', category: 'liability', nature: 'credit', isSystem: true },
     { id: 'acc_30401', ownerId, code: '30401', title: 'حقوق پرداختنی کارکنان', level: 'moein', parentCode: '304', category: 'liability', nature: 'credit', isSystem: true },
