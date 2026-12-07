@@ -176,6 +176,16 @@ export async function getLocalBackupDeviceKey(): Promise<{ keyId: string; key: C
 async function containsEncryptedPayload(dbName: string, storeName: string): Promise<boolean> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(dbName);
+    request.onupgradeneeded = () => {
+      // The rolling-backup database uses version 1; create its store when the key-loss
+      // inventory check is the first code path to open it.
+      if (
+        dbName === 'holoo_apex_local_backups_v1' &&
+        !request.result.objectStoreNames.contains(storeName)
+      ) {
+        request.result.createObjectStore(storeName, { keyPath: 'id' });
+      }
+    };
     request.onsuccess = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(storeName)) {
