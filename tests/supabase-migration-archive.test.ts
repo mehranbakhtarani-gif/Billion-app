@@ -24,10 +24,14 @@ const output = fs.mkdtempSync(path.join(os.tmpdir(), 'billion-live-migrations-')
 try {
   const result = reconstructMigrations(output);
   const sqlFiles = fs.readdirSync(output).filter((name) => name.endsWith('.sql')).sort();
-  assert.equal(result.migrationCount, 63);
-  assert.equal(sqlFiles.length, 63);
-  assert.equal(result.firstVersion, '20261123001513');
+  assert.equal(result.migrationCount, 64);
+  assert.equal(result.liveMigrationCount, 63);
+  assert.equal(sqlFiles.length, 64);
+  assert.equal(result.firstVersion, '20261123001512');
   assert.equal(result.lastVersion, '20261207152712');
+
+  const bootstrap = fs.readFileSync(path.join(root, 'supabase/migration-history/prehistory-bootstrap.sql'), 'utf8');
+  assert.equal(fs.readFileSync(path.join(output, '20261123001512_legacy_rls_auto_enable_bootstrap.sql'), 'utf8'), bootstrap);
 
   const expected = archive.entries.find((entry) => entry.version === '20261207152712');
   const reconstructed = fs.readFileSync(
