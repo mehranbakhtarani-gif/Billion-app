@@ -5,7 +5,7 @@ import {
   buildTtmsSalaryCsv,
 } from '../src/lib/enterpriseAccounting';
 import { calculateEmployeePayroll } from '../src/lib/accountingEngine';
-import { IRAN_STATUTORY_PRESETS } from '../src/lib/iranStatutoryParams';
+import { assertStatutoryParamsVerified, getStatutoryParamsForYear, IRAN_STATUTORY_PRESETS } from '../src/lib/iranStatutoryParams';
 import type { CompanyProfile, Employee, Invoice } from '../src/types/accounting';
 
 const verifiedParams = {
@@ -32,6 +32,24 @@ const unverifiedProfile = {
   ...profile,
   statutoryParamsByYear: undefined,
 } as CompanyProfile;
+
+const {
+  monthlyHousingAllowanceTaxExemptionIrr: _oldHousingExemption,
+  monthlyFoodAllowanceTaxExemptionIrr: _oldFoodExemption,
+  childAllowanceTaxExemptionPerChildIrr: _oldChildExemption,
+  ...legacyVerifiedParams
+} = verifiedParams;
+const upgradedLegacyParams = getStatutoryParamsForYear('1405', {
+  '1405': legacyVerifiedParams,
+});
+assert.equal(upgradedLegacyParams.monthlyHousingAllowanceTaxExemptionIrr, 9_000_000);
+assert.equal(upgradedLegacyParams.monthlyFoodAllowanceTaxExemptionIrr, 22_000_000);
+assert.equal(upgradedLegacyParams.childAllowanceTaxExemptionPerChildIrr, 16_625_550);
+assert.equal(upgradedLegacyParams.verifiedByUser, false, 'Legacy verified payroll settings must be re-approved after statutory tax-base changes.');
+assert.throws(
+  () => assertStatutoryParamsVerified(upgradedLegacyParams),
+  /هنوز توسط حسابدار شرکت تأیید نشده‌اند/,
+);
 
 const employee: Employee = {
   id: 'synthetic-employee',
