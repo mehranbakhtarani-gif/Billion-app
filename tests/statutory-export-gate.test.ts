@@ -226,10 +226,10 @@ assert.equal(worRow[4], '31');
 assert.equal(worRow[5], '1202581450', 'DSK must export the capped insurable base, not gross pay.');
 assert.ok(dsk.karFile.includes('12345678901'));
 
-const ttms = buildTtmsSalaryCsv([employee], profile, 'فروردین ۱۴۰۵', 31);
+const ttms = buildTtmsSalaryCsv([employee], profile, 'آبان ۱۴۰۵', 31);
 assert.ok(ttms.includes('123456789012'));
 assert.throws(
-  () => buildTtmsSalaryCsv([employee], { ...profile, economicCode: '' }, 'فروردین ۱۴۰۵', 31),
+  () => buildTtmsSalaryCsv([employee], { ...profile, economicCode: '' }, 'آبان ۱۴۰۵', 31),
   /کد اقتصادی ۱۲ رقمی/,
 );
 assert.throws(
