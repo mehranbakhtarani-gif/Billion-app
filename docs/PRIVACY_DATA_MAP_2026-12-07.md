@@ -16,7 +16,7 @@
 |---|---|---|
 | Browser localStorage | Local preferences, session/device metadata, parts of local audit and application state | Browser-profile storage; not encrypted by the application as a whole. |
 | Browser IndexedDB | Local accounting state, outbox, local snapshots and recovery data | Local snapshots are stored as JSON and are not application-level encrypted at rest. |
-| Manual backup file | Full accounting/workspace backup | New exports use PBKDF2-SHA-256 (310,000 iterations) and AES-256-GCM. Passphrase remains in memory for the current session only. |
+| Manual backup file | Full accounting/workspace backup | New exports use PBKDF2-HMAC-SHA-256 (600,000 iterations) and AES-256-GCM. Passphrase remains in memory for the current session only. |
 | Legacy backup file | Older JSON backups | Still importable only after an explicit plaintext-data warning. Treat as sensitive unencrypted data. |
 | Supabase | Workspace/accounting data, auth-related records, audit data and snapshots | Project region configured as `eu-west-1`. RLS is enabled on 42/42 previously audited public tables; the private synthetic validation schema is FORCE RLS and has no API-role grants. This does not replace a full access-control audit. |
 | Cloudflare Worker | API, device/session workflows, synchronization and backup endpoints | HTTPS endpoint; Worker uses server-side secrets. Cloudflare may process IP, request and security metadata; actual log retention and access need contractual review. |
@@ -24,7 +24,7 @@
 ## Security controls added in this review
 
 - New manual backup downloads are encrypted with authenticated AES-256-GCM.
-- PBKDF2-SHA-256 uses 310,000 iterations and a random 16-byte salt; AES-GCM uses a random 12-byte IV and a 128-bit authentication tag.
+- PBKDF2-HMAC-SHA-256 uses 600,000 iterations and a random 16-byte salt; AES-GCM uses a random 12-byte IV and a 128-bit authentication tag.
 - Backup passphrases must be at least 12 characters and are not written to localStorage or the database.
 - The system-reset flow now stops if the encrypted backup download did not complete.
 - Legacy plaintext backup import requires explicit confirmation.
