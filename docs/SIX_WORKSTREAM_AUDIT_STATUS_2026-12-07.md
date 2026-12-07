@@ -195,3 +195,11 @@ No Production approval is claimed while these gates remain open.
 
 
 - Validation incident update: CI run 1156 (commit c523fe4fe6438603010ff6888d42c0bc90b78ca4), Browser QA run 58 (commit 5d2f00f14fd8ea3c8588e01174b61b5b720b424c), and Pages run 649 (commit c523fe4fe6438603010ff6888d42c0bc90b78ca4) ended with runner-level `startup_failure`; no test job ran. CI run 1155 on commit 3807b369e81891e78c15acfdd3ff2d525cffd757 remains queued. Treat current rolling-backup encryption changes as implemented but not yet CI/browser validated.
+
+
+### Additional local-backup hardening
+
+- Safety-backup metadata is now included in the AES-GCM payload; new records no longer persist the metadata object as a plaintext IndexedDB field. Legacy records remain readable.
+- Rolling close-slot writes now use a synchronous compare-and-set-style timestamp/ID check against the current localStorage record, in addition to the per-tab generation counter. This prevents a slower older tab from overwriting a newer close cache after asynchronous encryption completes.
+- Regression source contracts were added for safety metadata encryption and cross-tab close-cache ordering.
+- Latest main HEAD: 42ebbddcb6a73322d722435bbe1b6bb5024a7be7. The new source/test changes have not yet received a completed CI/browser QA run. Recent Actions runs show runner startup_failure and queued jobs; these are not test pass/fail results.
