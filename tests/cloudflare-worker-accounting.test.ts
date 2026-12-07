@@ -55,7 +55,7 @@ const deviceSessions = new Map<string, {
   revoked_at: string | null;
 }>();
 let forceTrustedDeviceStoreError = false;
-let forceRateLimitStoreError = false;
+let rateLimitFailureMode: 'none' | 'http' | 'network' | 'malformed' | 'invalid' = 'none';
 const originalFetch = globalThis.fetch;
 
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -66,11 +66,18 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   calls.push({ url, method, body });
 
   if (url.includes('/rpc/holoo_check_and_increment_rate_limit')) {
-    if (forceRateLimitStoreError) {
+    if (rateLimitFailureMode === 'network') throw Error('simulated rate-limit network failure');
+    if (rateLimitFailureMode === 'http') {
       return new Response(JSON.stringify({ message: 'rate limit store unavailable' }), {
         status: 503,
         headers: { 'content-type': 'application/json' },
       });
+    }
+    if (rateLimitFailureMode === 'malformed') {
+      return new Response('not-json', { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (rateLimitFailureMode === 'invalid') {
+      return new Response(JSON.stringify({ allowed: 'yes' }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     return new Response(JSON.stringify({ allowed: true, attempts: 1, retryAfterSeconds: 0 }), {
       status: 200,
@@ -620,7 +627,7 @@ try {
   assert.equal(((await missingGrantResp.json()) as { code?: string }).code, 'ENROLLMENT_GRANT_REQUIRED');
 
   // Persistent rate-limit outage must fail closed; an isolate-local fallback is bypassable.
-  forceRateLimitStoreError = true;
+  rateLimitFailureMode = 'http';
   try {
     const rateLimitUnavailableResp = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
       workspaceId: 'atlasris_main',
@@ -631,7 +638,23 @@ try {
     assert.equal(rateLimitUnavailableResp.status, 503);
     assert.equal(((await rateLimitUnavailableResp.json()) as { code?: string }).code, 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE');
   } finally {
-    forceRateLimitStoreError = false;
+    rateLimitFailureMode = 'none';
+  }
+
+  for (const failureMode of ['network', 'malformed', 'invalid'] as const) {
+    rateLimitFailureMode = failureMode;
+    try {
+      const unavailableResp = await worker.fetch(request('/api/supabase/auth/device/login', 'POST', {
+        workspaceId: 'atlasris_main',
+        deviceLabel: 'مهران',
+        deviceInstanceId: 'dev_test_0001',
+        deviceSecret: secret1,
+      }), env, context);
+      assert.equal(unavailableResp.status, 503, `Rate-limit ${failureMode} failure must fail closed`);
+      assert.equal(((await unavailableResp.json()) as { code?: string }).code, 'AUTH_RATE_LIMIT_STORE_UNAVAILABLE');
+    } finally {
+      rateLimitFailureMode = 'none';
+    }
   }
 
   forceTrustedDeviceStoreError = true;
