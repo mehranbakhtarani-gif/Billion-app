@@ -100,7 +100,7 @@ Other launch territories require their own local privacy, consumer, accounting a
 **Release rule:** this register is not complete until each applicable item has a real owner, evidence and approval. Do not replace OPEN fields with estimates or generated legal boilerplate.
 
 
-## 7A. GDPR screening worksheet — conditional, not a compliance conclusion
+## 9. GDPR screening worksheet — conditional, not a compliance conclusion
 
 This section is a legal-review checklist for a launch that falls within GDPR territorial scope. It does not determine that GDPR applies, that a DPIA is mandatory, or that any legal basis is available. The controller and qualified counsel must decide those questions against the actual product, customer contracts, territories and processing scale.
 
