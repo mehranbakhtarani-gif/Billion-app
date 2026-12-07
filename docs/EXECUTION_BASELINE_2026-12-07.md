@@ -172,11 +172,11 @@ Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification a
 
 | Workstream | Estimated completion |
 |---|---:|
-| 1. Accounting core and architecture | 82% |
+| 1. Accounting core and architecture | 84% |
 | 2. Security, database, sync and restore | 70% |
 | 3. Encryption and key management | 75% |
 | 4. UI/UX and performance | 45% |
-| 5. Product capabilities and statutory workflows | 60% |
+| 5. Product capabilities and statutory workflows | 61% |
 | 6. Commercial release readiness | 20% |
 | **Overall across all six workstreams** | **59%** |
 
@@ -431,3 +431,9 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Added regression coverage for invalid CSV and JSON dates, valid Persian-digit CSV dates, and valid JSON dates. Added party-ledger `fromDate` opening-balance coverage and a test preventing a fixed VAT percentage from reappearing in the seeded sales VAT account title.
 - CI run **47810902071** passed; Pages run **47810901933** passed. Main advanced through automated delivery-manifest refresh to `700ce1bee0838671a09f0a8693230c96c5474786`.
 - No production accounting records, bank statement data, Supabase schema, or deployed services were modified.
+
+
+### Progress recalibration after accounting and bank-reconciliation fixes
+
+- Workstream 1 estimate: **84%**; Workstream 5 estimate: **61%**. The six-workstream overall estimate remains **59%**, leaving **41%**. The remaining work is weighted toward live database/Worker parity, isolated migration execution and authorization tests, device/browser acceptance, statutory sign-off, and commercial/legal release requirements.
+- Documentation update commit `eead76d7db9b20732109791bf033a11d9196c44f` passed CI run **47811131800** and Pages run **47811131792**. Automated delivery metadata refreshed `main` to `fabdd9af8994db145d20f899269c2a679f768865`.
