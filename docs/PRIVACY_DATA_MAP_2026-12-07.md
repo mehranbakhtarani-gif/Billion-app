@@ -53,3 +53,8 @@ Never ask a customer to send passwords, MFA codes, session cookies, API keys, se
 - The per-browser-installation key is a non-extractable AES-256-GCM CryptoKey held in IndexedDB. If ciphertext exists but the key is unavailable, automatic key replacement is blocked. This means clearing browser site data, losing the profile, or moving to another device can make local snapshots unrecoverable; encrypted portable exports remain the cross-device recovery mechanism.
 - Legacy plaintext local snapshots remain readable for recovery and are migrated only after successful restore plus verified encrypted persistence. Do not describe the migration as complete for every existing customer profile until it is measured on real devices.
 - Primary operational IndexedDB accounting tables remain plaintext at the application layer. This remains a separate architecture/security workstream and is not solved by encrypting backup artifacts.
+
+
+## Historical encrypted safety-record metadata caveat
+
+Some intermediate encrypted safety-backup rows may still carry a legacy plaintext `metadata` property alongside the encrypted payload. The current reader preserves this field for backward compatibility when the decrypted payload does not contain metadata. No verified in-place migration that removes this historical field is implemented. Treat these rows as partially exposed metadata until a migration can write and read back an encrypted replacement while retaining a recoverable source copy. New safety-backup writes place metadata inside AES-GCM ciphertext and omit the plaintext field. This distinction applies to historical browser profiles and has not been measured across customer devices.
