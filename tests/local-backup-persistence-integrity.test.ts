@@ -135,7 +135,7 @@ test('Holo 2.0.3 migration fails closed unless its pre-migration snapshot is per
   const end = contextSource.indexOf('const result = runHolo203Migration', start);
   const migrationPrelude = contextSource.slice(start, end);
   const backupStart = contextSource.indexOf('// Law #1: Migration must fail closed', start);
-  const backupEnd = contextSource.indexOf('if (result.newlyAdded.accounts.length > 0)', backupStart);
+  const backupEnd = contextSource.indexOf('setAccounts((prev) => [...prev, ...result.newlyAdded.accounts])', backupStart);
   const guardedMigration = contextSource.slice(start, backupEnd);
   assert.ok(start >= 0 && backupStart > start && backupEnd > backupStart);
   assert.ok(guardedMigration.includes('preBackupMeta = await saveLocalSnapshot'));
