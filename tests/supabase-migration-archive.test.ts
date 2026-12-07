@@ -26,6 +26,9 @@ assert.ok(replayBaseline.includes("SET search_path TO 'pg_catalog'"));
 assert.ok(replayBaseline.includes('CREATE EVENT TRIGGER ensure_rls'));
 assert.ok(replayBaseline.includes('ON ddl_command_end'));
 assert.ok(replayBaseline.includes("WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')"));
+assert.ok(replayBaseline.includes('CREATE TABLE IF NOT EXISTS public.holoo_apex_audit_log'));
+assert.ok(replayBaseline.includes('CREATE INDEX IF NOT EXISTS idx_holoo_apex_audit_owner_time'));
+assert.ok(replayBaseline.includes('ALTER TABLE public.holoo_apex_audit_log ENABLE ROW LEVEL SECURITY'));
 
 assert.throws(
   () => reconstructMigrations(path.join(root, 'supabase/migrations')),
