@@ -299,3 +299,20 @@ A second read-only catalog pass expanded the 28-table reconciliation to columns,
 - Column-level review confirms the tables carry sensitive operational metadata (device identifiers, token/code hashes, public keys, sync cursors, and event payloads). The observed combination of no direct client grants plus deny-client RLS is an important boundary; keep service credentials server-side and do not add direct browser table grants as a shortcut.
 
 The deep inventory strengthens confidence in the current client access boundary and several server-side accounting invariants. It still cannot establish historical DDL provenance for the 28 tables, prove all trigger paths under concurrent production load, or certify backup/restore. The source-history gap remains open. No DDL, grants, policies, triggers, or data were changed.
+
+
+## Stage 2 follow-up — live RPC definition and authorization-path review
+
+A read-only inspection retrieved the live definitions and ACLs for both overloads of `billion_apply_record_batch`, `billion_can_write_record`, and the Worker login-rate-limit RPC.
+
+- The two-argument batch overload is SECURITY INVOKER. It requires `auth.uid()` and exactly one active enrolled device for the selected company before delegating with a generated operation ID and server timestamp.
+- The five-argument overload is SECURITY DEFINER with a pinned `search_path`. It validates authenticated identity, active company membership, batch type/size, duplicate record identities, record/action allowlists, optimistic revision, device ownership/status, and per-device sequence progression. It calls `billion_can_write_record` for record-level role authorization and writes the operation log in the same function transaction.
+- The record authorization function maps owner/admin membership to finance-manager permissions; other members use their operator role. Operator-definition changes are owner/admin-only, audit-log records are insert-only, inventory movements are append-only, and delete operations are restricted to finance manager.
+- The live rate-limit RPC is SECURITY DEFINER, uses a row lock for per-key serialization, bounds caller-supplied limits/window values, and is not executable by `authenticated`; the Worker calls it using its server-side Supabase credential. Worker source fails closed with HTTP 503 when the shared limiter is unavailable.
+- The batch SECURITY DEFINER overload remains executable by `authenticated`. This is an intentional RPC write boundary, not a direct table-write grant, but source inspection alone is insufficient to certify it.
+
+**Required negative tests still not executed against a disposable, representative database:** cross-company access; another user's device; revoked device; unauthorized role/record/action; attempted owner/admin escalation; stale revision; duplicate/replayed operation ID; malformed or mixed-authority batch; and concurrent sequence submissions. No live business rows were read or changed, and no RPC was invoked against production for these tests. The missing authoritative migration history prevents safely constructing a faithful disposable database from the current repository. These tests remain a release gate rather than being marked passed.
+
+## Latest pipeline confirmation
+
+The push triggered by commit `db748dcd2d43a8aa38aeff7242152817ff4c271e` completed successfully: CI run `47800724721` passed dependency audit, TypeScript, ESLint, regression suite, production build, and delivery checksum verification; GitHub Pages run `47800724729` completed both build and deploy successfully. The automated delivery-manifest refresh advanced `main` to `e14b2d72064fdfba74089639bd5e29fab91c81bb`. GitHub Pages success is not production release approval.
