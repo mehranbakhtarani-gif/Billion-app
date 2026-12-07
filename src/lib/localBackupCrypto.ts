@@ -1,10 +1,10 @@
 /**
  * Device-local encryption primitives for local backup artifacts.
  *
- * This module is intentionally not wired into persistence until the versioned
- * migration and close-event cache are ready. The device key is non-extractable
- * and stored separately from backup records; this is not protection against
- * active same-origin script execution or a compromised browser profile.
+ * Rolling and pre-update safety backup stores use these primitives through
+ * versioned encrypted envelopes. The device key is non-extractable and stored
+ * separately from backup records; this is not protection against active same-origin
+ * script execution or a compromised browser profile.
  */
 
 const KEY_DB_NAME = 'billion_local_backup_crypto_v1';
