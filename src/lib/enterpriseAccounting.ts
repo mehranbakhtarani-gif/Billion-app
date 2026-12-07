@@ -926,6 +926,41 @@ export function buildTaminDskFiles(
   };
 }
 
+export function getIranPayrollTaxBenefitExemptionProration(monthLabel: string, fiscalYear: string): number {
+  if (fiscalYear !== '1405') return 0;
+  const normalized = String(monthLabel || '')
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .toLowerCase();
+  const monthNames = [
+    ['فروردین', 'farvardin'],
+    ['اردیبهشت', 'ordibehesht', 'ordibehesht'],
+    ['خرداد', 'khordad'],
+    ['تیر', 'tir'],
+    ['مرداد', 'mordad'],
+    ['شهریور', 'shahrivar'],
+    ['مهر', 'mehr'],
+    ['آبان', 'aban'],
+    ['آذر', 'azar'],
+    ['دی', 'dey'],
+    ['بهمن', 'bahman'],
+    ['اسفند', 'esfand'],
+  ];
+  const numericMonth = normalized.match(/(?:^|\\D)(0?[1-9]|1[0-2])(?:\\D|$)/)?.[1];
+  const monthIndex = numericMonth
+    ? Number(numericMonth) - 1
+    : monthNames.findIndex((aliases) => aliases.some((alias) => normalized.includes(alias)));
+  if (monthIndex < 0 || monthIndex > 11) {
+    throw new Error('ماه دوره مالیاتی ۱۴۰۵ قابل تشخیص نیست؛ خروجی رسمی مالیات حقوق متوقف شد.');
+  }
+  if (monthIndex < 6) {
+    throw new Error('برای دوره‌های پیش از ۲۷ مهر ۱۴۰۵، قاعده تجمیعی ۱۱٫۷٪ بخشنامه قبلی در این موتور پیاده‌سازی نشده است؛ خروجی رسمی مالیات حقوق تا تطبیق حسابدار متوقف شد.');
+  }
+  // Circular 200/1405/59 replaced the previous "customary limit" rule from 1405/07/27.
+  // Mehr therefore receives only the final four days of the month under the new rule.
+  return monthIndex === 6 ? 4 / 30 : 1;
+}
+
 export function buildTtmsSalaryCsv(
   employees: Employee[],
   profile: CompanyProfile,
@@ -937,13 +972,14 @@ export function buildTtmsSalaryCsv(
   }
   const active = employees.filter((e) => e.active);
   const fy = profile.fiscalYear || '1405';
+  const taxBenefitExemptionProration = getIranPayrollTaxBenefitExemptionProration(monthLabel, fy);
   assertStatutoryParamsVerified(getStatutoryParamsForYear(fy, profile.statutoryParamsByYear), 'فایل مالیات حقوق');
   if (!/^[0-9]{12}$/.test(String(profile.economicCode || ''))) {
     throw new Error('کد اقتصادی ۱۲ رقمی شرکت برای فایل مالیات حقوق ثبت نشده یا نامعتبر است.');
   }
   const header = 'COMPANY,ECONOMIC_CODE,PERIOD,PERSONNEL_CODE,FULL_NAME,GROSS_SALARY_IRR,INSURANCE_DEDUCTION_IRR,TAXABLE_INCOME_IRR,SALARY_TAX_IRR,NET_PAYABLE_IRR';
   const lines = active.map((emp) => {
-    const calc = calculateEmployeePayroll(emp, fy, profile.statutoryParamsByYear, periodDays);
+    const calc = calculateEmployeePayroll(emp, fy, profile.statutoryParamsByYear, periodDays, taxBenefitExemptionProration);
     return [
       sanitizeCsvCell(profile.companyName, true),
       sanitizeCsvCell(profile.economicCode || ''),
