@@ -1088,6 +1088,26 @@ try {
   );
   assert.equal(legacyForeignBackupRestore.status, 403, 'A workspace must not restore another workspace backup');
 
+  // Backup deletion must reject CSRF-less requests and foreign workspace IDs before any DELETE reaches Supabase.
+  const deleteCallsBeforeGuards = calls.filter((call) => call.method === 'DELETE' && call.url.includes('holoo_apex_workspaces')).length;
+  const legacyDeleteWithoutCsrf = await worker.fetch(
+    request('/api/supabase/backups/' + encodeURIComponent(legacyBackupId), 'DELETE', undefined, legacyLoginCookie, true),
+    env,
+    context,
+  );
+  assert.equal(legacyDeleteWithoutCsrf.status, 403, 'Backup deletion must retain CSRF protection');
+  const legacyForeignBackupDelete = await worker.fetch(
+    request('/api/supabase/backups/' + encodeURIComponent('sbw_other_workspace__bak__1700000000000_1'), 'DELETE', undefined, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacyForeignBackupDelete.status, 403, 'A workspace must not delete another workspace backup');
+  assert.equal(
+    calls.filter((call) => call.method === 'DELETE' && call.url.includes('holoo_apex_workspaces')).length,
+    deleteCallsBeforeGuards,
+    'CSRF and foreign-owner deletion rejections must occur before any Supabase DELETE',
+  );
+
   // Existing Express installations may use an explicit SUPABASE_SESSION_SECRET.
   const explicitSessionSecret = 'legacy-explicit-session-secret-0123456789';
   const explicitPayload = Buffer.from(JSON.stringify({
