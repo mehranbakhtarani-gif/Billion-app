@@ -143,4 +143,7 @@ No Production approval is claimed while these gates remain open.
 - Regression coverage was added to tests/local-backup-persistence-integrity.test.ts.
 - CI run 47894375775 (run 1108) passed on test commit b9c02df611cb6b8e0e9516a2c28b0b29669add4d: dependency audit, TypeScript, ESLint, full tests, production build and checksum verification.
 - Pages run 47894376121 built and uploaded its artifact; the deploy job was skipped by the owner-approval gate.
-- Browser QA run 47894347583 (run 30), on source-code commit 3c894d5aa0edf1081f0dd28dc9a3c567f7c5e85b, is still installing Chromium/Firefox/WebKit. The latest browser smoke result is run 29 PASS; run 30 has not yet completed.
+- Browser QA run 47894347583 (run 30), on source-code commit 3c894d5aa0edf1081f0dd28dc9a3c567f7c5e85b, passed Chromium, Firefox, WebKit installation and the cross-browser/mobile/tablet/three-context smoke-test step.
+
+- CI run 47894635614 (run 1109) passed on audit-document commit 5b544fa1f810498037c09346c139cfa520f82a36: dependency audit, TypeScript, ESLint, full tests, production build and checksum verification.
+- Pages run 47894635587 built and uploaded the artifact; the deploy job was skipped by the owner-approval gate. No deployment occurred.
