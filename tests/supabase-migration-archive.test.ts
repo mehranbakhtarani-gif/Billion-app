@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { reconstructMigrations } from '../scripts/reconstruct-supabase-migrations.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const archive = JSON.parse(fs.readFileSync(
+  path.join(root, 'supabase/migration-history/live-history-2026-12-07.json'),
+  'utf8',
+));
+assert.equal(archive.format_version, 1);
+assert.equal(archive.entry_count, 63);
+assert.equal(archive.entries.length, 63);
+assert.equal(new Set(archive.entries.map((entry) => entry.version)).size, 63);
+
+assert.throws(
+  () => reconstructMigrations(path.join(root, 'supabase/migrations')),
+  /Refusing to overwrite the tracked production migration directory/,
+);
+
+const output = fs.mkdtempSync(path.join(os.tmpdir(), 'billion-live-migrations-'));
+try {
+  const result = reconstructMigrations(output);
+  const sqlFiles = fs.readdirSync(output).filter((name) => name.endsWith('.sql')).sort();
+  assert.equal(result.migrationCount, 63);
+  assert.equal(sqlFiles.length, 63);
+  assert.equal(result.firstVersion, '20261123001513');
+  assert.equal(result.lastVersion, '20261207152712');
+
+  const expected = archive.entries.find((entry) => entry.version === '20261207152712');
+  const reconstructed = fs.readFileSync(
+    path.join(output, '20261207152712_20261207153000_billion_validation_restore_event_fk_indexes.sql'),
+    'utf8',
+  );
+  assert.equal(reconstructed, expected.statements.join('\n'));
+
+  assert.throws(
+    () => reconstructMigrations(output),
+    /Output directory must be empty/,
+  );
+  console.log('Supabase live migration archive reconstruction tests passed.');
+} finally {
+  fs.rmSync(output, { recursive: true, force: true });
+}
