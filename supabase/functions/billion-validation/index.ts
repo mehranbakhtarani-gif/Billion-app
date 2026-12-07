@@ -21,7 +21,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const token = request.headers.get("x-validation-token") || "";
-  if (token.length < 32 || token.length > 256) {
+  if (token.length !== 64 || !/^[0-9a-f]{64}$/.test(token)) {
     return json({ status: "error", code: "VALIDATION_AUTH_REQUIRED" }, 401);
   }
 
