@@ -871,16 +871,21 @@ export function sanitizeCsvCell(value: string | number | null | undefined, alway
 export function buildTaminDskFiles(
   employees: Employee[],
   profile: CompanyProfile,
-  monthLabel: string
+  monthLabel: string,
+  periodDays = 30
 ): { karFile: string; worFile: string } {
+  if (!Number.isInteger(periodDays) || periodDays < 1 || periodDays > 31) {
+    throw new Error('تعداد روزهای دوره بیمه باید عدد صحیح بین ۱ تا ۳۱ باشد.');
+  }
   const active = employees.filter((e) => e.active);
   const fy = profile.fiscalYear || '1405';
+  assertStatutoryParamsVerified(getStatutoryParamsForYear(fy, profile.statutoryParamsByYear), 'فایل تأمین اجتماعی');
   let totalGross = 0;
   let totalEmpIns = 0;
   let totalCompIns = 0;
 
   const worLines = active.map((emp, idx) => {
-    const calc = calculateEmployeePayroll(emp, fy, profile.statutoryParamsByYear);
+    const calc = calculateEmployeePayroll(emp, fy, profile.statutoryParamsByYear, periodDays);
     totalGross += calc.grossPay;
     totalEmpIns += calc.employeeInsurance;
     totalCompIns += calc.employerInsurance;
@@ -889,8 +894,8 @@ export function buildTaminDskFiles(
       sanitizeCsvCell(emp.personnelCode),
       sanitizeCsvCell(emp.fullName, true),
       sanitizeCsvCell(emp.department, true),
-      30, // کارکرد ماهانه
-      calc.grossPay,
+      periodDays,
+      calc.insurableBase,
       calc.employeeInsurance,
       calc.employerInsurance,
       calc.employeeInsurance + calc.employerInsurance,
@@ -920,13 +925,18 @@ export function buildTaminDskFiles(
 export function buildTtmsSalaryCsv(
   employees: Employee[],
   profile: CompanyProfile,
-  monthLabel: string
+  monthLabel: string,
+  periodDays = 30
 ): string {
+  if (!Number.isInteger(periodDays) || periodDays < 1 || periodDays > 31) {
+    throw new Error('تعداد روزهای دوره حقوق باید عدد صحیح بین ۱ تا ۳۱ باشد.');
+  }
   const active = employees.filter((e) => e.active);
   const fy = profile.fiscalYear || '1405';
+  assertStatutoryParamsVerified(getStatutoryParamsForYear(fy, profile.statutoryParamsByYear), 'فایل مالیات حقوق');
   const header = 'COMPANY,ECONOMIC_CODE,PERIOD,PERSONNEL_CODE,FULL_NAME,GROSS_SALARY_IRR,INSURANCE_DEDUCTION_IRR,TAXABLE_INCOME_IRR,SALARY_TAX_IRR,NET_PAYABLE_IRR';
   const lines = active.map((emp) => {
-    const calc = calculateEmployeePayroll(emp, fy, profile.statutoryParamsByYear);
+    const calc = calculateEmployeePayroll(emp, fy, profile.statutoryParamsByYear, periodDays);
     return [
       sanitizeCsvCell(profile.companyName, true),
       sanitizeCsvCell(profile.economicCode || ''),
@@ -948,17 +958,27 @@ export function buildMoadianInvoiceJson(
   profile: CompanyProfile,
   party?: Party
 ): string {
+  const statutoryParams = getStatutoryParamsForYear(profile.fiscalYear || '1405', profile.statutoryParamsByYear);
+  assertStatutoryParamsVerified(statutoryParams, 'صورتحساب سامانه مؤدیان');
+  if (!/^[A-Za-z0-9]{22}$/.test(String(invoice.taxSerial || ''))) {
+    throw new Error('شناسه یکتای مالیاتی ۲۲ کاراکتری صورتحساب معتبر نیست؛ شناسه نمونه تولید نمی‌شود.');
+  }
+  const sellerTaxId = String(profile.economicCode || profile.nationalId || '').trim();
+  if (!sellerTaxId) {
+    throw new Error('شناسه مالیاتی/اقتصادی فروشنده در تنظیمات شرکت ثبت نشده است.');
+  }
+  const vatRatePercent = Math.round(statutoryParams.vatRate * 100);
   const payload = {
     schema: 'IR-MOADIAN-TPIS-V2',
     generatedAt: new Date().toISOString(),
     header: {
-      taxid: invoice.taxSerial || `A1B2C3${invoice.invoiceNumber.replace(/\D/g, '').padStart(16, '0')}`,
+      taxid: invoice.taxSerial,
       indatim: invoice.date,
       inty: 1, // نوع اول (بنگاه به بنگاه B2B)
       inno: invoice.invoiceNumber,
       inp: 1, // الگوی فروش کالا
       ins: invoice.status === 'cancelled' ? 3 : 1, // 1=اصلی، 3=ابطالی
-      tins: profile.economicCode || profile.nationalId || '411589203411',
+      tins: sellerTaxId,
       sellerName: profile.companyName,
       tinb: party?.economicCode || party?.nationalId || '',
       buyerName: invoice.partyName,
@@ -989,7 +1009,7 @@ export function buildMoadianInvoiceJson(
       prdis: mulQtyByIrr(it.quantity, it.unitPrice),
       dis: it.discount,
       adis: Math.max(0, subIrr(mulQtyByIrr(it.quantity, it.unitPrice), toExactIrr(it.discount))),
-      vra: it.vatAmount > 0 ? 10 : 0,
+      vra: it.vatAmount > 0 ? vatRatePercent : 0,
       vam: it.vatAmount,
       tsstam: it.lineTotal,
     })),
