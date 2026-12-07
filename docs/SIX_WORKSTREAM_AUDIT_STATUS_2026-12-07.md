@@ -19,7 +19,7 @@ All source changes are committed directly to `main` in `mehranbakhtarani-gif/Bil
 | 3 | Performance and reliability | Playwright browser QA passed on run `47861057535` across Chromium, Firefox, WebKit, mobile/tablet/desktop viewports and three isolated browser contexts. Initial JavaScript entry was 298.9 KiB gzip against a 320 KiB budget. PWA precache is approximately 10.5 MiB. | No representative large-ledger, sync-latency, memory, storage-quota or reconnect benchmarks on target hardware. |
 | 4 | UI/UX and PWA | RTL Persian PWA and responsive UI are present. Browser smoke passed application boot, uncaught-runtime checks, horizontal-overflow checks and the DOM-content-load budget. Settings includes statutory review/sign-off and encrypted backup controls. | Physical Android/iOS/Windows acceptance, keyboard/screen-reader/contrast/reduced-motion audit and detailed usability review remain open. |
 | 5 | Privacy, legal and support | Internal privacy data map, legal release checklist and support incident runbook added. Manual backup exports use PBKDF2-SHA-256 (310,000 iterations) + AES-256-GCM; legacy plaintext import requires explicit warning/confirmation. | No published privacy notice, terms, DPA, subprocessor register, retention/deletion policy, support contact or SLA exists. Local IndexedDB/localStorage snapshots remain unencrypted at application layer. Legal/privacy counsel and support owner must sign off. |
-| 6 | Commercial release and operations | Production canary and rollback allocation were re-read and left unchanged. CI passed on run `47863711015`; app Pages deployment passed on run `47861448228`. Clean-room replay, browser QA and isolated Worker validation all passed. | Physical three-device acceptance, complete Production login/session flow, domestic network/TURN, attachment storage, recovery drill, monitoring/rollback rehearsal, Moadian certification and final business-owner authorization remain open. |
+| 6 | Commercial release and operations | Production canary and rollback allocation were re-read and left unchanged. CI passed on run `47864454577`; app Pages deployment passed on run `47864454371`. Clean-room replay, browser QA and isolated Worker validation all passed. | Physical three-device acceptance, complete Production login/session flow, domestic network/TURN, attachment storage, recovery drill, monitoring/rollback rehearsal, Moadian certification and final business-owner authorization remain open. |
 
 ## Migration lineage and reproducible install
 
@@ -74,8 +74,8 @@ Detailed records: `docs/PRIVACY_DATA_MAP_2026-12-07.md` and `docs/SUPPORT_RUNBOO
 
 | Check | Run | Result |
 |---|---:|---|
-| CI, TypeScript, ESLint, npm audit, tests, production build and delivery checksums | `47863711015` | PASS |
-| GitHub Pages app deployment | `47861448228` | PASS |
+| CI, TypeScript, ESLint, npm audit, tests, production build and delivery checksums | `47864454577` | PASS |
+| GitHub Pages app deployment | `47864454371` | PASS |
 | Supabase clean-room replay + synthetic isolation/RBAC SQL | `47860613100` | PASS |
 | Cross-browser responsive QA + compressed entry budget | `47861057535` | PASS |
 | Isolated Cloudflare Worker → Supabase validation | `47862909599` | PASS |
