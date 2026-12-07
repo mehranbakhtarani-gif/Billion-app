@@ -39,6 +39,14 @@ test('retention cleanup failure does not invalidate an already committed backup'
   assert.ok(source.indexOf('indexedDbSaved = true') < source.indexOf('// Retention cleanup is best-effort'));
 });
 
+test('local snapshot settings disclose that automatic device backups are not application-encrypted', () => {
+  const settingsSource = fs.readFileSync(path.join(root, 'src/components/SettingsView.tsx'), 'utf8');
+  assert.ok(settingsSource.includes('هشدار حریم خصوصی'));
+  assert.ok(settingsSource.includes('پشتیبان‌های خودکار داخلی و بافر خروجی'));
+  assert.ok(settingsSource.includes('رمزنگاری مستقل در سطح برنامه ندارند'));
+  assert.ok(settingsSource.includes('خروجی پشتیبان رمزگذاری‌شده'));
+});
+
 test('safety backup inventory discloses that local safety snapshots are not application-encrypted', () => {
   const panelSource = fs.readFileSync(path.join(root, 'src/components/SafetyBackupManagerPanel.tsx'), 'utf8');
   assert.ok(panelSource.includes('هشدار حریم خصوصی'));
