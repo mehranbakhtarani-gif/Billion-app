@@ -277,3 +277,12 @@ CI success is engineering validation for this commit, not a production-readiness
 - Added static regression coverage for the dialog semantics, keyboard focus handling, focus restoration and offline status announcement in `tests/offline-first-pwa-25-scenarios.test.ts`.
 - Exact source/test checkpoint: `e9759df3a3bd29ec65c8fabd508536387e4beb9e`. CI run `47909182926` passed dependency audit, TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification. Pages run `47909183274` passed build and artifact upload; deploy was skipped by the existing approval gate.
 - Browser QA run `47909075995` was still running when this note was prepared. No physical-device, screen-reader, contrast or full WCAG conformance claim is made.
+
+
+## Privacy/legal launch input register — 2026-12-07
+
+- Added `docs/PRIVACY_LEGAL_LAUNCH_INPUT_REGISTER_2026-12-07.md` as an internal owner-input worksheet. It converts the existing privacy data map and legal checklist into explicit inputs for controller identity, launch territories, processing purposes/legal bases, retention/deletion, processors/subprocessors, data-subject requests, incident escalation and sign-off.
+- The worksheet intentionally leaves unknown legal-entity details, retention periods, legal bases, provider contract terms, public contacts and approval names as OPEN. No personal/business identity or legal terms were fabricated.
+- It records that Cloudflare, Supabase and GitHub delivery/CI need provider-contract and data-flow verification; the configured Supabase project region alone does not establish that all processing is in the EEA or establish GDPR compliance.
+- The worksheet is not a published privacy notice, DPA, terms of service, legal opinion or compliance certification. Counsel and the business owner must complete and approve the applicable fields before public launch.
+- No application code, Production configuration, secrets, Worker deployment, traffic allocation or Production data was changed.
