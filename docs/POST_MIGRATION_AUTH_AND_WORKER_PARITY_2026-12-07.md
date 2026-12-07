@@ -89,3 +89,11 @@ Validation for the test commit:
 - GitHub Pages run `47819457003`: build and deploy both succeeded.
 
 This change is on `main`. No Cloudflare Worker upload, Preview creation, production version, traffic, route, secret, or setting was changed. The production Worker parity gap remains open pending separately authorized Preview validation and rollout.
+
+## Scheduled retention for persistent authentication rate limits
+
+The shared rate-limit table is keyed by Cloudflare edge IP. To prevent unbounded growth as client IPs rotate, the Worker scheduled handler now deletes rows whose `updated_at` is older than 48 hours. The database RPC allows windows up to 24 hours, so the 48-hour retention exceeds the maximum supported active window. Cleanup uses the existing server-side service-role binding, a bounded 8-second request, and the existing six-hour Cron Trigger; snapshot maintenance and rate-limit cleanup are isolated with `Promise.allSettled` so one failure does not suppress the other job.
+
+Regression coverage invokes the scheduled handler and verifies that it issues a DELETE filtered by the 48-hour cutoff. CI run `47820436478` passed (dependency audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification). GitHub Pages run `47820436568` passed both build and deploy. Source commits: Worker `f76e6c1b588017ea05c6e72bc17964aa520cb2a7`; test `bb8c3973f4e223d9eaed68b0802940638be7a358`; assertion correction `b305202187938c4d69b70d4742e1faad594883cc`.
+
+This change is on `main` only. It has not been activated in Cloudflare Production because the Worker has not been uploaded or deployed. No production database rows were deleted by this code change.
