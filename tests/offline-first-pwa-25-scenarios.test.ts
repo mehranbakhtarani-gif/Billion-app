@@ -60,6 +60,15 @@ async function main() {
   });
 
 
+  await runCase('Mesh setup dialog traps keyboard focus, supports Escape, and restores prior focus', () => {
+    const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
+    assert.match(meshModal, /document\.addEventListener\('keydown', handleKeyDown\)/);
+    assert.match(meshModal, /event\.key === 'Escape'/);
+    assert.match(meshModal, /event\.key !== 'Tab'/);
+    assert.match(meshModal, /last\.focus\(\)/);
+    assert.match(meshModal, /first\.focus\(\)/);
+    assert.match(meshModal, /previouslyFocused\?\.isConnected\) previouslyFocused\.focus\(\)/);
+  });
   await runCase('Mesh setup protects the shared passphrase and blocks confirmation when a changed key is rejected', () => {
     const meshModal = fs.readFileSync(path.join(ROOT, 'src/components/MeshInitialSetupModal.tsx'), 'utf8');
     assert.match(meshModal, /type=\{showPassphrase \? 'text' : 'password'\}/);
