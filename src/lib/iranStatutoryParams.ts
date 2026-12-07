@@ -43,13 +43,13 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
   '1405': {
     fiscalYear: '1405',
     sourceCitation:
-      'قانون بودجه سال ۱۴۰۵ کل کشور (سقف معافیت ماهانه ۴۰۰ میلیون ریال، جدول ۵ پله‌ای ۱۰٪ تا ۳۰٪، ارزش افزوده ۱۰٪) + قانون تأمین اجتماعی',
+      'قانون بودجه سال ۱۴۰۵ کل کشور (معافیت ماهانه ۴۰۰ میلیون ریال و پلکان ۱۰٪ تا ۳۰٪، ارزش افزوده ۱۰٪) + بخشنامه تأمین اجتماعی ۱۴۰۵/۰۲/۰۷ + بخشنامه مالیاتی ۲۰۰/۱۴۰۵/۵۹ مورخ ۱۴۰۵/۰۷/۲۷',
     verifiedByUser: false,
     verifiedAt: undefined,
     verificationStatus: 'provisional_needs_confirmation',
     requiresUserVerification: true,
     verificationNote:
-      'سقف معافیت حقوق (۴۰۰ میلیون ریال ماهانه)، پله‌های مالیاتی ۱۰٪ تا ۳۰٪ و ارزش افزوده ۱۰٪ مطابق احکام بودجه ۱۴۰۵ است. حداقل مزد روزانه ۵,۵۴۱,۸۵۰ ریال، سقف روزانه بیمه ۷ برابر آن و حق اولاد ۳ برابر آن محاسبه شده‌اند؛ پیش از خروجی رسمی، بخشنامه نهایی و شرایط استحقاق هر کارمند را با حسابدار مسئول تطبیق دهید.',
+      'سقف معافیت حقوق و پلکان‌ها مطابق بودجه ۱۴۰۵ است. کمک‌هزینه مسکن تا ۹,۰۰۰,۰۰۰ ریال و اقلام مصرفی تا ۲۲,۰۰۰,۰۰۰ ریال در حدود متعارف مصوب و حق اولاد واجد شرایط از پایه مالیات مستثنا می‌شوند؛ این مبالغ باید با بخشنامه ۲۰۰/۱۴۰۵/۵۹ و مدارک کارکنان تطبیق داده شوند. حداقل مزد روزانه ۵,۵۴۱,۸۵۰ ریال و سقف روزانه بیمه ۷ برابر آن است؛ حق اولاد از پایه بیمه کسر نمی‌شود. پیش از خروجی رسمی، حسابدار مسئول باید همه مبالغ و استحقاق هر کارمند را تأیید کند.',
     vatRate: 0.1,
     monthlyTaxExemptionIrr: 400_000_000, // 40 میلیون تومان ماهانه (480 میلیون تومان سالانه)
     monthlyTaxBrackets: [
@@ -64,6 +64,9 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     insurableWageCeilingIrr: 1_163_788_500, // ۷ × ۵,۵۴۱,۸۵۰ ریال حداقل مزد روزانه × ۳۰ روز
     insurableWageCeilingDailyIrr: 38_792_950, // ۷ × حداقل مزد روزانه ۱۴۰۵
     childAllowancePerChildIrr: 16_625_550, // مبنای مبلغ: ۳ × حداقل مزد روزانه ۱۴۰۵؛ استحقاق تابع مقررات جاری و اصلاحات بعدی است
+    monthlyHousingAllowanceTaxExemptionIrr: 9_000_000,
+    monthlyFoodAllowanceTaxExemptionIrr: 22_000_000,
+    childAllowanceTaxExemptionPerChildIrr: 16_625_550,
     overtimeMultiplier: 1.4,
     monthlyWorkingHoursBase: 220,
   },
@@ -86,7 +89,10 @@ export function getStatutoryParamsForYear(
   return {
     ...IRAN_STATUTORY_PRESETS['1405'],
     fiscalYear: cleanYear,
-    sourceCitation: `سال مالی ${cleanYear} — برگرفته از ساختار بودجه ۱۴۰۵ (نیازمند ورود نرخ‌های رسمی سال ${cleanYear})`,
+    sourceCitation: `سال مالی ${cleanYear} — ساختار سال ۱۴۰۵ فقط برای پیش‌نمایش؛ همه معافیت‌ها و نرخ‌ها باید برای سال ${cleanYear} جداگانه تأیید شوند`,
+    monthlyHousingAllowanceTaxExemptionIrr: 0,
+    monthlyFoodAllowanceTaxExemptionIrr: 0,
+    childAllowanceTaxExemptionPerChildIrr: 0,
     verifiedByUser: false,
     verifiedAt: undefined,
     verificationStatus: 'provisional_needs_confirmation',
@@ -195,6 +201,15 @@ export function validateStatutoryParams(params: IranFiscalYearStatutoryParams): 
   }
   if (!Number.isSafeInteger(params.childAllowancePerChildIrr) || params.childAllowancePerChildIrr < 0) {
     errors.push('مبلغ حق اولاد هر فرزند باید عدد صحیح ریالی امن و غیرمنفی باشد.');
+  }
+  for (const [label, value] of [
+    ['معافیت مالیاتی مسکن', params.monthlyHousingAllowanceTaxExemptionIrr],
+    ['معافیت مالیاتی اقلام مصرفی', params.monthlyFoodAllowanceTaxExemptionIrr],
+    ['معافیت مالیاتی حق اولاد', params.childAllowanceTaxExemptionPerChildIrr],
+  ] as const) {
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
+      errors.push(`${label} باید عدد صحیح ریالی امن و غیرمنفی باشد.`);
+    }
   }
   if (!Number.isFinite(params.overtimeMultiplier) || params.overtimeMultiplier <= 0 || params.overtimeMultiplier > 3) {
     errors.push('ضریب اضافه‌کاری باید عددی بزرگ‌تر از صفر و حداکثر ۳ باشد.');
