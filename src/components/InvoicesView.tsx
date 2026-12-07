@@ -50,10 +50,7 @@ import {
   PriceTierColumn,
   ReservedInvoice,
 } from '../lib/smartIntelligence';
-import {
-  buildSmsUrl,
-  generateMoadianTaxId22,
-} from '../lib/apexExtensions';
+import { buildSmsUrl } from '../lib/apexExtensions';
 import { detectInvoiceEntryAnomalies } from '../lib/offlineIntelligence';
 import {
   buildTelegramShareUrl,
@@ -1433,8 +1430,9 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
     }, 100);
     const seq = Math.max(101, maxExistingSeq + 1);
     const invoiceNumber = `${numberPrefix}${seq}`;
-    const taxId22 = generateMoadianTaxId22(invoiceNumber, date, profile.economicCode);
-    const taxSerial = taxId22;
+    // The official 22-character identifier must come from the Moadian platform; never synthesize one locally.
+    const taxId22 = '';
+    const taxSerial = '';
 
     const selectedBroker = brokerParties.find((b) => b.id === intermediaryId);
 
@@ -1487,13 +1485,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
       // Record Moadian 22-char Tax ID & optional corrective linkage
       if (createdInvoice?.id) {
         if (correctiveRefInvoice) {
-          const parentTaxId =
-            moadianLinks[correctiveRefInvoice.id]?.taxId22 ||
-            generateMoadianTaxId22(
-              correctiveRefInvoice.invoiceNumber,
-              correctiveRefInvoice.date,
-              profile.economicCode
-            );
+          const parentTaxId = moadianLinks[correctiveRefInvoice.id]?.taxId22 || '';
           upsertMoadianMeta(createdInvoice.id, {
             taxId22,
             submissionStatus: 'ready',
@@ -1532,9 +1524,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   const handleCancelInvoiceWithMoadian = async (inv: Invoice) => {
     if (!window.confirm(`فاکتور ${inv.invoiceNumber} ابطال شود؟ در صورت قطعی بودن، اثر حسابداری آن با سند اصلاحی/معکوس مدیریت می‌شود.`)) return;
     await cancelInvoice(inv.id);
-    const existingTaxId =
-      moadianLinks[inv.id]?.taxId22 ||
-      generateMoadianTaxId22(inv.invoiceNumber, inv.date, profile.economicCode);
+    const existingTaxId = moadianLinks[inv.id]?.taxId22 || '';
     upsertMoadianMeta(inv.id, {
       taxId22: existingTaxId,
       submissionStatus: 'cancelled',
@@ -4316,12 +4306,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                       <div className="text-[10.5px] opacity-95">
                         شناسه ۲۲ رقمی مودیان:{' '}
                         <strong>
-                          {moadianLinks[printInvoice.id]?.taxId22 ||
-                            generateMoadianTaxId22(
-                              printInvoice.invoiceNumber,
-                              printInvoice.date,
-                              profile.economicCode
-                            )}
+                          {moadianLinks[printInvoice.id]?.taxId22 || 'هنوز از سامانه مودیان دریافت نشده'}
                         </strong>
                       </div>
                     )}
@@ -4335,12 +4320,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
                     <div className="bg-white p-1 rounded border border-slate-300 shrink-0">
                       <MoadianQrCode
                         value={`MOADIAN|${
-                          moadianLinks[printInvoice.id]?.taxId22 ||
-                          generateMoadianTaxId22(
-                            printInvoice.invoiceNumber,
-                            printInvoice.date,
-                            profile.economicCode
-                          )
+                          moadianLinks[printInvoice.id]?.taxId22 || ''
                         }|${profile.economicCode || ''}|${printInvoice.grandTotal}|${printInvoice.date}`}
                         size={64}
                       />
