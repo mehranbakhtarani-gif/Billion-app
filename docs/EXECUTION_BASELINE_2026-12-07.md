@@ -245,3 +245,19 @@ The missing historical SQL cannot be reconstructed safely from the current catal
 ### Worker preview boundary
 
 Cloudflare reports Worker version 30 as deployed to 100% of production traffic and indicates preview capability on uploaded versions. No preview upload or deployment was performed. The source/content endpoint returned an unexpectedly large unstructured payload through the available integration, so no reliable source-level parity or preview smoke-test result is claimed. Production traffic remains untouched.
+
+
+## Stage 2 follow-up — live PostgreSQL object-level catalog inventory (read-only)
+
+A fresh catalog-only pass enumerated the current `public` schema without selecting application rows or secret values:
+
+- **42 tables**, all 42 with RLS enabled; no public table/partitioned table without RLS was found.
+- **99 indexes**, **202 constraints**, **47 RLS policies** (46 permissive and 1 restrictive), and **13 non-internal triggers**.
+- No public views or materialized views were returned by the catalog inventory; one sequence was present.
+- No table lacking a primary key was found. No RLS-enabled table without a policy was found.
+- No policy with an unconditional `USING (true)` or `WITH CHECK (true)` expression was found.
+- `authenticated` has SELECT grants on five public application tables only; no direct INSERT/UPDATE/DELETE table grants were found in the inspected grant set. `service_role` has broad table privileges as expected for the backend role.
+- The current public schema has 48 functions; 34 are SECURITY DEFINER and all 34 have an explicit function-level `search_path` setting. Thirteen non-internal triggers were enumerated, including membership-role/default enforcement, three-member cap, audit immutability, ledger immutability, balanced-voucher validation, and accounting-change capture.
+- RLS is enabled but `FORCE ROW LEVEL SECURITY` is set on **0** of the 42 tables. This is not automatically a vulnerability: table owners and BYPASSRLS roles have distinct behavior, and the service role is expected to bypass RLS. Still, the deployment/ownership model should be documented and tested so no application-facing connection accidentally runs as a table owner.
+
+This is a current-state catalog inventory, not a content-equivalence comparison against the 22 checked-in migration files. It does not resolve the 58-row live migration ledger divergence, and it does not prove trigger/function behavior under each application role. No SQL, rows, grants, or database objects were changed.
