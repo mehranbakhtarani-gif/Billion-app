@@ -320,3 +320,12 @@ CI success is engineering validation for this commit, not a production-readiness
 - Highest-impact remaining gates: physical three-device sync/recovery and login acceptance; staging load/restore and measured RPO/RTO; accountant approval and official Moadian validation; legal/privacy/support documents and accountable owners; decision on MFA and legacy RPC compatibility; monitoring/alert/incident rehearsal; and explicit owner approval for the exact release SHA.
 - Updated stale backup statements in `RELEASE_READINESS.md` and `docs/THREE_DEVICE_RELEASE_READINESS.md`: new local backup snapshots are encrypted, while primary operational IndexedDB/outbox data remains without independent application-layer encryption. Legacy plaintext backups/snapshots require the documented warning and verified migration path.
 - No Production Worker, secret, route, binding, deployment, traffic allocation, or business data was changed.
+
+## Latest verified checkpoint — 2026-12-08
+
+- Source/documentation commit `a40286b0401a12470f6c9fdac59670e7af0bf3d2`: CI run `47912366626` completed successfully. The verification job passed, including dependency audit, TypeScript, ESLint, full tests, production build and delivery manifest/SHA-256 verification.
+- Pages run `47912366863` completed successfully for build and artifact upload. The deploy job was skipped by the explicit `BILLION_PIN_ROLLOUT_APPROVED` owner gate; this was not a Production deployment.
+- `docs/LOCAL_BACKUP_ENCRYPTION_DESIGN_2026-12-07.md` now records the current CI evidence and clarifies that these automated checks do not prove physical-device recovery or encrypt primary operational IndexedDB/outbox data.
+- Browser QA remains evidenced by run `47909657877` on source commit `da3898959e8f016f07b2267bf22f23757fc527fd`; no later application-source change is represented by the documentation-only commits in this checkpoint sequence. Physical Android/iOS/Windows and assistive-technology acceptance remain open.
+- No staging restore, staging load test, three-physical-device acceptance, legal/accountant sign-off, MFA implementation, legacy RPC compatibility decision, alert-delivery test, or Production rollout is inferred from CI success.
+- No Production Worker, secret, route, binding, deployment, traffic allocation, or business data was changed.
