@@ -107,7 +107,7 @@ function isUsableDeviceKey(value: unknown): value is CryptoKey {
     key.type === 'secret' &&
     key.extractable === false &&
     key.algorithm?.name === 'AES-GCM' &&
-    key.algorithm?.length === 256 &&
+    (key.algorithm as AesKeyAlgorithm).length === 256 &&
     key.usages.includes('encrypt') &&
     key.usages.includes('decrypt')
   );
