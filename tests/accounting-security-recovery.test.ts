@@ -51,9 +51,9 @@ function test(name: string, fn: () => void | Promise<void>) {
 // Bank statement reconciliation must never start with synthetic transactions.
 test('Treasury bank reconciliation starts empty and keeps sample CSV as placeholder only', () => {
   const treasurySource = fs.readFileSync(path.join(process.cwd(), 'src/components/TreasuryView.tsx'), 'utf8');
-  assert.match(treasurySource, /const \\[bankCsvText, setBankCsvText\\] = useState\\(''\\);/);
-  assert.match(treasurySource, /placeholder="1405\\/08\\/22,کارمزد حواله ساتنا,0,18500000"/);
-  assert.doesNotMatch(treasurySource, /useState\\(\\s*'1405\\/08\\/18,واریز تسویه فاکتور فروش نخ/);
+  assert.ok(treasurySource.includes("const [bankCsvText, setBankCsvText] = useState('');"));
+  assert.ok(treasurySource.includes('placeholder="1405/08/22,کارمزد حواله ساتنا,0,18500000"'));
+  assert.ok(!treasurySource.includes("useState(\n    '1405/08/18,واریز تسویه فاکتور فروش نخ"));
 });
 
 // ============================================================================
