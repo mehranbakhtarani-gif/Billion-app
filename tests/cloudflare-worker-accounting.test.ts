@@ -310,9 +310,17 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     }
     const parsedUrl = new URL(url);
     const ownerFilter = parsedUrl.searchParams.get('owner_id') || '';
-    const ownerId = ownerFilter.startsWith('eq.') ? ownerFilter.slice(3) : '';
-    const record = ownerId ? workspaceAuthRecords.get(ownerId) : undefined;
-    return new Response(JSON.stringify(record ? [record] : []), { status: 200, headers: { 'content-type': 'application/json' } });
+    let matchingRecords: Record<string, unknown>[] = [];
+    if (ownerFilter.startsWith('eq.')) {
+      const record = workspaceAuthRecords.get(ownerFilter.slice(3));
+      if (record) matchingRecords = [record];
+    } else if (ownerFilter.startsWith('like.')) {
+      const prefix = ownerFilter.slice(5).replace(/\\*$/, '');
+      matchingRecords = [...workspaceAuthRecords.entries()]
+        .filter(([ownerId]) => ownerId.startsWith(prefix))
+        .map(([, record]) => record);
+    }
+    return new Response(JSON.stringify(matchingRecords), { status: 200, headers: { 'content-type': 'application/json' } });
   }
   if (url.includes('holoo_apex_workspace_extensions')) {
     return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
@@ -974,6 +982,51 @@ try {
     context,
   );
   assert.equal(legacySyncEmpty.status, 400, 'Legacy snapshot sync must recognize the authenticated session before payload validation');
+
+  const legacySnapshot = { vouchers: [], invoices: [], products: [], workspaceLabel: 'legacy-test' };
+  const legacySync = await worker.fetch(
+    request('/api/supabase/sync', 'POST', {
+      operationId: 'legacy-sync-0001',
+      deviceId: 'legacy-test-device',
+      deviceLabel: 'Legacy Test Device',
+      conflictPolicy: 'last_write_wins',
+      clientRevision: 0,
+      clientUpdatedAt: new Date().toISOString(),
+      companyName: 'Legacy Test Workspace',
+      fiscalYear: '1405',
+      voucherCount: 0,
+      invoiceCount: 0,
+      productCount: 0,
+      snapshotJson: JSON.stringify(legacySnapshot),
+    }, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacySync.status, 200, 'Legacy workspace session must complete a first snapshot sync');
+  const legacySyncBody = await legacySync.json() as { status?: string; serverRevision?: number };
+  assert.equal(legacySyncBody.status, 'synced');
+  assert.equal(legacySyncBody.serverRevision, 1);
+
+  const legacyPullAfterSync = await worker.fetch(
+    request('/api/supabase/pull', 'GET', undefined, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacyPullAfterSync.status, 200);
+  const legacyPulledBody = await legacyPullAfterSync.json() as { found?: boolean; snapshotJson?: string; revision?: number };
+  assert.equal(legacyPulledBody.found, true);
+  assert.equal(legacyPulledBody.revision, 1);
+  assert.deepEqual(JSON.parse(String(legacyPulledBody.snapshotJson)), legacySnapshot);
+
+  const legacyBackupsAfterSync = await worker.fetch(
+    request('/api/supabase/backups', 'GET', undefined, legacyLoginCookie),
+    env,
+    context,
+  );
+  assert.equal(legacyBackupsAfterSync.status, 200);
+  const legacyBackupsBody = await legacyBackupsAfterSync.json() as { backups?: Array<{ id?: string }> };
+  assert.equal(legacyBackupsBody.backups?.length, 1);
+  assert.match(String(legacyBackupsBody.backups?.[0]?.id), /^sbw_legacy_test__bak__/);
 
   // Existing Express installations may use an explicit SUPABASE_SESSION_SECRET.
   const explicitSessionSecret = 'legacy-explicit-session-secret-0123456789';
