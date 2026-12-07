@@ -71,7 +71,7 @@ test('new rolling snapshots are encrypted in IndexedDB and the synchronous close
   assert.ok(saveSource.includes('writeCloseSlotIfNotOlder(storedSnapshot)'));
   assert.ok(backupSource.includes('function writeCloseSlotIfNotOlder'));
   assert.ok(backupSource.includes('localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(snapshot))'));
-  assert.ok(saveSource.includes('store.put(storedSnapshot)'));
+  assert.ok(saveSource.includes('tx.objectStore(STORE_NAME).put(storedSnapshot)'));
   assert.ok(saveSource.includes('decoded.encryptionStatus === \'encrypted\''));
   assert.ok(!saveSource.includes('store.put(snapshot)'));
   assert.ok(!saveSource.includes('JSON.stringify(snapshot)'));
