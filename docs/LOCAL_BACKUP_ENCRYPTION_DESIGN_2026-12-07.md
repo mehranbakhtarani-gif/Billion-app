@@ -92,7 +92,7 @@ Apply the same envelope and read-back rules to `preUpdateBackups`, but preserve 
 
 ## Release gates
 
-- Keep the implementation behind a dedicated feature flag until migration, restore, and cross-browser tests pass.
+- Keep production rollout disabled by the existing owner-approval deployment gate until legacy migration, restore, and cross-browser tests pass; the code may be present on main, but no Production deployment is authorized by this design.
 - Do not use the Production Cloudflare Worker Preview for any auth, setup, sync, restore, or mutation validation.
 - Do not deploy to Production, change traffic splits, or modify Production secrets/bindings as part of this workstream.
 - Do not remove the plaintext warning until all eligible local backup and safety records are either encrypted and verified or clearly retained as legacy plaintext with a visible warning.
