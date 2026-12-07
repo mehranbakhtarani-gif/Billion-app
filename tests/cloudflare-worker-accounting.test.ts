@@ -19,6 +19,9 @@ assert.doesNotMatch(
 assert.match(persistentLimiterSource, /if \(!cfg\) return null;/);
 assert.match(persistentLimiterSource, /if \(!r\.ok\) return null;/);
 assert.match(persistentLimiterSource, /catch \{\s*return null;\s*\}/);
+assert.match(workerSource, /const ip = req\.headers\.get\('cf-connecting-ip'\) \|\| 'unknown';/);
+assert.match(workerSource, /`device-login:\$\{ip\}`/);
+assert.doesNotMatch(workerSource, /x-forwarded-for/);
 
 const origin = 'https://mehranbakhtarani-gif.github.io';
 const env = {
@@ -377,6 +380,10 @@ try {
   assert.equal(loginBody.deviceId, 'dev_test_0001');
   assert.equal(loginBody.deviceLabel, 'مهران');
   assert.ok(loginBody.sessionId, 'Server must issue a revocable sessionId');
+  const loginRateLimitCall = calls.find((call) => call.url.includes('/rpc/holoo_check_and_increment_rate_limit'));
+  assert.equal(loginRateLimitCall?.body?.p_rate_key, 'device-login:unknown');
+  assert.equal(loginRateLimitCall?.body?.p_max_attempts, 10);
+  assert.equal(loginRateLimitCall?.body?.p_window_seconds, 180);
   const setCookie = login.headers.get('set-cookie') || '';
   const cookie = setCookie.split(';')[0];
   assert.match(cookie, /^holoo_sb_session=sbd2\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
