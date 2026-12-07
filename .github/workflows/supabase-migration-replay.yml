@@ -43,7 +43,7 @@ jobs:
 
       - name: Start disposable local Supabase stack
         working-directory: .migration-replay
-        run: supabase start
+        run: supabase start --exclude rest,auth,realtime,storage,functions,studio,mail,analytics,pooler
 
       - name: Replay and verify all recorded migrations
         working-directory: .migration-replay
