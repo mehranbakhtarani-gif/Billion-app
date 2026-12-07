@@ -15,12 +15,12 @@
 
 | Check | Latest known run | Status |
 |---|---:|---|
-| CI (TypeScript, lint, tests, build, manifest) | `47859982314` on `a94bceef` | PASS |
-| GitHub Pages build/deploy | `47859982193` on `a94bceef` | PASS |
-| Supabase clean-room migration replay + SQL isolation/RBAC tests | `47859982221` | IN PROGRESS |
-| Cross-browser/responsive QA + compressed entry budget | `47860202120` | IN PROGRESS |
+| CI (TypeScript, lint, tests, build, dependency audit, manifest) | `47861816989` on `a79a93e9` | PASS |
+| GitHub Pages build/deploy | `47861817029` on `a79a93e9` | PASS |
+| Supabase clean-room replay + private-schema, restore and RBAC integration | `47860613100` on `02afe267` | PASS |
+| Cross-browser/responsive QA + 320 KiB gzip entry budget | `47861057535` on `3dbce68f` | PASS |
 
-The latest source changes after these successful CI/Pages runs are being revalidated. Do not treat earlier green runs as evidence for later commits.
+The browser and database runs were executed on earlier source commits; subsequent commits through `a79a93e9` were documentation-only. The latest CI and Pages checks passed on the current main commit.
 
 ## Six workstreams
 
@@ -35,9 +35,9 @@ The latest source changes after these successful CI/Pages runs are being revalid
 
 - Live Supabase history snapshot: 63 recorded migrations.
 - Repository: 27 tracked SQL migrations; normalized comparison found 18 exact matches and 9 current files that are changed/consolidated/superseded; 45 live entries have no one-to-one exact source file in the current migration directory.
-- Clean-room replay exposed a pre-history dependency: Production's `ensure_rls` DDL event trigger uses `public.rls_auto_enable()`, which the first recorded migration revokes but does not create.
-- The dependency is captured in `supabase/migration-history/prehistory-bootstrap.sql` as version `20261123001512`. The replay now consists of one bootstrap plus 63 archived live migrations (64 total).
-- A local `supabase db reset` successfully applied all 64 migrations. The current workflow is rerunning its version parser and synthetic isolation/RBAC integration checks. Do not replay this reconstruction against Production or rewrite live migration history.
+- Clean-room replay exposed two pre-history dependencies: Production's `ensure_rls` DDL event trigger uses `public.rls_auto_enable()`, and the forward-only ledger guard migration requires `public.holoo_apex_audit_log`, whose creation exists in legacy `supabase/schema.sql` but not in the 63-row migration archive.
+- The replay-only bootstrap captures the live event-trigger function, pinned search path, ACL and trigger tags, plus the exact legacy audit-table shape/index. It is versioned `20261123001512` in the isolated replay output and remains outside tracked Production migrations.
+- The clean-room run `47860613100` passed: one bootstrap plus all 63 archived live migrations (64 total), migration-version verification, private-schema isolation, synthetic restore, initial-device bootstrap, three-role RBAC matrix, batch idempotency and replay-mismatch checks. Do not replay this reconstruction against Production or rewrite live migration history.
 
 Details: [Migration lineage reconciliation](docs/MIGRATION_LINEAGE_RECONCILIATION_2026-12-07.md).
 
