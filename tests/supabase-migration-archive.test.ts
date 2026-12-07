@@ -49,6 +49,7 @@ try {
   assert.equal(fs.readFileSync(path.join(output, '20261123001512_legacy_rls_auto_enable_bootstrap.sql'), 'utf8'), bootstrap);
 
   const expected = archive.entries.find((entry) => entry.version === '20261207152712');
+  assert.ok(expected, 'expected live FK index migration is present in the archive');
   const reconstructed = fs.readFileSync(
     path.join(output, '20261207152712_20261207153000_billion_validation_restore_event_fk_indexes.sql'),
     'utf8',
