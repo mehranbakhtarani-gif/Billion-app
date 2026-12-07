@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T21:22:45.873Z",
+  "generatedAt": "2026-12-07T21:25:04.693Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -240,8 +240,8 @@
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
-      "bytes": 66773,
-      "sha256": "e6843e18938e3388e8cf334e706650868186315ea55516091888a23680877f98"
+      "bytes": 66960,
+      "sha256": "2c69cea081a8a721ca36399bf0767463820797152c70f95792dbef282011fe63"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
@@ -1155,8 +1155,8 @@
     },
     {
       "path": "src/lib/enterpriseAccounting.ts",
-      "bytes": 41255,
-      "sha256": "bf758f5c05ccd86b4eb811ade372355d5bf387089995f3cbca7b6a7fba7f4e84"
+      "bytes": 41314,
+      "sha256": "67c2de4d8f0f10b27188c8f0253b8e4d9e8f578ecc537d1ca1f833e45fc3c933"
     },
     {
       "path": "src/lib/enterpriseAuditRunner.ts",
@@ -1810,8 +1810,8 @@
     },
     {
       "path": "tests/statutory-export-gate.test.ts",
-      "bytes": 10146,
-      "sha256": "2dce7d8e9ffadc528df520ecbb74059e68e7e89b77881190513ac2655830d2b2"
+      "bytes": 10196,
+      "sha256": "40b2f110afb287ab7d3e5cb05beced3fb0edb940b22529e8655656f4b93deb2d"
     },
     {
       "path": "tests/supabase-cloud-snapshots.test.ts",
