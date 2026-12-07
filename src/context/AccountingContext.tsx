@@ -5111,7 +5111,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const removeLocalSnapshot = useCallback(
     async (snapshotId: string) => {
       if (!assertPermission('canDeleteRecords')) return;
-      await deleteLocalSnapshot(snapshotId);
+      try {
+        await deleteLocalSnapshot(snapshotId);
+      } catch {
+        showToast('حذف نسخه پشتیبان از حافظه داخلی ناموفق بود؛ فضای ذخیره‌سازی را بررسی کنید.', 'error');
+        return;
+      }
       const list = await listLocalSnapshots();
       setLocalSnapshots(list);
       showToast('نسخه پشتیبان انتخاب‌شده از حافظه داخلی دستگاه حذف شد.');
