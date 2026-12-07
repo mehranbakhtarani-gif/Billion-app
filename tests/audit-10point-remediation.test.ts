@@ -205,7 +205,7 @@ runCase('4. Tamin DSK & TTMS exports apply fiscal year 1404 vs 1405 statutory pa
   };
 
   const ttms1404 = buildTtmsSalaryCsv([emp], profile1404, 'فروردین ۱۴۰۴');
-  const ttms1405 = buildTtmsSalaryCsv([emp], profile1405, 'فروردین ۱۴۰۵');
+  const ttms1405 = buildTtmsSalaryCsv([emp], profile1405, 'آبان ۱۴۰۵');
   const dsk1405 = buildTaminDskFiles([emp], profile1405, 'فروردین ۱۴۰۵');
 
   // 1404 and 1405 have different monthly tax exemption thresholds (240M vs 400M IRR) -> different salary tax
