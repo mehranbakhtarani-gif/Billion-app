@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T18:20:02.865Z",
+  "generatedAt": "2026-12-07T18:22:06.339Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -975,8 +975,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 208093,
-      "sha256": "aaddd67830519bdc7de4adbcf79d8c9f464cf712f926a17dfab918075c2f240a"
+      "bytes": 208315,
+      "sha256": "64bfd3297d6b2af352deb8f40d7439be897fdc5b77262aff118599c37fd695f5"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -1200,8 +1200,8 @@
     },
     {
       "path": "src/lib/localBackup.ts",
-      "bytes": 15392,
-      "sha256": "f59faca35b0f2e1ea1bba8c9608eb03af5b85a1e9aee966b7ffa47ecb7d14ffa"
+      "bytes": 15824,
+      "sha256": "af2189377aa73cba0020e5a06ed354848670c908c86cf4956a48e29561ac4e39"
     },
     {
       "path": "src/lib/localFolderDexieDb.ts",
@@ -1700,8 +1700,8 @@
     },
     {
       "path": "tests/local-backup-persistence-integrity.test.ts",
-      "bytes": 6024,
-      "sha256": "bb77e072c31016a2d189c563b93ac423349b7d6e369bc0f8cd7bccc5df30a7b2"
+      "bytes": 6698,
+      "sha256": "3ad558819cab632fd8d1d1fd2c896eeccbeaf0afebbcba346a70075bf198631a"
     },
     {
       "path": "tests/local-llm-runtime.test.ts",
