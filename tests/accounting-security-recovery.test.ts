@@ -347,7 +347,7 @@ test('Accounting audit: Invalid invoice dates are surfaced in the date-integrity
   const dateCheck = audit.checks.find((check) => check.id === 'date-fiscal-period');
   assert.equal(dateCheck?.status, 'warning');
   assert.ok(dateCheck?.details.some((detail) => detail.includes(invoices[0].invoiceNumber)));
-  assert.ok(dateCheck?.relatedRefs.includes('inv_invalid_audit_date'));
+  assert.ok(dateCheck?.relatedRefs?.includes('inv_invalid_audit_date'));
 });
 
 test('Accounting: Multi-currency exact integer-IRR conversion preserves zero rounding drift', () => {
