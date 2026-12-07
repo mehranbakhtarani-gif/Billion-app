@@ -393,8 +393,9 @@ export function verifyLocalBackupIntegrity(
 }
 
 /**
- * Synchronous backup flush used on beforeunload / pagehide / visibilitychange so closing the app
- * on mobile, tablet, or desktop ALWAYS saves the latest complete snapshot into internal device storage.
+ * Asynchronously prepares the encrypted close-slot cache during normal runtime.
+ * Close handlers may attempt a final update, but only a previously completed ciphertext
+ * is guaranteed to remain if the browser terminates the page before Web Crypto finishes.
  */
 export async function saveSyncCloseSnapshot(params: {
   payloadJson: string;
@@ -490,22 +491,24 @@ export async function saveLocalSnapshot(params: {
       decoded.checksum256 === snapshot.checksum256
     );
 
-    // Retention cleanup is best-effort; it must not invalidate a snapshot already committed.
-    try {
-      const all = await listLocalSnapshotsRaw(db);
-      if (all.length > MAX_SNAPSHOTS) {
-        const toDelete = all.slice(MAX_SNAPSHOTS);
-        await new Promise<void>((resolve, reject) => {
-          const tx = db!.transaction(STORE_NAME, 'readwrite');
-          const store = tx.objectStore(STORE_NAME);
-          toDelete.forEach((item) => store.delete(item.id));
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error || new Error('Local backup retention failed'));
-          tx.onabort = () => reject(tx.error || new Error('Local backup retention aborted'));
-        });
+    // Retention cleanup is best-effort and runs only after encrypted read-back verification.
+    if (indexedDbSaved) {
+      try {
+        const all = await listLocalSnapshotsRaw(db);
+        if (all.length > MAX_SNAPSHOTS) {
+          const toDelete = all.slice(MAX_SNAPSHOTS);
+          await new Promise<void>((resolve, reject) => {
+            const tx = db!.transaction(STORE_NAME, 'readwrite');
+            const store = tx.objectStore(STORE_NAME);
+            toDelete.forEach((item) => store.delete(item.id));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error || new Error('Local backup retention failed'));
+            tx.onabort = () => reject(tx.error || new Error('Local backup retention aborted'));
+          });
+        }
+      } catch {
+        // Keep the successfully committed backup even if pruning older versions fails.
       }
-    } catch {
-      // Keep the successfully committed backup even if pruning older versions fails.
     }
   } catch {
     // A verified encrypted localStorage copy may still provide the fallback.
