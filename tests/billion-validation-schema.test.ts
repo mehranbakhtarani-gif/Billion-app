@@ -11,7 +11,7 @@ const sqlChecks = fs.readFileSync(
 );
 const worker = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
 const restoreEventIndexes = fs.readFileSync(
-  new URL('../supabase/migrations/20261207153000_billion_validation_restore_event_fk_indexes.sql', import.meta.url),
+  new URL('../supabase/migrations/20261207152712_billion_validation_restore_event_fk_indexes.sql', import.meta.url),
   'utf8',
 );
 
