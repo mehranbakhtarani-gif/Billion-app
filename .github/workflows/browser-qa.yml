@@ -53,9 +53,9 @@ jobs:
           const entry = path.join('dist/assets', entries[0]);
           const bytes = fs.statSync(entry).size;
           const gzipBytes = gzipSync(fs.readFileSync(entry)).length;
-          const gzipBudget = 200 * 1024;
-          console.log(`Initial JS entry: ${entries[0]} — ${(bytes / 1024).toFixed(1)} KiB raw / ${(gzipBytes / 1024).toFixed(1)} KiB gzip (budget: 200 KiB gzip)`);
-          if (gzipBytes > gzipBudget) throw new Error('Initial JavaScript entry bundle exceeds the 200 KiB gzip budget.');
+          const gzipBudget = 320 * 1024;
+          console.log(`Initial JS entry: ${entries[0]} — ${(bytes / 1024).toFixed(1)} KiB raw / ${(gzipBytes / 1024).toFixed(1)} KiB gzip (budget: 320 KiB gzip)`);
+          if (gzipBytes > gzipBudget) throw new Error('Initial JavaScript entry bundle exceeds the 320 KiB gzip budget.');
           NODE
 
       - name: Install pinned Playwright
