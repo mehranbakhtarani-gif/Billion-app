@@ -65,5 +65,26 @@ assert.ok(triggerAcl.includes('REVOKE EXECUTE ON FUNCTION public.holoo_enforce_b
 assert.ok(triggerAcl.includes('REVOKE EXECUTE ON FUNCTION public.holoo_guard_trusted_device_label_immutable() FROM PUBLIC, anon, authenticated'));
 assert.ok(definerHardening.includes("ALTER FUNCTION public.holoo_is_tenant_member(text)\n  SET search_path TO 'pg_catalog', 'public', 'pg_temp'"));
 
+for (const signature of [
+  'holoo_safe_reset_workspace(text, text, text)',
+  'holoo_apply_accounting_batch(text, text, uuid, text, jsonb)',
+  'holoo_apply_accounting_record_mutation(text, text, uuid, text, text, text, text, bigint, jsonb, text, bigint)',
+  'holoo_assert_device_collection_permission(text, text, text, text)',
+  'holoo_assert_device_workspace_role(text, text, text[])',
+  'holoo_check_and_increment_rate_limit(text, integer, integer)',
+  'holoo_create_workspace_snapshot(text, text, text, jsonb, text, integer, integer, integer, integer, integer)',
+  'holoo_enroll_trusted_device(text, text, text, text, text, text, text)',
+  'holoo_provision_workspace_bootstrap_grant(text, text, text, integer)',
+  'holoo_reserve_voucher_number(text, text, bigint, text, uuid, text)',
+  'holoo_reserve_voucher_number(text, text, bigint, text)',
+  'holoo_save_workspace_extensions(text, text, jsonb)',
+  'holoo_save_workspace_extensions(text, text, jsonb, bigint)',
+]) {
+  assert.ok(
+    definerHardening.includes(`ALTER FUNCTION public.${signature}\n  SET search_path TO 'pg_catalog', 'public', 'pg_temp'`),
+    `SECURITY DEFINER RPC must pin pg_catalog, public, pg_temp search_path: ${signature}`
+  );
+}
+
 
 console.log('PASS  Supabase accounting schema contract and Firebase auth cutover guards');
