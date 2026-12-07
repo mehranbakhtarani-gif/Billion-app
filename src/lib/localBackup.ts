@@ -576,8 +576,21 @@ export async function listLocalSnapshots(): Promise<LocalBackupSnapshotMeta[]> {
     const rows = await Promise.all(storedRows.map((row) => decodeStoredLocalSnapshot(row)));
 
     // Promote the latest close-slot snapshot only after encrypted persistence and read-back verification.
-    if (syncSnap && !rows.some((row) => row.id === syncSnap.id)) {
-      if (syncSnap.encryptionStatus !== 'unavailable' && verifyLocalBackupIntegrity(syncSnap).valid) {
+    if (syncSnap) {
+      const existingIndex = rows.findIndex((row) => row.id === syncSnap.id);
+      if (existingIndex >= 0) {
+        // A readable legacy fallback remains a recovery path if its IndexedDB shadow is undecryptable.
+        if (
+          syncSnap.encryptionStatus === 'legacy_plaintext' &&
+          rows[existingIndex].encryptionStatus === 'unavailable' &&
+          verifyLocalBackupIntegrity(syncSnap).valid
+        ) {
+          rows[existingIndex] = syncSnap;
+        }
+      } else if (
+        syncSnap.encryptionStatus !== 'unavailable' &&
+        verifyLocalBackupIntegrity(syncSnap).valid
+      ) {
         try {
           const encrypted = await encodeStoredLocalSnapshot(syncSnap);
           await new Promise<void>((resolve, reject) => {
