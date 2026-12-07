@@ -192,3 +192,6 @@ No Production approval is claimed while these gates remain open.
 - Sensitive metadata is encrypted in the rolling-snapshot envelope. The synchronous checksum remains an integrity check only; AES-GCM provides authenticity for encrypted local records.
 - Current HEAD: c32e33faed24cc2cb03d2db20b843ca5f3c4cd2b. CI run 1155 on commit 3807b369e81891e78c15acfdd3ff2d525cffd757 is queued; no successful CI result is claimed for the latest rolling-snapshot integration. Browser QA runs 57 and 58 ended with runner-level startup_failure; Pages run 648 also ended with startup_failure. No Production deployment occurred.
 - Remaining security scope: primary operational IndexedDB stores are still plaintext. Legacy local snapshots and safety snapshots remain plaintext until their restore/migration path succeeds. The existing privacy warnings remain.
+
+
+- Validation incident update: CI run 1156 (commit c523fe4fe6438603010ff6888d42c0bc90b78ca4), Browser QA run 58 (commit 5d2f00f14fd8ea3c8588e01174b61b5b720b424c), and Pages run 649 (commit c523fe4fe6438603010ff6888d42c0bc90b78ca4) ended with runner-level `startup_failure`; no test job ran. CI run 1155 on commit 3807b369e81891e78c15acfdd3ff2d525cffd757 remains queued. Treat current rolling-backup encryption changes as implemented but not yet CI/browser validated.
