@@ -1,0 +1,61 @@
+name: Browser and responsive UI QA
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "playwright.config.mjs"
+      - "tests/browser/**"
+      - ".github/workflows/browser-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Install pinned Playwright
+        run: npm install --no-save --package-lock=false @playwright/test@1.65.2
+
+      - name: Install Chromium, Firefox, WebKit and system dependencies
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Run cross-browser, mobile, tablet and three-context smoke tests
+        run: npx playwright test
+
+      - name: Upload browser traces and report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-qa-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
