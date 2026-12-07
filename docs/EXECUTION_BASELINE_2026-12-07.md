@@ -473,3 +473,12 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Regression tests cover the IP-only key, policy values, no forwarded-header trust, cleanup cutoff, and scheduled invocation.
 - CI run `47820436478` and GitHub Pages run `47820436568` both succeeded. This validates repository source only; it does not deploy the Worker or activate scheduled cleanup in Cloudflare.
 - Overall execution estimate remains **59% complete / 41% remaining**. Production Worker v30 parity, controlled Preview validation, live RBAC/restore tests, physical-device/browser QA, statutory review, commercial/legal decisions, and explicit release approval remain open.
+
+## Cloudflare Preview milestone (2026-12-07)
+
+- User-approved Preview `main-readonly-validation` deployed from current `main`; no separate Git branch created.
+- Preview created with `ignore_base_config=true`; no production Supabase URL/key, secrets, service bindings, Cron Triggers, or Production routes copied into the Preview.
+- Preview smoke test `GET /api/health`: HTTP 200, expected service JSON.
+- Production Worker remains v30 / version `fb4035b1-ca70-4dfb-bd26-d47144eef0ad`, deployment `02c1f2f6-4b7c-4f97-a642-a16b10e8b041`, 100% traffic. No Production code or traffic changed.
+- The Preview URL is public by default. Do not send credentials or real accounting data to it. Only a read-only health route was tested.
+- Overall execution estimate remains **59% complete / 41% remaining**. Preview upload and basic health smoke test do not close production parity, real-device QA, restore, statutory, legal, or release approval gates.
