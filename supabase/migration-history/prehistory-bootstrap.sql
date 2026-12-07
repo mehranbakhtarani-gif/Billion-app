@@ -56,3 +56,27 @@ CREATE EVENT TRIGGER ensure_rls
 ON ddl_command_end
 WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
 EXECUTE FUNCTION public.rls_auto_enable();
+
+
+-- This legacy audit table is still referenced by the forward-only ledger
+-- hardening migration, but its original CREATE TABLE is not in the 63-row
+-- migration history. Capture only this required baseline object, not the
+-- entire legacy V1 compatibility schema.
+CREATE TABLE IF NOT EXISTS public.holoo_apex_audit_log (
+  id bigserial primary key,
+  owner_id text not null,
+  device_id text not null default '',
+  device_label text not null default '',
+  action text not null,
+  conflict_policy text not null default 'last_write_wins',
+  client_revision bigint not null default 0,
+  server_revision bigint not null default 0,
+  outcome text not null,
+  details text,
+  created_at timestamptz not null default now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_holoo_apex_audit_owner_time
+  ON public.holoo_apex_audit_log (owner_id, created_at DESC);
+
+ALTER TABLE public.holoo_apex_audit_log ENABLE ROW LEVEL SECURITY;
