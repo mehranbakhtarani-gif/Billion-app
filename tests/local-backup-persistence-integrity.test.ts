@@ -152,6 +152,10 @@ test('new safety snapshots are encrypted at rest and legacy records remain reada
   assert.ok(saveSource.indexOf('getLocalBackupDeviceKey()') < saveSource.indexOf('getOrCreateLocalBackupDeviceKey()'));
   assert.ok(saveSource.includes('encryptLocalBackupPayload('));
   assert.ok(saveSource.includes('encryptedPayload'));
+  assert.ok(saveSource.includes('const verifiedRows = await listPreUpdateSafetyBackups()'));
+  assert.ok(saveSource.includes("verified.encryptionStatus === 'encrypted'"));
+  assert.ok(saveSource.includes('verified.snapshotJson === rec.snapshotJson'));
+  assert.ok(saveSource.includes('verified.sha256 === rec.sha256'));
   assert.ok(saveSource.includes('snapshotJson: rec.snapshotJson'));
   assert.ok(saveSource.includes('sha256: rec.sha256'));
   assert.ok(saveSource.includes('metadata: rec.metadata ?? null'));
