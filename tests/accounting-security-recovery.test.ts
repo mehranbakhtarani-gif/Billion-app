@@ -71,6 +71,12 @@ test('Security: Immutable Holoo ledgers reject TRUNCATE and revoke privileged mu
   assert.ok(migration.includes('ALTER FUNCTION public.holoo_reserve_voucher_number'));
   assert.ok(migration.includes('required_holoo_ledger_schema_missing'));
   assert.ok(migration.includes('required_holoo_function_missing'));
+  assert.ok(migration.includes('unexpected_holoo_function_security_contract'));
+  assert.ok(migration.includes('unexpected_holoo_function_acl'));
+  assert.ok(migration.includes('required_ledger_immutability_trigger_function_missing'));
+  assert.ok(migration.includes("p.prosecdef"));
+  assert.ok(migration.includes("p.proconfig @> ARRAY['search_path=public']"));
+  assert.ok(migration.includes("has_function_privilege('authenticated'"));
   assert.ok(migration.includes('Reconcile and apply the authoritative historical schema migrations'));
   for (const signature of [
     'public.holoo_safe_reset_workspace(text,text,text)',
