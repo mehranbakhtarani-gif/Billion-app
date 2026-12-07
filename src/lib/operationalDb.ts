@@ -1612,17 +1612,12 @@ export async function deletePreUpdateSafetyBackup(id: string): Promise<boolean> 
     await new Promise<void>((resolve, reject) => {
       const tx = db!.transaction(['preUpdateBackups'], 'readwrite');
       tx.objectStore('preUpdateBackups').delete(id);
+      // IndexedDB commits this delete atomically; an abort/error rolls it back.
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error || new Error('Safety backup deletion failed'));
       tx.onabort = () => reject(tx.error || new Error('Safety backup deletion aborted'));
     });
-    const checkTx = db.transaction(['preUpdateBackups'], 'readonly');
-    const remaining = await new Promise<boolean>((resolve, reject) => {
-      const request = checkTx.objectStore('preUpdateBackups').get(id);
-      request.onsuccess = () => resolve(Boolean(request.result));
-      request.onerror = () => reject(request.error);
-    });
-    return !remaining;
+    return true;
   } catch {
     return false;
   } finally {
