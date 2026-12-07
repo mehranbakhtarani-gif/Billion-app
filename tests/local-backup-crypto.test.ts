@@ -43,6 +43,18 @@ const run = async () => {
     /رمزگشایی پشتیبان محلی ناموفق بود/,
   );
   await assert.rejects(
+    () => decryptLocalBackupPayload(first, { ...context, schemaVersion: context.schemaVersion + 1 }, deviceKey),
+    /رمزگشایی پشتیبان محلی ناموفق بود/,
+  );
+  await assert.rejects(
+    () => decryptLocalBackupPayload(first, { ...context, createdAt: '2026-12-07T12:00:01.000Z' }, deviceKey),
+    /رمزگشایی پشتیبان محلی ناموفق بود/,
+  );
+  await assert.rejects(
+    () => encryptLocalBackupPayload('é'.repeat(9_000_001), context, deviceKey),
+    /محتوای پشتیبان محلی خالی یا بیش از حد بزرگ است/,
+  );
+  await assert.rejects(
     () => decryptLocalBackupPayload(first, context, { keyId: 'different-key-id-2026', key }),
     /رمزگشایی پشتیبان محلی ناموفق بود/,
   );
