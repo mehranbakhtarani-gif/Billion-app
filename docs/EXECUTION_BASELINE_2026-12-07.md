@@ -562,3 +562,13 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 
 - Emulated the CSS viewport reduction expected at 200% zoom for a 390×844 device (195×422) and the corresponding landscape viewport (422×195). Both probes showed no horizontal document overflow; the setup dialog remained vertically scrollable and all seven dialog buttons remained present in the rendered layout.
 - This is a viewport-emulation probe, not a substitute for testing the browser's actual 200% zoom control or OS-level text scaling.
+
+
+### Workspace auth-state upstream response hardening — 2026-12-07
+
+- Worker `GET /api/supabase/auth/state` now fails closed when Supabase returns malformed JSON or a non-array JSON payload. Both cases return HTTP 502 with `WORKSPACE_AUTH_STATE_INVALID_RESPONSE`; neither is misreported as an uninitialized workspace.
+- Added regression cases for malformed JSON and object-shaped JSON, alongside the existing valid-empty-array, invalid-workspace-ID, and method-not-allowed cases.
+- Worker commit: `9b7618eb977c13e8a01700abeb102fb95d38adcf`; test commit: `cb8d000a84665cd0c2721c6f0467da9220727c5d`.
+- CI run `47827630296` passed dependency audit, TypeScript, ESLint, full regression suite, production build, manifest refresh, and checksum verification. Pages run `47827630208` passed build and deployment.
+- Latest main HEAD after automatic manifest refresh should be re-read after documentation workflow completion before recording the final SHA.
+- Cloudflare Browser Rendering returned HTTP 429 and instructed a 39,059-second cooldown. No further Browser Rendering calls should be attempted before that cooldown expires.
