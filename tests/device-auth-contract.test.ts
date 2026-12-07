@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -70,6 +71,11 @@ assert.ok(client.includes('if (!/^\\d{6}$/.test(pin))'), 'Client must require ex
 assert.ok(app.includes('inputMode="numeric"') && app.includes('type="password"'), 'UI must use a masked numeric PIN input after device selection');
 const settingsView = fs.readFileSync(path.join(root, 'src/components/SettingsView.tsx'), 'utf8');
 assert.ok(settingsView.includes('dualCloud.loginWithDeviceAuth(selectedCloudDeviceLabel, sharedDevicePin)'), 'Settings login must also require the selected device and shared PIN');
+const pinGeneratorPath = path.join(root, 'scripts/create-shared-device-pin-verifier.mjs');
+execFileSync(process.execPath, ['--check', pinGeneratorPath], { stdio: 'pipe' });
+const pinGenerator = fs.readFileSync(pinGeneratorPath, 'utf8');
+assert.ok(pinGenerator.includes('process.stdin.setRawMode(true)') && pinGenerator.includes('scryptSync'), 'PIN verifier generator must use hidden terminal input and scrypt');
+assert.ok(!pinGenerator.includes('process.argv') && !pinGenerator.includes('process.env'), 'PIN generator must not accept PIN material from command arguments or environment variables');
 assert.ok(client.includes('Never replace a previously persisted wrapping key'), 'Recovery must never overwrite an existing device wrapping key');
 assert.ok(client.includes('if (existingEnv !== undefined)'), 'Existing encrypted device secrets must be handled as immutable recovery state');
 assert.ok(client.includes('findExistingProtectedTrustedDeviceCredentials'), 'Login must discover previously sealed credentials if localStorage device ID changed');
