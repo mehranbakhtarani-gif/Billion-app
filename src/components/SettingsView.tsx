@@ -1597,7 +1597,7 @@ export const SettingsView: React.FC<{
                   پشتیبان‌گیری خودکار در حافظه داخلی هنگام بستن برنامه (و پس از تغییرات)
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
-                  قبل از بسته شدن تب، خروج از اپلیکیشن موبایل/دسکتاپ یا پس از ثبت اسناد، آخرین نسخه کامل به‌طور خودکار در حافظه داخلی (IndexedDB + بافر خروجی) ذخیره می‌شود.
+                  پس از تغییرات، نسخه پشتیبان با کلید محلی دستگاه رمزگذاری می‌شود. هنگام خروج فقط آخرین نسخه رمزگذاری‌شده‌ای که آماده‌سازی آن کامل شده تضمین می‌شود؛ تغییرات بسیار تازه ممکن است در نسخه خروج نباشند.
                 </div>
               </div>
             </label>
@@ -1616,7 +1616,7 @@ export const SettingsView: React.FC<{
           aria-label="هشدار امنیتی نسخه‌های پشتیبان محلی"
           className="rounded-lg border border-amber-300/70 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2.5 text-[11px] leading-6 text-amber-900 dark:text-amber-200"
         >
-          هشدار حریم خصوصی: پشتیبان‌های خودکار داخلی و بافر خروجی این دستگاه در نسخه فعلی رمزنگاری مستقل در سطح برنامه ندارند. دسترسی به پروفایل مرورگر یا دستگاه می‌تواند محتوای آن‌ها را در معرض مشاهده قرار دهد. برای نگهداری امن فایل قابل انتقال، از خروجی پشتیبان رمزگذاری‌شده استفاده کنید.
+          پشتیبان‌های محلی جدید با AES-256-GCM و کلید غیرقابل‌استخراج همین دستگاه رمزگذاری می‌شوند؛ نسخه‌های قدیمی ممکن است تا زمان بازیابی و مهاجرت ایمن همچنان بدون رمزنگاری باشند. این حفاظت در برابر اجرای کد مخرب در مبدأ برنامه یا دسترسی فعال به نشست مرورگر نیست. جداول عملیاتی اصلی IndexedDB نیز خارج از دامنه این تغییر و همچنان بدون رمزنگاری مستقل برنامه هستند.
         </div>
 
         {/* Local Device Snapshots Table */}
@@ -1644,6 +1644,15 @@ export const SettingsView: React.FC<{
                   <tr key={snap.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <td className="py-2.5 px-3 font-code font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                       {toPersianDigits(snap.savedAtShamsi)}
+                      <span className="block mt-1 text-[10px] font-sans font-medium">
+                        {snap.encryptionStatus === 'encrypted'
+                          ? 'رمزگذاری‌شده روی دستگاه'
+                          : snap.encryptionStatus === 'legacy_plaintext'
+                            ? 'نسخه قدیمی؛ بدون رمزنگاری'
+                            : snap.encryptionStatus === 'unavailable'
+                              ? 'رمزگشایی در دسترس نیست'
+                              : 'وضعیت رمزنگاری نامشخص'}
+                      </span>
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <span
@@ -1678,7 +1687,9 @@ export const SettingsView: React.FC<{
                         <button
                           type="button"
                           onClick={() => void restoreFromLocalSnapshot(snap.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/50 rounded-md"
+                          disabled={snap.encryptionStatus === 'unavailable'}
+                          title={snap.encryptionStatus === 'unavailable' ? 'کلید یا محتوای رمزگذاری‌شده در دسترس نیست' : undefined}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/50 rounded-md disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <RefreshCw className="w-3 h-3" />
                           <span>بازیابی</span>
