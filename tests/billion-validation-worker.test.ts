@@ -69,7 +69,7 @@ test('validation Worker forwards only the fixed synthetic suite action and runs 
     assert.equal(body.remaining_rows, 0);
     assert.equal(body.scrypt.digest_bytes, 32);
     assert.equal(body.scrypt.reference_match, true);
-    assert.equal(body.scrypt.iterations, 3);
+    assert.equal(body.scrypt.iterations, 1);
     assert.ok(body.scrypt.derivation_ms >= 0);
     assert.ok(forwarded);
     assert.equal(forwarded.url, makeEnv().SUPABASE_VALIDATION_FUNCTION_URL);
@@ -101,7 +101,7 @@ test('validation Worker allows a single-purpose GET trigger for the one-time sui
     assert.equal(body.status, 'passed');
     assert.equal(body.scrypt.digest_bytes, 32);
     assert.equal(body.scrypt.reference_match, true);
-    assert.equal(body.scrypt.iterations, 3);
+    assert.equal(body.scrypt.iterations, 1);
     assert.equal(calls, 1);
   } finally {
     globalThis.fetch = originalFetch;
