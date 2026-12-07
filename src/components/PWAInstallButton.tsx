@@ -5,6 +5,50 @@ import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
+  const guideRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!showGuide) return;
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    const dialog = guideRef.current;
+    dialog?.querySelector<HTMLElement>('button:not([disabled])')?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setShowGuide(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      )).filter((element) => element.getAttribute('aria-hidden') !== 'true');
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [showGuide]);
 
   if (isInstalled) {
     return null;
@@ -33,9 +77,16 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
 
       {showGuide && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3 sm:p-4">
-          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+          <div
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pwa-install-guide-title"
+            ref={guideRef}
+            tabIndex={-1}
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 id="pwa-install-guide-title" className="text-base font-bold text-slate-900 dark:text-white">
                 نصب نسخه دسکتاپ و موبایل (PWA) هلو Apex
               </h3>
               <button
@@ -87,7 +138,7 @@ export const OfflineIndicator: React.FC<{ onOpenHealth?: () => void }> = ({ onOp
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-24 lg:bottom-4 right-3 left-3 sm:left-auto sm:right-4 sm:max-w-md z-[60] flex flex-wrap items-center gap-2.5 rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-lg no-print">
+    <div role="status" aria-live="polite" className="fixed bottom-24 lg:bottom-4 right-3 left-3 sm:left-auto sm:right-4 sm:max-w-md z-[60] flex flex-wrap items-center gap-2.5 rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-lg no-print">
       <WifiOff className="w-4 h-4 shrink-0" />
       <span>حالت کاملاً آفلاین فعال است — تمام ثبت‌ها روی حافظه دستگاه ذخیره می‌شوند.</span>
       {onOpenHealth && (
