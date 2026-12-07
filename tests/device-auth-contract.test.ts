@@ -56,6 +56,28 @@ assert.ok(worker.includes('verifySharedDeviceLoginPin') && worker.includes('SHAR
 assert.ok(worker.includes('scryptSync') && worker.includes('timingSafeEqual'), 'Worker PIN verifier must use scrypt and constant-time comparison');
 assert.ok(worker.includes('`shared-pin:${ip}`'), 'Worker PIN limiter must span workspace and device labels');
 
+// Signed sessions must be revalidated against live session and trusted-device rows on every request.
+const workerVerifyStart = worker.indexOf('const verifyDeviceToken = async');
+const workerVerifyEnd = worker.indexOf('const validateVoucherLinesCheck', workerVerifyStart);
+const workerVerifySource = worker.slice(workerVerifyStart, workerVerifyEnd);
+assert.ok(workerVerifySource.includes('holoo_apex_device_sessions'), 'Worker must look up the persisted device session');
+assert.ok(workerVerifySource.includes('sess.revoked_at'), 'Worker must reject revoked sessions');
+assert.ok(workerVerifySource.includes('sess.expires_at'), 'Worker must enforce the database session expiry');
+assert.ok(workerVerifySource.includes('sess.token_hash') && workerVerifySource.includes('tokenHash'), 'Worker must bind the database session to the exact signed token');
+assert.ok(workerVerifySource.includes("dev.status !== 'active'"), 'Worker must reject inactive or revoked trusted devices');
+assert.ok(workerVerifySource.includes('resolveDeviceRole(dev.role, d.label)'), 'Worker must resolve authorization from the live trusted-device role');
+
+const expressVerifyStart = server.indexOf('async function verifySignedDeviceToken');
+const expressVerifyEnd = server.indexOf('async function resolveSupabaseActor', expressVerifyStart);
+const expressVerifySource = server.slice(expressVerifyStart, expressVerifyEnd);
+assert.ok(expressVerifySource.includes('holoo_apex_device_sessions'), 'Express must look up the persisted device session');
+assert.ok(expressVerifySource.includes('sess.revoked_at'), 'Express must reject revoked sessions');
+assert.ok(expressVerifySource.includes('sess.expires_at'), 'Express must enforce the database session expiry');
+assert.ok(expressVerifySource.includes('sess.token_hash') && expressVerifySource.includes('tokenHash'), 'Express must bind the database session to the exact signed token');
+assert.ok(expressVerifySource.includes("dev.status !== 'active'"), 'Express must reject inactive or revoked trusted devices');
+assert.ok(expressVerifySource.includes('resolveDeviceRole(dev.role, d.label)'), 'Express must resolve authorization from the live trusted-device role');
+
+
 // 2. Migration 0011 security schema
 assert.ok(authMigration.includes('create table if not exists public.holoo_apex_trusted_devices'));
 assert.ok(authMigration.includes('create table if not exists public.holoo_apex_device_sessions'));
