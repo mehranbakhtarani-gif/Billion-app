@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 339,
+  "fileCount": 338,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -42,11 +42,6 @@
       "path": ".github/workflows/worker-preview-health.yml",
       "bytes": 863,
       "sha256": "904aea6789025d083c1f77239cb5b43bd734908be4738d022b1f4bd9fb87f7e9"
-    },
-    {
-      "path": ".github/workflows/worker-validation-smoke.yml",
-      "bytes": 2277,
-      "sha256": "ce6c826ac836b21081ff13165f4bd6e0791d4e7b39fa52f7cb104d1408d05899"
     },
     {
       "path": ".gitignore",
