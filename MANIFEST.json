@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T13:32:06.835Z",
+  "generatedAt": "2026-12-07T13:34:41.238Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -100,8 +100,8 @@
     },
     {
       "path": "RELEASE_READINESS.md",
-      "bytes": 12220,
-      "sha256": "cb2af79b69e2695e5d5ffd3b0a6a64c55da7580112fbc4298d64b38b8ce33cb3"
+      "bytes": 12064,
+      "sha256": "65e6c7b5f0a3d65079dffc7ffb29ce11b218f894d6b1765024d665d9d576a623"
     },
     {
       "path": "TEST_VERIFICATION_REPORT.md",
@@ -140,8 +140,8 @@
     },
     {
       "path": "docs/EXECUTION_BASELINE_2026-12-07.md",
-      "bytes": 80857,
-      "sha256": "36473fffd88b8abaaeea4c3f15953fee901502651f7ccca4da79cc04696165a4"
+      "bytes": 81143,
+      "sha256": "cfc3b978d1bbf5c27b5236d928544b831f28ee793919a057cd784a5a8aa68e98"
     },
     {
       "path": "docs/LOCAL_AI_ARCHITECTURE.md",
@@ -150,8 +150,8 @@
     },
     {
       "path": "docs/POST_MIGRATION_AUTH_AND_WORKER_PARITY_2026-12-07.md",
-      "bytes": 14019,
-      "sha256": "7d26dd0eed0cea07d8e595ab46d09714e247fa93281db9f1467d22c36d8b72c4"
+      "bytes": 16488,
+      "sha256": "4cfac39ef4351887ced02352320c522359d13e0ba38ed26e001b6b1dfcfb9863"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
