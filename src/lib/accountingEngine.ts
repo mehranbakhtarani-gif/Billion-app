@@ -1499,14 +1499,38 @@ export function calculateEmployeePayroll(
   const periodInsuranceCeiling = statutoryParams.insurableWageCeilingDailyIrr !== undefined
     ? mulQtyByIrr(periodDays, toExactIrr(statutoryParams.insurableWageCeilingDailyIrr))
     : mulDivRoundIrr(toExactIrr(statutoryParams.insurableWageCeilingIrr), periodDays, 30);
-  const insurableBase = Math.min(grossPay, periodInsuranceCeiling);
+  // Child/family allowance is excluded from the insured wage base; housing, food and overtime remain insurable.
+  const insurableWageBeforeCap = Math.max(0, subIrr(grossPay, childAllowance));
+  const insurableBase = Math.min(insurableWageBeforeCap, periodInsuranceCeiling);
   const employeeInsurance = mulQtyByIrr(statutoryParams.employeeInsuranceRate, insurableBase);
   const employerInsurance = mulQtyByIrr(statutoryParams.employerInsuranceRate, insurableBase);
 
-  // Per Iranian Direct Taxes Act (Art. 84 & 85 + annual Budget Law), compute progressive monthly tax
-  // on taxable salary base (deducting employee SSO share 2/7 exemption convention or configurable base —
-  // here deducting employee insurance share cleanly so total deductions never exceed grossPay).
-  const taxableIncome = Math.max(0, subIrr(grossPay, employeeInsurance));
+  // Budget 1405 circular 200/1405/59 treats approved housing, household-consumption and
+  // eligible child allowances as non-taxable within customary/statutory limits.
+  const exemptHousingAllowance = Math.min(
+    housingIrr,
+    toExactIrr(statutoryParams.monthlyHousingAllowanceTaxExemptionIrr ?? 0)
+  );
+  const exemptFoodAllowance = Math.min(
+    foodIrr,
+    toExactIrr(statutoryParams.monthlyFoodAllowanceTaxExemptionIrr ?? 0)
+  );
+  const eligibleChildren = emp.childAllowanceEligible === true
+    ? Math.max(0, emp.childrenCount || 0)
+    : 0;
+  const exemptChildAllowance = Math.min(
+    childAllowance,
+    mulQtyByIrr(
+      eligibleChildren,
+      toExactIrr(statutoryParams.childAllowanceTaxExemptionPerChildIrr ?? 0)
+    )
+  );
+  const taxExemptBenefits = addIrr(
+    exemptHousingAllowance,
+    exemptFoodAllowance,
+    exemptChildAllowance
+  );
+  const taxableIncome = Math.max(0, subIrr(subIrr(grossPay, taxExemptBenefits), employeeInsurance));
   const incomeTax = toExactIrr(
     calculateIranMonthlyPayrollTax(
       taxableIncome,
