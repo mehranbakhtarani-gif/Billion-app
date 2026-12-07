@@ -1977,15 +1977,22 @@ export default function App() {
                                   </div>
                                 </div>
                               )}
-                              <div dir="ltr">
-                                <input type="password" autoComplete="off" value={deviceEnrollmentCode}
-                                  onChange={(e) => setDeviceEnrollmentCode(e.target.value)}
-                                  placeholder="کد یک‌بارمصرف ثبت/جایگزینی دستگاه (در صورت نیاز)"
-                                  className="w-full px-2 py-1.5 text-[11px] font-code rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
-                              </div>
-                              {(lastActivationErrorCode === 'ENROLLMENT_CODE_REQUIRED' || lastActivationErrorCode === 'ENROLLMENT_GRANT_REQUIRED' || lastActivationErrorCode === 'ENROLLMENT_SECRET_NOT_CONFIGURED') && (
-                                <div className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold leading-5">ثبت یا جایگزینی دستگاه جدید همچنان به مجوز یک‌بارمصرف مدیر نیاز دارد؛ PIN مشترک جایگزین این مجوز نیست.</div>
-                              )}
+                              <details className="pt-1 border-t border-slate-200/70 dark:border-slate-800">
+                                <summary className="text-[10px] text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+                                  ثبت یا جایگزینی دستگاه جدید (نیازمند مجوز یک‌بارمصرف مدیر)
+                                </summary>
+                                <div className="space-y-1.5 pt-2">
+                                  <div dir="ltr">
+                                    <input type="password" autoComplete="off" value={deviceEnrollmentCode}
+                                      onChange={(e) => setDeviceEnrollmentCode(e.target.value)}
+                                      placeholder="کد یک‌بارمصرف ثبت/جایگزینی دستگاه"
+                                      className="w-full px-2 py-1.5 text-[11px] font-code rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+                                  </div>
+                                  {(lastActivationErrorCode === 'ENROLLMENT_CODE_REQUIRED' || lastActivationErrorCode === 'ENROLLMENT_GRANT_REQUIRED' || lastActivationErrorCode === 'ENROLLMENT_SECRET_NOT_CONFIGURED') && (
+                                    <div className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold leading-5">ثبت یا جایگزینی دستگاه جدید همچنان به مجوز یک‌بارمصرف مدیر نیاز دارد؛ PIN مشترک جایگزین این مجوز نیست.</div>
+                                  )}
+                                </div>
+                              </details>
                               <details className="pt-1 border-t border-slate-200/70 dark:border-slate-800">
                                 <summary className="text-[10px] text-slate-500 dark:text-slate-400 cursor-pointer select-none">
                                   ورود دستی با رمز فضای کاری (پیشرفته)
