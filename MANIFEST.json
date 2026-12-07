@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T13:45:11.128Z",
+  "generatedAt": "2026-12-07T13:46:50.940Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 328,
+  "fileCount": 329,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -140,8 +140,8 @@
     },
     {
       "path": "docs/EXECUTION_BASELINE_2026-12-07.md",
-      "bytes": 81143,
-      "sha256": "cfc3b978d1bbf5c27b5236d928544b831f28ee793919a057cd784a5a8aa68e98"
+      "bytes": 82067,
+      "sha256": "1057927042c756ea4080ce65433b170d9f949b6b40f3dbb0d6965dcbe8ffa0cb"
     },
     {
       "path": "docs/LOCAL_AI_ARCHITECTURE.md",
@@ -149,9 +149,14 @@
       "sha256": "7e21d3f5f231fc06a0a36d9b4f3171f6a2d03c3e5b61df4d948a8bae18047d8c"
     },
     {
+      "path": "docs/OPERATIONS_RUNBOOK.md",
+      "bytes": 8410,
+      "sha256": "5187685495d92cc988d664bfed55c6685a732bc9959d7d920eca30f0506a42da"
+    },
+    {
       "path": "docs/POST_MIGRATION_AUTH_AND_WORKER_PARITY_2026-12-07.md",
-      "bytes": 17847,
-      "sha256": "9aae9ba56eaecd564a5741a5a88da3e6ab98e55f7c739483ce41d4092bb255e8"
+      "bytes": 18872,
+      "sha256": "561f187cf9ddbd3735d4fad7dc7fc09edf81cf58e9b71c017bd3b6b6f2e03bbe"
     },
     {
       "path": "docs/SUPABASE_ACCOUNTING_DATA_MIGRATION.md",
