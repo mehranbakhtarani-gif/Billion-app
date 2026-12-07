@@ -217,7 +217,7 @@ export async function getOrCreateLocalBackupDeviceKey(): Promise<{ keyId: string
 
         const randomId = new Uint8Array(16);
         cryptoApi.getRandomValues(randomId);
-        const keyId = toBase64(randomId).replace(/[^A-Za-z0-9]/g, '').slice(0, 22);
+        const keyId = Array.from(randomId, (byte) => byte.toString(16).padStart(2, '0')).join('');
         store.add({
           id: DEVICE_KEY_RECORD_ID,
           keyId,
