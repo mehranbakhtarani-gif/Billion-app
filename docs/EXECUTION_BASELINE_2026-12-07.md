@@ -399,3 +399,11 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Static migration regression coverage and full CI passed on commit `499383174243f9c9cc256024357b0a75d72f2270`: CI run **47808012799** and Pages run **47808012885** both succeeded.
 - This is still a candidate forward migration only. It has not been applied to the live Supabase project; isolated migration execution and negative tests for UPDATE/DELETE/TRUNCATE are required before production rollout.
 
+
+
+### Stage 2 follow-up — SECURITY DEFINER search-path normalization
+
+- Fresh live catalog review counted 34 public SECURITY DEFINER functions. All 34 are executable by `service_role`; only the device-aware `billion_apply_record_batch` overload is executable by `authenticated`; none is executable by `anon`.
+- Fourteen functions had function-level `search_path=public` only (including the workspace reset RPC). The candidate migration now normalizes those functions to `pg_catalog, public, pg_temp`, keeping temporary objects last. The other functions already had `pg_temp` last, an empty pinned path, or explicit additional trusted schemas.
+- The migration remains forward-only and unapplied. Static tests assert the key ALTER FUNCTION statements; CI run **47808450292** and Pages run **47808450186** passed on test commit `c09fa2c343f84d0f38f2840bcb4126587e9bd120`.
+- This is defense-in-depth for server-only SECURITY DEFINER RPCs, not a claim that the authenticated batch RPC warning is closed. Negative authorization tests and isolated migration execution remain release gates.
