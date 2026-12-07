@@ -1,0 +1,291 @@
+/**
+ * Device-local encryption primitives for local backup artifacts.
+ *
+ * This module is intentionally not wired into persistence until the versioned
+ * migration and close-event cache are ready. The device key is non-extractable
+ * and stored separately from backup records; this is not protection against
+ * active same-origin script execution or a compromised browser profile.
+ */
+
+const KEY_DB_NAME = 'billion_local_backup_crypto_v1';
+const KEY_DB_VERSION = 1;
+const KEY_STORE = 'deviceKeys';
+const DEVICE_KEY_RECORD_ID = 'local-backup-device-key-v1';
+const ENVELOPE_FORMAT = 'billion-local-backup-encrypted';
+const ENVELOPE_VERSION = 1;
+const ALGORITHM = 'AES-256-GCM';
+
+export type LocalBackupRecordType = 'rolling_snapshot' | 'safety_snapshot';
+
+export interface LocalBackupCryptoContext {
+  recordId: string;
+  recordType: LocalBackupRecordType;
+  schemaVersion: number;
+  createdAt: string;
+}
+
+interface DeviceKeyRecord {
+  id: typeof DEVICE_KEY_RECORD_ID;
+  keyId: string;
+  key: CryptoKey;
+  createdAt: string;
+}
+
+interface LocalBackupEncryptedEnvelope {
+  format: typeof ENVELOPE_FORMAT;
+  version: typeof ENVELOPE_VERSION;
+  algorithm: typeof ALGORITHM;
+  keyId: string;
+  context: LocalBackupCryptoContext;
+  iv: string;
+  ciphertext: string;
+}
+
+function ensureCrypto(): Crypto {
+  if (!globalThis.crypto?.subtle || !globalThis.crypto.getRandomValues) {
+    throw new Error('رمزنگاری پشتیبان محلی در این مرورگر در دسترس نیست.');
+  }
+  return globalThis.crypto;
+}
+
+function validateContext(context: LocalBackupCryptoContext): void {
+  if (
+    !context ||
+    typeof context.recordId !== 'string' ||
+    context.recordId.length < 1 ||
+    context.recordId.length > 256 ||
+    (context.recordType !== 'rolling_snapshot' && context.recordType !== 'safety_snapshot') ||
+    !Number.isSafeInteger(context.schemaVersion) ||
+    context.schemaVersion < 1 ||
+    typeof context.createdAt !== 'string' ||
+    !Number.isFinite(Date.parse(context.createdAt))
+  ) {
+    throw new Error('زمینه رمزنگاری پشتیبان محلی نامعتبر است.');
+  }
+}
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer as ArrayBuffer;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function fromBase64(value: string): Uint8Array {
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+    throw new Error('Invalid base64 value.');
+  }
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function additionalData(context: LocalBackupCryptoContext): Uint8Array {
+  validateContext(context);
+  return new TextEncoder().encode(JSON.stringify([
+    ENVELOPE_FORMAT,
+    ENVELOPE_VERSION,
+    context.recordId,
+    context.recordType,
+    context.schemaVersion,
+    context.createdAt,
+  ]));
+}
+
+function isUsableDeviceKey(value: unknown): value is CryptoKey {
+  if (!value || typeof value !== 'object') return false;
+  const key = value as CryptoKey;
+  return (
+    key.type === 'secret' &&
+    key.extractable === false &&
+    key.algorithm?.name === 'AES-GCM' &&
+    key.algorithm?.length === 256 &&
+    key.usages.includes('encrypt') &&
+    key.usages.includes('decrypt')
+  );
+}
+
+function openKeyDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB برای نگهداری کلید دستگاه در دسترس نیست.'));
+      return;
+    }
+    const request = indexedDB.open(KEY_DB_NAME, KEY_DB_VERSION);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(KEY_STORE)) {
+        request.result.createObjectStore(KEY_STORE, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
+    request.onerror = () => reject(request.error || new Error('Opening local backup key store failed.'));
+    request.onblocked = () => reject(new Error('Local backup key store is blocked by another tab.'));
+  });
+}
+
+/**
+ * Creates one non-extractable AES-256-GCM key per browser installation.
+ * The read/write transaction serializes competing tabs; a losing tab uses
+ * the winner's key rather than persisting a second key.
+ */
+export async function getOrCreateLocalBackupDeviceKey(): Promise<{ keyId: string; key: CryptoKey }> {
+  const cryptoApi = ensureCrypto();
+  const candidate = await cryptoApi.subtle.generateKey(
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+  if (!isUsableDeviceKey(candidate)) {
+    throw new Error('کلید رمزنگاری دستگاه قابل استفاده یا غیرقابل‌استخراج نیست.');
+  }
+
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openKeyDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db!.transaction(KEY_STORE, 'readwrite');
+      const store = tx.objectStore(KEY_STORE);
+      const request = store.get(DEVICE_KEY_RECORD_ID);
+      let result: { keyId: string; key: CryptoKey } | null = null;
+      let operationError: Error | null = null;
+
+      request.onsuccess = () => {
+        const existing = request.result as DeviceKeyRecord | undefined;
+        if (existing) {
+          if (
+            typeof existing.keyId !== 'string' ||
+            existing.keyId.length < 16 ||
+            !isUsableDeviceKey(existing.key)
+          ) {
+            operationError = new Error('کلید رمزنگاری ذخیره‌شده دستگاه نامعتبر است؛ کلید جایگزین خودکار ساخته نشد.');
+            try { tx.abort(); } catch { /* transaction may already be aborting */ }
+            return;
+          }
+          result = { keyId: existing.keyId, key: existing.key };
+          return;
+        }
+
+        const randomId = new Uint8Array(16);
+        cryptoApi.getRandomValues(randomId);
+        const keyId = toBase64(randomId).replace(/[^A-Za-z0-9]/g, '').slice(0, 22);
+        store.add({
+          id: DEVICE_KEY_RECORD_ID,
+          keyId,
+          key: candidate,
+          createdAt: new Date().toISOString(),
+        } satisfies DeviceKeyRecord);
+        result = { keyId, key: candidate };
+      };
+      request.onerror = () => {
+        operationError = request.error || new Error('Reading local backup device key failed.');
+        try { tx.abort(); } catch { /* transaction may already be aborting */ }
+      };
+      tx.oncomplete = () => {
+        if (operationError) reject(operationError);
+        else if (result) resolve(result);
+        else reject(new Error('Local backup device key transaction completed without a key.'));
+      };
+      tx.onerror = () => reject(operationError || tx.error || new Error('Local backup device key transaction failed.'));
+      tx.onabort = () => reject(operationError || tx.error || new Error('Local backup device key transaction aborted.'));
+    });
+  } finally {
+    db?.close();
+  }
+}
+
+export function isEncryptedLocalBackupEnvelope(value: string): boolean {
+  try {
+    const envelope = JSON.parse(value) as Partial<LocalBackupEncryptedEnvelope>;
+    return (
+      envelope.format === ENVELOPE_FORMAT &&
+      envelope.version === ENVELOPE_VERSION &&
+      envelope.algorithm === ALGORITHM
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function encryptLocalBackupPayload(
+  plaintext: string,
+  context: LocalBackupCryptoContext,
+  deviceKey: { keyId: string; key: CryptoKey },
+): Promise<string> {
+  if (typeof plaintext !== 'string' || plaintext.length === 0 || plaintext.length > 16_000_000) {
+    throw new Error('محتوای پشتیبان محلی خالی یا بیش از حد بزرگ است.');
+  }
+  validateContext(context);
+  if (!deviceKey || typeof deviceKey.keyId !== 'string' || deviceKey.keyId.length < 16 || !isUsableDeviceKey(deviceKey.key)) {
+    throw new Error('کلید رمزنگاری پشتیبان محلی نامعتبر است.');
+  }
+
+  const cryptoApi = ensureCrypto();
+  const iv = cryptoApi.getRandomValues(new Uint8Array(12));
+  const ciphertext = await cryptoApi.subtle.encrypt(
+    { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: toArrayBuffer(additionalData(context)), tagLength: 128 },
+    deviceKey.key,
+    toArrayBuffer(new TextEncoder().encode(plaintext)),
+  );
+  const envelope: LocalBackupEncryptedEnvelope = {
+    format: ENVELOPE_FORMAT,
+    version: ENVELOPE_VERSION,
+    algorithm: ALGORITHM,
+    keyId: deviceKey.keyId,
+    context,
+    iv: toBase64(iv),
+    ciphertext: toBase64(new Uint8Array(ciphertext)),
+  };
+  return JSON.stringify(envelope);
+}
+
+export async function decryptLocalBackupPayload(
+  envelopeText: string,
+  expectedContext: LocalBackupCryptoContext,
+  deviceKey: { keyId: string; key: CryptoKey },
+): Promise<string> {
+  try {
+    if (typeof envelopeText !== 'string' || envelopeText.length > 24_000_000) throw new Error('Invalid envelope size.');
+    validateContext(expectedContext);
+    const envelope = JSON.parse(envelopeText) as Partial<LocalBackupEncryptedEnvelope>;
+    if (
+      envelope.format !== ENVELOPE_FORMAT ||
+      envelope.version !== ENVELOPE_VERSION ||
+      envelope.algorithm !== ALGORITHM ||
+      typeof envelope.keyId !== 'string' ||
+      envelope.keyId !== deviceKey.keyId ||
+      !envelope.context ||
+      envelope.context.recordId !== expectedContext.recordId ||
+      envelope.context.recordType !== expectedContext.recordType ||
+      envelope.context.schemaVersion !== expectedContext.schemaVersion ||
+      envelope.context.createdAt !== expectedContext.createdAt ||
+      typeof envelope.iv !== 'string' ||
+      typeof envelope.ciphertext !== 'string' ||
+      !isUsableDeviceKey(deviceKey.key)
+    ) {
+      throw new Error('Invalid envelope metadata.');
+    }
+
+    const iv = fromBase64(envelope.iv);
+    const ciphertext = fromBase64(envelope.ciphertext);
+    if (iv.length !== 12 || ciphertext.length < 16) throw new Error('Invalid encrypted payload.');
+    const plaintext = await ensureCrypto().subtle.decrypt(
+      { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: toArrayBuffer(additionalData(expectedContext)), tagLength: 128 },
+      deviceKey.key,
+      toArrayBuffer(ciphertext),
+    );
+    return new TextDecoder().decode(plaintext);
+  } catch {
+    throw new Error('رمزگشایی پشتیبان محلی ناموفق بود؛ کلید، زمینه یا محتوای ذخیره‌شده معتبر نیست.');
+  }
+}
