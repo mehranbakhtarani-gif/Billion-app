@@ -54,7 +54,7 @@ const invoice = {
   invoiceNumber: 'INV-001',
   invoiceType: 'sale',
   date: '1405/01/01',
-  status: 'permanent',
+  status: 'issued',
   partyId: 'synthetic-party',
   partyName: 'Synthetic Buyer',
   warehouse: 'Synthetic Warehouse',
