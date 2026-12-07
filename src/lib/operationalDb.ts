@@ -1489,8 +1489,17 @@ export async function savePreUpdateSafetyBackup(
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error('Safety backup transaction aborted'));
     });
+    const verifiedRows = await listPreUpdateSafetyBackups();
+    const verified = verifiedRows.find((item) => item.id === rec.id);
+    const persistedAndVerified = Boolean(
+      verified &&
+      verified.encryptionStatus === 'encrypted' &&
+      verified.snapshotJson === rec.snapshotJson &&
+      verified.sha256 === rec.sha256
+    );
     db.close();
-    return true;
+    db = null;
+    return persistedAndVerified;
   } catch {
     try { db?.close(); } catch { /* ignore */ }
     return false;
