@@ -160,8 +160,9 @@ export function buildSnapshotObject(params: {
 }
 
 /**
- * Verifies a local or exported backup snapshot for JSON corruption, checksum tampering,
- * prototype pollution keys, and presence of essential accounting collections.
+ * Verifies a local snapshot for accidental JSON corruption, a deterministic fingerprint mismatch,
+ * prototype-pollution keys, and essential accounting collections. This synchronous fingerprint
+ * is NOT a cryptographic MAC; use the AES-256-GCM encrypted export for tamper-resistant backups.
  */
 export function verifyLocalBackupIntegrity(
   snapshot: Pick<LocalBackupSnapshot, 'payloadJson' | 'checksum256' | 'voucherCount'>
