@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T11:51:10.411Z",
+  "generatedAt": "2026-12-07T11:52:53.254Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1070,8 +1070,8 @@
     },
     {
       "path": "src/lib/inventoryCostingEngine.ts",
-      "bytes": 44940,
-      "sha256": "5ce889e81b18a77ba812927f2791e4bb6c09a58c6b6c75ed73b95ba46ac2b056"
+      "bytes": 45768,
+      "sha256": "3c1e99c697455f1427bf3cc759c4874dbe680dfb391085ca53cecabac2d25977"
     },
     {
       "path": "src/lib/invoiceSettings.ts",
@@ -1415,8 +1415,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 72546,
-      "sha256": "1c485c2df0ac7e1bc1c6e90de5f98a84c1918e0bdfd203e6ff328385ea33d617"
+      "bytes": 73611,
+      "sha256": "a5d34b425ba1087d8acc9f32f8c09270c2086921a98ffe84c15a2499bcc78191"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
