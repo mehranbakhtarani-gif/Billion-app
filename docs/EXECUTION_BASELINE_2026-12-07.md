@@ -181,3 +181,26 @@ Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification a
 | **Overall across all six workstreams** | **58%** |
 
 These are execution estimates, not certification scores. Production release remains **NOT APPROVED** until the external and live-environment gates above are closed.
+
+
+## Stage 2 — live Supabase privilege and migration catalog deep dive
+
+Read-only catalog verification after the earlier RLS review:
+
+- The 11 live-only migration versions are:
+  - `20261206204221` `20261206000100_billion_audit_logs_append_only`
+  - `20261206204223` `20261206000110_billion_rbac_operator_admin_only`
+  - `20261206204226` `20261206000120_billion_member_role_enforcement`
+  - `20261206204228` `20261207000130_billion_prevent_member_finance_manager_escalation`
+  - `20261206230140` `billion_least_privilege_table_grants`
+  - `20261206230947` `billion_enforce_rpc_only_writes`
+  - `20261206231221` `billion_device_sequence_rpc_only`
+  - `20261206232012` `billion_three_user_limit`
+  - `20261206232753` `billion_password_only_identity`
+  - `20261206232940` `billion_password_auth_throttle`
+  - `20261206233325` `billion_password_only_enrollment_guard`
+- For the five `billion_*` application tables, `authenticated` has SELECT only; no direct INSERT/UPDATE/DELETE grants were found. `billion_company_invites` has no authenticated table grant. The private schema and its pepper/throttle/bootstrap tables have no USAGE/SELECT access for anon or authenticated; password-identity and password-throttle RPCs are executable only by service_role.
+- The two-argument `billion_apply_record_batch(uuid,jsonb)` wrapper is SECURITY INVOKER, requires exactly one active device for the authenticated user, and delegates to the device-aware five-argument RPC. The five-argument SECURITY DEFINER RPC checks membership, active device, per-device sequence, and record-type/operation RBAC via `billion_can_write_record`. The authenticated EXECUTE grant on this five-argument RPC remains a manual security-review item, not an automatic finding of exploitability.
+- Function definitions and live ACLs were inspected read-only. No SQL was applied and no secret/pepper value was selected or exposed.
+
+This improves confidence in the live privilege posture, but does **not** solve migration reproducibility: catalog definitions are not a substitute for the original, ordered migration source. Do not synthesize and apply migration files without a complete object-by-object diff and a clean disposable-branch replay.
