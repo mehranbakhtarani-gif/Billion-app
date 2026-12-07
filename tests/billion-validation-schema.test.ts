@@ -10,6 +10,10 @@ const sqlChecks = fs.readFileSync(
   'utf8',
 );
 const worker = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
+const restoreEventIndexes = fs.readFileSync(
+  new URL('../supabase/migrations/20261207153000_billion_validation_restore_event_fk_indexes.sql', import.meta.url),
+  'utf8',
+);
 
 assert.match(migration, /create schema if not exists billion_validation/i);
 assert.match(migration, /revoke all on schema billion_validation from public, anon, authenticated, service_role/i);
@@ -30,3 +34,6 @@ assert.match(sqlChecks, /rollback;/i);
 assert.doesNotMatch(worker, /billion_validation/, 'Production Worker must not target the private synthetic schema');
 assert.doesNotMatch(worker, /SUPABASE_SCHEMA/, 'No unreviewed runtime schema override may be enabled');
 console.log('Billion private validation schema contract: PASS');
+
+assert.match(restoreEventIndexes, /on billion_validation\\.restore_events \\(workspace_id, snapshot_id\\)/i);
+console.log('Billion private validation restore-event FK index contract: PASS');
