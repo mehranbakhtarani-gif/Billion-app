@@ -436,12 +436,12 @@ Full CI passed on source commit `93577d427ae4f94f43c9bbe6807ae6fc28b43400`: npm 
 
 ## Payroll tax circular effective-date remediation — 2026-12-08
 
-A further review found that circular 200/1405/59 expressly replaces the previous interpretation **from its issue date, 1405/07/27**. The earlier implementation applied the new per-benefit exemptions to all 1405 months. That was too broad: circular 200/1403/39 had previously used an aggregate “customary limit” ratio (11.7% for the referenced period), not the current per-item exemption caps.
+A further review found that circular 200/1405/59 expressly replaces the previous interpretation **from its issue date, 1405/07/27**. The earlier implementation applied the new per-benefit exemptions to all 1405 months. That was too broad: circular 200/1403/39 had previously used an aggregate “customary limit” ratio (11.7% for 1402 and earlier, with the 1405 ratio not established here), not the current per-item exemption caps.
 
 Implemented on `main`:
 - `calculateEmployeePayroll` now accepts an explicit benefit-exemption proration factor and defaults to zero (fail closed) when the period's legal treatment is not established.
 - TTMS export resolves Persian/Latin month labels and Persian/Arabic numerals.
-- For 1405 Farvardin through Shahrivar, TTMS export is blocked because the prior aggregate 11.7% treatment is not modelled or reconciled at employer-wide level.
+- For 1405 Farvardin through Shahrivar, TTMS export is blocked because the prior aggregate customary-limit treatment is not modelled or reconciled at employer-wide level.
 - Mehr 1405 TTMS export is blocked because the circular took effect on day 27 and the treatment of a full monthly payroll versus only post-issuance days needs accountant confirmation. No 4/30 or full-month assumption is silently made.
 - Aban onward applies the 1405 per-benefit caps to TTMS payroll tax calculation. Other fiscal years retain zero automatic benefit exemption unless a separately reviewed rule is provided.
 - DSK social-insurance export is unaffected by this tax-period gate; its insured-wage calculation still includes the 1405 marriage allowance and excludes eligible child allowance.
