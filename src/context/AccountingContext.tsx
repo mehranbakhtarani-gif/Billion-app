@@ -102,6 +102,7 @@ import {
   getOrCreateDeviceId,
   listLocalSnapshots,
   loadLocalSnapshotRecord,
+  migrateLegacyLocalSnapshot,
   verifyLocalBackupIntegrity,
   LocalBackupSnapshotMeta,
   readSyncCloseSnapshot,
@@ -4999,7 +5000,18 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         );
         return false;
       }
-      return restoreBackupJsonSafely(selected.payloadJson);
+      const restored = await restoreBackupJsonSafely(selected.payloadJson);
+      if (!restored) return false;
+      if (selected.encryptionStatus === 'legacy_plaintext') {
+        const migrated = await migrateLegacyLocalSnapshot(snapshotId);
+        showToast(
+          migrated
+            ? 'نسخه پشتیبان بازیابی شد و نسخه قدیمی نیز با رمزنگاری جدید تأیید شد.'
+            : 'بازیابی انجام شد؛ نسخه پشتیبان قدیمی هنوز بدون رمزنگاری باقی مانده و باید بعداً مهاجرت شود.',
+          migrated ? 'success' : 'warning'
+        );
+      }
+      return true;
     },
     [restoreBackupJsonSafely, showToast]
   );
