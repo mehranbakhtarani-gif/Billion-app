@@ -649,7 +649,48 @@ A fresh read-only call to the connected Supabase project's migration inventory r
 Comparison results:
 - **4 exact version-prefix matches** between live migration versions and checked-in filenames: `20261205203000`, `20261205221804`, `20261207144208`, and `20261207152712`.
 - **19 additional name-level candidates** exist, but their live version IDs differ from the checked-in filename prefixes. Name similarity is not proof that SQL definitions are equivalent or replay-safe.
-- **39 live migration rows** have neither an exact version-prefix match nor an obvious filename/name candidate in the current directory.
+- **40 live migration rows** have neither an exact version-prefix match nor an obvious filename/name candidate in the current directory. Their current inventory identifiers are:
+
+- `20261123001513` — `billion_core_schema_secure_enrollment`
+- `20261123001517` — `billion_inventory_lots_fifo_records`
+- `20261123001518` — `billion_device_aware_operation_log`
+- `20261123001546` — `billion_harden_enrollment_rpc`
+- `20261123001607` — `billion_invoker_rls_accounting_writes`
+- `20261123021751` — `add_holoo_apex_device_pairing`
+- `20261123194915` — `holoo_apex_event_engine_foundation`
+- `20261123200919` — `holoo_apex_pull_complete_transactions`
+- `20261123202540` — `holoo_apex_sequence_conflict_resolution`
+- `20261123202731` — `holoo_apex_sequence_resolution_retry_safety`
+- `20261123202959` — `holoo_apex_keep_local_conflict_audit`
+- `20261123203020` — `holoo_apex_keep_local_conflict_audit`
+- `20261123203737` — `holoo_apex_document_number_leases`
+- `20261123205318` — `holoo_apex_fifo_layer_validation`
+- `20261123205907` — `holoo_apex_normalized_ledger`
+- `20261123205927` — `holoo_apex_normalized_ledger`
+- `20261123205958` — `holoo_apex_ledger_read_api`
+- `20261123210620` — `holoo_apex_server_invoice_posting_validation`
+- `20261123210712` — `holoo_apex_fifo_source_cost_verification`
+- `20261123210927` — `holoo_apex_fifo_receipt_layer_verification`
+- `20261123211613` — `holoo_apex_purchase_return_fifo_carrying_value_guard`
+- `20261123212308` — `holoo_apex_fifo_full_replay_validation`
+- `20261123223813` — `holoo_apex_device_pairing_registry`
+- `20261123225756` — `holoo_apex_event_idempotency_identity`
+- `20261129214027` — `device_bound_authentication`
+- `20261201060651` — `202612010013_advisor_fk_indexes_and_deny_policy`
+- `20261201061513` — `202612010014_server_side_invoice_return_integrity`
+- `20261201063029` — `202612010015_server_side_nonnegative_inventory`
+- `20261201143144` — `trusted_device_enrollment_codes`
+- `20261206204221` — `20261206000100_billion_audit_logs_append_only`
+- `20261206204223` — `20261206000110_billion_rbac_operator_admin_only`
+- `20261206204226` — `20261206000120_billion_member_role_enforcement`
+- `20261206204228` — `20261207000130_billion_prevent_member_finance_manager_escalation`
+- `20261206230140` — `billion_least_privilege_table_grants`
+- `20261206230947` — `billion_enforce_rpc_only_writes`
+- `20261206231221` — `billion_device_sequence_rpc_only`
+- `20261206232012` — `billion_three_user_limit`
+- `20261206232753` — `billion_password_only_identity`
+- `20261206232940` — `billion_password_auth_throttle`
+- `20261206233325` — `billion_password_only_enrollment_guard`
 - The 27 checked-in SQL files therefore do not constitute a verified replayable representation of the 63-row live history. The directory also contains files whose versions/names do not directly map to a live row; each requires definition-level reconciliation.
 
 This inventory operation only read migration metadata and repository filenames. It did not retrieve SQL definitions from the database, modify migration history, apply DDL, create a development branch, or touch production data. No missing SQL was reconstructed from migration names. Next safe step is to recover original migration source artifacts from the authoritative deployment history/CI artifacts or an owner-controlled source archive, then compare each definition with the current live schema before adding any migration files. Do not use `db push`, `apply_migration`, branch rebase, or guessed replacement migrations until that reconciliation is reviewed.
