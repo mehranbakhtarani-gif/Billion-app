@@ -11,7 +11,7 @@
 
 ## آخرین وضعیت ممیزی — ۱۴۰۵/۰۹/۱۶ (۲۰۲۶-۱۲-۰۷)
 
-<badge>تکمیل دامنه امن ممیزی: ۱۰۰٪</badge>
+**تکمیل دامنه امن ممیزی: ۱۰۰٪**
 
 - آزمون یکپارچه واقعی Worker جداگانه Cloudflare → Supabase Edge Function → RPC محدود دیتابیس → schema خصوصی synthetic با پاسخ HTTP 200 موفق شد.
 - نقش `billion_validation_executor` فقط نقش اجرایی بدون امکان Login است؛ `BYPASSRLS`، دسترسی مستقیم به جداول حسابداری، ساخت دیتابیس و ساخت نقش ندارد. RPC با `search_path` ثابت فقط برای `service_role` قابل اجراست.
