@@ -2650,7 +2650,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
               {employees.some((employee) => employee.active && employee.childrenCount > 0) && (
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
                   <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">احراز استحقاق حق اولاد</div>
-                  <p className="text-[11px] leading-5 text-slate-500">حق اولاد فقط برای کارکنانی محاسبه می‌شود که شرایط قانونی و مدارک مربوط به ماده ۸۶ توسط حسابدار احراز شده باشد.</p>
+                  <p className="text-[11px] leading-5 text-slate-500">حق اولاد فقط برای کارکنانی محاسبه می‌شود که شرایط استحقاق طبق مقررات جاری و مدارک معتبر توسط حسابدار احراز شده باشد؛ ماده ۸۶ قدیمی بدون بررسی اصلاحات بعدی مبنا قرار نمی‌گیرد.</p>
                   {employees.filter((employee) => employee.active && employee.childrenCount > 0).map((employee) => (
                     <label key={employee.id} className="flex items-center justify-between gap-3 text-xs">
                       <span>{employee.fullName} · {toPersianDigits(employee.childrenCount)} فرزند</span>
