@@ -111,7 +111,7 @@ import {
   setAutoBackupOnClosePref,
 } from '../lib/localBackup';
 import { planPeriodReopening } from '../lib/accountingIntegrityEngine';
-import { calculateStatutoryVatIrr } from '../lib/iranStatutoryParams';
+import { assertStatutoryParamsVerified, calculateStatutoryVatIrr, getStatutoryParamsForYear } from '../lib/iranStatutoryParams';
 import { computeSnapshotSha256Hex } from '../lib/offlineFirstCore';
 import { loadOfflineOutbox } from '../lib/dualCloudSync';
 import {
@@ -2731,6 +2731,15 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!assertPermission('canCreateVoucher') || !assertPermission('canFinalizeVoucher')) return;
       const activeEmps = employees.filter((e) => e.active);
       if (activeEmps.length === 0) return;
+      try {
+        assertStatutoryParamsVerified(
+          getStatutoryParamsForYear(profile.fiscalYear || '1405', profile.statutoryParamsByYear),
+          'ثبت سند حقوق و دستمزد',
+        );
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'پارامترهای قانونی حقوق تأیید نشده‌اند.', 'error');
+        return;
+      }
       const calcs = activeEmps.map((emp) =>
         calculateEmployeePayroll(emp, profile.fiscalYear, profile.statutoryParamsByYear)
       );
