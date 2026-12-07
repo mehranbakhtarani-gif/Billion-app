@@ -69,8 +69,45 @@ function localSnapshotCryptoContext(snapshot: LocalBackupSnapshot) {
   };
 }
 
+async function getLocalSnapshotDeviceKeyForWrite(): Promise<{ keyId: string; key: CryptoKey }> {
+  try {
+    return await getLocalBackupDeviceKey();
+  } catch {
+    let localStorageInspected = false;
+    let indexedDbInspected = false;
+    let encryptedRecordExists = false;
+    try {
+      const raw = localStorage.getItem(LAST_CLOSE_KEY);
+      localStorageInspected = true;
+      if (raw) {
+        const parsed = JSON.parse(raw) as { encryptedPayload?: unknown };
+        encryptedRecordExists = typeof parsed.encryptedPayload === 'string';
+      }
+    } catch {
+      localStorageInspected = false;
+    }
+
+    let db: IDBDatabase | null = null;
+    try {
+      db = await openBackupDb();
+      const rows = await listLocalSnapshotsRaw(db);
+      indexedDbInspected = true;
+      encryptedRecordExists = encryptedRecordExists || rows.some((row) => typeof row.encryptedPayload === 'string');
+    } catch {
+      indexedDbInspected = false;
+    } finally {
+      db?.close();
+    }
+
+    if (!localStorageInspected || !indexedDbInspected || encryptedRecordExists) {
+      throw new Error('کلید پشتیبان‌های رمزگذاری‌شده موجود نیست؛ ایجاد کلید جایگزین خودکار مجاز نیست.');
+    }
+    return getOrCreateLocalBackupDeviceKey();
+  }
+}
+
 async function encodeStoredLocalSnapshot(snapshot: LocalBackupSnapshot): Promise<StoredLocalBackupSnapshot> {
-  const deviceKey = await getOrCreateLocalBackupDeviceKey();
+  const deviceKey = await getLocalSnapshotDeviceKeyForWrite();
   const encryptedPayload = await encryptLocalBackupPayload(
     JSON.stringify({ payloadJson: snapshot.payloadJson, checksum256: snapshot.checksum256 ?? '' }),
     localSnapshotCryptoContext(snapshot),
