@@ -2771,8 +2771,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
                 }
                 const party = parties.find((p) => p.id === inv.partyId);
                 const json = buildMoadianInvoiceJson(inv, profile, party);
-                downloadTextFile(`Moadian-${inv.invoiceNumber}.json`, json, 'application/json;charset=utf-8');
-                showToast(`فایل JSON سامانه مودیان فاکتور ${inv.invoiceNumber} دریافت شد.`);
+                downloadTextFile(`Moadian-DRAFT-${inv.invoiceNumber}.json`, json, 'application/json;charset=utf-8');
+                showToast(`پیش‌نویس JSON مودیان فاکتور ${inv.invoiceNumber} دریافت شد؛ برای ارسال معتبر نیست.`, 'warning');
                 } catch (error) {
                   showToast(error instanceof Error ? error.message : 'ساخت خروجی مودیان ناموفق بود.', 'error');
                 }
