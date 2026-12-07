@@ -327,3 +327,15 @@ The push triggered by commit `db748dcd2d43a8aa38aeff7242152817ff4c271e` complete
 - The automated manifest refresh subsequently advanced `main` to `4cc535fab6ba2a9a5581818b647221dbc3a1bba9`. This is a delivery-metadata commit; the tested application source is the parent commit above.
 
 This closes the CI validation gate for this targeted report-filter correction. It does not constitute a full accounting-report reconciliation or production release approval. Remaining report work includes cross-checking report totals against ledger postings, reversals, opening/closing entries, and fiscal-period boundaries using representative fixtures.
+
+
+## Stage 1 — fiscal-year report date integrity follow-up (2026-12-07)
+
+- Extended strict Jalali date validation from voucher-based reports to invoice-derived product profitability, invoice profitability, and VAT summary reports. When a fiscal year is selected, records with missing, short, or impossible Jalali dates are excluded from these reports.
+- Year-end closing now fails closed when a voucher carrying the selected fiscal-year prefix has an impossible Jalali date. It does not silently omit the malformed voucher and proceed with closing.
+- Regression coverage includes a valid invoice date, missing date, short year token, impossible date (1405/12/31), and a year-end close rejection for an impossible fiscal-year voucher.
+- CI run 47804666785 passed on test commit e40480ef2ab24a5900dc88ef5bda61e39f22e669; TypeScript, ESLint, full regression suite, production build, dependency audit, and delivery checksum verification succeeded.
+- GitHub Pages run 47804666720 completed successfully on the same commit.
+- Automated delivery metadata refresh advanced main to 20c6ae299324dcfd3f6c0703a035f298aae6e399 after the tested source commit.
+
+This closes the targeted fiscal-year date-integrity code/CI gate. It does not establish full ledger-to-report reconciliation, statutory acceptance, or production readiness. Remaining accounting validation includes opening/closing carry-forward, reversals, cash-flow classification, VAT-to-ledger reconciliation, and representative multi-year fixtures.
