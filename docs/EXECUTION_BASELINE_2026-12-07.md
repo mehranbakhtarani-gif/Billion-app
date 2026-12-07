@@ -415,3 +415,11 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - The preflight validates all 14 target RPC signatures against the expected live catalog contract: each exists, is `SECURITY DEFINER`, has the current `search_path=public`, and is executable by `service_role` only (not `anon` or `authenticated`). A read-only live catalog query confirmed all 14 signatures and ACLs.
 - Static regression coverage now checks all 14 signatures and preflight guard conditions. Full CI run **47809828847** passed; Pages run **47809828788** passed. Automated delivery-manifest refresh advanced `main` to `da0730f84b4b67a349afa08b6434463ab972738d`.
 - This preflight intentionally does not make the repository migration history replay-complete: the historical live schema still has 28 tables without direct CREATE TABLE definitions in the checked-in SQL. It prevents partial execution when prerequisites are missing, but authoritative migration recovery and isolated PostgreSQL execution remain mandatory. No production schema or grants were changed.
+
+
+## Stage 1 and 5 follow-up — balance-sheet presentation and statutory VAT label (2026-12-07)
+
+- Corrected `computeBalanceSheet`: every debit-balance liability account is now reclassified to assets instead of being presented as a negative liability. The VAT input account `30302` retains its specific recoverable-credit label; other debit balances (e.g. supplier advances) are labeled as advances/debit balances.
+- Added a balanced-voucher regression test for supplier advances, asserting asset classification, no negative liability presentation, and exact Assets = Liabilities + Equity balance.
+- Removed the fixed `10%` suffix from the seeded sales-VAT account title. Statutory VAT is configured by fiscal year and must not be represented by a hardcoded chart-of-accounts label.
+- CI run **47810247126** and Pages run **47810247121** both passed on commit `adfcdb24ae0f974a8db80048edbd09fe489c451c`. No live database, production financial data, or deployed services were changed.
