@@ -77,6 +77,27 @@ test('validation Worker forwards only the fixed synthetic suite action and runs 
   }
 });
 
+test('validation Worker allows a single-purpose GET trigger for the one-time suite', async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (_url, init) => {
+    calls += 1;
+    assert.equal(init.method, 'POST');
+    assert.deepEqual(JSON.parse(init.body), { action: 'run_suite' });
+    return Response.json({ status: 'passed', checks: ['one-time-token'], remaining_rows: 0 });
+  };
+  try {
+    const response = await worker.fetch(new Request('https://validation.example/validate'), makeEnv());
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.status, 'passed');
+    assert.equal(body.scrypt.digest_bytes, 32);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('validation Worker does not disclose upstream errors', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => Response.json({ status: 'failed', error: 'sensitive database detail' }, { status: 500 });
