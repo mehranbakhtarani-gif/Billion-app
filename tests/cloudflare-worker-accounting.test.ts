@@ -1016,7 +1016,14 @@ try {
   const legacyPulledBody = await legacyPullAfterSync.json() as { found?: boolean; snapshotJson?: string; revision?: number };
   assert.equal(legacyPulledBody.found, true);
   assert.equal(legacyPulledBody.revision, 1);
-  assert.deepEqual(JSON.parse(String(legacyPulledBody.snapshotJson)), legacySnapshot);
+  const legacyPulledSnapshot = JSON.parse(String(legacyPulledBody.snapshotJson)) as Record<string, unknown>;
+  assert.deepEqual({
+    vouchers: legacyPulledSnapshot.vouchers,
+    invoices: legacyPulledSnapshot.invoices,
+    products: legacyPulledSnapshot.products,
+    workspaceLabel: legacyPulledSnapshot.workspaceLabel,
+  }, legacySnapshot);
+  assert.equal((legacyPulledSnapshot._syncMeta as { lastOperationId?: string })?.lastOperationId, 'legacy-sync-0001');
 
   const legacyBackupsAfterSync = await worker.fetch(
     request('/api/supabase/backups', 'GET', undefined, legacyLoginCookie),
