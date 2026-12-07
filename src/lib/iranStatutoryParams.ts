@@ -22,7 +22,7 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     verificationStatus: 'provisional_needs_confirmation',
     requiresUserVerification: true,
     verificationNote:
-      'نرخ مالیات حقوق پلکانی و ارزش افزوده ۱۰٪ بر اساس قانون بودجه ۱۴۰۴ تنظیم شده است. سقف بیمه بر مبنای ۷ برابر حداقل مزد روزانه و حق اولاد بر مبنای ۳ برابر حداقل مزد روزانه محاسبه شده‌اند؛ شرایط استحقاق هر کارمند همچنان باید جداگانه احراز شود.',
+      'نرخ‌های بودجه ۱۴۰۴ و سقف بیمه به‌صورت پیش‌فرض ثبت شده‌اند. برای سال ۱۴۰۴ معافیت مالیاتی مسکن، اقلام مصرفی و حق اولاد در این موتور به‌طور خودکار اعمال نمی‌شود؛ حسابدار باید مبنای همان سال را جداگانه بررسی و مقادیر قابل اعمال را ثبت کند. شرایط استحقاق حق اولاد نیز باید احراز شود.',
     vatRate: 0.1,
     monthlyTaxExemptionIrr: 240_000_000, // 24 میلیون تومان ماهانه (288 میلیون تومان سالانه)
     monthlyTaxBrackets: [
@@ -37,6 +37,9 @@ export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParam
     insurableWageCeilingIrr: 727_367_760, // ۷ × ۳,۴۶۳,۶۵۶ ریال حداقل مزد روزانه × ۳۰ روز
     insurableWageCeilingDailyIrr: 24_245_592,
     childAllowancePerChildIrr: 10_390_968, // ۳ برابر حداقل مزد روزانه ۱۴۰۴ — قابل ویرایش مطابق مصوبه شورای عالی کار
+    monthlyHousingAllowanceTaxExemptionIrr: 0,
+    monthlyFoodAllowanceTaxExemptionIrr: 0,
+    childAllowanceTaxExemptionPerChildIrr: 0,
     overtimeMultiplier: 1.4, // ماده ۵۹ قانون کار
     monthlyWorkingHoursBase: 220, // مبنای ساعات کار ماهانه قانون کار
   },
