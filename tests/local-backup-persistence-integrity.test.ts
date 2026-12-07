@@ -25,7 +25,7 @@ test('local snapshot is reported successful only after IndexedDB or verified loc
   const source = backupSource.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.ok(source.includes('let fallbackSaved = false'));
-  assert.ok(source.includes('persisted.id === snap.id'));
+  assert.ok(source.includes('persisted.id === snapshot.id'));
   assert.ok(source.includes('let indexedDbSaved = false'));
   assert.ok(source.includes('indexedDbSaved = true'));
   assert.ok(source.includes('if (!indexedDbSaved && !fallbackSaved) return null;'));
@@ -38,7 +38,9 @@ test('local snapshot listing closes IndexedDB on success and failure and handles
   const source = backupSource.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.ok(source.includes('let db: IDBDatabase | null = null'));
-  assert.ok(source.includes('tx.onabort = () => resolve()'));
+  assert.ok(source.includes('decodeStoredLocalSnapshot(row)'));
+  assert.ok(source.includes('tx.onabort = () => reject'));
+  assert.ok(source.includes('finally {\n    db?.close();'));
   assert.ok(source.includes('finally {\n    db?.close();'));
 });
 
@@ -46,16 +48,66 @@ test('retention cleanup failure does not invalidate an already committed backup'
   const start = backupSource.indexOf('export async function saveLocalSnapshot');
   const end = backupSource.indexOf('function listLocalSnapshotsRaw', start);
   const source = backupSource.slice(start, end);
-  assert.ok(source.includes('// Retention cleanup is best-effort; it must not invalidate a snapshot already committed.'));
-  assert.ok(source.indexOf('indexedDbSaved = true') < source.indexOf('// Retention cleanup is best-effort'));
+  assert.ok(source.includes('// Retention cleanup is best-effort and runs only after encrypted read-back verification.'));
+  assert.ok(source.includes('if (indexedDbSaved)'));
+  assert.ok(source.indexOf('indexedDbSaved = Boolean') < source.indexOf('// Retention cleanup is best-effort'));
 });
 
 test('local snapshot settings disclose that automatic device backups are not application-encrypted', () => {
   const settingsSource = fs.readFileSync(path.join(root, 'src/components/SettingsView.tsx'), 'utf8');
   assert.ok(settingsSource.includes('هشدار حریم خصوصی'));
-  assert.ok(settingsSource.includes('پشتیبان‌های خودکار داخلی و بافر خروجی'));
-  assert.ok(settingsSource.includes('رمزنگاری مستقل در سطح برنامه ندارند'));
-  assert.ok(settingsSource.includes('خروجی پشتیبان رمزگذاری‌شده'));
+  assert.ok(settingsSource.includes('پشتیبان‌های محلی جدید با AES-256-GCM'));
+  assert.ok(settingsSource.includes('نسخه‌های قدیمی ممکن است'));
+  assert.ok(settingsSource.includes('جداول عملیاتی اصلی IndexedDB نیز خارج از دامنه این تغییر'));
+});
+
+test('new rolling snapshots are encrypted in IndexedDB and the synchronous close cache', () => {
+  const saveStart = backupSource.indexOf('export async function saveLocalSnapshot');
+  const saveEnd = backupSource.indexOf('function listLocalSnapshotsRaw', saveStart);
+  const saveSource = backupSource.slice(saveStart, saveEnd);
+  const decodeStart = backupSource.indexOf('async function decodeStoredLocalSnapshot');
+  const decodeEnd = backupSource.indexOf('async function getStoredLocalSnapshot', decodeStart);
+  const decodeSource = backupSource.slice(decodeStart, decodeEnd);
+  assert.ok(saveSource.includes('encodeStoredLocalSnapshot(snapshot)'));
+  assert.ok(saveSource.includes('localStorage.setItem(LAST_CLOSE_KEY, JSON.stringify(storedSnapshot))'));
+  assert.ok(saveSource.includes('store.put(storedSnapshot)'));
+  assert.ok(saveSource.includes('decoded.encryptionStatus === \'encrypted\''));
+  assert.ok(!saveSource.includes('store.put(snapshot)'));
+  assert.ok(!saveSource.includes('JSON.stringify(snapshot)'));
+  assert.ok(decodeSource.includes('decryptLocalBackupPayload('));
+  assert.ok(decodeSource.includes("encryptionStatus: 'legacy_plaintext'"));
+  assert.ok(decodeSource.includes("encryptionStatus: 'unavailable'"));
+  assert.ok(backupSource.includes('export async function readSyncCloseSnapshot()'));
+  assert.ok(backupSource.includes('export async function migrateLegacyLocalSnapshot'));
+  assert.ok(backupSource.includes('getLocalSnapshotDeviceKeyForWrite'));
+  assert.ok(backupSource.includes('encryptedRecordExists'));
+});
+
+test('close handlers never write plaintext and startup awaits encrypted fallback hydration', () => {
+  const closeStart = contextSource.indexOf('const handleBeforeClose');
+  const closeEnd = contextSource.indexOf('const handleVisibilityChange', closeStart);
+  const closeSource = contextSource.slice(closeStart, closeEnd);
+  assert.ok(closeSource.includes('void saveLocalSnapshot({'));
+  assert.ok(!closeSource.includes('saveSyncCloseSnapshot'));
+  const hydrateStart = contextSource.indexOf('const hydrateFallbackLocal');
+  const hydrateEnd = contextSource.indexOf('// Primary Local Operational Database Hydration', hydrateStart);
+  const hydrateSource = contextSource.slice(hydrateStart, hydrateEnd);
+  assert.ok(hydrateSource.includes('const hydrateFallbackLocal = async () =>'));
+  assert.ok(hydrateSource.includes('await readSyncCloseSnapshot()'));
+  assert.ok(contextSource.includes('await hydrateFallbackLocal()'));
+});
+
+test('legacy rolling snapshots migrate only after encrypted read-back verifies exact plaintext', () => {
+  const start = backupSource.indexOf('export async function migrateLegacyLocalSnapshot');
+  const end = backupSource.indexOf('export async function loadLocalSnapshotPayload', start);
+  const source = backupSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(source.includes("snapshot.encryptionStatus !== 'legacy_plaintext'"));
+  assert.ok(source.includes('encodeStoredLocalSnapshot(snapshot)'));
+  assert.ok(source.includes('decoded.encryptionStatus !== \'encrypted\''));
+  assert.ok(source.includes('decoded.payloadJson !== snapshot.payloadJson'));
+  assert.ok(source.includes('decoded.checksum256 !== snapshot.checksum256'));
+  assert.ok(source.includes('fallbackReadBack.encryptionStatus !== \'encrypted\''));
 });
 
 test('safety backup inventory closes IndexedDB after successful and failed reads', () => {
@@ -118,7 +170,9 @@ test('local snapshot deletion propagates storage failures instead of reporting a
   assert.ok(source.includes('tx.onerror = () => reject'));
   assert.ok(source.includes('tx.onabort = () => reject'));
   assert.ok(source.includes('let fallbackRemovalFailed = false'));
-  assert.ok(source.includes('fallbackRemovalFailed = readSyncCloseSnapshot()?.id === snapshotId'));
+  assert.ok(source.includes('const stored = JSON.parse(raw) as { id?: unknown }'));
+  assert.ok(source.includes("stored?.id === snapshotId"));
+  assert.ok(source.includes("remaining = localStorage.getItem(LAST_CLOSE_KEY)"));
   assert.ok(source.includes('if (fallbackRemovalFailed || databaseDeletionFailed)'));
   assert.ok(source.indexOf('if (fallbackRemovalFailed || databaseDeletionFailed)') > source.indexOf('finally {\n    db?.close();'));
   assert.ok(!source.includes('catch {\n    // ignore\n  }'));
