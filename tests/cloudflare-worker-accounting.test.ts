@@ -1072,7 +1072,14 @@ try {
   assert.equal(legacyBackupRestoreBody.found, true);
   assert.equal(legacyBackupRestoreBody.backupId, legacyBackupId);
   assert.equal(legacyBackupRestoreBody.revision, 1);
-  assert.deepEqual(JSON.parse(String(legacyBackupRestoreBody.snapshotJson)), JSON.parse(JSON.stringify(legacySnapshot)));
+  const restoredLegacySnapshot = JSON.parse(String(legacyBackupRestoreBody.snapshotJson)) as Record<string, unknown>;
+  assert.deepEqual({
+    vouchers: restoredLegacySnapshot.vouchers,
+    invoices: restoredLegacySnapshot.invoices,
+    products: restoredLegacySnapshot.products,
+    workspaceLabel: restoredLegacySnapshot.workspaceLabel,
+  }, legacySnapshot);
+  assert.equal((restoredLegacySnapshot._syncMeta as { lastOperationId?: string })?.lastOperationId, 'legacy-sync-0001');
 
   const legacyForeignBackupRestore = await worker.fetch(
     request('/api/supabase/pull?backupId=sbw_other_workspace__bak__1700000000000_1', 'GET', undefined, legacyLoginCookie),
