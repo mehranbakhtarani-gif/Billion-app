@@ -1,21 +1,25 @@
 # Six-workstream audit status — 2026-12-07
 
-## Decision
+## Decision and progress
 
-**Overall release decision: NOT PRODUCTION READY.** Repository hardening, clean-room migration reconstruction, statutory export safeguards, privacy controls, and automated browser/database tests have advanced. Several external/legal/physical acceptance gates remain open. No Production approval is issued.
+**Overall release decision: NOT PRODUCTION READY.**
 
-All source changes are committed directly to `main` in `mehranbakhtarani-gif/Billion-app`. The Production Cloudflare Worker and its traffic allocation have not been changed. No Production setup/login/sync/restore POST or destructive business-data test was run.
+- Estimated completion of remote engineering work (repository changes, automated tests and isolated integrations): **92%**.
+- Estimated Production readiness: **65%**. This is a gate-based engineering estimate, not a measured score.
+- Remaining work depends on physical devices, owner decisions, accountant/legal sign-off and official tax sandbox access. These cannot be honestly marked complete by code changes alone.
+
+All source changes are committed directly to `main` in `mehranbakhtarani-gif/Billion-app`. Production Cloudflare routing and traffic allocation were not changed. No Production setup/login/sync/restore POST or destructive business-data test was run.
 
 ## Workstream status
 
 | # | Workstream | Completed evidence | Remaining gate |
 |---|---|---|---|
 | 1 | Accounting, tax and financial controls | Integer-safe money paths, ledger guards, append-only audit controls and sync/restore regressions remain in place. 1404/1405 insurance daily ceilings and 30-day values were corrected. Payroll uses actual period days, DSK exports capped insurable base, and child allowance requires explicit per-employee eligibility. Payroll posting and statutory exports fail closed until accountant sign-off. | Qualified Iranian accountant must approve annual tax/insurance parameters, taxability of allowances, child-allowance entitlement rules, payroll file formats, fiscal close, voucher reversals and ledger/report reconciliation. |
-| 2 | Security, RBAC and data integrity | 42/42 previously audited public tables had RLS enabled. Private `billion_validation` schema has FORCE RLS on six tables and no API-role grants. Worker RPCs are service-role-only. Local integration SQL passed: bootstrap grant, three synthetic device roles, permission denials, batch idempotency, replay mismatch and private-schema isolation all passed on run `47860613100`. | One legacy authenticated SECURITY DEFINER RPC warning remains intentionally visible. Supabase MFA factors are zero and no app MFA challenge/aal2 flow was found. Legacy RPC compatibility and MFA policy require owner decision. |
-| 3 | Performance and reliability | Playwright browser QA passed on run `47861057535` across Chromium, Firefox, WebKit, mobile/tablet/desktop viewports and three isolated browser contexts. Dashboard is lazy-loaded; the compressed initial-entry budget (320 KiB gzip) passed. | No representative large-ledger, sync-latency, memory, storage-quota or reconnect benchmarks on target hardware. |
-| 4 | UI/UX and PWA | RTL Persian PWA and responsive UI are present. Browser smoke automation passed application boot, uncaught-runtime checks, horizontal-overflow checks and the DOM-content-load budget on run `47861057535`. Settings includes statutory review/sign-off and encrypted backup controls. | Physical Android/iOS/Windows acceptance, keyboard/screen-reader/contrast/reduced-motion audit and detailed usability review remain open. |
-| 5 | Privacy, legal and support | Internal privacy data map, legal release checklist and support incident runbook added. Manual backup exports now use PBKDF2-SHA-256 (310,000 iterations) + AES-256-GCM; legacy plaintext import requires explicit warning/confirmation. | No published privacy notice, terms, DPA, subprocessor register, retention/deletion policy, support contact or SLA exists. Local IndexedDB/localStorage snapshots remain unencrypted at application layer. Legal/privacy counsel and support owner must sign off. |
-| 6 | Commercial release and operations | Production canary and rollback allocation were re-read and left unchanged. CI passed on run `47861448509`; GitHub Pages deployed successfully on run `47861448228`; clean-room replay and synthetic DB/RBAC checks passed on run `47860613100`. | Physical three-device acceptance, isolated live auth/scrypt/restore, domestic network/TURN, attachment storage, recovery drill, monitoring/rollback rehearsal, Moadian certification and final business-owner authorization remain open. |
+| 2 | Security, RBAC and data integrity | 42/42 previously audited public tables had RLS enabled. Private `billion_validation` schema has FORCE RLS on six tables and no API-role grants. Local integration SQL passed bootstrap, three synthetic device roles, permission denials, batch idempotency, replay mismatch and private-schema isolation (run `47860613100`). A separate Cloudflare validation Worker → Supabase Edge Function → restricted database executor run passed scrypt reference and synthetic restore isolation (run `47862909599`). | One legacy authenticated SECURITY DEFINER RPC warning remains intentionally visible. MFA factors are zero and no app MFA challenge/aal2 flow was found. Legacy RPC compatibility and MFA policy require owner decision. |
+| 3 | Performance and reliability | Playwright browser QA passed on run `47861057535` across Chromium, Firefox, WebKit, mobile/tablet/desktop viewports and three isolated browser contexts. Initial JavaScript entry was 298.9 KiB gzip against a 320 KiB budget. PWA precache is approximately 10.5 MiB. | No representative large-ledger, sync-latency, memory, storage-quota or reconnect benchmarks on target hardware. |
+| 4 | UI/UX and PWA | RTL Persian PWA and responsive UI are present. Browser smoke passed application boot, uncaught-runtime checks, horizontal-overflow checks and the DOM-content-load budget. Settings includes statutory review/sign-off and encrypted backup controls. | Physical Android/iOS/Windows acceptance, keyboard/screen-reader/contrast/reduced-motion audit and detailed usability review remain open. |
+| 5 | Privacy, legal and support | Internal privacy data map, legal release checklist and support incident runbook added. Manual backup exports use PBKDF2-SHA-256 (310,000 iterations) + AES-256-GCM; legacy plaintext import requires explicit warning/confirmation. | No published privacy notice, terms, DPA, subprocessor register, retention/deletion policy, support contact or SLA exists. Local IndexedDB/localStorage snapshots remain unencrypted at application layer. Legal/privacy counsel and support owner must sign off. |
+| 6 | Commercial release and operations | Production canary and rollback allocation were re-read and left unchanged. CI passed on run `47863711015`; app Pages deployment passed on run `47861448228`. Clean-room replay, browser QA and isolated Worker validation all passed. | Physical three-device acceptance, complete Production login/session flow, domestic network/TURN, attachment storage, recovery drill, monitoring/rollback rehearsal, Moadian certification and final business-owner authorization remain open. |
 
 ## Migration lineage and reproducible install
 
@@ -28,19 +32,21 @@ All source changes are committed directly to `main` in `mehranbakhtarani-gif/Bil
 
 Detailed lineage: `docs/MIGRATION_LINEAGE_RECONCILIATION_2026-12-07.md`.
 
-## Security and MFA findings
+## Security, restricted validation identity and MFA
 
 - Current Worker RPC path: `holoo_apply_accounting_batch`, `holoo_assert_device_collection_permission`, `holoo_enroll_trusted_device`, and `holoo_provision_workspace_bootstrap_grant` are `SECURITY DEFINER`, use pinned `search_path = pg_catalog, public, pg_temp`, and are executable by `service_role` only.
-- The current Worker calls `holoo_apply_accounting_batch`; no current source reference to the legacy `billion_apply_record_batch` was found.
+- The isolated validation path uses `billion_validation_executor`, a NOLOGIN, NOINHERIT, NOSUPERUSER, NOBYPASSRLS role that owns `public.billion_validation_run(text)` and has only private-schema privileges. No reusable database password was issued to Cloudflare; the Worker used a short-lived, single-use token and a fixed Edge Function RPC path.
+- The Cloudflare validation secret was removed after the successful run and its workers.dev subdomain was disabled. The six validation tables and one-time-token table are empty after cleanup.
+- The current Worker calls `holoo_apply_accounting_batch`; no current source reference to legacy `billion_apply_record_batch` was found.
 - The five-argument `billion_apply_record_batch` SECURITY DEFINER function still grants EXECUTE to `authenticated`. This is the single remaining Supabase Security Advisor warning. It has not been revoked because a complete legacy-client compatibility check has not been completed.
 - `auth.mfa_factors` currently contains zero factors; no app MFA enrollment/challenge/TOTP/aal2 flow was found. MFA is **not implemented or verified**.
 
-Detailed review: `docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md`.
+Detailed review: `docs/SECURITY_RBAC_MFA_REVIEW_2026-12-07.md` and `docs/ISOLATED_VALIDATION_WORKER_RESULT_2026-12-07.md`.
 
 ## Payroll and e-invoice safety
 
 - 1404: daily insurance ceiling basis 24,245,592 IRR; 30-day cap 727,367,760 IRR.
-- 1405: daily minimum wage basis 5,541,850 IRR; daily insurance ceiling 38,792,950 IRR; 30-day cap 1,163,788,500 IRR; child allowance preset 16,625,550 IRR per eligible child.
+- 1405: daily minimum-wage basis 5,541,850 IRR; daily insurance ceiling 38,792,950 IRR; 30-day cap 1,163,788,500 IRR; child allowance preset 16,625,550 IRR per eligible child.
 - DSK/TTMS use an explicit 1–31 day period input. DSK exports `insurableBase`, not gross pay. Employee child count alone no longer triggers allowance; eligibility must be manually confirmed against currently effective rules.
 - Official payroll exports and payroll voucher posting are blocked until the company accountant confirms the fiscal-year values in Settings.
 - Moadian JSON is labelled `BILLION-MOADIAN-DRAFT-NOT-VALIDATED` and `submissionReady: false`; it is not certified against the current official schema/sandbox and must not be submitted.
@@ -50,7 +56,7 @@ Detailed checklist: `docs/LEGAL_DOCUMENTS_RELEASE_CHECKLIST_2026-12-07.md`.
 ## Privacy, support and backup state
 
 - Manual backup files are encrypted with AES-256-GCM; PBKDF2-SHA-256 uses 310,000 iterations, random salt and IV. The passphrase stays in memory for the session and is not recoverable by support.
-- System reset now stops if the encrypted backup download did not complete.
+- System reset stops if the encrypted backup download did not complete.
 - Legacy plaintext backup import requires explicit confirmation.
 - Automatic local browser snapshots remain unencrypted at the application layer; this is documented as an outstanding privacy/security limitation.
 - No public privacy notice, terms, DPA, retention/deletion workflow, official support contact or SLA has been supplied.
@@ -64,24 +70,27 @@ Detailed records: `docs/PRIVACY_DATA_MAP_2026-12-07.md` and `docs/SUPPORT_RUNBOO
 - The v35 Preview inherits the Production `SUPABASE_SERVICE_ROLE_KEY` binding and is not an isolated staging environment. Do not invoke setup/login/sync/restore mutations on it.
 - No Production secret, route, deployment, binding or traffic allocation was changed during this audit.
 
-## Current CI checkpoints
+## Current verification checkpoints
 
-- CI run **47859982314** passed on commit `a94bceef`, including the standard test/build pipeline.
-- GitHub Pages build/deploy run **47859982193** passed on the same commit.
-- Supabase clean-room replay run **47859982221** is in progress, including the 64-migration replay and synthetic SQL tests.
-- Browser QA run **47860202120** is in progress after reverting the vendor split that inflated the entry chunk; the budget now measures compressed entry bytes (200 KiB gzip).
+| Check | Run | Result |
+|---|---:|---|
+| CI, TypeScript, ESLint, npm audit, tests, production build and delivery checksums | `47863711015` | PASS |
+| GitHub Pages app deployment | `47861448228` | PASS |
+| Supabase clean-room replay + synthetic isolation/RBAC SQL | `47860613100` | PASS |
+| Cross-browser responsive QA + compressed entry budget | `47861057535` | PASS |
+| Isolated Cloudflare Worker → Supabase validation | `47862909599` | PASS |
 
 ## Final release gate
 
 Production remains **NOT PRODUCTION READY** until all of the following are evidenced:
 
-1. Clean-room migration replay and synthetic DB/RBAC tests pass on the final workflow run.
-2. MFA policy is decided and, if required, implemented and tested.
-3. Legacy authenticated SECURITY DEFINER RPC compatibility is reviewed and documented.
-4. Qualified accountant approves statutory parameters and payroll rules.
-5. Official Moadian schema is validated through an authorized sandbox/certified route.
-6. Physical acceptance passes on two Android devices and one Windows laptop, including offline LAN, conflict, reconnect, restore and revocation.
+1. MFA policy is decided and, if required, implemented and tested.
+2. Legacy authenticated SECURITY DEFINER RPC compatibility is reviewed and documented.
+3. Qualified accountant approves statutory parameters and payroll rules.
+4. Official Moadian schema is validated through an authorized sandbox/certified route.
+5. Physical acceptance passes on two Android devices and one Windows laptop, including offline LAN, conflict, reconnect, restore and revocation.
+6. Full Production login/session-cookie compatibility is verified in an isolated environment; the validation Worker only proves scrypt runtime and synthetic database restore.
 7. Performance, accessibility, privacy/legal, support/SLA and rollback evidence is complete.
 8. Business owner and release owner explicitly authorize Production.
 
-No readiness percentage is claimed while these gates remain open.
+No Production-readiness percentage is claimed while these gates remain open.
