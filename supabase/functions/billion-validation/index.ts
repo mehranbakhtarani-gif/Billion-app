@@ -1,3 +1,4 @@
+// @ts-nocheck -- Supabase Edge Runtime provides Deno globals and JSR imports.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const json = (body: unknown, status = 200) =>
