@@ -185,7 +185,7 @@ const maritalDsk = buildTaminDskFiles([{
   childAllowanceEligible: false,
   maritalAllowanceEligible: true,
 }], profile, 'فروردین ۱۴۰۵', 30);
-const maritalWorRow = maritalDsk.worFile.replace(/^\\uFEFF/, '').split('\\n')[1].split(',');
+const maritalWorRow = maritalDsk.worFile.replace(/^\uFEFF/, '').split('\n')[1].split(',');
 assert.equal(maritalWorRow[5], '486000000', 'Tamin DSK must include eligible marriage allowance in insured wage.');
 assert.equal(maritalWorRow[6], '34020000');
 assert.equal(maritalWorRow[7], '111780000');
@@ -197,7 +197,7 @@ const maritalTtmsRow = buildTtmsSalaryCsv([{
   childrenCount: 0,
   childAllowanceEligible: false,
   maritalAllowanceEligible: true,
-}], profile, 'فروردین ۱۴۰۵', 30).replace(/^\\uFEFF/, '').split('\\n')[1].split(',');
+}], profile, 'فروردین ۱۴۰۵', 30).replace(/^\uFEFF/, '').split('\n')[1].split(',');
 assert.equal(maritalTtmsRow[5], '486000000', 'TTMS gross salary must include eligible marriage allowance.');
 assert.equal(maritalTtmsRow[6], '34020000');
 assert.equal(maritalTtmsRow[7], '420980000');
