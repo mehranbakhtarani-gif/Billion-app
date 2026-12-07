@@ -1,4 +1,4 @@
-import { scryptSync } from "node:crypto";
+import { createHash, scryptSync } from "node:crypto";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -8,6 +8,8 @@ const json = (body, status = 200) =>
       "cache-control": "no-store",
     },
   });
+
+const SCRYPT_REFERENCE_HEX = "e615bbfa26e9791946df60132b4ffb23715e55270d0419da1dba83987eea14ef";
 
 export default {
   async fetch(request, env) {
@@ -46,6 +48,23 @@ export default {
     }
 
     try {
+      const started = performance.now();
+      const wallStarted = Date.now();
+      let digest;
+      for (let i = 0; i < 3; i += 1) {
+        digest = scryptSync(
+          "billion-synthetic-runtime-probe",
+          "00112233445566778899aabbccddeeff",
+          32,
+        );
+      }
+      const derivationMs = Number((performance.now() - started).toFixed(2));
+      const wallMs = Date.now() - wallStarted;
+      const referenceMatch = digest?.toString("hex") === SCRYPT_REFERENCE_HEX;
+      if (digest?.length !== 32 || !referenceMatch) {
+        return json({ status: "failed", code: "SCRYPT_RUNTIME_FAILED" }, 503);
+      }
+
       const upstream = await fetch(upstreamUrl, {
         method: "POST",
         headers: {
@@ -59,20 +78,15 @@ export default {
         return json({ status: "failed", code: "SYNTHETIC_VALIDATION_FAILED" }, 502);
       }
 
-      const started = performance.now();
-      const digest = scryptSync(
-        "billion-synthetic-runtime-probe",
-        "00112233445566778899aabbccddeeff",
-        32,
-      );
-      const derivationMs = Number((performance.now() - started).toFixed(2));
-      if (digest.length !== 32) {
-        return json({ status: "failed", code: "SCRYPT_OUTPUT_INVALID" }, 500);
-      }
-
       return json({
         ...result,
-        scrypt: { digest_bytes: digest.length, derivation_ms: derivationMs },
+        scrypt: {
+          digest_bytes: digest.length,
+          reference_match: referenceMatch,
+          iterations: 3,
+          derivation_ms: derivationMs,
+          wall_ms: wallMs,
+        },
       });
     } catch {
       return json({ status: "error", code: "VALIDATION_BACKEND_UNAVAILABLE" }, 502);
