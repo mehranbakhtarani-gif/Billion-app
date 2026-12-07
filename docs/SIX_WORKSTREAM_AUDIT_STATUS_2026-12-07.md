@@ -339,3 +339,7 @@ CI success is engineering validation for this commit, not a production-readiness
 - No new Production or staging acceptance is inferred. MFA and legacy RPC compatibility decisions, staging PIN secrets and isolated staging environment, load/restore drills, accountant/tax validation, legal/privacy/support approvals, monitoring rehearsal, and physical three-device testing remain open.
 - Planning estimates remain 92% remote engineering/audit implementation and 65% Production readiness. They are separate estimates and are not recalculated from CI alone.
 - No Production Worker, secret, route, binding, deployment, traffic allocation or business data was changed.
+
+### Dependency audit detail — CI run 47912619374
+
+The uploaded npm audit JSON artifact was inspected after the successful CI run. It reports **0 vulnerabilities** across 709 dependency entries (545 production, 59 development, 134 optional, 20 peer). This is the registry advisory snapshot at the time of that run; it does not replace ongoing dependency monitoring or application-level security testing.
