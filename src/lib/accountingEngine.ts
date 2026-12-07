@@ -367,7 +367,10 @@ export function computeAccountLedger(
   const entries: LedgerEntry[] = [];
   let runningBig = 0n;
   const scoped = filterVouchersForReport(vouchers, options);
-  const sorted = [...scoped].sort((a, b) => a.voucherNumber - b.voucherNumber);
+  const sorted = [...scoped].sort((a, b) => {
+    const dateOrder = a.date.localeCompare(b.date);
+    return dateOrder !== 0 ? dateOrder : a.voucherNumber - b.voucherNumber;
+  });
   for (const v of sorted) {
     if (toDate && v.date > toDate) continue;
     for (const line of v.lines) {
@@ -408,7 +411,10 @@ export function computePartyLedger(
   const entries: LedgerEntry[] = [];
   let runningBig = 0n;
   const scoped = filterVouchersForReport(vouchers, options);
-  const sorted = [...scoped].sort((a, b) => a.voucherNumber - b.voucherNumber);
+  const sorted = [...scoped].sort((a, b) => {
+    const dateOrder = a.date.localeCompare(b.date);
+    return dateOrder !== 0 ? dateOrder : a.voucherNumber - b.voucherNumber;
+  });
   for (const v of sorted) {
     if (toDate && v.date > toDate) continue;
     for (const line of v.lines) {
