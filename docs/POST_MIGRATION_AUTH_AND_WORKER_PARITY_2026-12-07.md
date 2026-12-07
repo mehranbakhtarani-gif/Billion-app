@@ -77,3 +77,15 @@ The Worker integration test now exercises four independent persistent rate-limit
 Validation for the test commit `ccd2a0870f37263b8cf374f7476ca7d1142e4765`:
 - CI run `47818740743`: success, including npm audit, TypeScript, ESLint, full sequential regression suite, production build, and delivery manifest/checksum verification.
 - GitHub Pages run `47818740837`: build and deploy both succeeded.
+
+## IP-wide Worker login rate-limit hardening
+
+A source review identified that the prior persistent rate-limit key included client IP, workspace ID, and device label. Since workspace IDs and labels are request inputs, an attacker could rotate those values to obtain separate buckets from one client address. The Worker now keys login attempts only by the Cloudflare edge-provided `cf-connecting-ip`, with a conservative `unknown` fallback; it no longer trusts caller-controlled `x-forwarded-for`. The shared database RPC still enforces 10 attempts per 180-second window and fails closed on HTTP, network, malformed JSON, or invalid response failures.
+
+Regression coverage asserts the IP-only key, the 10/180 policy, and the absence of `x-forwarded-for` use. Commits: Worker source `48fdad76d8b9087c758d7d0050e4808f3512ee27`; test `298a9bdc929bd32f386b940c61a386b46dc7c2e1`.
+
+Validation for the test commit:
+- CI run `47819456987`: success. npm audit, TypeScript, ESLint, full regression suite, production build, and delivery manifest/checksum verification all passed.
+- GitHub Pages run `47819457003`: build and deploy both succeeded.
+
+This change is on `main`. No Cloudflare Worker upload, Preview creation, production version, traffic, route, secret, or setting was changed. The production Worker parity gap remains open pending separately authorized Preview validation and rollout.
