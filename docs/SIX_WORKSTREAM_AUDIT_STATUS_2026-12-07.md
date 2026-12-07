@@ -268,3 +268,12 @@ CI success is engineering validation for this commit, not a production-readiness
 - The plan records the existing 25,001-voucher / 50,003-line / 10,000-invoice / 2,500-product synthetic stress coverage and distinguishes it from real database/network load testing.
 - It defines staging-only acceptance for three-device synchronization, pagination/change-feed catch-up, idempotent replay, version conflicts, interrupted-sync recovery, snapshot restore, metrics collection, and physical-device checks.
 - No staging load run or restore drill is claimed complete. Numeric latency/throughput objectives require owner agreement before execution; Production remains excluded.
+
+## UI/UX and PWA accessibility update
+
+- The PWA install-help dialog now exposes `role="dialog"`, `aria-modal` and an explicit accessible title; opening it moves focus into the dialog, Tab/Shift+Tab are contained, Escape dismisses it, and focus returns to the invoking control.
+- The install-guide controls explicitly use `type="button"` so they cannot accidentally submit an enclosing form.
+- The offline-state banner now exposes a polite status announcement to assistive technology.
+- Added static regression coverage for the dialog semantics, keyboard focus handling, focus restoration and offline status announcement in `tests/offline-first-pwa-25-scenarios.test.ts`.
+- Exact source/test checkpoint: `e9759df3a3bd29ec65c8fabd508536387e4beb9e`. CI run `47909182926` passed dependency audit, TypeScript, ESLint, full test suite, production build and delivery manifest/SHA-256 verification. Pages run `47909183274` passed build and artifact upload; deploy was skipped by the existing approval gate.
+- Browser QA run `47909075995` was still running when this note was prepared. No physical-device, screen-reader, contrast or full WCAG conformance claim is made.
