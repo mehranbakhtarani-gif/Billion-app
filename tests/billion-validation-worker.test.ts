@@ -8,11 +8,11 @@ const makeEnv = (overrides = {}) => ({
   ...overrides,
 });
 
-const post = (body) =>
+const post = (body: unknown) =>
   new Request('https://validation.example/validate', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body) ?? 'null',
   });
 
 test('validation Worker exposes a non-database health check', async () => {
@@ -51,8 +51,9 @@ test('validation Worker refuses unknown actions without calling the upstream fun
 
 test('validation Worker forwards only the fixed synthetic suite action and runs scrypt locally', async () => {
   const originalFetch = globalThis.fetch;
-  let forwarded;
+  let forwarded: { url: string; init: RequestInit } | undefined;
   globalThis.fetch = async (url, init) => {
+    assert.ok(init);
     forwarded = { url: String(url), init };
     return Response.json({
       status: 'passed',
@@ -70,10 +71,13 @@ test('validation Worker forwards only the fixed synthetic suite action and runs 
     assert.equal(body.scrypt.reference_match, true);
     assert.equal(body.scrypt.iterations, 3);
     assert.ok(body.scrypt.derivation_ms >= 0);
+    assert.ok(forwarded);
     assert.equal(forwarded.url, makeEnv().SUPABASE_VALIDATION_FUNCTION_URL);
     assert.equal(forwarded.init.method, 'POST');
-    assert.equal(forwarded.init.headers['x-validation-token'], makeEnv().BILLION_VALIDATION_TOKEN);
-    assert.deepEqual(JSON.parse(forwarded.init.body), { action: 'run_suite' });
+    const headers = forwarded.init.headers as Record<string, string>;
+    assert.equal(headers['x-validation-token'], makeEnv().BILLION_VALIDATION_TOKEN);
+    assert.equal(typeof forwarded.init.body, 'string');
+    assert.deepEqual(JSON.parse(forwarded.init.body as string), { action: 'run_suite' });
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -84,8 +88,10 @@ test('validation Worker allows a single-purpose GET trigger for the one-time sui
   let calls = 0;
   globalThis.fetch = async (_url, init) => {
     calls += 1;
+    assert.ok(init);
     assert.equal(init.method, 'POST');
-    assert.deepEqual(JSON.parse(init.body), { action: 'run_suite' });
+    assert.equal(typeof init.body, 'string');
+    assert.deepEqual(JSON.parse(init.body as string), { action: 'run_suite' });
     return Response.json({ status: 'passed', checks: ['one-time-token'], remaining_rows: 0 });
   };
   try {
