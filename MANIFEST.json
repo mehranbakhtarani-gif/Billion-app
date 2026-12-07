@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T11:30:13.068Z",
+  "generatedAt": "2026-12-07T11:32:05.617Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -980,8 +980,8 @@
     },
     {
       "path": "src/lib/bankReconciliationEngine.ts",
-      "bytes": 22283,
-      "sha256": "1b03e586aac2c16199457fe30ea415e939a577488c42f75eed4026ea7ee1ed23"
+      "bytes": 22388,
+      "sha256": "fd5d7a902a03e3d98e70382c15e538ff136de6075392721295041f45d0972f0a"
     },
     {
       "path": "src/lib/bankSmsParser.ts",
@@ -1415,8 +1415,8 @@
     },
     {
       "path": "tests/accounting-security-recovery.test.ts",
-      "bytes": 71304,
-      "sha256": "ef4e6c430032b775432fcc763557dc3eab3f8896c06e5c1b38e0a5d790976c31"
+      "bytes": 72446,
+      "sha256": "7a84b1e5e87203e38be4f5bcb82d53102195f88ea49bd5db0e15fd01736c0622"
     },
     {
       "path": "tests/accounting-supabase-api-contract.test.ts",
