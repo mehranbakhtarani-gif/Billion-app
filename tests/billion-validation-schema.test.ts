@@ -35,5 +35,5 @@ assert.doesNotMatch(worker, /billion_validation/, 'Production Worker must not ta
 assert.doesNotMatch(worker, /SUPABASE_SCHEMA/, 'No unreviewed runtime schema override may be enabled');
 console.log('Billion private validation schema contract: PASS');
 
-assert.match(restoreEventIndexes, /on billion_validation\\.restore_events \\(workspace_id, snapshot_id\\)/i);
+assert.match(restoreEventIndexes, /on billion_validation\.restore_events \(workspace_id, snapshot_id\)/i);
 console.log('Billion private validation restore-event FK index contract: PASS');
