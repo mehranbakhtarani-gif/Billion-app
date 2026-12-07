@@ -23,3 +23,25 @@ assert.match(validationSmoke, /VALIDATION_WORKER_URL/, 'Validation smoke must us
 assert.doesNotMatch(validationSmoke, /holoo-apex-api\.mehranbakhtarani\.workers\.dev/, 'Validation smoke must never target the Production Worker');
 
 console.log('✓ Release safety gates: owner-approved Pages deployment, read-only Preview health, isolated manual validation');
+
+
+const operationsPlan = fs.readFileSync('docs/PRODUCTION_OPERATIONS_ACCEPTANCE_PLAN_2026-12-07.md', 'utf8');
+const pinRunbook = fs.readFileSync('docs/SHARED_SIX_DIGIT_PIN_PHASE2_ACCEPTANCE_RUNBOOK_2026-12-07.md', 'utf8');
+const performancePlan = fs.readFileSync('docs/PERFORMANCE_RELIABILITY_ACCEPTANCE_PLAN_2026-12-07.md', 'utf8');
+
+assert.match(operationsPlan, /Status: NOT ACCEPTED FOR PRODUCTION/i, 'Operations plan must not imply Production acceptance');
+assert.match(operationsPlan, /dedicated staging database/i, 'Restore drill must require isolated staging');
+assert.match(operationsPlan, /Do not use the Production Worker Preview/i, 'Operations plan must prohibit unsafe Preview mutation tests');
+assert.match(operationsPlan, /Production RPO\/RTO remain unset/i, 'Operations plan must not invent Production recovery objectives');
+assert.match(operationsPlan, /Final acceptance record[\s\S]*?\| OPEN \| OPEN \|/, 'Final acceptance gates must remain explicitly open until evidence exists');
+
+assert.match(pinRunbook, /Do not run these checks against Production/i, 'PIN acceptance must remain staging-only');
+assert.match(pinRunbook, /Production secret stores unchanged/i, 'PIN acceptance must not modify Production secrets');
+assert.match(pinRunbook, /shared PIN must not create or enroll a device/i, 'Shared PIN must never enroll a device');
+assert.match(pinRunbook, /BILLION_PIN_ROLLOUT_APPROVED.*remain unset/i, 'PIN rollout approval gate must remain closed');
+
+assert.match(performancePlan, /dedicated staging Supabase project/i, 'Load acceptance must require isolated staging');
+assert.match(performancePlan, /Never use Production for load, stress, fault-injection, restore/i, 'Load plan must prohibit Production stress and restore tests');
+assert.match(performancePlan, /do not measure database latency/i, 'Synthetic CPU stress tests must not be misrepresented as infrastructure benchmarks');
+
+console.log('✓ Release safety gates: owner-approved deployment, read-only Preview, isolated validation, staging-only acceptance, and explicit open release gates');
