@@ -165,3 +165,13 @@ No Production approval is claimed while these gates remain open.
 - CI run 47895800881 (run 1116) passed on code commit 444d55107d07869c895accd039d0af97169d6d70: TypeScript, full test suite (including the new AES-GCM tests), production build, and manifest/checksum verification.
 - Pages run 47895800890 built and uploaded its artifact; deploy was skipped by the owner-approval gate.
 - Important boundary: this is a tested crypto/key-store foundation only. It is not yet wired into local rolling snapshots, the synchronous close cache, or safety snapshots. Existing local backup records therefore remain plaintext and the UI warnings must stay. Browser QA run 47895801028 is still in progress; no browser-test pass is claimed for this code change.
+
+### Pre-update safety snapshot encryption rollout
+
+- `savePreUpdateSafetyBackup()` now encrypts newly written safety snapshots with the device-local AES-256-GCM key. The stored IndexedDB record contains ciphertext and non-sensitive metadata; both the JSON payload and its SHA-256 integrity value are inside the authenticated ciphertext, not stored as plaintext fields.
+- `listPreUpdateSafetyBackups()` reads the existing device key without generating a replacement during decryption. Missing/corrupt key or tampered ciphertext yields an `unavailable` record with no plaintext payload exposed; restore therefore fails closed. Legacy plaintext records remain readable and are explicitly labeled.
+- After a successful restore of a legacy safety snapshot, the app attempts a non-destructive upgrade: encrypt the same record ID, read it back through decryption, and compare exact plaintext and integrity metadata. If that upgrade fails, the restore remains successful but the UI warns that the source snapshot is still legacy plaintext.
+- The safety backup panel now displays per-record encryption status and explains the limitation against active same-origin script execution. Existing legacy records are not deleted by listing or by failed migration.
+- CI run 47897215995 (run 1126) passed on commit 50b740ec37ad1a13dba24c1ef2364fde3dd3b025: TypeScript, full test suite, production build and checksum verification. The Pages artifact built successfully; deploy remained skipped by the owner-approval gate.
+- Browser QA run 47897189470 (run 39) was launched for the implementation commit; final cross-browser status is pending at this report point.
+- Remaining plaintext scope: rolling local snapshots and the synchronous close cache are still plaintext. Primary operational IndexedDB tables are also plaintext and outside this backup-artifact change. Their existing warnings must remain.
