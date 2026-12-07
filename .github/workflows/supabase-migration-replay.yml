@@ -53,7 +53,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const output = fs.readFileSync('../migration-replay-list.txt', 'utf8');
-          const versions = output.split(/\r?\n/).map((line) => line.match(/^\s*(\d{14})\s/)?.[1]).filter(Boolean);
+          const versions = [...new Set([...output.matchAll(/`(\d{14})`/g)].map((match) => match[1]))];
           const archive = JSON.parse(fs.readFileSync('../supabase/migration-history/live-history-2026-12-07.json', 'utf8'));
           const expected = new Set(['20261123001512', ...archive.entries.map((entry) => entry.version)]);
           const missing = [...expected].filter((version) => !versions.includes(version));
