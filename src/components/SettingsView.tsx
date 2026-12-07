@@ -179,6 +179,8 @@ export const SettingsView: React.FC<{
   };
 
   const [sbSettingsPasscode, setSbSettingsPasscode] = useState('');
+  const [selectedCloudDeviceLabel, setSelectedCloudDeviceLabel] = useState<'مهران' | 'احسان' | 'مغازه' | null>(null);
+  const [sharedDevicePin, setSharedDevicePin] = useState('');
   const [pendingSwitchOpId, setPendingSwitchOpId] = useState<string | null>(null);
   const [switchPinInput, setSwitchPinInput] = useState('');
   const [switchPinError, setSwitchPinError] = useState<string | null>(null);
@@ -1055,21 +1057,41 @@ export const SettingsView: React.FC<{
                   <div className="space-y-3">
                     <div className="space-y-2 p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60">
                       <p className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-200 leading-5">
-                        ورود سریع دستگاه مدیریتی (بدون رمز عبور در کار روزمره · امضاشده با کلید رمزنگاری‌شده دستگاه):
+                        ابتدا دستگاه را انتخاب کنید و سپس کد ورود شش‌رقمی مشترک را وارد کنید:
                       </p>
                       <div className="grid grid-cols-3 gap-2">
                         {(['مهران', 'احسان', 'مغازه'] as const).map((label) => (
-                          <button
-                            key={label}
-                            type="button"
-                            disabled={dualCloud.isSupabaseAuthLoading}
-                            onClick={() => void dualCloud.loginWithDeviceAuth(label)}
-                            className="py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
-                          >
+                          <button key={label} type="button" disabled={dualCloud.isSupabaseAuthLoading}
+                            aria-pressed={selectedCloudDeviceLabel === label}
+                            onClick={() => { setSelectedCloudDeviceLabel(label); setSharedDevicePin(''); }}
+                            className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer ${selectedCloudDeviceLabel === label ? 'bg-emerald-900 ring-2 ring-emerald-400 text-white' : 'bg-emerald-700 hover:bg-emerald-800 text-white'}`}>
                             {label}
                           </button>
                         ))}
                       </div>
+                      {selectedCloudDeviceLabel && (
+                        <div className="flex gap-2" dir="ltr">
+                          <input type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={6}
+                            value={sharedDevicePin}
+                            onChange={(e) => {
+                              const normalized = e.target.value
+                                .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+                                .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+                                .replace(/[^0-9]/g, '').slice(0, 6);
+                              setSharedDevicePin(normalized);
+                            }}
+                            placeholder="••••••" aria-label="کد ورود شش‌رقمی"
+                            className="min-w-0 flex-1 px-3 py-2 text-center tracking-[0.4em] font-code rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+                          <button type="button" disabled={dualCloud.isSupabaseAuthLoading || sharedDevicePin.length !== 6}
+                            onClick={() => {
+                              if (!selectedCloudDeviceLabel || sharedDevicePin.length !== 6) return;
+                              void dualCloud.loginWithDeviceAuth(selectedCloudDeviceLabel, sharedDevicePin).then(() => setSharedDevicePin(''));
+                            }}
+                            className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold disabled:opacity-50">
+                            ورود
+                          </button>
+                        </div>
+                      )}
                     </div>
                     <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-5">
                       یا فضای کاری Supabase را به‌صورت دستی با رمز راه‌اندازی/وارد کنید:
