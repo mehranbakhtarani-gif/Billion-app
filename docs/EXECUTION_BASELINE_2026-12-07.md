@@ -41,7 +41,7 @@ For every change, record the affected files, rationale, risk, test commands or G
 
 ## Current decision
 
-Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification artifact, not a release approval. No production database migration, Cloudflare deployment, or live accounting-data mutation is authorized by this document.
+Status: **NOT PRODUCTION READY**. This baseline is a tracking and verification artifact, not a release approval. The user-approved isolated Cloudflare Worker Preview is deployed and health-checked; the Production Worker remains v30 at 100% traffic. No Production Worker rollout or live accounting-data mutation is authorized by this document.
 
 
 ## Stage 1–2 verification update (2026-12-07)
@@ -482,3 +482,28 @@ This closes the targeted fiscal-year date-integrity code/CI gate. It does not es
 - Production Worker remains v30 / version `fb4035b1-ca70-4dfb-bd26-d47144eef0ad`, deployment `02c1f2f6-4b7c-4f97-a642-a16b10e8b041`, 100% traffic. No Production code or traffic changed.
 - The Preview URL is public by default. Do not send credentials or real accounting data to it. Only a read-only health route was tested.
 - Overall execution estimate remains **59% complete / 41% remaining**. Preview upload and basic health smoke test do not close production parity, real-device QA, restore, statutory, legal, or release approval gates.
+
+## Latest execution update — Preview and browser smoke QA (2026-12-07)
+
+### Cloudflare Preview
+
+- User-approved Preview `main-readonly-validation` deployed from current `main`, with parent config inheritance disabled and no Production Supabase bindings, secrets, Cron Triggers, or routes.
+- Immutable Preview deployment URL: https://dae283f1-holoo-apex-api.mehranbakhtarani.workers.dev
+- `GET /api/health`: HTTP 200, expected `status: ok` response.
+- `GET /api/supabase/status`: HTTP 200 with `configured:false`, `connected:false`, and `NOT_CONFIGURED`; the Preview has no Supabase backend connection.
+- Production was re-checked: deployment `02c1f2f6-4b7c-4f97-a642-a16b10e8b041`, version `fb4035b1-ca70-4dfb-bd26-d47144eef0ad`, 100% traffic. No Production version or traffic changed.
+
+### Browser visual smoke checks
+
+- Cloudflare Browser Rendering captured the live PWA at 390×844 (mobile portrait), 844×390 (mobile landscape), and 1440×900 (desktop).
+- The first-run three-device local-mesh setup modal rendered at all three viewport sizes. Portrait and desktop views fit the viewport; landscape view uses the modal's bounded-height vertical scroll container, with lower content below the initial viewport as expected.
+- This is a screenshot-based smoke check only. Keyboard/screen-reader operation, measured WCAG contrast, 200% zoom, physical devices, offline/update flows, and performance metrics remain open.
+
+### CI evidence
+
+- Main commit `6dda05e90fc01d38c9b45e4927b097a74fcc6f9c`: CI run `47821616819` succeeded; Pages run `47821617136` succeeded.
+
+### Progress estimate
+
+- Stage 1: 84%; Stage 2: 72%; Stage 3: 75%; Stage 4: 48%; Stage 5: 61%; Stage 6: 20%.
+- Overall execution estimate: **60% complete / 40% remaining**. This is a planning estimate, not a certification or release status. Production parity, live RBAC/restore, physical-device/accessibility acceptance, statutory review, commercial/legal readiness, and explicit release approval remain open.
