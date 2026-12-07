@@ -35,6 +35,7 @@ const env = {
   DEVICE_ENROLLMENT_SECRET: 'HOLO-ENROLL-TEST',
 };
 const calls: Array<{ url: string; method: string; body?: Record<string, unknown> }> = [];
+let workspaceAuthStateResponseMode: 'array' | 'malformed-json' | 'object' = 'array';
 const trustedDevices = new Map<string, { workspace_id: string; device_id: string; device_label: string; device_secret_hash: string; role: string; status: string }>();
 const BOOT_ADMIN_TOKEN = 'hboot_test_admin_bootstrap_token_0001';
 const enrollmentGrants = new Map<string, { grant_id: string; workspace_id: string; target_label: string; target_role: string; expected_device_id?: string | null; grant_token_hash: string; expires_at: string; consumed_at: string | null; consumed_by_device: string | null }>([
@@ -292,6 +293,12 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
   }
   if (url.includes('holoo_apex_workspaces')) {
+    if (workspaceAuthStateResponseMode === 'malformed-json') {
+      return new Response('{invalid', { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (workspaceAuthStateResponseMode === 'object') {
+      return new Response(JSON.stringify({ initialized: false }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
     return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
   }
   if (url.includes('holoo_apex_workspace_extensions')) {
@@ -368,6 +375,26 @@ const unsupportedWorkspaceState = await worker.fetch(
 );
 assert.equal(unsupportedWorkspaceState.status, 405, 'Workspace auth-state endpoint must remain GET-only');
 assert.equal(calls.length, unsupportedWorkspaceStateCalls, 'Non-GET methods must not reach Supabase');
+
+workspaceAuthStateResponseMode = 'malformed-json';
+const malformedWorkspaceAuthState = await worker.fetch(
+  request('/api/supabase/auth/state?workspaceId=atlasris_main'),
+  env,
+  context,
+);
+assert.equal(malformedWorkspaceAuthState.status, 502, 'Malformed JSON must fail closed instead of claiming the workspace is uninitialized');
+assert.equal((await malformedWorkspaceAuthState.json() as { code?: string }).code, 'WORKSPACE_AUTH_STATE_INVALID_RESPONSE');
+
+workspaceAuthStateResponseMode = 'object';
+const objectWorkspaceAuthState = await worker.fetch(
+  request('/api/supabase/auth/state?workspaceId=atlasris_main'),
+  env,
+  context,
+);
+assert.equal(objectWorkspaceAuthState.status, 502, 'Unexpected JSON shape must fail closed');
+assert.equal((await objectWorkspaceAuthState.json() as { code?: string }).code, 'WORKSPACE_AUTH_STATE_INVALID_RESPONSE');
+workspaceAuthStateResponseMode = 'array';
+
 
 
 const diagnosticCallStart = calls.length;
