@@ -16,7 +16,7 @@ jobs:
   preview-health:
     runs-on: ubuntu-latest
     steps:
-      - name: Check isolated v35 Preview health endpoint
+      - name: Check version-specific v35 Preview health endpoint
         shell: bash
         run: |
           set -euo pipefail
