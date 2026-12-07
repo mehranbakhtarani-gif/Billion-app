@@ -10,7 +10,7 @@
  */
 
 import { IranFiscalYearStatutoryParams, IranTaxBracket } from '../types/accounting';
-import { addIrr, mulQtyByIrr, subIrr, toExactIrr } from './moneyMath';
+import { addIrr, mulQtyByIrr, percentOfIrr, subIrr, toExactIrr } from './moneyMath';
 
 export const IRAN_STATUTORY_PRESETS: Record<string, IranFiscalYearStatutoryParams> = {
   '1404': {
@@ -91,6 +91,24 @@ export function getStatutoryParamsForYear(
     requiresUserVerification: true,
     verificationNote: `پارامترهای رسمی سال مالی ${cleanYear} به‌صورت خودکار ثبت نشده است؛ لطفاً قبل از صدور سند حقوق یا مالیات، نرخ‌ها را مطابق قانون بودجه سال ${cleanYear} تنظیم کنید.`,
   };
+}
+
+/**
+ * Calculates VAT from the fiscal-year statutory profile using exact BigInt-backed Rial arithmetic.
+ * Exempt items return zero; invalid configured rates fail closed rather than silently using 10%.
+ */
+export function calculateStatutoryVatIrr(
+  amountIrr: number,
+  fiscalYear: string,
+  customOverrides?: Record<string, IranFiscalYearStatutoryParams>,
+  exempt = false
+): number {
+  if (exempt) return 0;
+  const rate = getStatutoryParamsForYear(fiscalYear, customOverrides).vatRate;
+  if (!Number.isFinite(rate) || rate < 0 || rate > 0.5) {
+    throw new Error(`نرخ ارزش افزوده سال مالی ${fiscalYear} نامعتبر است؛ صدور مبلغ مالیات متوقف شد.`);
+  }
+  return percentOfIrr(amountIrr, rate, true);
 }
 
 /**
