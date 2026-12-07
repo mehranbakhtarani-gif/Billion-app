@@ -133,6 +133,8 @@ const PBKDF2_ITERATIONS = 100_000; // Offline profile unlock; retained for predi
 const BACKUP_PBKDF2_ITERATIONS = 600_000;
 const MIN_BACKUP_PBKDF2_ITERATIONS = 100_000; // Backward compatibility with existing v2 envelopes.
 const MAX_ENCRYPTED_BACKUP_BYTES = 25_000_000;
+const MAX_BACKUP_PLAINTEXT_BYTES = 18_000_000;
+const MIN_NEW_BACKUP_PASSPHRASE_LENGTH = 12;
 const IMPORTED_BACKUP_DIGESTS_KEY = 'holoo_apex_imported_backup_digests_v1';
 
 export interface EncryptedBackupEnvelope {
@@ -210,8 +212,11 @@ export async function encryptBackupEnvelope(
   passphrase: string
 ): Promise<EncryptedBackupEnvelope> {
   const cleanPass = passphrase.trim();
-  if (cleanPass.length < 6) {
-    throw new Error('رمز عبور فایل پشتیبان رمزگذاری‌شده باید حداقل ۶ کاراکتر باشد.');
+  if (cleanPass.length < MIN_NEW_BACKUP_PASSPHRASE_LENGTH) {
+    throw new Error('برای ساخت پشتیبان جدید، رمز عبور باید حداقل ۱۲ کاراکتر باشد.');
+  }
+  if (typeof snapshotJson !== 'string' || new TextEncoder().encode(snapshotJson).byteLength > MAX_BACKUP_PLAINTEXT_BYTES) {
+    throw new Error('حجم محتوای پشتیبان از سقف مجاز ۱۸ مگابایت بیشتر است.');
   }
   const parsedCheck = safeParseJsonObject(snapshotJson);
   if (!parsedCheck) {
