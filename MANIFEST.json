@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-07T15:30:41.424Z",
+  "generatedAt": "2026-12-07T15:52:15.607Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 340,
+  "fileCount": 356,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -22,6 +22,11 @@
       "path": ".env.example",
       "bytes": 168,
       "sha256": "8fb70c8519e0d804aa99b5a4e639e44c7ebdb7b58e40d3d25fe8f984e038d3d4"
+    },
+    {
+      "path": ".github/workflows/browser-qa.yml",
+      "bytes": 1471,
+      "sha256": "5c6ba19ef18d61e0603ca4892e460af9ae85a8c0e90588f6276589417d98c41e"
     },
     {
       "path": ".github/workflows/ci.yml",
@@ -37,6 +42,11 @@
       "path": ".github/workflows/pages.yml",
       "bytes": 1034,
       "sha256": "eef6a4bf9b2248388c0872c431e69996a04f3c6a4159d5e5166b073a64fd3ac4"
+    },
+    {
+      "path": ".github/workflows/supabase-migration-replay.yml",
+      "bytes": 3296,
+      "sha256": "a12464066d03bdd8637a6515937e365ec6a60252eef952fb82b0f4ef803d2cad"
     },
     {
       "path": ".github/workflows/worker-preview-health.yml",
@@ -149,9 +159,19 @@
       "sha256": "1057927042c756ea4080ce65433b170d9f949b6b40f3dbb0d6965dcbe8ffa0cb"
     },
     {
+      "path": "docs/LEGAL_DOCUMENTS_RELEASE_CHECKLIST_2026-12-07.md",
+      "bytes": 3713,
+      "sha256": "179a8090b6bec33f189c4f74060c8cbad00702c195c9493a44c193f49ed75f55"
+    },
+    {
       "path": "docs/LOCAL_AI_ARCHITECTURE.md",
       "bytes": 1913,
       "sha256": "7e21d3f5f231fc06a0a36d9b4f3171f6a2d03c3e5b61df4d948a8bae18047d8c"
+    },
+    {
+      "path": "docs/MIGRATION_LINEAGE_RECONCILIATION_2026-12-07.md",
+      "bytes": 7016,
+      "sha256": "a3b1509d2d202b8c2752bc49f712237b230d63753dd04e449c8a8b5cea552515"
     },
     {
       "path": "docs/OPERATIONS_RUNBOOK.md",
@@ -162,6 +182,11 @@
       "path": "docs/POST_MIGRATION_AUTH_AND_WORKER_PARITY_2026-12-07.md",
       "bytes": 22196,
       "sha256": "37d7efffb43f810c939852aad552b8f839f66b77e17c8e89d554dcc25cbfaaa5"
+    },
+    {
+      "path": "docs/PRIVACY_DATA_MAP_2026-12-07.md",
+      "bytes": 4887,
+      "sha256": "07a9d6a53cb9acaf67df6141facf809e298dd35d245034e1bc7857abfcc6e0a7"
     },
     {
       "path": "docs/SIX_WORKSTREAM_AUDIT_STATUS_2026-12-07.md",
@@ -177,6 +202,11 @@
       "path": "docs/SUPABASE_PRODUCTION_MIGRATION_2026-12-07.md",
       "bytes": 3252,
       "sha256": "94cbfc3dac1b4cfc4548c54f1c1bf8b5f88176501861c444d44fa287f5cb3ee6"
+    },
+    {
+      "path": "docs/SUPPORT_RUNBOOK_2026-12-07.md",
+      "bytes": 3863,
+      "sha256": "c3f7907c1294f740f2e5b04c3daecfbfe0034bbd4410a86f9b91fdd5bce84dc8"
     },
     {
       "path": "docs/THREE_DEVICE_RELEASE_READINESS.md",
@@ -205,8 +235,13 @@
     },
     {
       "path": "package.json",
-      "bytes": 3601,
-      "sha256": "5e925a975498a2530c61d970da2b10d80e8fea62756b3b4bb7bb09445ea9ca9c"
+      "bytes": 3731,
+      "sha256": "6106c31312b1e7739a8c8ba114e7996f4f9c72f4672068580ee72e6c8ed60a10"
+    },
+    {
+      "path": "playwright.config.mjs",
+      "bytes": 840,
+      "sha256": "7553d6cab02a5c6068d532a14b9d40ccee58567a86fa504e38f4be762e54f55c"
     },
     {
       "path": "public/_redirects",
@@ -282,6 +317,11 @@
       "path": "public/unknown-record-inspector.html",
       "bytes": 12623,
       "sha256": "96cc7fddc013cac21574a2e6dffb68ed33bd5a9e93334c44e12eba57d866c1be"
+    },
+    {
+      "path": "scripts/reconstruct-supabase-migrations.mjs",
+      "bytes": 3877,
+      "sha256": "1c9f1a4e64ead9ed2b58b6da2c92810c1b5c14e4b839d7f6e539e8de2753d38e"
     },
     {
       "path": "scripts/refresh-delivery-manifest.mjs",
@@ -645,8 +685,8 @@
     },
     {
       "path": "src/components/ReportsView.tsx",
-      "bytes": 146775,
-      "sha256": "bcf6d07d723ac8a45d1e4b4abc648037bc5bece6b93bd06f49c8980513d412e0"
+      "bytes": 151639,
+      "sha256": "255939c92c0d10ad065f5e6f4a6c0a4273cccbd9b437e5a3d35b466c0384deb0"
     },
     {
       "path": "src/components/ResourcePressureBanner.tsx",
@@ -675,8 +715,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 124441,
-      "sha256": "5fbf3f8dfe08beef2638cfc26c6dc486d07b70f91b59e143dcecbbfa0f7caad3"
+      "bytes": 129601,
+      "sha256": "096b063c0120df50f51ed85de6d271c77d18e806b5ae1c2916d780178690892b"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -724,6 +764,11 @@
       "sha256": "302a8b84fc435b8b8a969d8fb37163a502133135c4d7a6a6e30eadd4b67402eb"
     },
     {
+      "path": "src/components/StatutoryReviewPanel.tsx",
+      "bytes": 12312,
+      "sha256": "bca8dcecc0e6b2d4f72346fa51edc415689c10932c0df3dde8c0b2570b3b9c74"
+    },
+    {
       "path": "src/components/SupabaseAutoDiagnosticPanel.tsx",
       "bytes": 29174,
       "sha256": "357f02bf98cb600f792a38a48434e0e6e951360081430b2d7f1539af0237e4eb"
@@ -740,8 +785,8 @@
     },
     {
       "path": "src/components/SystemResetCenter.tsx",
-      "bytes": 34030,
-      "sha256": "664d58e8b4e81029d915a9483cfe8704e6c1b87cf659339586dfdd8b5f1680af"
+      "bytes": 34279,
+      "sha256": "481a2c32a8ce41dc9e48c0ccfc1501df2ff1464ab42d8cf602243bbc4e9ce1c9"
     },
     {
       "path": "src/components/TableColumnCustomizer.tsx",
@@ -895,8 +940,8 @@
     },
     {
       "path": "src/context/AccountingContext.tsx",
-      "bytes": 207348,
-      "sha256": "a0d1ea0ad44709a951964b505b64da961392f914022559c28baef5c24887522b"
+      "bytes": 208093,
+      "sha256": "aaddd67830519bdc7de4adbcf79d8c9f464cf712f926a17dfab918075c2f240a"
     },
     {
       "path": "src/context/WorkspaceExtensionsContext.tsx",
@@ -960,8 +1005,8 @@
     },
     {
       "path": "src/lib/accountingEngine.ts",
-      "bytes": 198855,
-      "sha256": "511bc0f31ac5735d41c946dd2f95aad7ddd182ea1bc9909d946a4d7ab2bc09db"
+      "bytes": 199379,
+      "sha256": "2096cedbdbf7f362db888bea5a2008bf50ca64b6b67f389c96cace706dc9caa1"
     },
     {
       "path": "src/lib/accountingIntegrityEngine.ts",
@@ -999,9 +1044,14 @@
       "sha256": "c5f50286c145a6b878ab5f3efcf67dc4377792c3b151d7c4435e3021581833b4"
     },
     {
+      "path": "src/lib/backupEncryption.ts",
+      "bytes": 4920,
+      "sha256": "4887c67f490fb7038cccb0da9d08e254fa9ea906a1c8686ad88c1e1fca2cd2ea"
+    },
+    {
       "path": "src/lib/backupSession.ts",
-      "bytes": 984,
-      "sha256": "a7413159c0bc5c41e157092fe914353b094ab04a16b0b5c6c74f1b03d786c03f"
+      "bytes": 987,
+      "sha256": "07ae196eb56c3b7057cb845603eaa1bb68e4758a03a4d80f391e8021f401e389"
     },
     {
       "path": "src/lib/bankReconciliationEngine.ts",
@@ -1050,8 +1100,8 @@
     },
     {
       "path": "src/lib/enterpriseAccounting.ts",
-      "bytes": 37182,
-      "sha256": "49a071a5b9ac71e558b81e6ddb86e2f5f1ac722a8f00805455b19e53ad55db73"
+      "bytes": 39238,
+      "sha256": "801f7b143747c0bb0280ec760e7b224e4e618b7fe121cabb6dc25778137d8d5e"
     },
     {
       "path": "src/lib/enterpriseAuditRunner.ts",
@@ -1105,8 +1155,8 @@
     },
     {
       "path": "src/lib/iranStatutoryParams.ts",
-      "bytes": 12035,
-      "sha256": "7216ced38bf867109456a5c790af4d2331df358fab2029ea7444c3f846e7fe2a"
+      "bytes": 14634,
+      "sha256": "311519c965689c89b0ea1d4d8328df68532c1b839d39543b38e4d2aaacfc8c0a"
     },
     {
       "path": "src/lib/jalaliCalendar.ts",
@@ -1300,8 +1350,8 @@
     },
     {
       "path": "src/types/accounting.ts",
-      "bytes": 16702,
-      "sha256": "1f64cdd66da3d8ab4200965c1c0e7c5d1c1364ae76140139ab33d99c537c2d35"
+      "bytes": 17039,
+      "sha256": "74329eea6d78fc23a8771e91b62544c4fcb9116a4c4ba33957821893c0b6d6b7"
     },
     {
       "path": "src/workers/localLlm.worker.ts",
@@ -1312,6 +1362,16 @@
       "path": "supabase/functions/billion-validation/index.ts",
       "bytes": 2538,
       "sha256": "ea533d5eb09d17c98fa3e3eb6dd548970e68f71c31601150ec4e2d9b9df0acdd"
+    },
+    {
+      "path": "supabase/migration-history/live-history-2026-12-07.json",
+      "bytes": 520666,
+      "sha256": "f5e78ae71e230d671956cb577d1bd49b62cbfe700d249b54e5ffdc2cdab71cfb"
+    },
+    {
+      "path": "supabase/migration-history/prehistory-bootstrap.sql",
+      "bytes": 2841,
+      "sha256": "78de8305218ec2f6763547b00e8553a6e89d7a2eb793733b3776edc133c9c93d"
     },
     {
       "path": "supabase/migrations/202611300001_accounting_records_and_voucher_counters.sql",
@@ -1485,8 +1545,8 @@
     },
     {
       "path": "tests/audit-10point-remediation.test.ts",
-      "bytes": 11156,
-      "sha256": "b0b8644d6a556e7e497335495faca30b5cdfc0ef7a21ef953ee30b101f662431"
+      "bytes": 11919,
+      "sha256": "20532bcd1431acc9e8ca2993ea95017d905fce0d7ecb1dc306a6b84f2ab6284a"
     },
     {
       "path": "tests/audit-21-remediation.test.ts",
@@ -1497,6 +1557,11 @@
       "path": "tests/autonomous-deep-erp-audit-regression.test.ts",
       "bytes": 46358,
       "sha256": "8009f88996598aa41415ea11808ceb2429e8483db053b40fe3dd0bb972266a5b"
+    },
+    {
+      "path": "tests/backup-encryption.test.ts",
+      "bytes": 1559,
+      "sha256": "60ec9c8266a14f4493365a108c45f8d8e694fc5495df3cf247cd8d80fc567b14"
     },
     {
       "path": "tests/billion-upgrades.test.ts",
@@ -1512,6 +1577,11 @@
       "path": "tests/billion-validation-worker.test.ts",
       "bytes": 5710,
       "sha256": "5b4a3203e29ae09ea6ff99d840bde586ff12d2cac3f48a3d2c858d67e194cb4e"
+    },
+    {
+      "path": "tests/browser/app-smoke.spec.mjs",
+      "bytes": 2587,
+      "sha256": "9416394e412da8c305e4fe9c06ec26d6dba7be1ded37a31e48290ebd6d717191"
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
@@ -1654,6 +1724,11 @@
       "sha256": "d676e3c06a1918af5747b14b18fe76e2856bd50665cdd51bea3d27c0076194be"
     },
     {
+      "path": "tests/statutory-export-gate.test.ts",
+      "bytes": 4414,
+      "sha256": "47b879f32e17fa96f78ca1a1ad9ec4dff1a6d78459528437d1c6692840038d1c"
+    },
+    {
       "path": "tests/supabase-cloud-snapshots.test.ts",
       "bytes": 7788,
       "sha256": "e7c4eb492b13c93760df904ccd4b9bb728c5f66d197f4e9f83c27adb10f1d761"
@@ -1662,6 +1737,11 @@
       "path": "tests/supabase-device-presence.test.ts",
       "bytes": 3329,
       "sha256": "f7c44f6bb78fbf7f527dbcd4c45337754700bb529f517108db975fa8be5f2175"
+    },
+    {
+      "path": "tests/supabase-migration-archive.test.ts",
+      "bytes": 3244,
+      "sha256": "4547cf078f331a84dc309520486165ab32cbbe9f2fb1d4968d86c026bd2f8e28"
     },
     {
       "path": "tests/sync-conflict-resolution.test.ts",
