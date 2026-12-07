@@ -41,6 +41,21 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Enforce initial JavaScript entry bundle budget
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const assets = fs.readdirSync('dist/assets');
+          const entries = assets.filter((name) => /^index-.*\\.js$/.test(name));
+          if (entries.length !== 1) throw new Error(`Expected one app entry bundle, found ${entries.length}`);
+          const entry = path.join('dist/assets', entries[0]);
+          const bytes = fs.statSync(entry).size;
+          const budget = 500 * 1024;
+          console.log(`Initial JS entry: ${entries[0]} — ${(bytes / 1024).toFixed(1)} KiB (budget: 500 KiB)`);
+          if (bytes > budget) throw new Error('Initial JavaScript entry bundle exceeds the 500 KiB budget.');
+          NODE
+
       - name: Install pinned Playwright
         run: npm install --no-save --package-lock=false @playwright/test@1.65.2
 
