@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-10T19:17:53.031Z",
+  "generatedAt": "2026-12-10T19:20:54.988Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -595,8 +595,8 @@
     },
     {
       "path": "src/components/InventoryView.tsx",
-      "bytes": 140860,
-      "sha256": "5c3e2d6c947de7e5c6063579fd5f9a0525afaa186f9f371e8e8cee5e34c34cdb"
+      "bytes": 140882,
+      "sha256": "8e2df4130752ab603d31fbd65a426f676f9e848d18c0f5fcc5b87d9a6ec27aa2"
     },
     {
       "path": "src/components/InvoiceInspectorDrawer.tsx",
@@ -610,8 +610,8 @@
     },
     {
       "path": "src/components/InvoicesView.tsx",
-      "bytes": 242968,
-      "sha256": "ff10610372aeadb94ca51a1ece9e7e2b1e6a98110eeb29286180d6ee8eeab15f"
+      "bytes": 243012,
+      "sha256": "479d9b05ecba778b8d798aa979525e5521a85f7f35b3ac17829abcc676500b6b"
     },
     {
       "path": "src/components/LiveFxTickerCard.tsx",
@@ -905,8 +905,8 @@
     },
     {
       "path": "src/components/VouchersView.tsx",
-      "bytes": 182671,
-      "sha256": "72f993239c30ba3cc8d332f63a37fa2b78c37979a3811fcf6b52eefb3d0422a0"
+      "bytes": 182715,
+      "sha256": "de8594b4f3b37cef9d6b3045f202713221eed878d16d17cb2ca8f449e79d3543"
     },
     {
       "path": "src/components/WarehouseCrmOpsView.tsx",
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 83378,
-      "sha256": "d00f6bbae7c4b71df533f78c5e92d13f2c0dfc1b6f0ae855986076353927fd21"
+      "bytes": 85529,
+      "sha256": "3c9171007fb8f1a0f0073b1c6fe4f41af704d9f91bb327494a65043e567f154d"
     },
     {
       "path": "src/lib/accountingEngine.ts",
