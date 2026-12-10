@@ -155,7 +155,7 @@ export const CorporateView: React.FC<CorporateViewProps> = ({ initialIntent, cle
   );
 
   return (
-    <div className="space-y-6">
+    <div className="apex-video-module apex-video-corporate space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
