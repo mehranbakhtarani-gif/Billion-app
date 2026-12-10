@@ -875,7 +875,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
   const formBobbinPreview = computeBobbins(stock, kgPerCarton, bobbinsPerCarton);
 
   return (
-    <div className="space-y-6">
+    <div className="apex-video-module apex-video-inventory space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
