@@ -128,6 +128,12 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   for (const route of routes) {
     await nav.getByRole('button', { name: route.label }).click();
     await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
+
+    // Check each core workspace at a phone viewport, not only the dashboard shell.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(393);
+    await page.setViewportSize({ width: 1440, height: 900 });
   }
 
   expect(pageErrors, 'core workspace navigation must not cause uncaught browser errors').toEqual([]);
