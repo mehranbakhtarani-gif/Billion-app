@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-10T19:37:41.500Z",
+  "generatedAt": "2026-12-10T19:51:22.017Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -40,8 +40,8 @@
     },
     {
       "path": ".github/workflows/pages.yml",
-      "bytes": 1244,
-      "sha256": "b5e6318fd4bbd10f651a17e52c7e01cb658792907d7d5ab0be35fe6d5b66a153"
+      "bytes": 1107,
+      "sha256": "7c2d4e3e01174b2516571d31d779d97e332fa3e66af4019901ec7407f1e1b5cc"
     },
     {
       "path": ".github/workflows/supabase-migration-replay.yml",
@@ -230,8 +230,8 @@
     },
     {
       "path": "docs/SHARED_SIX_DIGIT_PIN_PHASE2_ACCEPTANCE_RUNBOOK_2026-12-07.md",
-      "bytes": 8593,
-      "sha256": "468ae476c0e0bb01f32c42ce83b0352b4ea52d2de2a5a045a1cb4d3272b01815"
+      "bytes": 8950,
+      "sha256": "903c7b770a1435bf0bd0c411ebd65bb97f0a0b689799e9ace560f9ab413c1420"
     },
     {
       "path": "docs/SHARED_SIX_DIGIT_PIN_PHASE2_IMPLEMENTATION_2026-12-07.md",
@@ -395,8 +395,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 185325,
-      "sha256": "66f0f6d0d58af700354c635a4bb0dd68873c0f86e9ce6f76ca5e75dd11650d51"
+      "bytes": 185346,
+      "sha256": "fe88a81505c2f7cbc55f8e1e1941b369940b1bd6859323ccc2bce82892ac9ed5"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -515,8 +515,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 99385,
-      "sha256": "1d7578d4c48a96b50e3103a68e79c454579ee12fa39fc32d1ec791e4d64be94d"
+      "bytes": 99406,
+      "sha256": "3b59ea6bde3cb9872720261273fff9f3c58778a17acaddd3407bba62f9d26f04"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 94617,
-      "sha256": "02c152cf875588c3a0caf8c60a44c282c1169fd7cfe319690b7143c29924a325"
+      "bytes": 101497,
+      "sha256": "737ba7d8df598b2d4bfdede667178791127599917c5522d6ee2bd4b0d56508f8"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1790,8 +1790,8 @@
     },
     {
       "path": "tests/release-safety-gates.test.ts",
-      "bytes": 3825,
-      "sha256": "cdde4d3b66910cb6eb04d500e0e328877a40d733ab419467e56e9ffba7e0730d"
+      "bytes": 4030,
+      "sha256": "a57cd8ef71f392f09b516d3949cdaa7aa90fcd276fdb4aa718b6c047a029615e"
     },
     {
       "path": "tests/report-pdf-print-columns.test.ts",
