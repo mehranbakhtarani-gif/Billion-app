@@ -2511,3 +2511,67 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transition: none;
   }
 }
+
+
+/* Shared visual contract for core accounting entry forms: invoice, voucher and item. */
+.dark .apex-video-entry-form:not(.fixed) {
+  background:
+    linear-gradient(148deg, rgba(15, 34, 54, 0.96), rgba(7, 18, 33, 0.97)) !important;
+  border-color: rgba(125, 211, 252, 0.22) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 18px 48px -26px rgba(0, 0, 0, 0.86),
+    0 0 28px -24px rgba(56, 189, 248, 0.5);
+}
+
+.dark .apex-video-entry-form:not(.fixed) > div:first-child {
+  border-color: rgba(125, 211, 252, 0.16);
+}
+
+.dark .apex-video-entry-form:not(.fixed) [class*="bg-slate-800"],
+.dark .apex-video-entry-form:not(.fixed) [class*="dark:bg-slate-950"] {
+  background: linear-gradient(112deg, rgba(19, 45, 68, 0.98), rgba(8, 22, 39, 0.98)) !important;
+}
+
+.dark .apex-video-entry-form:not(.fixed) [class*="bg-slate-50"],
+.dark .apex-video-entry-form:not(.fixed) [class*="dark:bg-slate-950/70"] {
+  background-color: rgba(5, 17, 31, 0.72) !important;
+}
+
+.dark .apex-video-entry-form:not(.fixed) input:not([type="checkbox"]):not([type="radio"]),
+.dark .apex-video-entry-form:not(.fixed) select,
+.dark .apex-video-entry-form:not(.fixed) textarea {
+  background-color: rgba(3, 14, 27, 0.82);
+  border-color: rgba(125, 211, 252, 0.2);
+  color: #e4f2fc;
+  color-scheme: dark;
+}
+
+.dark .apex-video-entry-form:not(.fixed) input:focus,
+.dark .apex-video-entry-form:not(.fixed) select:focus,
+.dark .apex-video-entry-form:not(.fixed) textarea:focus {
+  border-color: rgba(103, 232, 249, 0.72);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  outline: none;
+}
+
+.dark .apex-video-entry-form:not(.fixed) [class*="border-slate-200"],
+.dark .apex-video-entry-form:not(.fixed) [class*="dark:border-slate-800"],
+.dark .apex-video-entry-form:not(.fixed) [class*="dark:border-slate-700"] {
+  border-color: rgba(125, 211, 252, 0.15);
+}
+
+.dark .apex-video-entry-form:not(.fixed) button:focus-visible {
+  outline: 2px solid rgba(125, 211, 252, 0.88);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .apex-video-entry-form:not(.fixed) {
+    border-radius: 1rem;
+  }
+
+  .apex-video-entry-form:not(.fixed) > div {
+    min-width: 0;
+  }
+}
