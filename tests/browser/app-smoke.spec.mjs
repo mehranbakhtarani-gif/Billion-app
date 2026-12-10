@@ -54,3 +54,29 @@ test('three isolated browser contexts can boot independently', async ({ browser 
     await Promise.all(contexts.map((context) => context.close()));
   }
 });
+
+test('dashboard workspace tabs remain interactive and expose the selected state', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const tablist = page.getByRole('tablist', { name: 'بخش‌های اولویت‌بندی‌شده داشبورد' });
+  await expect(tablist).toBeVisible();
+
+  const tabs = [
+    'نمای اجرایی',
+    'هوشمندی و شبیه‌ساز',
+    'تحلیل و نمودارها',
+    'عملیات سریع هلو',
+    'سلامت آفلاین و سینک',
+  ];
+
+  for (const label of tabs) {
+    const tab = tablist.getByRole('tab', { name: new RegExp(label) });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(tablist.getByRole('tab', { selected: true })).toHaveCount(1);
+  }
+
+  expect(pageErrors, 'dashboard tab interaction must not cause uncaught browser errors').toEqual([]);
+});
