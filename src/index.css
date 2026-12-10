@@ -3081,7 +3081,7 @@ html.dark::before {
     linear-gradient(132deg, rgba(4, 16, 30, .56), rgba(5, 18, 33, .64)),
     url('/Billion-app/billion-snow-atmosphere.svg');
   /* Crop the letterboxed center frame to fill wide desktop viewports. */
-  background-size: 100% 100%, 200% 100%;
+  background-size: 100% 100%, 400% 100%;
   background-position: center center, center center;
   background-repeat: no-repeat, no-repeat;
 }
