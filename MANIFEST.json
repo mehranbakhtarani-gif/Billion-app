@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-10T20:41:05.063Z",
+  "generatedAt": "2026-12-10T20:47:42.385Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -395,8 +395,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 185300,
-      "sha256": "ef4b66c8405249e18450eea4cf875a0d659ccb471715d2b90195dcb3eb18b244"
+      "bytes": 185625,
+      "sha256": "369d9ecec0ef49c564c8ce4c74977a221f824d5baa5d4e6340f1df774ed5c07b"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 102822,
-      "sha256": "518ae41b40a0bdf4012116da7b247626eed66aa69efe8e8f9434b6a08d776b08"
+      "bytes": 103122,
+      "sha256": "04ce11e00f26a75241746d6913c4035fa7a3fd116c41b5436c1c1ce7f3b07bc2"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1650,8 +1650,8 @@
     },
     {
       "path": "tests/browser/app-smoke.spec.mjs",
-      "bytes": 6837,
-      "sha256": "47043b6ed3061af46bb460796c24b8ca0b9fb88e66df59da8251943bf7b90c22"
+      "bytes": 7390,
+      "sha256": "46f114e0e170a7612cebd501da62cec79571afbc5cdb13c4da8922d086f8f36a"
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
