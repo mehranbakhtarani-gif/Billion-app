@@ -39,7 +39,7 @@ assert.match(operationsPlan, /Final acceptance record[\s\S]*?\| OPEN \| OPEN \|/
 assert.match(pinRunbook, /Do not run these checks against Production/i, 'PIN acceptance must remain staging-only');
 assert.match(pinRunbook, /Production secret stores unchanged/i, 'PIN acceptance must not modify Production secrets');
 assert.match(pinRunbook, /shared PIN must not create or enroll a device/i, 'Shared PIN must never enroll a device');
-assert.match(pinRunbook, /BILLION_PIN_ROLLOUT_APPROVED.*remain unset/i, 'PIN phase-2 operational acceptance remains separate from static Pages deployment');
+assert.match(pinRunbook, /Pages workflow approval gate was removed[\\s\\S]*PIN phase-2 acceptance remains incomplete/i, 'PIN phase-2 operational acceptance remains separate from static Pages deployment');
 
 assert.match(performancePlan, /dedicated staging Supabase project/i, 'Load acceptance must require isolated staging');
 assert.match(performancePlan, /Never use Production for load, stress, fault-injection, restore/i, 'Load plan must prohibit Production stress and restore tests');
