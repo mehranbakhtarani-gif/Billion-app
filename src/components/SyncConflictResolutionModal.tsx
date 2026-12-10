@@ -176,12 +176,12 @@ export const SyncConflictResolutionModal: React.FC<SyncConflictResolutionModalPr
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm no-print"
+      className="apex-video-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm no-print"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sync-conflict-modal-title"
     >
-      <div className="w-full max-w-3xl max-h-[92dvh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-amber-300/80 dark:border-amber-700/60 shadow-2xl overflow-hidden text-right">
+      <div className="apex-video-modal-surface w-full max-w-3xl max-h-[92dvh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-amber-300/80 dark:border-amber-700/60 shadow-2xl overflow-hidden text-right">
         {/* Header */}
         <div className="px-5 py-4 bg-amber-50/90 dark:bg-amber-950/40 border-b border-amber-200/80 dark:border-amber-800/60 flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
