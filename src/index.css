@@ -3514,3 +3514,45 @@ html.dark:has(.apex-video-dashboard)::before {
     background-position: center top;
   }
 }
+
+
+/* BILLION / AURELA — remove duplicated application chrome on the dashboard.
+   The dashboard owns its navigation and search controls; accounting modules retain the global shell. */
+@media (min-width: 768px) {
+  .apex-video-app-shell:has(.apex-video-dashboard) > aside.apex-video-sidebar {
+    display: none !important;
+  }
+}
+.apex-video-app-shell:has(.apex-video-dashboard) > .flex-1.flex.flex-col > div[data-bar-glass] {
+  display: none !important;
+}
+.apex-video-app-shell:has(.apex-video-dashboard) main#main-accounting-viewport {
+  max-width: none !important;
+  padding: 0 !important;
+  padding-bottom: 0 !important;
+  scroll-padding-top: 0 !important;
+}
+.dark .apex-video-dashboard {
+  min-height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(3, 13, 25, .20) 0%, rgba(3, 13, 25, .26) 34%, rgba(3, 13, 25, .72) 78%, #061421 100%),
+    linear-gradient(90deg, rgba(3, 13, 25, .22), rgba(3, 13, 25, .04) 48%, rgba(3, 13, 25, .22)),
+    url('/Billion-app/billion-snow-atmosphere.svg') center 20% / cover no-repeat,
+    #071827;
+}
+.dark .apex-video-dashboard::before {
+  background:
+    radial-gradient(ellipse at 48% 18%, rgba(68, 151, 194, .06), transparent 48%),
+    linear-gradient(180deg, rgba(3, 13, 25, .04) 0%, rgba(3, 13, 25, .12) 46%, rgba(3, 13, 25, .66) 100%);
+}
+@media (max-width: 767px) {
+  .dark .apex-video-dashboard {
+    min-height: calc(100dvh - 64px);
+    border-radius: 0;
+    padding: 12px 12px 84px;
+    background-size: auto 720px;
+    background-position: center top;
+  }
+}
