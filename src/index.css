@@ -1972,3 +1972,27 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     scroll-behavior: auto;
   }
 }
+
+
+/* Keep Recharts hover tooltips legible on the dark glass analytics surfaces. */
+.dark .apex-video-analytics-card .recharts-default-tooltip {
+  background: linear-gradient(145deg, rgba(17, 34, 55, 0.98), rgba(9, 20, 36, 0.98)) !important;
+  border: 1px solid rgba(125, 211, 252, 0.24) !important;
+  border-radius: 12px !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 14px 32px rgba(0, 0, 0, 0.42),
+    0 0 20px -12px rgba(56, 189, 248, 0.42) !important;
+  color: #e2f2ff !important;
+}
+
+.dark .apex-video-analytics-card .recharts-tooltip-label {
+  color: #f0f9ff !important;
+}
+
+.dark .apex-video-analytics-card .recharts-tooltip-item,
+.dark .apex-video-analytics-card .recharts-tooltip-item-name,
+.dark .apex-video-analytics-card .recharts-tooltip-item-value,
+.dark .apex-video-analytics-card .recharts-tooltip-item-separator {
+  color: #c8dbea !important;
+}
