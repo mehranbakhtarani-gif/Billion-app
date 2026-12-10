@@ -291,7 +291,7 @@ export const ImportAndSubcontractView: React.FC<{
   };
 
   return (
-    <div className="space-y-6">
+    <div className="apex-video-module apex-video-import space-y-6">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
