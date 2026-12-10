@@ -2261,3 +2261,110 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transform: none;
   }
 }
+
+
+/* Video-reference visual pass: extend the navy/ice glass language beyond the dashboard.
+   Scoped to core modules; accounting behavior, data and component hierarchy are unchanged. */
+.dark .apex-video-module {
+  color: #dceaf6;
+}
+
+.dark .apex-video-module [class*="rounded-xl"][class*="dark:bg-slate-900"],
+.dark .apex-video-module [class*="rounded-2xl"][class*="dark:bg-slate-900"],
+.dark .apex-video-module [class*="rounded-lg"][class*="dark:bg-slate-900"] {
+  background:
+    linear-gradient(148deg, rgba(17, 36, 57, 0.92), rgba(8, 20, 36, 0.9)),
+    radial-gradient(circle at 92% 0%, rgba(56, 189, 248, 0.075), transparent 44%) !important;
+  border-color: rgba(125, 211, 252, 0.16) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.055) inset,
+    0 16px 34px -26px rgba(0, 0, 0, 0.82);
+  -webkit-backdrop-filter: blur(16px) saturate(138%);
+  backdrop-filter: blur(16px) saturate(138%);
+}
+
+.dark .apex-video-module table thead,
+.dark .apex-video-module table thead tr {
+  background: rgba(5, 16, 30, 0.48);
+}
+
+.dark .apex-video-module table thead th {
+  color: #b9d1e4;
+  border-color: rgba(125, 211, 252, 0.14);
+}
+
+.dark .apex-video-module table tbody tr {
+  border-color: rgba(125, 211, 252, 0.095);
+  transition: background-color 160ms ease;
+}
+
+.dark .apex-video-module table tbody tr:hover {
+  background: rgba(56, 189, 248, 0.065);
+}
+
+.dark .apex-video-module input:not([type="checkbox"]):not([type="radio"]),
+.dark .apex-video-module select,
+.dark .apex-video-module textarea {
+  border-color: rgba(125, 211, 252, 0.2);
+  background-color: rgba(5, 17, 31, 0.72);
+  color: #e4f2fc;
+  color-scheme: dark;
+}
+
+.dark .apex-video-module input::placeholder,
+.dark .apex-video-module textarea::placeholder {
+  color: #7892a8;
+}
+
+.dark .apex-video-module input:focus,
+.dark .apex-video-module select:focus,
+.dark .apex-video-module textarea:focus {
+  border-color: rgba(103, 232, 249, 0.66);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+  outline: none;
+}
+
+.dark .apex-video-module button:focus-visible,
+.dark .apex-video-module a:focus-visible {
+  outline: 2px solid rgba(125, 211, 252, 0.82);
+  outline-offset: 2px;
+}
+
+.dark .apex-video-module [class*="border-slate-200"],
+.dark .apex-video-module [class*="dark:border-slate-800"],
+.dark .apex-video-module [class*="dark:border-slate-700"] {
+  border-color: rgba(125, 211, 252, 0.15);
+}
+
+.dark .apex-video-module [class*="divide-slate-100"] > :not([hidden]) ~ :not([hidden]),
+.dark .apex-video-module [class*="dark:divide-slate-800"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(125, 211, 252, 0.11);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dark .apex-video-module [class*="rounded-xl"][class*="dark:bg-slate-900"]:hover,
+  .dark .apex-video-module [class*="rounded-2xl"][class*="dark:bg-slate-900"]:hover {
+    border-color: rgba(125, 211, 252, 0.25) !important;
+  }
+}
+
+@media (max-width: 639px) {
+  .apex-video-module {
+    gap: 1rem;
+  }
+
+  .dark .apex-video-module table {
+    font-size: 0.75rem;
+  }
+
+  .dark .apex-video-module table th,
+  .dark .apex-video-module table td {
+    padding-inline: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-module table tbody tr {
+    transition: none;
+  }
+}
