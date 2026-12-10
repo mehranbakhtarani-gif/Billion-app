@@ -1337,7 +1337,7 @@ export const VouchersView: React.FC<{
   };
 
   return (
-    <div ref={viewContainerRef} className="space-y-5">
+    <div ref={viewContainerRef} className="apex-video-module apex-video-vouchers space-y-5">
       <ResourcePressureBanner
         assessment={memoryAssessment}
         visible={showMemoryAlert}
