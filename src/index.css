@@ -2767,3 +2767,91 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transition: none;
   }
 }
+
+
+/* Consistent icy-glass treatment for warehouse operations, audit and import workflows. */
+.dark .apex-video-warehouse-ops,
+.dark .apex-video-audit,
+.dark .apex-video-import {
+  color: #dcecf8;
+}
+
+.dark .apex-video-warehouse-ops :is(.bg-white, .dark\\:bg-slate-900),
+.dark .apex-video-audit :is(.bg-white, .dark\\:bg-slate-900),
+.dark .apex-video-import :is(.bg-white, .dark\\:bg-slate-900) {
+  border-color: rgba(125, 211, 252, 0.16);
+}
+
+.dark .apex-video-warehouse-ops :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+.dark .apex-video-audit :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+.dark .apex-video-import :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  color: #e4f2fc;
+  background-color: rgba(4, 16, 29, 0.8);
+  border-color: rgba(125, 211, 252, 0.2);
+  color-scheme: dark;
+}
+
+.dark .apex-video-warehouse-ops :is(input, select, textarea):focus,
+.dark .apex-video-audit :is(input, select, textarea):focus,
+.dark .apex-video-import :is(input, select, textarea):focus {
+  border-color: rgba(103, 232, 249, 0.72);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  outline: none;
+}
+
+.dark .apex-video-warehouse-ops :is(button, a, input, select, textarea):focus-visible,
+.dark .apex-video-audit :is(button, a, input, select, textarea):focus-visible,
+.dark .apex-video-import :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(103, 232, 249, 0.82);
+  outline-offset: 2px;
+}
+
+.dark .apex-video-warehouse-ops table thead,
+.dark .apex-video-audit table thead,
+.dark .apex-video-import table thead {
+  color: #d7efff;
+  background: linear-gradient(110deg, rgba(18, 43, 65, 0.96), rgba(9, 25, 43, 0.94));
+}
+
+.dark .apex-video-warehouse-ops table tbody tr,
+.dark .apex-video-audit table tbody tr,
+.dark .apex-video-import table tbody tr {
+  border-color: rgba(125, 211, 252, 0.1);
+  transition: background-color 140ms ease;
+}
+
+.dark .apex-video-warehouse-ops table tbody tr:hover,
+.dark .apex-video-audit table tbody tr:hover,
+.dark .apex-video-import table tbody tr:hover {
+  background-color: rgba(56, 189, 248, 0.055);
+}
+
+@media (max-width: 639px) {
+  .apex-video-warehouse-ops,
+  .apex-video-audit,
+  .apex-video-import {
+    min-width: 0;
+  }
+
+  .apex-video-warehouse-ops table,
+  .apex-video-audit table,
+  .apex-video-import table {
+    min-width: 40rem;
+  }
+
+  .apex-video-warehouse-ops .overflow-x-auto,
+  .apex-video-audit .overflow-x-auto,
+  .apex-video-import .overflow-x-auto {
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-warehouse-ops table tbody tr,
+  .dark .apex-video-audit table tbody tr,
+  .dark .apex-video-import table tbody tr {
+    transition: none;
+  }
+}
