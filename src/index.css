@@ -3556,3 +3556,77 @@ html.dark:has(.apex-video-dashboard)::before {
     background-position: center top;
   }
 }
+
+
+/* BILLION / AURELA — preserve full application navigation and mobile menu.
+   The global sidebar is the app-level navigation; dashboard tabs remain workspace filters. */
+@media (min-width: 768px) {
+  .apex-video-app-shell:has(.apex-video-dashboard) > aside.apex-video-sidebar {
+    display: flex !important;
+    flex-direction: column;
+    width: 72px !important;
+    min-width: 72px;
+    margin: 12px;
+    height: calc(100dvh - 24px);
+    border: 1px solid rgba(190, 224, 245, .18);
+    border-radius: 22px;
+    background: rgba(5, 19, 33, .78) !important;
+    box-shadow: 0 20px 50px -28px rgba(0,0,0,.92), 0 1px 0 rgba(255,255,255,.1) inset;
+    backdrop-filter: blur(24px) saturate(135%);
+    -webkit-backdrop-filter: blur(24px) saturate(135%);
+  }
+  .apex-video-app-shell:has(.apex-video-dashboard) > .flex-1.flex.flex-col > div[data-bar-glass] {
+    display: none !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    margin: 0 0 18px;
+    padding: 8px;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    border-radius: 18px;
+  }
+  .dark .apex-video-dashboard-tabs > [role="tablist"] {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    width: auto;
+    min-width: max-content;
+    min-height: 42px;
+  }
+  .dark .apex-video-dashboard > nav + div[class*="space-y"] {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 767px) {
+  .apex-video-app-shell:has(.apex-video-dashboard) > .flex-1.flex.flex-col > div[data-bar-glass] {
+    display: flex !important;
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    margin: 0 8px 8px;
+    border-radius: 0 0 18px 18px !important;
+  }
+  .apex-video-app-shell:has(.apex-video-dashboard) > .flex-1.flex.flex-col > div[data-bar-glass] > header {
+    display: flex !important;
+  }
+}
+.apex-video-app-shell:has(.apex-video-dashboard) > .flex-1.flex.flex-col > div[data-bar-glass] [aria-label="تب‌های باز فضای کاری"],
+.apex-video-app-shell:has(.apex-video-dashboard) > .flex-1.flex.flex-col > div[data-bar-glass] [data-tour="breadcrumb-bar"] {
+  display: none !important;
+}
+.dark .apex-video-app-shell:has(.apex-video-dashboard) > aside.apex-video-sidebar {
+  color: #eaf5fc;
+}
+.dark .apex-video-app-shell:has(.apex-video-dashboard) > aside.apex-video-sidebar :is(button,a) {
+  color: #c4d9e6;
+}
+.dark .apex-video-app-shell:has(.apex-video-dashboard) > aside.apex-video-sidebar :is(button,a):hover {
+  background: rgba(111,196,231,.14);
+}
