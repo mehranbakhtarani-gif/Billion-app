@@ -107,7 +107,7 @@ export const AccountWatchlistCard: React.FC<AccountWatchlistCardProps> = ({ onNa
   return (
     <section
       aria-label="دیده‌بان حساب‌های کلیدی"
-      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+      className="apex-video-account-watchlist bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -192,7 +192,7 @@ export const AccountWatchlistCard: React.FC<AccountWatchlistCardProps> = ({ onNa
                   onNavigate('reports', `ledger:${item.code}`);
                 }
               }}
-              className="group relative rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 hover:border-indigo-400 dark:hover:border-indigo-600 px-3.5 py-2.5 transition-colors cursor-pointer space-y-2"
+              className="apex-video-watchlist-item group relative rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 hover:border-indigo-400 dark:hover:border-indigo-600 px-3.5 py-2.5 transition-colors cursor-pointer space-y-2"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
