@@ -1501,12 +1501,12 @@ export const DashboardView: React.FC<{
               <div className="billion-map-chip billion-map-chip-d is-selected">
                 <span className="billion-map-dot" /> انبار و موجودی
               </div>
-              <button type="button" className="billion-map-pin pin-one" aria-label="رفتن به دفتر کل" onClick={() => onNavigate('ledger')} />
+              <button type="button" className="billion-map-pin pin-one" aria-label="رفتن به دفتر کل" onClick={() => onNavigate('accounts')} />
               <button type="button" className="billion-map-pin pin-two" aria-label="رفتن به خزانه" onClick={() => onNavigate('treasury')} />
               <button type="button" className="billion-map-pin pin-three" aria-label="رفتن به اسناد حسابداری" onClick={() => onNavigate('vouchers')} />
               <button type="button" className="billion-map-pin pin-four" aria-label="رفتن به انبار" onClick={() => onNavigate('inventory')} />
               <div className="billion-map-controls">
-                <button type="button" onClick={() => onNavigate('ledger')}>حساب‌ها</button>
+                <button type="button" onClick={() => onNavigate('accounts')}>حساب‌ها</button>
                 <button type="button" onClick={() => onNavigate('vouchers')}>اسناد</button>
                 <button type="button" onClick={() => onNavigate('inventory')}>انبار</button>
               </div>
@@ -1530,13 +1530,13 @@ export const DashboardView: React.FC<{
               <div className="billion-reference-panel billion-sales-panel">
                 <div className="billion-panel-heading">
                   <div><h2>روند فروش و خرید</h2><p>گردش مالی دوره‌های ثبت‌شده</p></div>
-                  <button type="button" onClick={() => onNavigate('analytics')}>گزارش کامل ←</button>
+                  <button type="button" onClick={() => onNavigate('reports')}>گزارش کامل ←</button>
                 </div>
                 <div className="billion-sales-bars" dir="ltr">
                   {pnlBarData.slice(-12).map((point, index) => {
                     const value = Number(point.درآمد) || 0;
                     const maxValue = Math.max(1, ...pnlBarData.map((item) => Number(item.درآمد) || 0));
-                    return <button type="button" key={index} title={String(point.month ?? index + 1)} onClick={() => onNavigate('analytics')} style={{height: `${Math.max(7, (value / maxValue) * 100)}%`}} className={index === pnlBarData.slice(-12).length - 1 ? 'is-current' : ''} />;
+                    return <button type="button" key={index} title={String(point.month ?? index + 1)} onClick={() => onNavigate('reports')} style={{height: `${Math.max(7, (value / maxValue) * 100)}%`}} className={index === pnlBarData.slice(-12).length - 1 ? 'is-current' : ''} />;
                   })}
                 </div>
                 <div className="billion-sales-foot"><span>۱۲ دوره اخیر</span><strong>{formatCompactMoney(incomeStatement.netSales, unit)} فروش خالص</strong></div>
