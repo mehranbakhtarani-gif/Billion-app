@@ -1667,7 +1667,7 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
   };
 
   return (
-    <div ref={viewContainerRef} className="space-y-6">
+    <div ref={viewContainerRef} className="apex-video-module apex-video-invoices space-y-6">
       <ResourcePressureBanner
         assessment={memoryAssessment}
         visible={showMemoryAlert}
