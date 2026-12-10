@@ -241,9 +241,16 @@ export default function App() {
   useGlobalTableCrosshairEngine();
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem('apex_sidebar_collapsed_v1') === 'true';
+      // The refreshed desktop layout uses a compact left navigation rail by default.
+      // Preserve an explicit user preference; only migrate first-run devices.
+      const stored = window.localStorage.getItem('apex_sidebar_collapsed_v1');
+      if (stored === null) {
+        window.localStorage.setItem('apex_sidebar_collapsed_v1', 'true');
+        return true;
+      }
+      return stored === 'true';
     } catch {
-      return false;
+      return true;
     }
   });
   const [zenTableMode, setZenTableMode] = useState<boolean>(() => {
