@@ -1870,3 +1870,35 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     background: rgba(16, 22, 34, 0.96);
   }
 }
+
+
+/* Reference-inspired icy glass treatment, scoped only to the financial KPI cards. */
+.dark .apex-video-kpi-card {
+  background: linear-gradient(148deg, rgba(13, 27, 47, 0.91) 0%, rgba(10, 19, 35, 0.82) 58%, rgba(9, 17, 31, 0.9) 100%);
+  border-color: rgba(125, 211, 252, 0.19);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.075) inset,
+    0 16px 38px -18px rgba(0, 0, 0, 0.78),
+    0 0 26px -14px rgba(56, 189, 248, 0.38);
+}
+.dark .apex-video-kpi-card::before {
+  background:
+    radial-gradient(105% 82% at 92% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 68%),
+    radial-gradient(85% 70% at 0% 100%, rgba(45, 212, 191, 0.075) 0%, transparent 72%);
+}
+.dark .apex-video-kpi-card::after {
+  opacity: 0.32;
+  background: radial-gradient(
+    360px circle at var(--apex-mx, 50%) var(--apex-my, 0%),
+    rgba(186, 230, 253, 0.9) 0%,
+    rgba(125, 211, 252, 0.34) 42%,
+    rgba(125, 211, 252, 0.08) 100%
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .apex-video-kpi-card,
+  .apex-video-kpi-card * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
