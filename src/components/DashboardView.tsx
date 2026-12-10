@@ -1536,7 +1536,7 @@ export const DashboardView: React.FC<{
                   {pnlBarData.slice(-12).map((point, index) => {
                     const value = Number(point.درآمد) || 0;
                     const maxValue = Math.max(1, ...pnlBarData.map((item) => Number(item.درآمد) || 0));
-                    return <button type="button" key={index} title={String(point.ماه ?? point.name ?? index + 1)} onClick={() => onNavigate('analytics')} style={{height: `${Math.max(7, (value / maxValue) * 100)}%`}} className={index === pnlBarData.slice(-12).length - 1 ? 'is-current' : ''} />;
+                    return <button type="button" key={index} title={String(point.month ?? index + 1)} onClick={() => onNavigate('analytics')} style={{height: `${Math.max(7, (value / maxValue) * 100)}%`}} className={index === pnlBarData.slice(-12).length - 1 ? 'is-current' : ''} />;
                   })}
                 </div>
                 <div className="billion-sales-foot"><span>۱۲ دوره اخیر</span><strong>{formatCompactMoney(incomeStatement.netSales, unit)} فروش خالص</strong></div>
