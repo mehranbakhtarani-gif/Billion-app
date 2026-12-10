@@ -1996,3 +1996,10 @@ header.apex-glass-bar[data-bar-glass="classic"] {
 .dark .apex-video-analytics-card .recharts-tooltip-item-separator {
   color: #c8dbea !important;
 }
+
+/* Compact KPI bento layout: keep the three executive cards balanced on phones. */
+@media (max-width: 767px) {
+  .apex-kpi-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
