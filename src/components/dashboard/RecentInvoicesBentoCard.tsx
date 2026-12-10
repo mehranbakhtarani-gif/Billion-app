@@ -29,9 +29,9 @@ export const RecentInvoicesBentoCard: React.FC<RecentInvoicesBentoCardProps> = (
 }) => {
   return (
     <div
-      className={`h-full apex-bento-glass ${balanceGlowClass} rounded-2xl overflow-hidden flex flex-col`}
+      className={`h-full apex-bento-glass apex-video-recent-invoices ${balanceGlowClass} rounded-2xl overflow-hidden flex flex-col`}
     >
-      <div className="p-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3">
+      <div className="apex-video-recent-invoices-header p-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3">
         <div className="flex items-start gap-2 min-w-0">
           {dragControls}
           <div className="min-w-0">
@@ -92,7 +92,7 @@ export const RecentInvoicesBentoCard: React.FC<RecentInvoicesBentoCardProps> = (
       ) : (
         <>
           {/* Desktop Swiss Minimalist Table */}
-          <div className="hidden sm:block overflow-x-auto flex-1">
+          <div className="apex-video-recent-invoices-table hidden sm:block overflow-x-auto flex-1">
             <table className="w-full text-right border-collapse">
               <thead>
                 <tr className="bg-slate-50/70 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 text-xs border-b border-slate-100 dark:border-slate-800/80">
@@ -195,7 +195,7 @@ export const RecentInvoicesBentoCard: React.FC<RecentInvoicesBentoCardProps> = (
                   key={inv.id}
                   type="button"
                   onClick={() => onNavigate('invoices')}
-                  className="w-full p-4 text-right space-y-2 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+                  className="apex-video-recent-invoice-mobile w-full p-4 text-right space-y-2 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
