@@ -3065,20 +3065,22 @@ html.dark #root { position: relative; z-index: 1; }
 }
 
 /* Cinematic winter atmosphere sampled and softened from the user-provided reference video. */
-.dark .apex-video-app-shell {
-  background-color: #061321 !important;
+html.dark body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background-image:
-    linear-gradient(132deg, rgba(4, 16, 30, .58), rgba(5, 18, 33, .66)),
-    url('/Billion-app/billion-snow-atmosphere.svg') !important;
-  background-size: cover, cover !important;
-  background-position: center center, center center !important;
-  background-repeat: no-repeat, no-repeat !important;
-  background-attachment: fixed, fixed !important;
+    linear-gradient(132deg, rgba(4, 16, 30, .56), rgba(5, 18, 33, .64)),
+    url('/Billion-app/billion-snow-atmosphere.svg');
+  background-size: 100% 100%, cover;
+  background-position: center center, center center;
+  background-repeat: no-repeat, no-repeat;
 }
 
 @media (max-width: 767px) {
-  .dark .apex-video-app-shell {
-    background-position: center center, 46% center !important;
-    background-attachment: scroll, scroll !important;
+  html.dark body::after {
+    background-position: center center, 46% center;
   }
 }
