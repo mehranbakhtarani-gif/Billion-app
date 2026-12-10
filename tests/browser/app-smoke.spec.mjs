@@ -113,20 +113,23 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
 
   const main = page.locator('#main-accounting-viewport');
   const routes = [
-    { label: 'آرشیو و مدیریت فاکتورها', selector: '.apex-video-invoices' },
-    { label: 'دفتر روزنامه و مدیریت اسناد', selector: '.apex-video-vouchers' },
-    { label: 'کدینگ حساب‌ها (کل و معین)', selector: '.apex-video-accounts' },
-    { label: 'طرف‌حساب‌ها و اشخاص', selector: '.apex-video-parties' },
-    { label: 'فهرست کالاها و موجودی انبار', selector: '.apex-video-inventory' },
-    { label: 'چک صیادی و سررسیدها', selector: '.apex-video-treasury' },
-    { label: 'تراز آزمایشی ۲/۴/۶/۸ ستونی', selector: '.apex-video-reports' },
-    { label: 'تنظیمات شرکتی، ابری و بازنشانی', selector: '.apex-video-settings' },
-    { label: 'مرکز حسابرسی و کنترل اسناد', selector: '.apex-video-audit' },
-    { label: 'حقوق و دستمزد و فیش حقوقی', selector: '.apex-video-corporate' },
+    { group: 'امور مالی', label: 'آرشیو و مدیریت فاکتورها', selector: '.apex-video-invoices' },
+    { group: 'امور مالی', label: 'دفتر روزنامه و مدیریت اسناد', selector: '.apex-video-vouchers' },
+    { group: 'امور مالی', label: 'کدینگ حساب‌ها (کل و معین)', selector: '.apex-video-accounts' },
+    { group: 'امور مالی', label: 'طرف‌حساب‌ها و اشخاص', selector: '.apex-video-parties' },
+    { group: 'انبار و کالا', label: 'فهرست کالاها و موجودی انبار', selector: '.apex-video-inventory' },
+    { group: 'امور مالی', label: 'چک صیادی و سررسیدها', selector: '.apex-video-treasury' },
+    { group: 'گزارش فعالیت‌ها', label: 'تراز آزمایشی ۲/۴/۶/۸ ستونی', selector: '.apex-video-reports' },
+    { group: 'تنظیمات', label: 'تنظیمات شرکتی، ابری و بازنشانی', selector: '.apex-video-settings' },
+    { group: 'گزارش فعالیت‌ها', label: 'مرکز حسابرسی و کنترل اسناد', selector: '.apex-video-audit' },
+    { group: 'عملیات', label: 'حقوق و دستمزد و فیش حقوقی', selector: '.apex-video-corporate' },
   ];
 
   for (const route of routes) {
-    await nav.getByRole('button', { name: route.label }).first().click();
+    await nav.getByRole('button', { name: route.group, exact: true }).hover();
+    const routeButton = nav.getByRole('button', { name: route.label }).first();
+    await expect(routeButton, `navigation flyout should open for ${route.group}`).toBeVisible();
+    await routeButton.click();
     await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
 
     // Check each core workspace at a phone viewport, not only the dashboard shell.
