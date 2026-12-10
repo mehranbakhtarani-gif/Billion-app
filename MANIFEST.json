@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-10T19:20:54.988Z",
+  "generatedAt": "2026-12-10T19:22:39.256Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -420,8 +420,8 @@
     },
     {
       "path": "src/components/AccountsView.tsx",
-      "bytes": 25982,
-      "sha256": "3773dd797c6e7ae7d9088cafa71310da90f9bf40380ffc3ed7db7160ff234612"
+      "bytes": 26004,
+      "sha256": "9bf26ac4bb4d584baa6a26e86d2806bc7d6b4b9c11fd0d04a0fdb81dc4c985dc"
     },
     {
       "path": "src/components/AgingDrilldownBar.tsx",
@@ -550,8 +550,8 @@
     },
     {
       "path": "src/components/FinanceOpsView.tsx",
-      "bytes": 71931,
-      "sha256": "277be56931f2b0b201f1971d3f9bcd94cd638c7b5b2f2bcbf68e08da86e72e88"
+      "bytes": 71997,
+      "sha256": "5a2cc5e31f0e3c3567c59c7410cad6d598c238069c88fbfad52e58b34555356e"
     },
     {
       "path": "src/components/FinancialHeatmapCalendar.tsx",
@@ -680,8 +680,8 @@
     },
     {
       "path": "src/components/PartiesView.tsx",
-      "bytes": 63191,
-      "sha256": "5cdd3093f428f7b757b57093e0256852b061099f6deff57a6fed64fe63055fc2"
+      "bytes": 63264,
+      "sha256": "0783d904794cd706cfb25a966ba7ee02778eabb1f9e3680dd0c601700872a041"
     },
     {
       "path": "src/components/PartyLedgerDrawer.tsx",
@@ -860,8 +860,8 @@
     },
     {
       "path": "src/components/TreasuryView.tsx",
-      "bytes": 133318,
-      "sha256": "55b25675ec85ae50170c40e1bebc1d3ffde5bd60109f72dd338aec1a538b3e59"
+      "bytes": 133434,
+      "sha256": "d96b3c646e439613623928d926841e01f537783346f1cdff8b7043e6800a80d1"
     },
     {
       "path": "src/components/UiThemeCustomizerPanel.tsx",
