@@ -700,7 +700,7 @@ export const SettingsView: React.FC<{
 
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="apex-video-module apex-video-settings space-y-6 max-w-5xl">
       <div>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">
           تنظیمات شرکتی، طراحی قالب فاکتور، پشتیبان‌گیری و نصب اپلیکیشن
