@@ -279,7 +279,7 @@ const KpiCardSurface: React.FC<KpiCardContentProps> = ({
         }
       }}
       data-hover-elevate={isDragging || isOverlay || isCustomizing ? 'off' : 'on'}
-      className={`group relative h-full apex-bento-glass apex-video-kpi-card ${balanceGlowClass} rounded-2xl p-5 pb-3.5 flex flex-col justify-between text-right overflow-hidden ${
+      className={`group relative h-full apex-bento-glass apex-video-kpi-card ${balanceGlowClass} rounded-2xl p-4 sm:p-5 pb-3.5 flex flex-col justify-between text-right overflow-hidden ${
         isOverlay
           ? 'border-indigo-500 shadow-2xl cursor-grabbing ring-2 ring-indigo-500/25'
           : isDragging
@@ -532,7 +532,7 @@ export const BentoSummaryCards: React.FC<{
       <section
         aria-label="در حال بارگذاری شاخص‌های کلیدی مالی"
         aria-busy="true"
-        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        className="apex-kpi-grid grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4"
       >
         {Array.from({ length: skeletonCount }).map((_, idx) => (
           <div key={idx} className="min-w-0">
@@ -555,7 +555,7 @@ export const BentoSummaryCards: React.FC<{
         <SortableContext items={itemIds} strategy={rectSortingStrategy}>
           <section
             aria-label="شاخص‌های کلیدی مالی قابل جابه‌جایی"
-            className="grid grid-cols-1 md:grid-cols-3 gap-4"
+            className="apex-kpi-grid grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4"
           >
             {cards.map((card) => (
               <SortableKpiCard
