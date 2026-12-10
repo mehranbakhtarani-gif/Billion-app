@@ -113,16 +113,16 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
 
   const main = page.locator('#main-accounting-viewport');
   const routes = [
-    { label: /آرشیو و مدیریت فاکتورها/, selector: '.apex-video-invoices' },
-    { label: /دفتر روزنامه و مدیریت اسناد/, selector: '.apex-video-vouchers' },
-    { label: /کدینگ حساب‌ها/, selector: '.apex-video-accounts' },
-    { label: /طرف‌حساب‌ها و اشخاص/, selector: '.apex-video-parties' },
-    { label: /فهرست کالاها و موجودی انبار/, selector: '.apex-video-inventory' },
-    { label: /چک صیادی و سررسیدها/, selector: '.apex-video-treasury' },
-    { label: /تراز آزمایشی/, selector: '.apex-video-reports' },
-    { label: /تنظیمات شرکتی، ابری و بازنشانی/, selector: '.apex-video-settings' },
-    { label: /مرکز حسابرسی و کنترل اسناد/, selector: '.apex-video-audit' },
-    { label: /حقوق و دستمزد و فیش حقوقی/, selector: '.apex-video-corporate' },
+    { label: 'آرشیو و مدیریت فاکتورها', selector: '.apex-video-invoices' },
+    { label: 'دفتر روزنامه و مدیریت اسناد', selector: '.apex-video-vouchers' },
+    { label: 'کدینگ حساب‌ها (کل و معین)', selector: '.apex-video-accounts' },
+    { label: 'طرف‌حساب‌ها و اشخاص', selector: '.apex-video-parties' },
+    { label: 'فهرست کالاها و موجودی انبار', selector: '.apex-video-inventory' },
+    { label: 'چک صیادی و سررسیدها', selector: '.apex-video-treasury' },
+    { label: 'تراز آزمایشی ۲/۴/۶/۸ ستونی', selector: '.apex-video-reports' },
+    { label: 'تنظیمات شرکتی، ابری و بازنشانی', selector: '.apex-video-settings' },
+    { label: 'مرکز حسابرسی و کنترل اسناد', selector: '.apex-video-audit' },
+    { label: 'حقوق و دستمزد و فیش حقوقی', selector: '.apex-video-corporate' },
   ];
 
   for (const route of routes) {
