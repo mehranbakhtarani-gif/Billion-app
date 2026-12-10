@@ -1286,7 +1286,7 @@ export const DashboardView: React.FC<{
   const balanceGlowClass = getBalanceGlowClass(balanceGlowLevel);
 
   return (
-    <div className="space-y-6">
+    <div className="apex-video-dashboard space-y-6">
       {/* Clean Executive Header Row */}
       <header className="apex-video-dashboard-header flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
