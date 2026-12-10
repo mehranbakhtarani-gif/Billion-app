@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-10T19:57:57.504Z",
+  "generatedAt": "2026-12-10T20:02:37.956Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -675,8 +675,8 @@
     },
     {
       "path": "src/components/PWAInstallButton.tsx",
-      "bytes": 12030,
-      "sha256": "c8fde9306b0143678665ae20ef553066f324324fd23c2244a2c6a6d2a0ac6d32"
+      "bytes": 12117,
+      "sha256": "1f59f76649d212bad10640f9adbf2c6be6167fe48352d5bf646de7ba0bcc7874"
     },
     {
       "path": "src/components/PartiesView.tsx",
