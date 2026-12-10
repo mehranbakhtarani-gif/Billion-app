@@ -2460,3 +2460,54 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     scroll-behavior: auto;
   }
 }
+
+
+/* Sidebar navigation: quiet, high-contrast glass rail and clear active states. */
+.dark .apex-video-sidebar {
+  background:
+    linear-gradient(165deg, rgba(17, 34, 54, 0.9), rgba(7, 17, 31, 0.92)) !important;
+  border-color: rgba(125, 211, 252, 0.15) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.055) inset,
+    0 20px 50px -22px rgba(0, 0, 0, 0.78);
+  -webkit-backdrop-filter: blur(20px) saturate(142%);
+  backdrop-filter: blur(20px) saturate(142%);
+}
+
+.dark .apex-video-sidebar > div:first-of-type {
+  border-color: rgba(125, 211, 252, 0.13);
+}
+
+.dark .apex-video-sidebar nav button {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.dark .apex-video-sidebar nav button[aria-current="page"],
+.dark .apex-video-sidebar nav button[data-active="true"] {
+  background: rgba(56, 189, 248, 0.13);
+  border-color: rgba(125, 211, 252, 0.24);
+  color: #dff6ff;
+  box-shadow: 0 0 22px -17px rgba(56, 189, 248, 0.65) inset;
+}
+
+.dark .apex-video-sidebar nav button:hover {
+  background-color: rgba(56, 189, 248, 0.075);
+}
+
+.dark .apex-video-sidebar-flyout {
+  background: linear-gradient(150deg, rgba(17, 36, 57, 0.99), rgba(7, 18, 33, 0.99));
+  border-color: rgba(125, 211, 252, 0.2);
+  box-shadow: 0 22px 54px -22px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-sidebar nav button {
+    transition: none;
+  }
+}
