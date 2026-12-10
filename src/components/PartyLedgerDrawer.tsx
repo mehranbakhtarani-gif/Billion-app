@@ -218,7 +218,7 @@ export const PartyLedgerDrawer: React.FC<PartyLedgerDrawerProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-[2px]"
+          className="apex-video-modal-backdrop fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-[2px]"
           onClick={onClose}
         >
           <motion.aside
@@ -228,7 +228,7 @@ export const PartyLedgerDrawer: React.FC<PartyLedgerDrawerProps> = ({
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', stiffness: 420, damping: 38, mass: 0.8 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden"
+            className="apex-video-modal-surface w-full max-w-2xl h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden"
             dir="rtl"
           >
             {/* Header */}
