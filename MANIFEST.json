@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-10T20:38:47.778Z",
+  "generatedAt": "2026-12-10T20:41:05.063Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -1650,8 +1650,8 @@
     },
     {
       "path": "tests/browser/app-smoke.spec.mjs",
-      "bytes": 6824,
-      "sha256": "ed4884f07f275b15eca103bbaf2823f888adc5f6ebe7b9897b85467cfa4956de"
+      "bytes": 6837,
+      "sha256": "47043b6ed3061af46bb460796c24b8ca0b9fb88e66df59da8251943bf7b90c22"
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
