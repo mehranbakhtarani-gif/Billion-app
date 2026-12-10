@@ -90,7 +90,7 @@ export const QuickActionsAndAlertsBentoCard: React.FC<QuickActionsAndAlertsBento
                 whileTap={{ scale: 0.97 }}
                 transition={snappySpring}
                 onClick={action.onClick}
-                className="p-3.5 min-h-[78px] rounded-xl bg-slate-50/90 dark:bg-slate-950/60 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-800/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-right transition-colors cursor-pointer flex flex-col justify-between"
+                className="apex-video-action-tile p-3.5 min-h-[78px] rounded-xl bg-slate-50/90 dark:bg-slate-950/60 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-800/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-right transition-colors cursor-pointer flex flex-col justify-between"
               >
                 <Icon className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mb-2 shrink-0" />
                 <div>
@@ -112,7 +112,7 @@ export const QuickActionsAndAlertsBentoCard: React.FC<QuickActionsAndAlertsBento
         <button
           type="button"
           onClick={() => onNavigate('inventory')}
-          className="w-full text-right p-4 rounded-xl bg-rose-50/75 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/80 hover:bg-rose-50 dark:hover:bg-rose-950/45 transition-colors cursor-pointer"
+          className="apex-video-alert-strip w-full text-right p-4 rounded-xl bg-rose-50/75 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/80 hover:bg-rose-50 dark:hover:bg-rose-950/45 transition-colors cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2 text-rose-800 dark:text-rose-300 text-xs font-bold mb-1.5">
             <span className="inline-flex items-center gap-1.5">
@@ -141,7 +141,7 @@ export const QuickActionsAndAlertsBentoCard: React.FC<QuickActionsAndAlertsBento
         <button
           type="button"
           onClick={() => onNavigate('inventory')}
-          className="w-full text-right p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-900/70 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+          className="apex-video-alert-strip w-full text-right p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-900/70 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs font-bold mb-1">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
