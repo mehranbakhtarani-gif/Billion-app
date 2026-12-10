@@ -3051,3 +3051,15 @@ html.dark #root { position: relative; z-index: 1; }
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Place the compact navigation rail on the left, matching the reference layout. */
+.dark .apex-video-app-shell {
+  flex-direction: row-reverse;
+}
+
+.dark .apex-video-sidebar-flyout {
+  left: 100% !important;
+  right: auto !important;
+  margin-left: .5rem !important;
+  margin-right: 0 !important;
+}
