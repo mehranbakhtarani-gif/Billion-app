@@ -60,7 +60,9 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const tablist = page.getByRole('tablist', { name: 'بخش‌های اولویت‌بندی‌شده داشبورد' });
+  const workspaceNav = page.getByRole('navigation', { name: 'بخش‌های اولویت‌بندی‌شده داشبورد' });
+  await expect(workspaceNav).toBeVisible();
+  const tablist = workspaceNav.getByRole('tablist');
   await expect(tablist).toBeVisible();
 
   const tabs = [
