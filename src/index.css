@@ -3630,3 +3630,23 @@ html.dark:has(.apex-video-dashboard)::before {
 .dark .apex-video-app-shell:has(.apex-video-dashboard) > aside.apex-video-sidebar :is(button,a):hover {
   background: rgba(111,196,231,.14);
 }
+
+/* BILLION / AURELA — reveal the winter forest scene while retaining text contrast. */
+.dark .apex-video-dashboard {
+  background:
+    linear-gradient(180deg, rgba(3, 13, 25, .08) 0%, rgba(3, 13, 25, .16) 38%, rgba(3, 13, 25, .62) 100%),
+    linear-gradient(90deg, rgba(3, 13, 25, .18), rgba(3, 13, 25, .02) 48%, rgba(3, 13, 25, .18)),
+    url('/Billion-app/billion-snow-atmosphere.svg') center 24% / cover no-repeat,
+    #071827;
+}
+.dark .apex-video-dashboard::before {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(115, 190, 220, .04), transparent 52%),
+    linear-gradient(180deg, rgba(3, 13, 25, .02) 0%, rgba(3, 13, 25, .10) 46%, rgba(3, 13, 25, .52) 100%);
+}
+@media (max-width: 767px) {
+  .dark .apex-video-dashboard {
+    background-size: auto 760px;
+    background-position: center top;
+  }
+}
