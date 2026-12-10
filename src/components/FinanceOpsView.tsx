@@ -779,7 +779,7 @@ export const FinanceOpsView: React.FC<{
           {/* Add Expense Form */}
           <form
             onSubmit={handleAddPettyCashItem}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 text-xs"
+            className="apex-video-entry-form bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 text-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -923,7 +923,7 @@ export const FinanceOpsView: React.FC<{
         <div className="space-y-5">
           <form
             onSubmit={handleAddRecurringTemplate}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 text-xs"
+            className="apex-video-entry-form bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 text-xs"
           >
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               تعریف الگوی سند تکرارشونده ماهانه (اجاره، قبوض، آبونمان و...)
@@ -1092,7 +1092,7 @@ export const FinanceOpsView: React.FC<{
         <div className="space-y-5">
           <form
             onSubmit={handleCreateLoan}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 text-xs"
+            className="apex-video-entry-form bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 text-xs"
           >
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               ثبت تسهیلات / وام بانکی جدید و محاسبه خودکار جدول اصل و سود
