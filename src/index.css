@@ -2855,3 +2855,141 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transition: none;
   }
 }
+
+
+/* Billion arctic-glass redesign — adapted from the approved desktop/mobile reference.
+   Presentation layer only: no accounting calculations, records, permissions or navigation changed. */
+:root {
+  --billion-night: #061321;
+  --billion-panel: rgba(8, 25, 43, .84);
+  --billion-panel-raised: rgba(13, 35, 56, .92);
+  --billion-line: rgba(156, 199, 229, .22);
+  --billion-cyan: #9be4ff;
+  --billion-ice: #dff5ff;
+  --billion-muted: #afc4d6;
+}
+html.dark {
+  --apex-canvas: #061321;
+  --apex-surface: #0b1b2c;
+  --apex-surface-subtle: #10243a;
+  --apex-border: rgba(156, 199, 229, .18);
+  --apex-ink: #f0f7fc;
+  --apex-ink-muted: #afc4d6;
+  --apex-primary: #64c9f0;
+  --apex-treasury: #83b9e8;
+  --apex-analytics: #83b9e8;
+}
+html.dark body {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 74% 4%, rgba(77,169,214,.22), transparent 34rem),
+    radial-gradient(ellipse at 12% 72%, rgba(40,111,158,.17), transparent 32rem),
+    radial-gradient(ellipse at 96% 88%, rgba(118,190,219,.1), transparent 28rem),
+    linear-gradient(145deg, #071522 0%, #061321 48%, #081a2b 100%) !important;
+  background-attachment: fixed;
+}
+html.dark body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .2;
+  background-image:
+    linear-gradient(rgba(179,220,244,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(179,220,244,.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+html.dark #root { position: relative; z-index: 1; }
+.dark .apex-video-app-shell { background: transparent !important; isolation: isolate; }
+.dark .apex-video-sidebar {
+  background: linear-gradient(155deg, rgba(12,31,50,.96), rgba(5,17,31,.97)) !important;
+  border-color: rgba(156,199,229,.22) !important;
+  box-shadow: 0 1px 0 rgba(220,244,255,.08) inset, 0 22px 56px -28px rgba(0,0,0,.92), 0 0 36px -28px rgba(100,201,240,.6);
+}
+.dark .apex-glass-bar {
+  background: linear-gradient(120deg, rgba(12,31,50,.94), rgba(7,22,38,.88) 58%, rgba(15,40,60,.9)) !important;
+  border-color: rgba(156,199,229,.25) !important;
+  box-shadow: 0 1px 0 rgba(230,248,255,.09) inset, 0 20px 46px -26px rgba(0,0,0,.9), 0 0 28px -24px rgba(100,201,240,.72);
+}
+.dark .apex-glass-popover {
+  background: linear-gradient(145deg, rgba(13,34,54,.99), rgba(5,18,33,.99)) !important;
+  border-color: rgba(156,199,229,.25) !important;
+}
+.dark .apex-video-dashboard { color: #f0f7fc; max-width: 100%; }
+.dark .apex-video-dashboard-header {
+  min-height: 104px;
+  padding: 1.15rem 1.35rem;
+  border-radius: 1.4rem;
+  border-color: rgba(156,199,229,.32);
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(100,201,240,.22), transparent 34%),
+    linear-gradient(118deg, rgba(12,34,54,.97), rgba(7,22,39,.94) 58%, rgba(13,39,59,.95));
+  box-shadow: 0 1px 0 rgba(235,249,255,.09) inset, 0 24px 54px -36px rgba(0,0,0,.94), 0 0 34px -28px rgba(100,201,240,.72);
+}
+.dark .apex-video-dashboard-header h1 { color: #f0f7fc !important; letter-spacing: -.035em; }
+.dark .apex-video-dashboard-tabs {
+  padding: .55rem;
+  border-radius: 1.25rem;
+  border-color: rgba(156,199,229,.25);
+  background: linear-gradient(115deg, rgba(9,27,45,.97), rgba(7,21,37,.94));
+  box-shadow: 0 1px 0 rgba(235,249,255,.07) inset, 0 18px 40px -30px rgba(0,0,0,.95);
+}
+.dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] { color: #082438 !important; }
+.dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] > div {
+  background: linear-gradient(135deg, #bcebff, #64c9f0) !important;
+  box-shadow: 0 6px 20px -9px rgba(100,201,240,.8);
+}
+.dark .apex-video-dashboard-tabs [role="tab"]:not([aria-selected="true"]):hover { background: rgba(156,199,229,.09); color: #dff5ff; }
+.dark .apex-video-dashboard .apex-bento-glass {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(100,201,240,.1), transparent 45%),
+    linear-gradient(145deg, rgba(13,34,54,.96), rgba(6,19,34,.94)) !important;
+  border: 1px solid rgba(156,199,229,.24) !important;
+  border-radius: 1.35rem;
+  box-shadow: 0 1px 0 rgba(230,248,255,.08) inset, 0 20px 44px -30px rgba(0,0,0,.92), 0 0 32px -28px rgba(100,201,240,.6);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+.dark .apex-video-dashboard .apex-bento-glass:hover {
+  border-color: rgba(155,228,255,.44) !important;
+  box-shadow: 0 1px 0 rgba(230,248,255,.1) inset, 0 24px 48px -28px rgba(0,0,0,.94), 0 0 34px -22px rgba(100,201,240,.72);
+}
+.dark .apex-video-dashboard :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  color: #f0f7fc; background: rgba(4,17,31,.84); border-color: rgba(156,199,229,.24); color-scheme: dark;
+}
+.dark .apex-video-dashboard :is(input,select,textarea):focus {
+  border-color: rgba(155,228,255,.8); box-shadow: 0 0 0 3px rgba(100,201,240,.15);
+}
+.dark .apex-video-dashboard table thead tr { background: linear-gradient(110deg, rgba(18,47,70,.97), rgba(8,25,43,.97)); color: #dff5ff; }
+.dark .apex-video-dashboard table tbody tr { border-color: rgba(156,199,229,.12); }
+.dark .apex-video-dashboard table tbody tr:hover { background: rgba(100,201,240,.07); }
+.dark .apex-video-dashboard .apex-video-action-tile {
+  background: linear-gradient(145deg, rgba(17,45,67,.96), rgba(7,23,40,.96));
+  border-color: rgba(156,199,229,.25); border-radius: 1.15rem;
+}
+.dark .apex-video-dashboard .apex-video-action-tile:hover {
+  background: linear-gradient(145deg, rgba(22,58,82,.99), rgba(8,30,50,.99));
+  border-color: rgba(155,228,255,.5);
+}
+.dark .apex-video-dashboard :is(.text-indigo-600,.text-indigo-400,.text-indigo-500) { color: #9be4ff !important; }
+.dark .apex-video-dashboard :is(.bg-indigo-600,.bg-indigo-500) { background-color: #64c9f0 !important; }
+.dark .apex-video-dashboard :is(.border-indigo-500,.border-indigo-600) { border-color: rgba(155,228,255,.58) !important; }
+@media (max-width: 1023px) {
+  .dark .apex-video-dashboard { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+  .dark .apex-video-dashboard-header { min-height: 0; padding: .95rem; border-radius: 1.1rem; }
+  .dark .apex-video-dashboard-tabs { border-radius: 1.05rem; overflow: hidden; }
+  .dark .apex-video-dashboard .apex-bento-glass { border-radius: 1.1rem; }
+}
+@media (max-width: 639px) {
+  .dark .apex-video-dashboard-header { padding: .85rem; }
+  .dark .apex-video-dashboard-header h1 { font-size: 1.05rem; line-height: 1.55; }
+  .dark .apex-video-dashboard-tabs [role="tab"] { justify-content: flex-start; min-width: 0; white-space: normal; text-align: right; }
+  .dark .apex-video-dashboard-tabs [role="tab"] span { line-height: 1.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-dashboard .apex-bento-glass, .dark .apex-video-dashboard .apex-video-action-tile {
+    transition: none !important; transform: none !important;
+  }
+}
