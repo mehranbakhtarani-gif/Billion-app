@@ -1,47 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
 <defs>
- <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#213e53"/><stop offset=".48" stop-color="#9bb5c3"/><stop offset="1" stop-color="#dce8ed"/></linearGradient>
- <linearGradient id="distant" x2="0" y2="1"><stop stop-color="#b9cbd3"/><stop offset="1" stop-color="#708d9d"/></linearGradient>
- <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#eff6f8"/><stop offset="1" stop-color="#9bb5c2"/></linearGradient>
- <linearGradient id="tree" x2="0" y2="1"><stop stop-color="#315d6c"/><stop offset=".55" stop-color="#173c4b"/><stop offset="1" stop-color="#092333"/></linearGradient>
- <linearGradient id="front" x2="0" y2="1"><stop stop-color="#244b5a"/><stop offset="1" stop-color="#061b29"/></linearGradient>
- <radialGradient id="mist"><stop stop-color="#f4fafb" stop-opacity=".75"/><stop offset="1" stop-color="#d5e4e9" stop-opacity="0"/></radialGradient>
- <filter id="blur"><feGaussianBlur stdDeviation="30"/></filter>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#142d40"/><stop offset=".42" stop-color="#547487"/><stop offset="1" stop-color="#b9cbd1"/></linearGradient>
+ <linearGradient id="mountain" x2="0" y2="1"><stop stop-color="#dce8eb"/><stop offset="1" stop-color="#688796"/></linearGradient>
+ <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#e8f1f3"/><stop offset="1" stop-color="#8da8b4"/></linearGradient>
+ <linearGradient id="pine" x2="0" y2="1"><stop stop-color="#315f70"/><stop offset=".45" stop-color="#174253"/><stop offset="1" stop-color="#071e2b"/></linearGradient>
+ <linearGradient id="pineFar" x2="0" y2="1"><stop stop-color="#456c79"/><stop offset="1" stop-color="#173746"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#edf6f8" stop-opacity=".8"/><stop offset="1" stop-color="#dce9ed" stop-opacity="0"/></radialGradient>
+ <filter id="haze"><feGaussianBlur stdDeviation="38"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="12"/></filter>
 </defs>
 <rect width="1920" height="1080" fill="url(#sky)"/>
-<ellipse cx="1130" cy="320" rx="520" ry="180" fill="url(#mist)" filter="url(#blur)"/>
-<path d="M0 620 180 470 320 520 520 330 700 510 900 355 1080 535 1280 320 1460 500 1640 365 1920 555V1080H0Z" fill="#9bb4c0" opacity=".8"/>
-<path d="m0 650 180-180 140 50 200-190 180 180 200-155 180 180 200-215 180 180 180-135 280 210v505H0Z" fill="url(#distant)"/>
-<path d="m180 470 140 50-78-7-62 30-42-24zM520 330l180 180-108-60-72 27-62-49zM900 355l180 180-105-59-75 29-65-51zM1280 320l180 180-112-64-68 30-70-53zM1640 365l280 190-160-72-120 40-85-60z" fill="#eef5f7" opacity=".92"/>
-<path d="M0 720q240-130 480-25t480-18 480 15 480-25v413H0Z" fill="url(#snow)"/>
-<path d="M0 825q280-130 540-15t520-20 480 20 380-5v275H0Z" fill="#b9cdd5" opacity=".68"/>
-<!-- distant conifer belt -->
-<g fill="#315665" opacity=".78">
- <path d="M0 790V510l-58 110h34l-74 115h45l-82 130h270l-82-130h45l-74-115h34z" transform="translate(40)"/>
- <path d="M0 790V470l-68 130h42l-84 125h52l-92 145h300l-92-145h52l-84-125h42z" transform="translate(250)"/>
- <path d="M0 790V540l-52 100h32l-68 100h42l-76 120h245l-76-120h42l-68-100h32z" transform="translate(520)"/>
- <path d="M0 790V455l-68 135h42l-86 130h52l-94 145h310l-94-145h52l-86-130h42z" transform="translate(790)"/>
- <path d="M0 790V500l-60 120h38l-78 115h48l-86 130h280l-86-130h48l-78-115h38z" transform="translate(1100)"/>
- <path d="M0 790V440l-72 140h44l-90 130h54l-98 155h325l-98-155h54l-90-130h44z" transform="translate(1430)"/>
- <path d="M0 790V500l-60 120h38l-78 115h48l-86 130h280l-86-130h48l-78-115h38z" transform="translate(1740)"/>
+<ellipse cx="1060" cy="260" rx="650" ry="210" fill="url(#glow)" filter="url(#haze)"/>
+<path d="M0 510 Q210 330 420 450 T850 415 T1280 390 T1650 430 T1920 370 V1080 H0Z" fill="#7894a2" opacity=".82"/>
+<path d="M0 555 L210 360 365 470 570 275 760 470 970 315 1150 480 1370 270 1570 455 1760 315 1920 440 V1080 H0Z" fill="url(#mountain)"/>
+<path d="M170 395 210 360 365 470 300 444 255 458 215 435Z M510 330 570 275 760 470 680 418 625 442 580 408Z M910 372 970 315 1150 480 1070 432 1015 449 970 414Z M1300 340 1370 270 1570 455 1480 408 1425 430 1380 395Z M1700 375 1760 315 1920 440 1850 414 1805 430 1760 398Z" fill="#f3f8f9" opacity=".96"/>
+<path d="M0 650 Q250 520 520 620 T1030 595 T1510 610 T1920 560 V1080 H0Z" fill="url(#snow)"/>
+<path d="M0 745 Q280 600 560 720 T1090 685 T1600 710 T1920 670 V1080 H0Z" fill="#b5cbd2" opacity=".72"/>
+<!-- distant forest: a continuous dark tree line begins high enough to remain visible behind dashboard panels -->
+<g fill="url(#pineFar)" opacity=".94">
+ <path d="M0 760V300l-95 165h58L-145 590h88L-190 760z" transform="translate(80)"/>
+ <path d="M0 760V260l-105 180h65L-175 585h105L-220 760z" transform="translate(285)"/>
+ <path d="M0 760V330l-82 145h50L-160 630h95L-200 760z" transform="translate(500)"/>
+ <path d="M0 760V235l-112 195h68L-190 590h112L-235 760z" transform="translate(735)"/>
+ <path d="M0 760V295l-94 165h58L-165 620h100L-210 760z" transform="translate(970)"/>
+ <path d="M0 760V220l-118 205h72L-200 590h118L-245 760z" transform="translate(1210)"/>
+ <path d="M0 760V285l-98 170h60L-170 620h104L-215 760z" transform="translate(1450)"/>
+ <path d="M0 760V230l-115 200h70L-195 600h115L-240 760z" transform="translate(1690)"/>
+ <path d="M0 760V320l-84 150h52L-155 630h96L-200 760z" transform="translate(1900)"/>
 </g>
-<!-- foreground firs with snow-lit branches -->
-<g fill="url(#tree)">
- <path d="M0 1080V430l-112 190h70l-105 155h78l-128 185h390l-128-185h78L38 620h70z" transform="translate(105)"/>
- <path d="M0 1080V350l-145 245h90l-130 190h98l-150 205h474l-150-205h98l-130-190h90z" transform="translate(390)"/>
- <path d="M0 1080V505l-105 175h65l-92 138h72l-112 170h344l-112-170h72l-92-138h65z" transform="translate(690)"/>
- <path d="M0 1080V385l-140 235h86l-126 185h96l-146 205h460l-146-205h96l-126-185h86z" transform="translate(1010)"/>
- <path d="M0 1080V470l-120 200h74l-108 150h82l-124 180h392l-124-180h82l-108-150h74z" transform="translate(1320)"/>
- <path d="M0 1080V340l-150 255h92l-136 190h104l-156 215h492l-156-215h104l-136-190h92z" transform="translate(1650)"/>
- <path d="M0 1080V520l-100 165h62l-90 130h68l-104 155h328l-104-155h68l-90-130h62z" transform="translate(1900)"/>
+<!-- foreground firs -->
+<g fill="url(#pine)">
+ <path d="M0 1080V270l-132 230h82l-124 185h94l-150 220h460l-150-220h94L50 500h82z" transform="translate(105)"/>
+ <path d="M0 1080V205l-158 270h98L-205 690h122l-180 250h526l-180-250h122L60 475h98z" transform="translate(410)"/>
+ <path d="M0 1080V340l-116 200h72l-108 165h82l-132 205h404l-132-205h82L60 540h72z" transform="translate(720)"/>
+ <path d="M0 1080V220l-158 270h98L-205 690h122l-180 250h526l-180-250h122L60 490h98z" transform="translate(1030)"/>
+ <path d="M0 1080V315l-125 215h77l-115 170h88l-140 210h430l-140-210h88L48 530h77z" transform="translate(1340)"/>
+ <path d="M0 1080V190l-165 280h102L-220 690h130l-190 260h560l-190-260h130L63 470h102z" transform="translate(1660)"/>
+ <path d="M0 1080V360l-110 190h68l-102 155h78l-125 190h382l-125-190h78L34 550h68z" transform="translate(1920)"/>
 </g>
-<g fill="#eaf3f6" opacity=".94">
- <path d="m-7 620 112-190 112 190-80-30-32 19-38-25-34 25z" transform="translate(105)"/>
- <path d="m245 595 145-245 145 245-105-48-40 24-48-30-42 28z"/>
- <path d="m870 620 140-235 140 235-100-46-40 24-44-30-40 28z"/>
- <path d="m1500 595 150-255 150 255-108-50-42 24-48-30-44 30z"/>
+<!-- snow caps and branch highlights -->
+<g fill="#eaf3f5" opacity=".96">
+ <path d="m-27 500 132-230 132 230-92-42-40 25-43-31-40 28z" transform="translate(105)"/>
+ <path d="m252 475 158-270 158 270-112-48-46 28-48-34-48 30z"/>
+ <path d="m604 540 116-200 116 200-82-38-34 22-38-27-36 24z"/>
+ <path d="m872 490 158-270 158 270-112-48-46 28-48-34-48 30z"/>
+ <path d="m1215 530 125-215 125 215-88-40-37 23-40-29-38 27z"/>
+ <path d="m1495 470 165-280 165 280-118-52-47 29-51-35-50 32z"/>
 </g>
-<!-- soft snow haze and foreground shadow -->
-<path d="M0 900q280-95 520-10t500-10 500 10 400-15v205H0Z" fill="url(#front)" opacity=".55"/>
-<rect width="1920" height="1080" fill="#d9e8ee" opacity=".08"/>
+<path d="M0 900 Q300 790 560 900 T1080 875 T1580 900 T1920 850 V1080H0Z" fill="#071d2b" opacity=".62"/>
+<rect width="1920" height="1080" fill="#cfe0e7" opacity=".035"/>
 </svg>
