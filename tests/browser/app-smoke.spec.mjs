@@ -112,7 +112,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   }
 
   const main = page.locator('#main-accounting-viewport');
-  await expect(page.getByRole('status')).toBeHidden({ timeout: 8000 }); // do not capture transient sync/transaction feedback over financial cards
+  await expect(page.locator('div[role="status"].fixed')).toBeHidden({ timeout: 8000 }); // do not capture transient sync/transaction feedback over financial cards
   await page.waitForTimeout(450); // let the dashboard's entrance transitions settle before visual capture
   await page.screenshot({ path: 'test-results/visual/dashboard-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -138,7 +138,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
     await expect(routeButton, `navigation flyout should open for ${route.group}`).toBeVisible();
     await routeButton.click();
     await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
-    await expect(page.getByRole('status')).toBeHidden({ timeout: 8000 }); // keep transient feedback out of workspace visual snapshots
+    await expect(page.locator('div[role="status"].fixed')).toBeHidden({ timeout: 8000 }); // keep transient feedback out of workspace visual snapshots
     await page.waitForTimeout(450); // avoid capturing mid-transition module states
 
     const captureName = `workspace-${String(index + 1).padStart(2, '0')}`;
@@ -178,9 +178,12 @@ test('invoice composer and inventory editor controls open, update locally and cl
   const addYarnRow = invoices.getByRole('button', { name: /افزودن ردیف نخ/ });
   await expect(addYarnRow).toBeVisible();
   const removeRows = invoices.locator('button[title="حذف ردیف"]');
-  const rowsBefore = await removeRows.count();
   await addYarnRow.click();
-  await expect(removeRows).toHaveCount(rowsBefore + 1);
+  // The first row becomes removable only after a second row exists.
+  await expect(removeRows).toHaveCount(2);
+  const rowsAfterFirstAdd = await removeRows.count();
+  await addYarnRow.click();
+  await expect(removeRows).toHaveCount(rowsAfterFirstAdd + 1);
 
   await invoices.getByRole('button', { name: 'پنجره امور مالی (F9)' }).click();
   await expect(page.getByText('پنجره امور مالی اتوماتیک فاکتور — هلو اپکس ۹.۶ (F9)')).toBeVisible();
