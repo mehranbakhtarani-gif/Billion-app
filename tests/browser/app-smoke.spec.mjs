@@ -112,6 +112,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   }
 
   const main = page.locator('#main-accounting-viewport');
+  await expect(page.getByRole('status')).toBeHidden({ timeout: 8000 }); // do not capture transient sync/transaction feedback over financial cards
   await page.waitForTimeout(450); // let the dashboard's entrance transitions settle before visual capture
   await page.screenshot({ path: 'test-results/visual/dashboard-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -137,6 +138,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
     await expect(routeButton, `navigation flyout should open for ${route.group}`).toBeVisible();
     await routeButton.click();
     await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
+    await expect(page.getByRole('status')).toBeHidden({ timeout: 8000 }); // keep transient feedback out of workspace visual snapshots
     await page.waitForTimeout(450); // avoid capturing mid-transition module states
 
     const captureName = `workspace-${String(index + 1).padStart(2, '0')}`;
@@ -151,4 +153,49 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   }
 
   expect(pageErrors, 'core workspace navigation must not cause uncaught browser errors').toEqual([]);
+});
+
+test('invoice composer and inventory editor controls open, update locally and close safely', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
+  if (await meshSetup.isVisible().catch(() => false)) {
+    await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
+    await expect(meshSetup).toBeHidden();
+  }
+
+  const nav = page.getByRole('navigation', { name: 'منوی اصلی هلو آپکس' });
+  const main = page.locator('#main-accounting-viewport');
+
+  await nav.getByRole('button', { name: 'امور مالی', exact: true }).hover();
+  await nav.getByRole('button', { name: 'آرشیو و مدیریت فاکتورها' }).first().click();
+  const invoices = main.locator('.apex-video-invoices');
+  await expect(invoices).toBeVisible();
+  await invoices.getByRole('button', { name: 'صدور فاکتور هلو ۹.۶' }).click();
+
+  const addYarnRow = invoices.getByRole('button', { name: /افزودن ردیف نخ/ });
+  await expect(addYarnRow).toBeVisible();
+  const removeRows = invoices.locator('button[title="حذف ردیف"]');
+  const rowsBefore = await removeRows.count();
+  await addYarnRow.click();
+  await expect(removeRows).toHaveCount(rowsBefore + 1);
+
+  await invoices.getByRole('button', { name: 'پنجره امور مالی (F9)' }).click();
+  await expect(page.getByText('پنجره امور مالی اتوماتیک فاکتور — هلو اپکس ۹.۶ (F9)')).toBeVisible();
+  await page.locator('.fixed.inset-0.z-50').getByRole('button').first().click();
+  await invoices.getByRole('button', { name: 'انصراف', exact: true }).click();
+  await expect(invoices.getByRole('button', { name: 'صدور فاکتور هلو ۹.۶' })).toBeVisible();
+
+  await nav.getByRole('button', { name: 'انبار و کالا', exact: true }).hover();
+  await nav.getByRole('button', { name: 'فهرست کالاها و موجودی انبار' }).first().click();
+  const inventory = main.locator('.apex-video-inventory');
+  await expect(inventory).toBeVisible();
+  await inventory.getByRole('button', { name: 'معرفی کالای جدید' }).click();
+  await expect(inventory.getByRole('button', { name: 'ثبت کالا در انبار (هلو ۹.۶)' })).toBeVisible();
+  await inventory.getByRole('button', { name: 'انصراف', exact: true }).click();
+  await expect(inventory.getByRole('button', { name: 'معرفی کالای جدید' })).toBeVisible();
+
+  expect(pageErrors, 'invoice and inventory controls must not cause uncaught browser errors').toEqual([]);
 });
