@@ -2207,3 +2207,57 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transition: none;
   }
 }
+
+
+/* Account watchlist: focused icy-glass treatment for balances and pinned ledger shortcuts. */
+.dark .apex-video-account-watchlist {
+  border-color: rgba(125, 211, 252, 0.15);
+  background:
+    linear-gradient(148deg, rgba(15, 32, 52, 0.9), rgba(8, 19, 34, 0.86)),
+    radial-gradient(circle at 92% 0%, rgba(56, 189, 248, 0.08), transparent 42%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.055) inset,
+    0 16px 34px -26px rgba(0, 0, 0, 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.dark .apex-video-watchlist-item {
+  border-color: rgba(125, 211, 252, 0.12);
+  background: linear-gradient(145deg, rgba(18, 39, 60, 0.72), rgba(8, 20, 36, 0.66));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.035) inset;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dark .apex-video-watchlist-item:hover,
+  .dark .apex-video-watchlist-item:focus-visible {
+    border-color: rgba(103, 232, 249, 0.38);
+    background: linear-gradient(145deg, rgba(21, 49, 73, 0.88), rgba(9, 27, 46, 0.84));
+    box-shadow: 0 10px 24px -16px rgba(56, 189, 248, 0.38), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+    transform: translateY(-2px);
+  }
+}
+
+.dark .apex-video-account-watchlist button:focus-visible {
+  outline-color: rgba(125, 211, 252, 0.88);
+}
+
+@media (max-width: 639px) {
+  .apex-video-account-watchlist {
+    padding: 0.9rem;
+  }
+
+  .apex-video-watchlist-item {
+    min-height: 7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-watchlist-item,
+  .dark .apex-video-watchlist-item:hover,
+  .dark .apex-video-watchlist-item:focus-visible {
+    transition: none;
+    transform: none;
+  }
+}
