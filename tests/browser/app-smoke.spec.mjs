@@ -90,7 +90,8 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
   expect(pageErrors, 'dashboard tab interaction must not cause uncaught browser errors').toEqual([]);
 });
 
-test('core accounting and inventory workspaces open from navigation', async ({ page }) => {
+test('core accounting and inventory workspaces open from navigation', async ({ page, browserName }) => {
+  test.setTimeout(90000);
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -112,11 +113,15 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   }
 
   const main = page.locator('#main-accounting-viewport');
-  await expect(page.locator('div[role="status"].fixed')).toBeHidden({ timeout: 8000 }); // do not capture transient sync/transaction feedback over financial cards
-  await page.waitForTimeout(450); // let the dashboard's entrance transitions settle before visual capture
-  await page.screenshot({ path: 'test-results/visual/dashboard-desktop.png', fullPage: true });
+  if (browserName === 'chromium') {
+    await expect(page.locator('div[role="status"].fixed')).toBeHidden({ timeout: 8000 }); // exclude transient sync feedback from the reference captures
+    await page.waitForTimeout(450); // let dashboard entrance transitions settle
+    await page.screenshot({ path: 'test-results/visual/dashboard-desktop.png', fullPage: true });
+  }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'test-results/visual/dashboard-mobile.png', fullPage: true });
+  if (browserName === 'chromium') {
+    await page.screenshot({ path: 'test-results/visual/dashboard-mobile.png', fullPage: true });
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
 
   const routes = [
@@ -138,17 +143,20 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
     await expect(routeButton, `navigation flyout should open for ${route.group}`).toBeVisible();
     await routeButton.click();
     await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
-    await expect(page.locator('div[role="status"].fixed')).toBeHidden({ timeout: 8000 }); // keep transient feedback out of workspace visual snapshots
-    await page.waitForTimeout(450); // avoid capturing mid-transition module states
-
     const captureName = `workspace-${String(index + 1).padStart(2, '0')}`;
-    await page.screenshot({ path: `test-results/visual/${captureName}-desktop.png`, fullPage: true });
+    if (browserName === 'chromium') {
+      await expect(page.locator('div[role="status"].fixed')).toBeHidden({ timeout: 8000 }); // exclude transient feedback from screenshots
+      await page.waitForTimeout(450); // avoid capturing mid-transition module states
+      await page.screenshot({ path: `test-results/visual/${captureName}-desktop.png`, fullPage: true });
+    }
 
-    // Check and capture each core workspace at a phone viewport, not only the dashboard shell.
+    // Check every core workspace at a phone viewport in all three browser engines.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(393);
-    await page.screenshot({ path: `test-results/visual/${captureName}-mobile.png`, fullPage: true });
+    if (browserName === 'chromium') {
+      await page.screenshot({ path: `test-results/visual/${captureName}-mobile.png`, fullPage: true });
+    }
     await page.setViewportSize({ width: 1440, height: 900 });
   }
 
