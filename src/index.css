@@ -3348,3 +3348,85 @@ html.dark #root {
 @media (max-width: 380px) {
   .dark .apex-video-dashboard .apex-kpi-grid { grid-template-columns: 1fr; }
 }
+
+
+/* BILLION / AURELA — second-pass dashboard composition.
+   Uses the real KPI grid and real card wrappers; no financial data or handlers changed. */
+@media (min-width: 1280px) {
+  .dark .apex-video-dashboard .apex-kpi-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 14px;
+  }
+  .dark .apex-video-dashboard .apex-kpi-grid > * {
+    grid-column: span 3;
+    min-width: 0;
+  }
+  .dark .apex-video-dashboard .apex-kpi-grid > :nth-child(1),
+  .dark .apex-video-dashboard .apex-kpi-grid > :nth-child(2) {
+    grid-column: span 6;
+  }
+  .dark .apex-video-dashboard .apex-kpi-grid > :nth-child(-n+2) .apex-video-kpi-card {
+    min-height: 218px;
+    padding: 22px 24px 18px;
+  }
+  .dark .apex-video-dashboard .apex-kpi-grid > :nth-child(-n+2) .apex-video-kpi-card .text-2xl {
+    font-size: clamp(1.9rem, 2.5vw, 2.55rem);
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .dark .apex-video-dashboard .apex-kpi-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .dark .apex-video-dashboard .apex-kpi-grid > * { grid-column: span 2; }
+  .dark .apex-video-dashboard .apex-kpi-grid > :nth-child(1),
+  .dark .apex-video-dashboard .apex-kpi-grid > :nth-child(2) { grid-column: span 3; }
+}
+.dark .apex-video-dashboard .apex-kpi-grid > * {
+  min-width: 0;
+}
+.dark .apex-video-dashboard .apex-kpi-grid .apex-video-kpi-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.dark .apex-video-dashboard .apex-kpi-grid .apex-video-kpi-card::after {
+  content: "";
+  position: absolute;
+  inset: auto -12% -42% 28%;
+  height: 72%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgba(91, 183, 221, .13), transparent 68%);
+}
+.dark .apex-video-dashboard .apex-bento-glass {
+  border-color: rgba(188, 224, 245, .2);
+}
+.dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] {
+  min-height: 92px;
+  border-radius: 22px;
+  background:
+    linear-gradient(105deg, rgba(18, 49, 70, .83), rgba(5, 20, 34, .82)),
+    radial-gradient(ellipse at 5% 50%, rgba(80, 177, 218, .18), transparent 50%);
+  box-shadow: 0 1px 0 rgba(244, 251, 255, .1) inset, 0 18px 42px -30px rgba(0,0,0,.95);
+}
+.dark .apex-video-dashboard-tabs [role="tab"] {
+  min-height: 48px;
+  font-size: 12px;
+}
+.dark .apex-video-dashboard-tabs [role="tab"] svg {
+  color: #a9d8ed;
+}
+@media (max-width: 1023px) {
+  .dark .apex-video-dashboard .apex-kpi-grid > * {
+    grid-column: auto;
+  }
+}
+@media (max-width: 639px) {
+  .dark .apex-video-dashboard .apex-kpi-grid > * {
+    grid-column: auto;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] {
+    border-radius: 17px;
+  }
+}
