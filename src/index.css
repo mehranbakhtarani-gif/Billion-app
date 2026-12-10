@@ -2368,3 +2368,95 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transition: none;
   }
 }
+
+
+/* Shared modal / drawer visual system, aligned with the icy-glass reference. */
+.apex-video-modal-backdrop {
+  background: rgba(3, 10, 20, 0.72);
+  -webkit-backdrop-filter: blur(9px) saturate(118%);
+  backdrop-filter: blur(9px) saturate(118%);
+}
+
+.dark .apex-video-modal-surface {
+  background:
+    linear-gradient(150deg, rgba(17, 36, 57, 0.98), rgba(7, 18, 33, 0.98)) !important;
+  border-color: rgba(125, 211, 252, 0.2) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.075) inset,
+    0 28px 80px -30px rgba(0, 0, 0, 0.92),
+    0 0 34px -24px rgba(56, 189, 248, 0.38);
+}
+
+.dark .apex-video-modal-surface > :first-child:not(button) {
+  border-color: rgba(125, 211, 252, 0.15);
+}
+
+.dark .apex-video-modal-surface > header,
+.dark .apex-video-modal-surface > [class*="border-b"] {
+  background:
+    linear-gradient(112deg, rgba(20, 44, 66, 0.92), rgba(9, 23, 40, 0.82));
+  border-color: rgba(125, 211, 252, 0.15);
+}
+
+.dark .apex-video-modal-surface input:not([type="checkbox"]):not([type="radio"]),
+.dark .apex-video-modal-surface select,
+.dark .apex-video-modal-surface textarea {
+  background-color: rgba(4, 15, 28, 0.78);
+  border-color: rgba(125, 211, 252, 0.2);
+  color: #e4f2fc;
+  color-scheme: dark;
+}
+
+.dark .apex-video-modal-surface input::placeholder,
+.dark .apex-video-modal-surface textarea::placeholder {
+  color: #7892a8;
+}
+
+.dark .apex-video-modal-surface input:focus,
+.dark .apex-video-modal-surface select:focus,
+.dark .apex-video-modal-surface textarea:focus {
+  border-color: rgba(103, 232, 249, 0.7);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  outline: none;
+}
+
+.dark .apex-video-modal-surface button:focus-visible,
+.dark .apex-video-modal-surface a:focus-visible {
+  outline: 2px solid rgba(125, 211, 252, 0.88);
+  outline-offset: 2px;
+}
+
+.dark .apex-video-modal-surface [class*="border-slate-200"],
+.dark .apex-video-modal-surface [class*="dark:border-slate-800"],
+.dark .apex-video-modal-surface [class*="dark:border-slate-700"] {
+  border-color: rgba(125, 211, 252, 0.15);
+}
+
+.dark .apex-video-modal-surface [class*="bg-slate-50"],
+.dark .apex-video-modal-surface [class*="dark:bg-slate-950"] {
+  background-color: rgba(5, 17, 31, 0.62);
+}
+
+.dark .apex-print-preview-portal {
+  background: rgba(2, 8, 18, 0.96);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+@media (max-width: 639px) {
+  .apex-video-modal-backdrop {
+    padding: max(0.625rem, env(safe-area-inset-top)) 0.625rem max(0.625rem, env(safe-area-inset-bottom));
+  }
+
+  .apex-video-modal-surface {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.25rem);
+    border-radius: 1.125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex-video-modal-surface,
+  .apex-video-modal-backdrop {
+    scroll-behavior: auto;
+  }
+}
