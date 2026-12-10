@@ -112,6 +112,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   }
 
   const main = page.locator('#main-accounting-viewport');
+  await page.waitForTimeout(450); // let the dashboard's entrance transitions settle before visual capture
   await page.screenshot({ path: 'test-results/visual/dashboard-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/visual/dashboard-mobile.png', fullPage: true });
@@ -136,6 +137,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
     await expect(routeButton, `navigation flyout should open for ${route.group}`).toBeVisible();
     await routeButton.click();
     await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
+    await page.waitForTimeout(450); // avoid capturing mid-transition module states
 
     const captureName = `workspace-${String(index + 1).padStart(2, '0')}`;
     await page.screenshot({ path: `test-results/visual/${captureName}-desktop.png`, fullPage: true });
