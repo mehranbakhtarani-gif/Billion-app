@@ -3430,3 +3430,44 @@ html.dark #root {
     border-radius: 17px;
   }
 }
+
+
+/* Navigation readability correction from Playwright desktop screenshot review */
+@media (min-width: 1024px) {
+  .dark .apex-video-dashboard-tabs {
+    width: 184px;
+    left: 18px;
+    padding: 8px;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    min-height: 44px;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    padding-inline: 10px;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] > span:not(:last-child) {
+    display: none !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] > span:last-child {
+    display: inline !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] > svg {
+    flex: 0 0 17px;
+  }
+  .dark .apex-video-dashboard > nav + div[class*="space-y"] {
+    margin-left: 204px;
+    width: calc(100% - 204px);
+  }
+}
+@media (max-width: 1023px) {
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    white-space: nowrap;
+  }
+}
