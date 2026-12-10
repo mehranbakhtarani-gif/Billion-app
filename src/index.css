@@ -1939,3 +1939,36 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transform: none !important;
   }
 }
+
+
+/* Extend the same restrained icy-glass material to financial analytics panels. */
+.dark .apex-video-analytics-card {
+  background:
+    linear-gradient(148deg, rgba(14, 29, 49, 0.94) 0%, rgba(10, 20, 36, 0.88) 58%, rgba(9, 17, 31, 0.93) 100%);
+  border-color: rgba(125, 211, 252, 0.16);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.065) inset,
+    0 14px 34px -20px rgba(0, 0, 0, 0.76),
+    0 0 24px -18px rgba(56, 189, 248, 0.32);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.dark .apex-video-analytics-card h2 {
+  text-shadow: 0 1px 14px rgba(125, 211, 252, 0.08);
+}
+
+.dark .apex-video-analytics-card .recharts-cartesian-grid-horizontal line,
+.dark .apex-video-analytics-card .recharts-cartesian-grid-vertical line {
+  stroke: rgba(148, 183, 210, 0.13);
+}
+
+.dark .apex-video-analytics-card .recharts-text {
+  fill: #a9bfd2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex-video-analytics-card {
+    scroll-behavior: auto;
+  }
+}
