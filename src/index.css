@@ -3101,3 +3101,250 @@ html.dark #root {
     background-position: center center, 46% center;
   }
 }
+
+
+/* ============================================================
+   BILLION / AURELA REFERENCE REBUILD — structural visual layer
+   Inspired by the supplied winter-resort dashboard video.
+   Presentation only: financial calculations and actions unchanged.
+   ============================================================ */
+.dark .apex-video-dashboard {
+  --scene-ink: #eaf5fc;
+  --scene-muted: #9fb6c8;
+  --scene-edge: rgba(190, 224, 245, .19);
+  --scene-glass: rgba(8, 24, 40, .72);
+  --scene-glass-deep: rgba(5, 17, 30, .88);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: calc(100dvh - 5.5rem);
+  padding: clamp(14px, 2vw, 28px);
+  border: 1px solid rgba(192, 225, 246, .12);
+  border-radius: 30px;
+  overflow: clip;
+  color: var(--scene-ink);
+  background:
+    linear-gradient(180deg, rgba(4, 17, 30, .18) 0%, rgba(4, 17, 30, .28) 34%, rgba(4, 17, 30, .88) 78%, #061421 100%),
+    linear-gradient(90deg, rgba(4, 17, 30, .42), transparent 48%, rgba(4, 17, 30, .3)),
+    url('/Billion-app/billion-snow-atmosphere.svg') center 20% / cover no-repeat,
+    #071827;
+  box-shadow: 0 28px 80px -48px rgba(0,0,0,.95), 0 1px 0 rgba(230,246,255,.12) inset;
+}
+.dark .apex-video-dashboard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 48% 20%, rgba(117, 190, 225, .16), transparent 48%),
+    linear-gradient(180deg, transparent 0%, rgba(3, 14, 25, .28) 46%, rgba(3, 13, 23, .86) 100%);
+}
+.dark .apex-video-dashboard > * { position: relative; z-index: 1; }
+.dark .apex-video-dashboard-header {
+  min-height: 66px;
+  padding: 2px 4px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.dark .apex-video-dashboard-header h1 {
+  font-size: clamp(1.05rem, 1.7vw, 1.55rem);
+  font-weight: 650;
+  letter-spacing: -.045em;
+  text-shadow: 0 2px 20px rgba(0,0,0,.55);
+}
+.dark .apex-video-dashboard-header :is(p,span) { text-shadow: 0 1px 12px rgba(0,0,0,.4); }
+.dark .apex-video-dashboard-header .text-slate-500,
+.dark .apex-video-dashboard-header .dark\:text-slate-400 { color: #b7cbd9 !important; }
+.dark .apex-video-dashboard-header :is(button) {
+  border-radius: 999px;
+  border-color: rgba(206,232,248,.2);
+  background: rgba(6, 22, 37, .58);
+  backdrop-filter: blur(18px);
+}
+.dark .apex-video-dashboard-tabs {
+  position: absolute;
+  z-index: 12;
+  left: 22px;
+  top: 124px;
+  width: 164px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  border: 1px solid rgba(200, 230, 248, .2);
+  border-radius: 22px;
+  background: rgba(5, 19, 33, .68);
+  box-shadow: 0 18px 48px -24px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.1) inset;
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+}
+.dark .apex-video-dashboard-tabs > [role="tablist"] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.dark .apex-video-dashboard-tabs [role="tab"] {
+  min-height: 43px;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 12px;
+  border-radius: 13px;
+  color: #c1d3df;
+  white-space: normal;
+  text-align: right;
+}
+.dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] {
+  color: #f1fbff !important;
+  background: linear-gradient(110deg, rgba(111,196,231,.28), rgba(71,142,180,.12));
+  box-shadow: 0 1px 0 rgba(235,249,255,.13) inset, 0 8px 20px -14px rgba(95,194,238,.85);
+}
+.dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] > div { display: none; }
+.dark .apex-video-dashboard-tabs [role="tab"] span { line-height: 1.4; }
+.dark .apex-video-dashboard-tabs > .flex { width: 100%; }
+.dark .apex-video-dashboard-tabs > .flex > button {
+  min-height: 36px;
+  border-radius: 12px;
+  background: rgba(129, 192, 222, .1);
+  border-color: rgba(190,224,245,.16);
+}
+.dark .apex-video-dashboard > nav + [data-dashboard-scene-content],
+.dark .apex-video-dashboard > nav + div {
+  min-width: 0;
+}
+.dark .apex-video-dashboard > nav + div[class*="space-y"] {
+  margin-left: 184px;
+  width: calc(100% - 184px);
+}
+.dark .apex-video-dashboard .apex-bento-glass,
+.dark .apex-video-dashboard .apex-video-analytics-card,
+.dark .apex-video-dashboard .apex-video-recent-invoices {
+  border: 1px solid rgba(190, 224, 245, .19) !important;
+  border-radius: 20px !important;
+  background:
+    linear-gradient(145deg, rgba(20, 45, 65, .76), rgba(5, 19, 33, .88)) !important;
+  box-shadow: 0 1px 0 rgba(240,250,255,.09) inset, 0 22px 48px -32px rgba(0,0,0,.96), 0 0 30px -25px rgba(111,196,231,.55);
+  backdrop-filter: blur(24px) saturate(130%);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
+}
+.dark .apex-video-dashboard .apex-video-kpi-card {
+  min-height: 190px;
+  padding: 18px 19px 14px;
+  border-radius: 21px !important;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(118,205,238,.17), transparent 48%),
+    linear-gradient(150deg, rgba(23, 52, 74, .82), rgba(5, 19, 33, .9)) !important;
+  border-color: rgba(194, 226, 246, .22);
+  box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 24px 42px -30px rgba(0,0,0,.98), 0 0 28px -22px rgba(108,201,240,.72);
+}
+.dark .apex-video-dashboard .apex-video-kpi-card :is(.text-slate-500,.dark\:text-slate-400) { color: #a9c1d1 !important; }
+.dark .apex-video-dashboard .apex-video-kpi-card .text-2xl { font-size: clamp(1.45rem, 2vw, 2rem); letter-spacing: -.05em; }
+.dark .apex-video-dashboard .apex-video-kpi-card > div:last-child { margin-top: auto; }
+.dark .apex-video-dashboard .apex-kpi-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.dark .apex-video-dashboard :is(.apex-video-recent-invoices-header) {
+  background: linear-gradient(90deg, rgba(22,48,68,.72), rgba(7,22,37,.55));
+  border-color: rgba(190,224,245,.13);
+}
+.dark .apex-video-dashboard :is(table thead tr) {
+  background: rgba(11, 31, 48, .92) !important;
+  color: #d7ecf8;
+}
+.dark .apex-video-dashboard :is(table tbody tr:hover) { background: rgba(111,196,231,.09) !important; }
+.dark .apex-video-dashboard :is(input,select,textarea) {
+  border-radius: 13px;
+  background: rgba(3, 16, 29, .72) !important;
+  border-color: rgba(190,224,245,.2) !important;
+}
+.dark [data-bar-glass] {
+  border: 1px solid rgba(194,226,246,.18) !important;
+  border-radius: 999px !important;
+  background: rgba(5, 19, 33, .68) !important;
+  box-shadow: 0 16px 38px -25px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.1) inset;
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+.dark [data-bar-glass] [role="tab"] {
+  min-height: 40px;
+  border-radius: 999px !important;
+  padding-inline: 14px;
+}
+.dark [data-bar-glass] [role="tab"][aria-selected="true"] > span:first-child {
+  color: #f2fbff;
+}
+@media (max-width: 1023px) {
+  .dark .apex-video-dashboard {
+    min-height: auto;
+    border-radius: 23px;
+    padding: 16px;
+    background-position: center top;
+  }
+  .dark .apex-video-dashboard-tabs {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    border-radius: 17px;
+    margin-bottom: 14px;
+  }
+  .dark .apex-video-dashboard-tabs > [role="tablist"] {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] { width: auto; min-width: max-content; }
+  .dark .apex-video-dashboard > nav + div[class*="space-y"] {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 639px) {
+  .dark .apex-video-dashboard {
+    padding: 12px;
+    border-radius: 18px;
+    background-size: auto 620px;
+    background-position: center top;
+  }
+  .dark .apex-video-dashboard-header {
+    min-height: 0;
+    padding: 2px 2px 13px;
+  }
+  .dark .apex-video-dashboard-header > div:last-child {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  .dark .apex-video-dashboard-tabs {
+    margin-inline: -1px;
+    padding: 6px;
+    gap: 6px;
+    border-radius: 15px;
+  }
+  .dark .apex-video-dashboard-tabs > [role="tablist"] { gap: 4px; }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    min-height: 39px;
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+  .dark .apex-video-dashboard .apex-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 9px;
+  }
+  .dark .apex-video-dashboard .apex-video-kpi-card {
+    min-height: 162px;
+    padding: 13px 12px 10px;
+    border-radius: 16px !important;
+  }
+  .dark .apex-video-dashboard .apex-video-kpi-card .text-2xl { font-size: 1.25rem; }
+}
+@media (max-width: 380px) {
+  .dark .apex-video-dashboard .apex-kpi-grid { grid-template-columns: 1fr; }
+}
