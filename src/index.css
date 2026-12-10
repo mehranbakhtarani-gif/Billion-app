@@ -2686,3 +2686,84 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     min-width: 0;
   }
 }
+
+
+/* Final interaction pass for reporting, preferences, FX and corporate workspaces. */
+.dark .apex-video-reports :is(button, a, input, select, textarea):focus-visible,
+.dark .apex-video-settings :is(button, a, input, select, textarea):focus-visible,
+.dark .apex-video-currencies :is(button, a, input, select, textarea):focus-visible,
+.dark .apex-video-corporate :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(103, 232, 249, 0.82);
+  outline-offset: 2px;
+}
+
+.dark .apex-video-reports table thead,
+.dark .apex-video-currencies table thead,
+.dark .apex-video-corporate table thead {
+  background: linear-gradient(110deg, rgba(18, 43, 65, 0.96), rgba(9, 25, 43, 0.94));
+  color: #d7efff;
+}
+
+.dark .apex-video-reports table tbody tr,
+.dark .apex-video-currencies table tbody tr,
+.dark .apex-video-corporate table tbody tr {
+  border-color: rgba(125, 211, 252, 0.09);
+  transition: background-color 140ms ease;
+}
+
+.dark .apex-video-reports table tbody tr:hover,
+.dark .apex-video-currencies table tbody tr:hover,
+.dark .apex-video-corporate table tbody tr:hover {
+  background-color: rgba(56, 189, 248, 0.055);
+}
+
+.dark .apex-video-settings :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+.dark .apex-video-currencies :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+.dark .apex-video-corporate :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: rgba(125, 211, 252, 0.2);
+  background-color: rgba(4, 16, 29, 0.78);
+  color: #e4f2fc;
+  color-scheme: dark;
+}
+
+.dark .apex-video-settings :is(input, select, textarea)::placeholder,
+.dark .apex-video-currencies :is(input, select, textarea)::placeholder,
+.dark .apex-video-corporate :is(input, select, textarea)::placeholder {
+  color: #819bb0;
+}
+
+.dark .apex-video-settings :is(input, select, textarea):focus,
+.dark .apex-video-currencies :is(input, select, textarea):focus,
+.dark .apex-video-corporate :is(input, select, textarea):focus {
+  border-color: rgba(103, 232, 249, 0.68);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.11);
+  outline: none;
+}
+
+.dark .apex-video-settings [role="tabpanel"],
+.dark .apex-video-currencies [role="tabpanel"],
+.dark .apex-video-corporate [role="tabpanel"] {
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .apex-video-reports table,
+  .apex-video-currencies table,
+  .apex-video-corporate table {
+    min-width: 42rem;
+  }
+
+  .apex-video-settings :is(button, a),
+  .apex-video-currencies :is(button, a),
+  .apex-video-corporate :is(button, a) {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-reports table tbody tr,
+  .dark .apex-video-currencies table tbody tr,
+  .dark .apex-video-corporate table tbody tr {
+    transition: none;
+  }
+}
