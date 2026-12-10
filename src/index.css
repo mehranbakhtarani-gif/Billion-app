@@ -2030,3 +2030,38 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transform: none;
   }
 }
+
+/* Chart chrome tuned for the icy glass analytics surfaces. */
+.dark .apex-video-analytics-card .recharts-cartesian-grid-horizontal line,
+.dark .apex-video-analytics-card .recharts-cartesian-grid-vertical line {
+  stroke: rgba(148, 181, 207, 0.16);
+}
+
+.dark .apex-video-analytics-card .recharts-cartesian-axis-line,
+.dark .apex-video-analytics-card .recharts-cartesian-axis-tick-line {
+  stroke: rgba(148, 181, 207, 0.28);
+}
+
+.dark .apex-video-analytics-card .recharts-cartesian-axis-tick text,
+.dark .apex-video-analytics-card .recharts-polar-angle-axis-tick text,
+.dark .apex-video-analytics-card .recharts-legend-item-text {
+  fill: #b7c9d9;
+  color: #b7c9d9 !important;
+}
+
+.dark .apex-video-analytics-card .recharts-tooltip-cursor {
+  fill: rgba(103, 213, 245, 0.08);
+}
+
+.dark .apex-video-analytics-card .recharts-active-dot circle {
+  stroke: #d7f6ff;
+  stroke-width: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-analytics-card .recharts-surface,
+  .dark .apex-video-analytics-card .recharts-layer {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
