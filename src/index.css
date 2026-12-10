@@ -2003,3 +2003,30 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     grid-column: 1 / -1;
   }
 }
+
+/* Gentle lift and cyan edge response for interactive financial chart panels. */
+.dark .apex-video-analytics-card {
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dark .apex-video-analytics-card:hover,
+  .dark .apex-video-analytics-card:focus-within {
+    border-color: rgba(125, 211, 252, 0.3);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.075) inset,
+      0 18px 38px -20px rgba(0, 0, 0, 0.8),
+      0 0 28px -16px rgba(56, 189, 248, 0.42);
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-analytics-card {
+    transition: none;
+  }
+  .dark .apex-video-analytics-card:hover,
+  .dark .apex-video-analytics-card:focus-within {
+    transform: none;
+  }
+}
