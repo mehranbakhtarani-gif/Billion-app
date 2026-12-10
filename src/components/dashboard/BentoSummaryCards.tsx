@@ -193,7 +193,13 @@ const SparklineSvg: React.FC<{
             <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor={cfg.glow} />
           </filter>
         </defs>
-        <path d={areaPath} fill={`url(#sparkGrad-${uid})`} />
+        <motion.path
+          d={areaPath}
+          fill={`url(#sparkGrad-${uid})`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        />
         {showComparison && prevLinePath && (
           <path
             d={prevLinePath}
@@ -206,7 +212,8 @@ const SparklineSvg: React.FC<{
             className="text-slate-500 dark:text-slate-300"
           />
         )}
-        <path
+        <motion.path
+          key={linePath}
           d={linePath}
           fill="none"
           stroke={cfg.stroke}
@@ -214,6 +221,9 @@ const SparklineSvg: React.FC<{
           strokeLinecap="round"
           strokeLinejoin="round"
           filter={`url(#sparkGlow-${uid})`}
+          initial={{ pathLength: 0, opacity: 0.45 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 1.05, ease: [0.16, 1, 0.3, 1] }}
         />
       </svg>
     </div>
@@ -269,7 +279,7 @@ const KpiCardSurface: React.FC<KpiCardContentProps> = ({
         }
       }}
       data-hover-elevate={isDragging || isOverlay || isCustomizing ? 'off' : 'on'}
-      className={`group relative h-full apex-bento-glass ${balanceGlowClass} rounded-2xl p-5 pb-3.5 flex flex-col justify-between text-right overflow-hidden ${
+      className={`group relative h-full apex-bento-glass apex-video-kpi-card ${balanceGlowClass} rounded-2xl p-5 pb-3.5 flex flex-col justify-between text-right overflow-hidden ${
         isOverlay
           ? 'border-indigo-500 shadow-2xl cursor-grabbing ring-2 ring-indigo-500/25'
           : isDragging
@@ -279,6 +289,9 @@ const KpiCardSurface: React.FC<KpiCardContentProps> = ({
               : 'cursor-pointer'
       }`}
     >
+      {/* Icy glass edge highlight inspired by the reference dashboard */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-5 top-0 z-[3] h-px bg-gradient-to-r from-transparent via-cyan-300/75 to-transparent opacity-70" />
+
       {/* Header Row with Functional dnd-kit Drag Handle */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
