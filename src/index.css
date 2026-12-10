@@ -3063,3 +3063,18 @@ html.dark #root { position: relative; z-index: 1; }
   margin-left: .5rem !important;
   margin-right: 0 !important;
 }
+
+/* Cinematic winter atmosphere sampled and softened from the user-provided reference video. */
+.dark .apex-video-app-shell {
+  background:
+    linear-gradient(132deg, rgba(4, 16, 30, .72), rgba(5, 18, 33, .78)),
+    url('/Billion-app/billion-snow-atmosphere.svg') center / cover no-repeat !important;
+  background-attachment: fixed;
+}
+
+@media (max-width: 767px) {
+  .dark .apex-video-app-shell {
+    background-position: 46% center;
+    background-attachment: scroll;
+  }
+}
