@@ -129,7 +129,7 @@ export const AuditView: React.FC<{
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="apex-video-module apex-video-audit space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
