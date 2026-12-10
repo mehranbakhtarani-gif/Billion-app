@@ -1288,7 +1288,7 @@ export const DashboardView: React.FC<{
   return (
     <div className="space-y-6">
       {/* Clean Executive Header Row */}
-      <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <header className="apex-video-dashboard-header flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
@@ -1365,7 +1365,7 @@ export const DashboardView: React.FC<{
       {/* Priority Workspace Tab Switcher (Declutters Dashboard into 4 Calm Focused Zones) */}
       <nav
         aria-label="بخش‌های اولویت‌بندی‌شده داشبورد"
-        className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
+        className="apex-video-dashboard-tabs bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
       >
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1" role="tablist">
           {WORKSPACE_TABS.map((tab) => {
@@ -1389,7 +1389,7 @@ export const DashboardView: React.FC<{
                   <motion.div
                     layoutId="dashboardWorkspaceTab"
                     transition={snappySpring}
-                    className="absolute inset-0 bg-indigo-600 rounded-xl shadow-sm"
+                    className="absolute inset-0 bg-indigo-600 dark:bg-cyan-600 rounded-xl shadow-sm"
                   />
                 )}
                 <Icon className="w-4 h-4 shrink-0 relative z-10" />
