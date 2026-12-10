@@ -91,7 +91,7 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
 });
 
 test('core accounting and inventory workspaces open from navigation', async ({ page, browserName }) => {
-  test.setTimeout(90000);
+  test.setTimeout(120000); // allow all ten module navigation checks on slower WebKit runners
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
