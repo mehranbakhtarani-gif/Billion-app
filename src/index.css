@@ -2993,3 +2993,61 @@ html.dark #root { position: relative; z-index: 1; }
     transition: none !important; transform: none !important;
   }
 }
+
+/* Final responsive pass for every financial workspace (presentation only). */
+.dark .apex-video-module {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dark .apex-video-module h1 {
+  color: #eff8ff;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.dark .apex-video-module .overflow-x-auto {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(103, 196, 226, 0.38) rgba(7, 18, 32, 0.35);
+}
+
+.dark .apex-video-module :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dark .apex-video-module :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(155, 228, 255, 0.82);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .apex-video-module {
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .dark .apex-video-module .overflow-x-auto > table {
+    min-width: 38rem;
+  }
+
+  .dark .apex-video-module :is(.grid, [role="tablist"]) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .dark .apex-video-module h1 {
+    font-size: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-module * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
