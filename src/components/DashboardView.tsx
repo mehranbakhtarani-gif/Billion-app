@@ -1481,6 +1481,107 @@ export const DashboardView: React.FC<{
         </div>
       </nav>
 
+      {activeWorkspaceTab === 'executive' && (
+        <section className="billion-reference-dashboard" aria-label="داشبورد مالی Billion">
+          <div className="billion-reference-main">
+            <section className="billion-map-panel" aria-label="نمای زنده مالی">
+              <div className="billion-map-topline">
+                <span>نمای زنده مالی</span>
+                <span>{toPersianDigits(parties.length)} حساب و طرف‌حساب</span>
+              </div>
+              <div className="billion-map-chip billion-map-chip-a">
+                <span className="billion-map-dot" /> دفتر کل · فعال
+              </div>
+              <div className="billion-map-chip billion-map-chip-b">
+                <span className="billion-map-dot" /> بانک و صندوق
+              </div>
+              <div className="billion-map-chip billion-map-chip-c">
+                <span className="billion-map-dot" /> گردش اسناد
+              </div>
+              <div className="billion-map-chip billion-map-chip-d is-selected">
+                <span className="billion-map-dot" /> انبار و موجودی
+              </div>
+              <button type="button" className="billion-map-pin pin-one" aria-label="رفتن به دفتر کل" onClick={() => onNavigate('ledger')} />
+              <button type="button" className="billion-map-pin pin-two" aria-label="رفتن به خزانه" onClick={() => onNavigate('treasury')} />
+              <button type="button" className="billion-map-pin pin-three" aria-label="رفتن به اسناد حسابداری" onClick={() => onNavigate('vouchers')} />
+              <button type="button" className="billion-map-pin pin-four" aria-label="رفتن به انبار" onClick={() => onNavigate('inventory')} />
+              <div className="billion-map-controls">
+                <button type="button" onClick={() => onNavigate('ledger')}>حساب‌ها</button>
+                <button type="button" onClick={() => onNavigate('vouchers')}>اسناد</button>
+                <button type="button" onClick={() => onNavigate('inventory')}>انبار</button>
+              </div>
+              <div className="billion-map-caption">نمای یکپارچه عملیات مالی و حسابداری</div>
+            </section>
+            <div className="billion-reference-bottom">
+              <div className="billion-reference-panel">
+                <div className="billion-panel-heading">
+                  <div><h2>ترکیب مانده حساب‌ها</h2><p>دسترسی سریع به دفاتر و مانده‌ها</p></div>
+                  <span className="billion-panel-count">{toPersianDigits(bankBalancesData.length)} حساب</span>
+                </div>
+                <div className="billion-mix-content">
+                  <div className="billion-mix-ring"><span>{toPersianDigits(bankBalancesData.length)}</span><small>حساب</small></div>
+                  <div className="billion-mix-legend">
+                    <button type="button" onClick={() => onNavigate('treasury')}><i className="mix-cyan" /> بانک و صندوق <b>{formatCompactMoney(liquidity, unit)}</b></button>
+                    <button type="button" onClick={() => onNavigate('invoices')}><i className="mix-blue" /> مطالبات <b>{formatCompactMoney(totalReceivables, unit)}</b></button>
+                    <button type="button" onClick={() => onNavigate('vouchers')}><i className="mix-pale" /> اسناد حسابداری <b>{toPersianDigits(vouchers.length)}</b></button>
+                  </div>
+                </div>
+              </div>
+              <div className="billion-reference-panel billion-sales-panel">
+                <div className="billion-panel-heading">
+                  <div><h2>روند فروش و خرید</h2><p>گردش مالی دوره‌های ثبت‌شده</p></div>
+                  <button type="button" onClick={() => onNavigate('analytics')}>گزارش کامل ←</button>
+                </div>
+                <div className="billion-sales-bars" dir="ltr">
+                  {pnlBarData.slice(-12).map((point, index) => {
+                    const value = Number(point.درآمد) || 0;
+                    const maxValue = Math.max(1, ...pnlBarData.map((item) => Number(item.درآمد) || 0));
+                    return <button type="button" key={index} title={String(point.ماه ?? point.name ?? index + 1)} onClick={() => onNavigate('analytics')} style={{height: `${Math.max(7, (value / maxValue) * 100)}%`}} className={index === pnlBarData.slice(-12).length - 1 ? 'is-current' : ''} />;
+                  })}
+                </div>
+                <div className="billion-sales-foot"><span>۱۲ دوره اخیر</span><strong>{formatCompactMoney(incomeStatement.netSales, unit)} فروش خالص</strong></div>
+              </div>
+            </div>
+          </div>
+          <aside className="billion-reference-side">
+            <section className="billion-reference-panel billion-financial-summary">
+              <h2>خلاصه مالی</h2>
+              <div className="billion-metric-grid">
+                <button type="button" className="billion-metric-card" onClick={() => onNavigate('treasury')}>
+                  <span>مانده نقد و بانک</span><strong>{formatCompactMoney(liquidity, unit)}</strong><small>نقدینگی در دسترس</small>
+                </button>
+                <button type="button" className="billion-metric-card" onClick={() => onNavigate('treasury', 'cheques', 'tr-cheques')}>
+                  <span>اسناد معوق و نزدیک</span><strong>{toPersianDigits(pendingCheques.length)}</strong><small>نیازمند بررسی</small>
+                </button>
+                <button type="button" className="billion-metric-card" onClick={() => onNavigate('invoices')}>
+                  <span>فروش خالص دوره</span><strong>{formatCompactMoney(incomeStatement.netSales, unit)}</strong><small>عملکرد فروش</small>
+                </button>
+                <button type="button" className="billion-metric-card" onClick={() => onNavigate('inventory')}>
+                  <span>ارزش موجودی انبار</span><strong>{formatCompactMoney(totalInventoryValue, unit)}</strong><small>{toPersianDigits(products.length)} قلم کالا</small>
+                </button>
+              </div>
+            </section>
+            <section className="billion-reference-panel billion-pending-panel">
+              <div className="billion-panel-heading"><div><p>در انتظار اقدام</p><h2>{pendingApprovalItems.length ? toPersianDigits(pendingApprovalItems.length) + ' مورد نیازمند بررسی' : 'همه موارد بررسی شده‌اند'}</h2></div><span className="billion-status-orb">✓</span></div>
+              <div className="billion-pending-progress"><span style={{width: `${pendingApprovalItems.length ? Math.min(100, Math.max(12, pendingApprovalItems.length * 12)) : 100}%`}} /></div>
+              <button type="button" className="billion-panel-link" onClick={() => onNavigate('vouchers', 'cartable', 'voucher-cartable')}>مشاهده کارتابل اسناد ←</button>
+            </section>
+            <section className="billion-reference-panel billion-activity-panel">
+              <div className="billion-panel-heading"><div><h2>فعالیت‌های اخیر</h2><p>آخرین رویدادهای ثبت‌شده</p></div><span className="billion-live-indicator">زنده</span></div>
+              <div className="billion-activity-list">
+                {invoices.filter((invoice) => invoice.status !== 'cancelled').slice(0, 3).map((invoice, index) => (
+                  <button type="button" key={invoice.id ?? `${invoice.taxSerial}-${index}`} onClick={() => onNavigate('invoices')} className="billion-activity-row">
+                    <span className="billion-activity-avatar">{['ف','س','ا'][index]}</span>
+                    <span><b>{invoice.invoiceType === 'sale' ? 'فاکتور فروش' : invoice.invoiceType === 'purchase' ? 'فاکتور خرید' : 'سند مالی'} {toPersianDigits(invoice.taxSerial || String(index + 1))}</b><small>{invoice.partyName || 'طرف حساب'} · {toPersianDigits(invoice.date || '')}</small></span>
+                    <strong>{formatCompactMoney(invoice.grandTotal || 0, unit)}</strong>
+                  </button>
+                ))}
+                {invoices.filter((invoice) => invoice.status !== 'cancelled').length === 0 && <p className="billion-empty-activity">هنوز فاکتوری ثبت نشده است.</p>}
+              </div>
+            </section>
+          </aside>
+        </section>
+      )}
       {/* TAB 1: EXECUTIVE FOCUS VIEW (Glassmorphic Bento Grid with Smart 120fps Staggered Entrance & Balance Glow) */}
       {activeWorkspaceTab === 'executive' && (
         <motion.div
@@ -1495,7 +1596,7 @@ export const DashboardView: React.FC<{
             card.style.setProperty('--apex-mx', `${Math.round(e.clientX - rect.left)}px`);
             card.style.setProperty('--apex-my', `${Math.round(e.clientY - rect.top)}px`);
           }}
-          className="space-y-4"
+          className="space-y-4 billion-legacy-executive"
         >
           {/* Option 2: Smart Daily Morning Briefing Bar with Live Balance-Aware Smart Glow */}
           <motion.div variants={bentoMotionVariants.item} className="apex-bento-motion-item">
