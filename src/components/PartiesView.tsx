@@ -452,7 +452,7 @@ export const PartiesView: React.FC<{ initialIntent?: string; clearIntent?: () =>
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 no-print"
+          className="apex-video-entry-form bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 no-print"
         >
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -1299,12 +1299,12 @@ export const PartiesView: React.FC<{ initialIntent?: string; clearIntent?: () =>
 
       {showCommissionModal && (
         <div
-          className="fixed inset-0 z-[75] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="apex-video-modal-backdrop fixed inset-0 z-[75] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setShowCommissionModal(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-6xl max-h-[90vh] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            className="apex-video-modal-surface w-full max-w-6xl max-h-[90vh] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
           >
             <div className="px-5 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div className="text-sm font-bold text-slate-900 dark:text-white">
