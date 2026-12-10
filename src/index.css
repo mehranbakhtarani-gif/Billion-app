@@ -1902,3 +1902,40 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Reference-video refinement: tactile glass interaction, restricted to KPI
+   surfaces so accounting tables, dialogs, and light themes remain unchanged. */
+@media (hover: hover) and (pointer: fine) {
+  .dark .apex-video-kpi-card[data-hover-elevate="on"] {
+    transition:
+      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 220ms ease,
+      box-shadow 220ms ease,
+      background 220ms ease;
+  }
+
+  .dark .apex-video-kpi-card[data-hover-elevate="on"]:hover {
+    transform: translateY(-2px);
+    border-color: rgba(125, 211, 252, 0.34);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.10) inset,
+      0 20px 42px -18px rgba(0, 0, 0, 0.82),
+      0 0 30px -12px rgba(56, 189, 248, 0.48);
+  }
+}
+
+.dark .apex-video-kpi-card:focus-visible {
+  outline: 2px solid rgba(125, 211, 252, 0.86);
+  outline-offset: 3px;
+}
+
+.dark .apex-video-kpi-card > span[aria-hidden="true"] {
+  filter: drop-shadow(0 0 5px rgba(125, 211, 252, 0.48));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-kpi-card[data-hover-elevate="on"] {
+    transform: none !important;
+  }
+}
