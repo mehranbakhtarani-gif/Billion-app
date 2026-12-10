@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-10T18:52:16.437Z",
+  "generatedAt": "2026-12-10T18:55:26.868Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -970,8 +970,8 @@
     },
     {
       "path": "src/components/dashboard/RecentInvoicesBentoCard.tsx",
-      "bytes": 12785,
-      "sha256": "9cd7d7fc1206f11cc61b2a7db63dd92328fafec9971aeb3f525933c1187568a6"
+      "bytes": 12912,
+      "sha256": "fed6a1dbd9fbd49f0acea7256ae13edb6c7ae98f10865c1e435064993dbd060e"
     },
     {
       "path": "src/components/dashboard/SmartIntelligenceHubPanel.tsx",
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 71785,
-      "sha256": "94ff7aa58d32fa157cce41aef44a9912afa7bb55e8b050560502bb70bb02eeee"
+      "bytes": 74074,
+      "sha256": "abccc9c1a82f1df3461931ff97dc0ea5a0f1df392784619cdc00e4f6f009f7d7"
     },
     {
       "path": "src/lib/accountingEngine.ts",
