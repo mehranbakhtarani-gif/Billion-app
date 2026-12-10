@@ -112,6 +112,11 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   }
 
   const main = page.locator('#main-accounting-viewport');
+  await page.screenshot({ path: 'test-results/visual/dashboard-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'test-results/visual/dashboard-mobile.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   const routes = [
     { group: 'امور مالی', label: 'آرشیو و مدیریت فاکتورها', selector: '.apex-video-invoices' },
     { group: 'امور مالی', label: 'دفتر روزنامه و مدیریت اسناد', selector: '.apex-video-vouchers' },
@@ -125,17 +130,21 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
     { group: 'عملیات', label: 'حقوق و دستمزد و فیش حقوقی', selector: '.apex-video-corporate' },
   ];
 
-  for (const route of routes) {
+  for (const [index, route] of routes.entries()) {
     await nav.getByRole('button', { name: route.group, exact: true }).hover();
     const routeButton = nav.getByRole('button', { name: route.label }).first();
     await expect(routeButton, `navigation flyout should open for ${route.group}`).toBeVisible();
     await routeButton.click();
     await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
 
-    // Check each core workspace at a phone viewport, not only the dashboard shell.
+    const captureName = `workspace-${String(index + 1).padStart(2, '0')}`;
+    await page.screenshot({ path: `test-results/visual/${captureName}-desktop.png`, fullPage: true });
+
+    // Check and capture each core workspace at a phone viewport, not only the dashboard shell.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(393);
+    await page.screenshot({ path: `test-results/visual/${captureName}-mobile.png`, fullPage: true });
     await page.setViewportSize({ width: 1440, height: 900 });
   }
 
