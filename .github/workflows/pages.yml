@@ -43,10 +43,8 @@ jobs:
         with:
           path: ./dist
 
-  # Explicit owner-controlled gate: do not publish shared-PIN login UI until
-  # server-only PIN secrets and physical-device acceptance are completed.
+  # Owner-requested rollout: deploy after a successful production build.
   deploy:
-    if: ${{ vars.BILLION_PIN_ROLLOUT_APPROVED == 'true' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
