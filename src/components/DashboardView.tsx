@@ -1497,10 +1497,6 @@ export const DashboardView: React.FC<{
           }}
           className="space-y-4"
         >
-          <motion.div variants={bentoMotionVariants.item} className="apex-bento-motion-item">
-            <LiveFxTickerCard onNavigate={onNavigate} />
-          </motion.div>
-
           {/* Option 2: Smart Daily Morning Briefing Bar with Live Balance-Aware Smart Glow */}
           <motion.div variants={bentoMotionVariants.item} className="apex-bento-motion-item">
             {isDashboardLoading ? (
@@ -1592,6 +1588,10 @@ export const DashboardView: React.FC<{
             onReorder={handleReorderKpiCards}
             onExpand={(kpiId) => setExpandedCardId(`kpi:${kpiId}`)}
           />
+
+          <motion.div variants={bentoMotionVariants.item} className="apex-bento-motion-item">
+            <LiveFxTickerCard onNavigate={onNavigate} />
+          </motion.div>
 
           {/* Zone 1.15: Pinned Account Watchlist with Live Balances & One-Click Ledger Jump */}
           <motion.div variants={bentoMotionVariants.item} className="apex-bento-motion-item">
