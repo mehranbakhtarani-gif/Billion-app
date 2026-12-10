@@ -724,7 +724,7 @@ export const WarehouseCrmOpsView: React.FC<{
   };
 
   return (
-    <div className="space-y-6">
+    <div className="apex-video-module apex-video-warehouse-ops space-y-6">
       <div>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
           انبار تخصصی لات/BOM و فروش اقساطی هلو اپکس ۹.۶
