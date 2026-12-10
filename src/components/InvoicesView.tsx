@@ -1880,8 +1880,8 @@ export const InvoicesView: React.FC<{ initialIntent?: string; clearIntent?: () =
           }}
           className={
             zenMode
-              ? 'fixed inset-0 z-40 overflow-y-auto bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 no-print'
-              : 'bg-white dark:bg-slate-900 border-2 border-teal-700/25 dark:border-teal-800/70 rounded-xl overflow-hidden shadow-sm no-print'
+              ? 'apex-video-entry-form fixed inset-0 z-40 overflow-y-auto bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 no-print'
+              : 'apex-video-entry-form bg-white dark:bg-slate-900 border-2 border-teal-700/25 dark:border-teal-800/70 rounded-xl overflow-hidden shadow-sm no-print'
           }
         >
           <div
