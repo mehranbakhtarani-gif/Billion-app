@@ -2130,3 +2130,80 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     scroll-behavior: auto;
   }
 }
+
+
+/* Recent invoices: icy-glass hierarchy for desktop rows and mobile invoice cards.
+   Scoped to this dashboard widget; invoice data and navigation remain untouched. */
+.dark .apex-video-recent-invoices {
+  border: 1px solid rgba(125, 211, 252, 0.14);
+  background:
+    linear-gradient(148deg, rgba(14, 29, 49, 0.92) 0%, rgba(10, 20, 36, 0.86) 58%, rgba(9, 17, 31, 0.91) 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.055) inset,
+    0 16px 36px -24px rgba(0, 0, 0, 0.78),
+    0 0 24px -18px rgba(56, 189, 248, 0.32);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.dark .apex-video-recent-invoices-header {
+  background: linear-gradient(115deg, rgba(19, 40, 60, 0.68), rgba(10, 22, 38, 0.38));
+  border-bottom-color: rgba(125, 211, 252, 0.13);
+}
+
+.dark .apex-video-recent-invoices-table thead tr {
+  background: rgba(5, 15, 29, 0.38);
+  border-bottom-color: rgba(125, 211, 252, 0.13);
+}
+
+.dark .apex-video-recent-invoices-table tbody tr {
+  transition: background-color 180ms ease;
+}
+
+.dark .apex-video-recent-invoices-table tbody tr:hover {
+  background: rgba(56, 189, 248, 0.075);
+}
+
+.dark .apex-video-recent-invoices .divide-y > .apex-video-recent-invoice-mobile {
+  border-color: rgba(125, 211, 252, 0.12);
+}
+
+.dark .apex-video-recent-invoice-mobile {
+  background: linear-gradient(105deg, rgba(16, 34, 54, 0.34), rgba(9, 20, 36, 0.18));
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.dark .apex-video-recent-invoice-mobile:active {
+  background: rgba(56, 189, 248, 0.10);
+}
+
+.dark .apex-video-recent-invoice-mobile:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid rgba(125, 211, 252, 0.82);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dark .apex-video-recent-invoice-mobile:hover {
+    background: rgba(56, 189, 248, 0.075);
+    box-shadow: 0 0 22px -18px rgba(56, 189, 248, 0.5) inset;
+  }
+}
+
+@media (max-width: 639px) {
+  .dark .apex-video-recent-invoices-header {
+    padding: 0.9rem 1rem;
+  }
+
+  .dark .apex-video-recent-invoice-mobile {
+    padding: 0.9rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .apex-video-recent-invoices-table tbody tr,
+  .dark .apex-video-recent-invoice-mobile {
+    transition: none;
+  }
+}
