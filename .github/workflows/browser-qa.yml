@@ -67,8 +67,8 @@ jobs:
       - name: Run cross-browser, mobile, tablet and three-context smoke tests
         run: npx playwright test
 
-      - name: Upload browser traces and report on failure
-        if: failure()
+      - name: Upload browser screenshots, traces and report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: browser-qa-artifacts
