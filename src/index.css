@@ -3064,24 +3064,35 @@ html.dark #root { position: relative; z-index: 1; }
   margin-right: 0 !important;
 }
 
-/* Cinematic winter atmosphere sampled and softened from the user-provided reference video. */
-html.dark body::after {
+/* Cinematic winter atmosphere anchored to the viewport, not the transformed app body. */
+html.dark::before {
   content: "";
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   z-index: 0;
   pointer-events: none;
   background-image:
     linear-gradient(132deg, rgba(4, 16, 30, .56), rgba(5, 18, 33, .64)),
     url('/Billion-app/billion-snow-atmosphere.svg');
-  /* The reference frame is letterboxed inside a 16:9 JPEG; zoom its center crop to remove the side bars on desktop. */
+  /* Crop the letterboxed center frame to fill wide desktop viewports. */
   background-size: 100% 100%, 200% 100%;
   background-position: center center, center center;
   background-repeat: no-repeat, no-repeat;
 }
 
+html.dark #root {
+  position: relative;
+  z-index: 1;
+}
+
 @media (max-width: 767px) {
-  html.dark body::after {
+  html.dark::before {
     background-size: 100% 100%, cover;
     background-position: center center, 46% center;
   }
