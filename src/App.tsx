@@ -1013,7 +1013,7 @@ export default function App() {
       {/* Floating Frosted-Glass Desktop RTL Sidebar (Supports Collapsible Slim Rail, Drag Resize & Zen Full-Width Hide) */}
       <aside
         style={!sidebarCollapsed ? { width: `${sidebarWidth}px` } : undefined}
-        className={`relative ${
+        className={`apex-video-sidebar relative ${
           zenTableMode ? 'hidden' : 'hidden lg:flex lg:flex-col'
         } shrink-0 my-3 mr-3 h-[calc(100dvh-1.5rem)] sticky top-3 rounded-2xl bg-white/85 dark:bg-[#161B26]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-[0_8px_32px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.75)] ${
           isResizingSidebar ? '' : 'transition-[width] duration-200'
@@ -1140,7 +1140,7 @@ export default function App() {
 
                     {/* Floating RTL Hover Flyout Menu for Slim Rail */}
                     {isHovered && (
-                      <div className="absolute right-full top-0 mr-2 z-50 min-w-[196px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-2 text-right">
+                      <div className="apex-video-sidebar-flyout absolute right-full top-0 mr-2 z-50 min-w-[196px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-2 text-right">
                         <div className="px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                           <span>{group.label}</span>
                           {group.shortcut && (
