@@ -801,7 +801,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialIntent, clearIn
   };
 
   return (
-    <div ref={viewContainerRef} className="space-y-6">
+    <div ref={viewContainerRef} className="apex-video-module apex-video-reports space-y-6">
       <ResourcePressureBanner
         assessment={memoryAssessment}
         visible={showMemoryAlert}
