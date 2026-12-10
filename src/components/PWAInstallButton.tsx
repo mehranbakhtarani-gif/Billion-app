@@ -238,7 +238,7 @@ export const PwaUpdateBanner: React.FC<{
       <span>
         {applying
           ? 'در حال تهیه پشتیبان، دریافت و فعال‌سازی نسخه جدید Billion.co؛ لطفاً صبر کنید...'
-          : 'نسخه جدید Billion.co (بهبود امنیتی و همگام‌سازی) آماده نصب است؛ اطلاعات محلی محفوظ می‌ماند.'}
+          : 'نسخه جدید Billion.co با بازطراحی ظاهر داشبورد و بهبود نمایش موبایل و دسکتاپ آماده است؛ پیش از فعال‌سازی، پشتیبان اطلاعات محلی تهیه می‌شود.'}
       </span>
       {updateError && (
         <span role="alert" className="w-full text-amber-100 font-medium">
