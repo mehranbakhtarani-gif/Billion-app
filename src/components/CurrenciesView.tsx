@@ -378,7 +378,7 @@ export const CurrenciesView: React.FC<{
   }, [activeDualPartyId, vouchers]);
 
   return (
-    <div className="space-y-6">
+    <div className="apex-video-module apex-video-currencies space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
