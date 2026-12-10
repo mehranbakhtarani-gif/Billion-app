@@ -1105,7 +1105,7 @@ export const InventoryView: React.FC<{ initialIntent?: string; clearIntent?: () 
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white dark:bg-slate-900 border-2 border-teal-700/25 dark:border-teal-800/70 rounded-xl overflow-hidden shadow-sm"
+          className="apex-video-entry-form bg-white dark:bg-slate-900 border-2 border-teal-700/25 dark:border-teal-800/70 rounded-xl overflow-hidden shadow-sm"
         >
           {/* Holoo 9.6 Form Title Bar */}
           <div className="px-5 py-3 bg-slate-800 dark:bg-slate-950 text-white flex flex-wrap items-center justify-between gap-3">
