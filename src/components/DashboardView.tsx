@@ -1292,7 +1292,7 @@ export const DashboardView: React.FC<{
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              داشبورد مدیریت مالی هلو (Billion)
+              Billion.co
             </h1>
             {showOfflineIndicator && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1 rounded-lg">
