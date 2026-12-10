@@ -114,7 +114,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
       {/* Smart 30-Day Cash-Flow & Cheque Liquidity Radar */}
       <section
         aria-label="رادار هوشمند نقدینگی ۳۰ روزه"
-        className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)]"
+        className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 apex-video-analytics-card space-y-4 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)]"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
@@ -245,7 +245,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
       {/* 4 Recharts Financial Widgets Grid (2x2 Bento) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         {/* Widget 1: Monthly Cash Flow */}
-        <div className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5">
+        <div className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 apex-video-analytics-card">
           <div className="flex items-center justify-between mb-4 gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -312,7 +312,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
         </div>
 
         {/* Widget 2: Expense Composition */}
-        <div className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5">
+        <div className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 apex-video-analytics-card">
           <div className="flex items-center justify-between mb-4 gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -396,7 +396,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
         </div>
 
         {/* Widget 3: Profit & Loss */}
-        <div className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5">
+        <div className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 apex-video-analytics-card">
           <div className="flex items-center justify-between mb-4 gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -440,7 +440,7 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
         </div>
 
         {/* Widget 4: Bank & Cash Accounts Balances */}
-        <div className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 flex flex-col justify-between">
+        <div className="bg-white dark:bg-[#151A24] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 apex-video-analytics-card flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4 gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
