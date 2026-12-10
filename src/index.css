@@ -3693,3 +3693,69 @@ html.dark:has(.apex-video-dashboard)::before {
     -webkit-backdrop-filter: blur(15px) saturate(135%);
   }
 }
+
+
+/* BILLION / AURELA — compact briefing and clean responsive dashboard rhythm. */
+@media (max-width: 767px) {
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] {
+    padding: 12px !important;
+    min-height: 0;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div {
+    gap: 10px !important;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div > div:first-child {
+    align-items: flex-start;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div > div:last-child {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div > div:last-child > button {
+    min-width: 0;
+    min-height: 54px;
+    padding: 8px 9px;
+    border-radius: 12px;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div > div:last-child > button:last-child {
+    grid-column: 1 / -1;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div > div:last-child > button > div {
+    min-width: 0;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div > div:last-child > button > div > div {
+    min-width: 0;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div > div:last-child > button > div > div > div:first-child {
+    font-size: 9px;
+  }
+  .dark .apex-video-dashboard [aria-label="نوار خلاصه هوشمند صبحگاهی"] > div > div:last-child > button > div > div > div:last-child {
+    font-size: 10px;
+  }
+  .dark .apex-video-dashboard .apex-kpi-grid {
+    gap: 8px !important;
+  }
+  .dark .apex-video-dashboard .apex-video-kpi-card {
+    min-height: 142px !important;
+  }
+}
+@media (min-width: 768px) {
+  .dark .apex-video-dashboard-tabs {
+    justify-content: space-between;
+    min-height: 58px;
+    padding: 7px 10px;
+  }
+  .dark .apex-video-dashboard-tabs > [role="tablist"] {
+    gap: 5px;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    min-height: 42px;
+    padding-inline: 13px;
+    border-radius: 13px;
+  }
+  .dark .apex-video-dashboard-header {
+    padding: 10px 4px 14px;
+  }
+}
