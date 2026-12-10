@@ -8,9 +8,9 @@ Target branch: `main`
 
 This runbook closes the operational gaps left after source implementation and automated CI. It is an owner/operator checklist, not evidence that the checks have already been performed.
 
-**Do not run these checks against Production.** Use a dedicated staging Express deployment, a dedicated non-production Cloudflare Worker, and an isolated Supabase project/database with synthetic device records and no copied business data. Do not use the Production Worker Preview: its service-role binding is not isolated. Do not change the Production Worker, its bindings/secrets/routes/deployments, the Production traffic split, or the GitHub Pages rollout gate while preparing staging.
+**Do not run these checks against Production.** Use a dedicated staging Express deployment, a dedicated non-production Cloudflare Worker, and an isolated Supabase project/database with synthetic device records and no copied business data. Do not use the Production Worker Preview: its service-role binding is not isolated. Do not change the Production Worker, its bindings/secrets/routes/deployments, or the Production traffic split while preparing staging. The owner has separately directed removal of the GitHub Pages workflow approval gate; this static-site deployment decision does not constitute PIN phase-2 acceptance or authorize Production secret changes.
 
-The Pages deploy gate `BILLION_PIN_ROLLOUT_APPROVED` must remain unset until all acceptance items pass and the owner explicitly approves rollout.
+The Pages workflow approval gate was removed at the owner's explicit direction. PIN phase-2 acceptance remains incomplete until all items in this runbook pass; deployment of the static PWA must not be interpreted as approval to provision or change Production PIN secrets.
 
 ## A. Secret provisioning (owner only)
 
@@ -81,7 +81,7 @@ Phase 2 may be marked operationally complete only when all of the following are 
 3. Every runtime parity test passes on both staging runtimes.
 4. Three physical devices pass role, enrollment, logout, expiry, revocation, and PIN non-persistence checks.
 5. No Production Worker, Production Express deployment, Production secret, route, binding, deployment, traffic split, Production login/setup/sync/restore endpoint, or business data was changed or tested during this phase.
-6. The owner records explicit approval for the next release action. Until then, keep `BILLION_PIN_ROLLOUT_APPROVED` unset.
+6. The owner records explicit approval for Production PIN secret provisioning and PIN phase-2 activation. The static GitHub Pages deployment is independent of this sign-off.
 
 ## F. Residual risk to acknowledge
 
@@ -91,7 +91,7 @@ The current shared-PIN limiter is per trusted client IP. An attacker distributin
 
 - Candidate code commit:
 - CI run and conclusion:
-- Pages build conclusion / deploy gate state:
+- Pages build and deploy conclusions (static PWA):
 - Staging Express URL identifier (no credentials):
 - Staging Worker name:
 - Staging Supabase project identifier:
