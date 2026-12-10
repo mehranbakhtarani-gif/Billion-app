@@ -126,7 +126,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   ];
 
   for (const route of routes) {
-    await nav.getByRole('button', { name: route.label }).click();
+    await nav.getByRole('button', { name: route.label, exact: true }).click();
     await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
 
     // Check each core workspace at a phone viewport, not only the dashboard shell.
