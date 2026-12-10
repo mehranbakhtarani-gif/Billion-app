@@ -2575,3 +2575,114 @@ header.apex-glass-bar[data-bar-glass="classic"] {
     min-width: 0;
   }
 }
+
+
+/* Module-specific finish: reports, settings, currencies and corporate workspaces.
+   These rules refine the shared navy/ice-glass system without touching module behavior. */
+.dark .apex-video-reports > .no-print,
+.dark .apex-video-reports .no-print > .bg-white,
+.dark .apex-video-settings > .bg-white,
+.dark .apex-video-currencies > .bg-white,
+.dark .apex-video-corporate > .bg-white {
+  border-color: rgba(125, 211, 252, 0.16);
+}
+
+.dark .apex-video-reports [role="tablist"],
+.dark .apex-video-settings [role="tablist"],
+.dark .apex-video-currencies [role="tablist"],
+.dark .apex-video-corporate [role="tablist"] {
+  border-color: rgba(125, 211, 252, 0.17);
+  background: linear-gradient(120deg, rgba(13, 30, 48, 0.88), rgba(7, 18, 32, 0.82));
+  box-shadow: 0 1px 0 rgba(255,255,255,.045) inset;
+}
+
+.dark .apex-video-reports button[aria-selected="true"],
+.dark .apex-video-settings button[aria-selected="true"],
+.dark .apex-video-currencies button[aria-selected="true"],
+.dark .apex-video-corporate button[aria-selected="true"] {
+  color: #e4f7ff;
+  border-color: rgba(103, 232, 249, 0.3);
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.3), rgba(30, 64, 91, 0.48));
+  box-shadow: 0 0 20px -15px rgba(34, 211, 238, 0.75) inset;
+}
+
+.dark .apex-video-reports > div > .rounded-xl,
+.dark .apex-video-settings > div > .rounded-xl,
+.dark .apex-video-currencies > div > .rounded-xl,
+.dark .apex-video-corporate > div > .rounded-xl {
+  border-color: rgba(125, 211, 252, 0.15);
+}
+
+.dark .apex-video-reports .text-emerald-700,
+.dark .apex-video-settings .text-emerald-700,
+.dark .apex-video-currencies .text-emerald-700,
+.dark .apex-video-corporate .text-emerald-700 {
+  color: #7dd3c7;
+}
+
+.dark .apex-video-reports .text-rose-700,
+.dark .apex-video-settings .text-rose-700,
+.dark .apex-video-currencies .text-rose-700,
+.dark .apex-video-corporate .text-rose-700 {
+  color: #fda4af;
+}
+
+.dark .apex-video-reports .text-amber-700,
+.dark .apex-video-settings .text-amber-700,
+.dark .apex-video-currencies .text-amber-700,
+.dark .apex-video-corporate .text-amber-700 {
+  color: #fcd34d;
+}
+
+.dark .apex-video-settings .apex-video-entry-form,
+.dark .apex-video-currencies .apex-video-entry-form,
+.dark .apex-video-corporate .apex-video-entry-form {
+  border-color: rgba(125, 211, 252, 0.22);
+}
+
+.dark .apex-video-reports table,
+.dark .apex-video-currencies table,
+.dark .apex-video-corporate table {
+  border-color: rgba(125, 211, 252, 0.13);
+  border-radius: 0.85rem;
+  overflow: hidden;
+}
+
+.dark .apex-video-reports table tfoot,
+.dark .apex-video-currencies table tfoot,
+.dark .apex-video-corporate table tfoot {
+  background: rgba(8, 24, 41, 0.78);
+  border-top: 1px solid rgba(125, 211, 252, 0.2);
+}
+
+.dark .apex-video-reports .recharts-cartesian-grid line,
+.dark .apex-video-corporate .recharts-cartesian-grid line {
+  stroke: rgba(148, 190, 218, 0.13);
+}
+
+.dark .apex-video-reports .recharts-text,
+.dark .apex-video-corporate .recharts-text {
+  fill: #9fb9cc;
+}
+
+@media (max-width: 639px) {
+  .apex-video-reports,
+  .apex-video-settings,
+  .apex-video-currencies,
+  .apex-video-corporate {
+    min-width: 0;
+  }
+
+  .dark .apex-video-reports .overflow-x-auto,
+  .dark .apex-video-currencies .overflow-x-auto,
+  .dark .apex-video-corporate .overflow-x-auto {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(103, 196, 226, 0.38) rgba(7, 18, 32, 0.35);
+  }
+
+  .dark .apex-video-settings input,
+  .dark .apex-video-settings select,
+  .dark .apex-video-settings textarea {
+    min-width: 0;
+  }
+}
