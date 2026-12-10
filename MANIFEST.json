@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-10T19:02:38.977Z",
+  "generatedAt": "2026-12-10T19:17:53.031Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -395,8 +395,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 185280,
-      "sha256": "c3c0faa9875135fd733949ea0c4851fdc1f3f2248e2ff507831a773ef99d95ff"
+      "bytes": 185325,
+      "sha256": "66f0f6d0d58af700354c635a4bb0dd68873c0f86e9ce6f76ca5e75dd11650d51"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -420,8 +420,8 @@
     },
     {
       "path": "src/components/AccountsView.tsx",
-      "bytes": 25944,
-      "sha256": "0bceb819da6a0040294489737f7d71f34caede961202ad5668567f6739c558d1"
+      "bytes": 25982,
+      "sha256": "3773dd797c6e7ae7d9088cafa71310da90f9bf40380ffc3ed7db7160ff234612"
     },
     {
       "path": "src/components/AgingDrilldownBar.tsx",
@@ -435,8 +435,8 @@
     },
     {
       "path": "src/components/AuditView.tsx",
-      "bytes": 20304,
-      "sha256": "bfbf6380a7b0ca030a5578e0ced830b905a9c57b2ca5911bdf3a12562cebd18d"
+      "bytes": 20339,
+      "sha256": "28883da1ef2d97558cfdadde9e25314f57a1e02aa942aae286dba86c6c85ae12"
     },
     {
       "path": "src/components/BackupGuardianBadge.tsx",
@@ -490,8 +490,8 @@
     },
     {
       "path": "src/components/CorporateView.tsx",
-      "bytes": 72253,
-      "sha256": "b1985fb0a49093b76ed26217b02bac3b04a770e2dab3017f1f4fa6e1fdde25b1"
+      "bytes": 72292,
+      "sha256": "40a8f8aca6cc8c9385ac85e1759641eac9bb64d7015949b0e74fed095d95054a"
     },
     {
       "path": "src/components/CostCenterBudgetVarianceStrip.tsx",
@@ -500,8 +500,8 @@
     },
     {
       "path": "src/components/CurrenciesView.tsx",
-      "bytes": 72989,
-      "sha256": "3346af7cd36199a8a503fb79cf5bcb6192c4dd2ad229a2e20f63a2712d4b0c98"
+      "bytes": 73029,
+      "sha256": "0bae0bc80362985d719d6531f4ebeb6fb786ef3277b7981edac2d78194430a2b"
     },
     {
       "path": "src/components/DashboardActionSearch.tsx",
@@ -550,8 +550,8 @@
     },
     {
       "path": "src/components/FinanceOpsView.tsx",
-      "bytes": 71890,
-      "sha256": "08dccceea54594b0e75a2f2d573ffc9f4e750b4b1f16861a893213750014d7f4"
+      "bytes": 71931,
+      "sha256": "277be56931f2b0b201f1971d3f9bcd94cd638c7b5b2f2bcbf68e08da86e72e88"
     },
     {
       "path": "src/components/FinancialHeatmapCalendar.tsx",
@@ -575,8 +575,8 @@
     },
     {
       "path": "src/components/ImportAndSubcontractView.tsx",
-      "bytes": 81000,
-      "sha256": "4560ae6fa4b04479d1c4cd0c8a690a0e5a7f46e50d07a0bfe429134a6fd44b1a"
+      "bytes": 81036,
+      "sha256": "209af586e50abb7cc88f9095675e86350365fd84ad38d6094b04288e831a6561"
     },
     {
       "path": "src/components/InlineQuickEditCell.tsx",
@@ -595,8 +595,8 @@
     },
     {
       "path": "src/components/InventoryView.tsx",
-      "bytes": 140821,
-      "sha256": "c4597f8113dc42e7b7ba6e71b927cc7a479733e70be9167503343c26219b45a6"
+      "bytes": 140860,
+      "sha256": "5c3e2d6c947de7e5c6063579fd5f9a0525afaa186f9f371e8e8cee5e34c34cdb"
     },
     {
       "path": "src/components/InvoiceInspectorDrawer.tsx",
@@ -610,8 +610,8 @@
     },
     {
       "path": "src/components/InvoicesView.tsx",
-      "bytes": 242930,
-      "sha256": "f8c2d75c8b1eb796dd6640021b4fb2a32091d94c97a6638f5ded164888a83fdb"
+      "bytes": 242968,
+      "sha256": "ff10610372aeadb94ca51a1ece9e7e2b1e6a98110eeb29286180d6ee8eeab15f"
     },
     {
       "path": "src/components/LiveFxTickerCard.tsx",
@@ -645,8 +645,8 @@
     },
     {
       "path": "src/components/MonthEndCloseModal.tsx",
-      "bytes": 20066,
-      "sha256": "51d92b17da235dcf685a94d138a19e65675ae8784dd8bcb6587fa031caa47fc9"
+      "bytes": 20117,
+      "sha256": "023a4903abb5bc608f99a92db2ceed5d586743579e0095eaff62e0c636b64537"
     },
     {
       "path": "src/components/NativeNotificationsPanel.tsx",
@@ -680,13 +680,13 @@
     },
     {
       "path": "src/components/PartiesView.tsx",
-      "bytes": 63154,
-      "sha256": "37cf1a48afb1c85f0be57bfcdc0c0a3ab1ae82eb36159b48a3b4c508cddceae0"
+      "bytes": 63191,
+      "sha256": "5cdd3093f428f7b757b57093e0256852b061099f6deff57a6fed64fe63055fc2"
     },
     {
       "path": "src/components/PartyLedgerDrawer.tsx",
-      "bytes": 34102,
-      "sha256": "655e184eae011a09e8729014d1b951043a3db6fc7f4a09a9cba48302f39d1c73"
+      "bytes": 34153,
+      "sha256": "66f8a23793e6f6517733f86f8880b17af0c3d7743156892317a75f038ae9c92f"
     },
     {
       "path": "src/components/PeerMeshSyncAuditTab.tsx",
@@ -740,8 +740,8 @@
     },
     {
       "path": "src/components/ReportsView.tsx",
-      "bytes": 153138,
-      "sha256": "9438b141009e44e3f47529aea609c72cd2ff65838cd6e14391091cab9021a0ca"
+      "bytes": 153175,
+      "sha256": "cd4a11abc4fe803b85fa0f27ffaa8e05cf1eba12a6bcdde67410cb384caea516"
     },
     {
       "path": "src/components/ResourcePressureBanner.tsx",
@@ -770,8 +770,8 @@
     },
     {
       "path": "src/components/SettingsView.tsx",
-      "bytes": 137592,
-      "sha256": "c80a2c5cea4cffe998ccf6f6f2d9c9ecb3b18f9120d34dc94256ac5ccbc226e2"
+      "bytes": 137630,
+      "sha256": "9cde02d69bb1adb589ee248c3c3139f67692deacfd561f8bbe375a23a67eeff8"
     },
     {
       "path": "src/components/ShortcutHelpModal.tsx",
@@ -795,8 +795,8 @@
     },
     {
       "path": "src/components/SmartGlobalSearch.tsx",
-      "bytes": 28877,
-      "sha256": "6ca7c2a6ab5115eba2a0d271ffc7cc33e5810393f1459ba2c038202425a5e86d"
+      "bytes": 28928,
+      "sha256": "467ae43c287c1959a339b93a98071f69f63f72ef1b912d37c7f7bf66a235bc50"
     },
     {
       "path": "src/components/SmartReorderDashboard.tsx",
@@ -830,8 +830,8 @@
     },
     {
       "path": "src/components/SyncConflictResolutionModal.tsx",
-      "bytes": 38677,
-      "sha256": "f270352561ed27716bb6bf4f250d96064cf9a330460cd06243fcbabb2d08909b"
+      "bytes": 38728,
+      "sha256": "44a8db1d17aba957c8dad29c83fa8daa9bd648186e197d9fb0ba1b5240479bf2"
     },
     {
       "path": "src/components/SystemHealthDrawer.tsx",
@@ -860,8 +860,8 @@
     },
     {
       "path": "src/components/TreasuryView.tsx",
-      "bytes": 133280,
-      "sha256": "ea02deabd22b6c5d5e63a17b7ddf1a6a18fd1110840411e9acc722001e50e235"
+      "bytes": 133318,
+      "sha256": "55b25675ec85ae50170c40e1bebc1d3ffde5bd60109f72dd338aec1a538b3e59"
     },
     {
       "path": "src/components/UiThemeCustomizerPanel.tsx",
@@ -880,8 +880,8 @@
     },
     {
       "path": "src/components/UniversalExcelImportModal.tsx",
-      "bytes": 34392,
-      "sha256": "dc4a7a47f92ef758765bdeec154d94982510fbbc9e3fa73108d93cbc4b784f0f"
+      "bytes": 34443,
+      "sha256": "6d7b5cadb8e0788518178f89ae9827888579dc29acfff9318bc38f4bdae2ebbb"
     },
     {
       "path": "src/components/VatReadinessTracker.tsx",
@@ -905,13 +905,13 @@
     },
     {
       "path": "src/components/VouchersView.tsx",
-      "bytes": 182633,
-      "sha256": "2f8de110d81d56a48426c3d3c56a9116df1c49f8b8c77075490206ada5374fa7"
+      "bytes": 182671,
+      "sha256": "72f993239c30ba3cc8d332f63a37fa2b78c37979a3811fcf6b52eefb3d0422a0"
     },
     {
       "path": "src/components/WarehouseCrmOpsView.tsx",
-      "bytes": 74729,
-      "sha256": "2cb3151b8cf344f96d9b20edc278930c45a0f334bf701372a5832d5e58820aa4"
+      "bytes": 74772,
+      "sha256": "b57aa2aac0c7c78a0a13417a9dfbf359f487e91ddc954bcdfe4c0ffdb39072cf"
     },
     {
       "path": "src/components/WorkspaceTabsBar.tsx",
@@ -1055,8 +1055,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 75844,
-      "sha256": "24e4fae5f08c697df7f2c42e2bb952e2b04db323131a43a0831476db896196d0"
+      "bytes": 83378,
+      "sha256": "d00f6bbae7c4b71df533f78c5e92d13f2c0dfc1b6f0ae855986076353927fd21"
     },
     {
       "path": "src/lib/accountingEngine.ts",
