@@ -284,27 +284,36 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
                   type="monotone"
                   dataKey="مانده"
                   name="مانده تجمعی نقد"
-                  stroke="#4f46e5"
+                  stroke="#67d5f5"
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: '#4f46e5' }}
-                  activeDot={{ r: 5 }}
+                  dot={{ r: 3.5, fill: '#67d5f5' }}
+                  activeDot={{ r: 5, fill: '#a5f3fc' }}
+                  isAnimationActive
+                  animationDuration={1100}
+                  animationEasing="ease-out"
                 />
                 <Line
                   type="monotone"
                   dataKey="ورودی"
                   name="ورودی نقدی"
-                  stroke="#10b981"
+                  stroke="#34d399"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: '#10b981' }}
+                  dot={{ r: 3, fill: '#34d399' }}
+                  isAnimationActive
+                  animationDuration={1250}
+                  animationEasing="ease-out"
                 />
                 <Line
                   type="monotone"
                   dataKey="خروجی"
                   name="خروجی نقدی"
-                  stroke="#f43f5e"
+                  stroke="#fb7185"
                   strokeWidth={2}
                   strokeDasharray="4 4"
-                  dot={{ r: 3, fill: '#f43f5e' }}
+                  dot={{ r: 3, fill: '#fb7185' }}
+                  isAnimationActive
+                  animationDuration={1400}
+                  animationEasing="ease-out"
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -352,6 +361,9 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
                       innerRadius={52}
                       outerRadius={86}
                       paddingAngle={2}
+                      isAnimationActive
+                      animationDuration={950}
+                      animationEasing="ease-out"
                     >
                       {expensePieData.map((entry) => (
                         <Cell key={entry.code} fill={entry.color} stroke="none" />
@@ -431,9 +443,9 @@ export const AnalyticsSuitePanel: React.FC<AnalyticsSuitePanelProps> = ({
                   ]}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                <Bar dataKey="درآمد" name="درآمد فروش" fill="#4f46e5" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="هزینه" name="بهای تمام‌شده و هزینه" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="سود" name="سود (زیان) خالص" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="درآمد" name="درآمد فروش" fill="#67d5f5" radius={[4, 4, 0, 0]} isAnimationActive animationDuration={1000} animationEasing="ease-out" />
+                <Bar dataKey="هزینه" name="بهای تمام‌شده و هزینه" fill="#8fa9c2" radius={[4, 4, 0, 0]} isAnimationActive animationDuration={1150} animationEasing="ease-out" />
+                <Bar dataKey="سود" name="سود (زیان) خالص" fill="#34d399" radius={[4, 4, 0, 0]} isAnimationActive animationDuration={1300} animationEasing="ease-out" />
               </BarChart>
             </ResponsiveContainer>
           </div>
