@@ -60,6 +60,13 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  // First-run devices may show the local mesh setup dialog. Complete the
+  // safe IndexedDB-only path so the smoke test can exercise dashboard tabs.
+  const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
+  if (await meshSetup.isVisible().catch(() => false)) {
+    await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
+    await expect(meshSetup).toBeHidden();
+  }
   const workspaceNav = page.getByRole('navigation', { name: 'بخش‌های اولویت‌بندی‌شده داشبورد' });
   await expect(workspaceNav).toBeVisible();
   const tablist = workspaceNav.getByRole('tablist');
