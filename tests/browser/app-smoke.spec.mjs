@@ -89,3 +89,46 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
 
   expect(pageErrors, 'dashboard tab interaction must not cause uncaught browser errors').toEqual([]);
 });
+
+test('core accounting and inventory workspaces open from navigation', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
+  if (await meshSetup.isVisible().catch(() => false)) {
+    await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
+    await expect(meshSetup).toBeHidden();
+  }
+
+  const nav = page.getByRole('navigation', { name: 'منوی اصلی هلو آپکس' });
+  await expect(nav).toBeVisible();
+  const groups = nav.locator('button[aria-expanded]');
+  for (let index = 0; index < await groups.count(); index += 1) {
+    const group = groups.nth(index);
+    if (await group.getAttribute('aria-expanded') === 'false') {
+      await group.click();
+    }
+  }
+
+  const main = page.locator('#main-accounting-viewport');
+  const routes = [
+    { label: /آرشیو و مدیریت فاکتورها/, selector: '.apex-video-invoices' },
+    { label: /دفتر روزنامه و مدیریت اسناد/, selector: '.apex-video-vouchers' },
+    { label: /کدینگ حساب‌ها/, selector: '.apex-video-accounts' },
+    { label: /طرف‌حساب‌ها و اشخاص/, selector: '.apex-video-parties' },
+    { label: /فهرست کالاها و موجودی انبار/, selector: '.apex-video-inventory' },
+    { label: /چک صیادی و سررسیدها/, selector: '.apex-video-treasury' },
+    { label: /تراز آزمایشی/, selector: '.apex-video-reports' },
+    { label: /تنظیمات شرکتی، ابری و بازنشانی/, selector: '.apex-video-settings' },
+    { label: /مرکز حسابرسی و کنترل اسناد/, selector: '.apex-video-audit' },
+    { label: /حقوق و دستمزد و فیش حقوقی/, selector: '.apex-video-corporate' },
+  ];
+
+  for (const route of routes) {
+    await nav.getByRole('button', { name: route.label }).click();
+    await expect(main.locator(route.selector), `workspace should render for ${route.label}`).toBeVisible();
+  }
+
+  expect(pageErrors, 'core workspace navigation must not cause uncaught browser errors').toEqual([]);
+});
