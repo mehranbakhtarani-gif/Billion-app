@@ -342,11 +342,15 @@ const KpiCardSurface: React.FC<KpiCardContentProps> = ({
       {/* Value + Clean Unboxed Trend Metadata Row */}
       <div className="mt-3 flex items-baseline justify-between gap-2 flex-wrap">
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span
+          <motion.span
+            key={card.amount}
+            initial={{ opacity: 0, y: 7, filter: 'blur(3px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
             className={`text-2xl sm:text-[26px] font-extrabold tracking-tight tabular-nums font-code truncate ${amountColor}`}
           >
             {card.amount}
-          </span>
+          </motion.span>
           <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
             {card.unitText}
           </span>
