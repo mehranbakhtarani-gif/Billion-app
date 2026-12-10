@@ -3486,3 +3486,31 @@ html.dark #root {
     display: none !important;
   }
 }
+
+
+/* BILLION / AURELA — visual QA correction (desktop + mobile). */
+.dark .apex-video-app-shell:has(.apex-video-dashboard) [aria-label="تب‌های باز فضای کاری"],
+.dark .apex-video-app-shell:has(.apex-video-dashboard) [data-tour="breadcrumb-bar"] {
+  display: none !important;
+}
+html.dark:has(.apex-video-dashboard)::before {
+  background-image: linear-gradient(180deg, rgba(3, 13, 25, .48), rgba(3, 13, 25, .62));
+}
+.dark .apex-video-dashboard {
+  background:
+    linear-gradient(180deg, rgba(3, 13, 25, .58) 0%, rgba(3, 13, 25, .62) 34%, rgba(3, 13, 25, .91) 78%, #061421 100%),
+    linear-gradient(90deg, rgba(3, 13, 25, .52), rgba(3, 13, 25, .12) 48%, rgba(3, 13, 25, .48)),
+    url('/Billion-app/billion-snow-atmosphere.svg') center 20% / cover no-repeat,
+    #071827;
+}
+.dark .apex-video-dashboard::before {
+  background:
+    radial-gradient(ellipse at 48% 18%, rgba(68, 151, 194, .10), transparent 48%),
+    linear-gradient(180deg, rgba(3, 13, 25, .12) 0%, rgba(3, 13, 25, .34) 46%, rgba(3, 13, 25, .82) 100%);
+}
+@media (max-width: 639px) {
+  .dark .apex-video-dashboard {
+    background-size: auto 620px;
+    background-position: center top;
+  }
+}
