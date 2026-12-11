@@ -1347,7 +1347,6 @@ export const DashboardView: React.FC<{
             value={quickSearch}
             onChange={(next) => {
               setQuickSearch(next);
-              if (activeWorkspaceTab !== 'executive') setActiveWorkspaceTab('executive');
             }}
             onNavigate={onNavigate}
             onOpenVoiceSearch={() => handleOpenVoiceSearch(true)}
@@ -2244,7 +2243,7 @@ export const DashboardView: React.FC<{
                     </span>
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                        {DASHBOARD_WIDGET_META[activeDragWidgetId].title}
+                        {activeDragWidgetId ? DASHBOARD_WIDGET_META[activeDragWidgetId].title : ''}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         کارت را در موقعیت دلخواه رها کنید
