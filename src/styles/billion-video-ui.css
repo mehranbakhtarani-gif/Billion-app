@@ -3416,3 +3416,221 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Reference pass 25 — compact dashboard controls and give the data panels
+   the same layered, low-contrast glass treatment as the reference interface. */
+.dark .billion-reference-panel {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(178,220,242,.22) !important;
+  background:
+    linear-gradient(145deg, rgba(17,43,62,.88), rgba(4,18,31,.91)) !important;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.09) inset,
+    0 18px 48px -34px rgba(0,0,0,.98),
+    0 0 28px -24px rgba(126,205,238,.32) !important;
+}
+.dark .billion-reference-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(199,237,255,.42), transparent);
+}
+.dark .billion-metric-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  text-align: right;
+  overflow: hidden;
+  border-color: rgba(163,213,239,.24) !important;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(116,194,228,.16), transparent 62%),
+    linear-gradient(145deg, rgba(19,48,69,.9), rgba(5,20,34,.96)) !important;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease, background .22s ease;
+}
+.dark .billion-metric-card::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0;
+  height: 2px;
+  border-radius: 999px;
+  opacity: .58;
+  background: linear-gradient(90deg, transparent, #83d2f3, transparent);
+}
+.dark .billion-metric-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(173,229,251,.55) !important;
+  box-shadow: 0 0 0 1px rgba(131,210,243,.1), 0 16px 30px -24px rgba(94,194,237,.65), 0 1px 0 rgba(255,255,255,.1) inset !important;
+}
+.dark .billion-metric-card span {
+  color: #b7cfde !important;
+  font-size: 11px;
+  font-weight: 550;
+}
+.dark .billion-metric-card strong {
+  color: #f4fbff !important;
+  font-size: clamp(16px,1.3vw,21px);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+}
+.dark .billion-metric-card small {
+  color: #8fcde9 !important;
+  font-size: 10px;
+}
+.dark .billion-panel-heading {
+  position: relative;
+  z-index: 1;
+  gap: 10px;
+}
+.dark .billion-panel-heading h2 {
+  font-size: 13px;
+  letter-spacing: -.015em;
+}
+.dark .billion-panel-heading p {
+  font-size: 10px;
+  opacity: .86;
+}
+.dark .billion-mix-ring {
+  box-shadow: 0 0 24px -16px rgba(131,210,243,.75), 0 0 0 7px rgba(131,210,243,.035);
+}
+.dark .billion-mix-legend button {
+  min-height: 30px;
+  padding: 4px 7px;
+  border-radius: 9px;
+  transition: background .18s ease, transform .18s ease;
+}
+.dark .billion-mix-legend button:hover {
+  background: rgba(131,210,243,.1);
+  transform: translateX(-2px);
+}
+.dark .billion-sales-bars {
+  border-bottom-color: rgba(190,224,245,.18);
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), rgba(190,224,245,.07) 25%);
+}
+.dark .billion-sales-group button {
+  border-radius: 999px 999px 4px 4px;
+  box-shadow: 0 0 12px -8px rgba(169,226,250,.8);
+  transition: filter .18s ease, opacity .18s ease;
+}
+.dark .billion-sales-group button:hover { filter: brightness(1.25); }
+.dark .billion-activity-row {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: background .18s ease, border-color .18s ease;
+}
+.dark .billion-activity-row:hover {
+  background: rgba(131,210,243,.075);
+  border-color: rgba(190,224,245,.13);
+}
+.dark .billion-map-controls button {
+  min-height: 34px;
+  padding-inline: 13px;
+  border-radius: 999px !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.08) inset;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.dark .billion-map-controls button:hover {
+  transform: translateY(-2px);
+  background: rgba(120,196,230,.22) !important;
+  border-color: rgba(185,230,249,.5);
+}
+.dark .apex-video-dashboard-tabs {
+  border-color: rgba(184,222,243,.24) !important;
+  background: linear-gradient(155deg,rgba(8,28,45,.88),rgba(4,17,30,.9)) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 20px 52px -34px rgba(0,0,0,.98) !important;
+}
+.dark .apex-video-dashboard-tabs [role="tab"] {
+  min-height: 40px !important;
+  border: 1px solid transparent;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.dark .apex-video-dashboard-tabs [role="tab"]:hover {
+  transform: translateX(1px);
+  border-color: rgba(190,224,245,.14);
+}
+.dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] {
+  border-color: rgba(181,231,251,.26);
+  background: linear-gradient(110deg,rgba(135,211,243,.3),rgba(70,139,174,.14)) !important;
+}
+@media (max-width: 767px) {
+  .dark .apex-video-dashboard {
+    padding: 8px 8px 20px !important;
+    gap: 12px !important;
+  }
+  .dark .apex-video-dashboard-header {
+    gap: 10px !important;
+    padding-bottom: 4px !important;
+  }
+  .dark .apex-video-dashboard-header > div:last-child {
+    gap: 7px !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 7px !important;
+    margin: 0 !important;
+    border-radius: 17px !important;
+    display: block !important;
+    overflow: hidden !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child::-webkit-scrollbar { display:none; }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-height: 36px !important;
+    padding: 0 11px !important;
+    border-radius: 12px !important;
+    white-space: nowrap !important;
+    font-size: 10px !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:last-child {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    border-top: 1px solid rgba(190,224,245,.12);
+    margin-top: 6px;
+    padding-top: 6px !important;
+  }
+  .dark .billion-reference-dashboard { gap: 10px !important; }
+  .dark .billion-reference-bottom { gap: 10px !important; }
+  .dark .billion-reference-side { gap: 10px !important; }
+  .dark .billion-financial-summary { padding: 13px !important; }
+  .dark .billion-metric-grid { gap: 8px !important; }
+  .dark .billion-metric-card {
+    min-height: 112px !important;
+    padding: 11px !important;
+    border-radius: 15px !important;
+  }
+  .dark .billion-metric-card strong { font-size: 15px; }
+  .dark .billion-reference-panel { border-radius: 17px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dark .billion-metric-card,
+  .dark .billion-map-controls button,
+  .dark .billion-activity-row,
+  .dark .billion-sales-group button,
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    transition: none !important;
+    transform: none !important;
+  }
+}
