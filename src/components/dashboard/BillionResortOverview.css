@@ -245,3 +245,11 @@ body:has(.billion-resort-overview) [role="status"]{
 .apex-video-app-shell:has(.billion-resort-overview) [data-bar-glass] {
   display:none !important;
 }
+
+
+/* Remove the complete legacy utility/workspace header while the immersive
+   overview is active. The overview renders its own compact header. */
+.apex-video-app-shell:has(.billion-resort-overview) .apex-glass-bar,
+.apex-video-app-shell:has(.billion-resort-overview) [data-bar-glass] {
+  display:none !important;
+}
