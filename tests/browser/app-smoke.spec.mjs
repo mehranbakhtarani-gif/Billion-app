@@ -407,7 +407,7 @@ test('all sixteen application modules open through the primary sidebar navigatio
         await groupButton.click();
       }
     }
-    await sidebar.getByRole('button', { name: route.label, exact: true }).first().click();
+    await sidebar.getByRole('button', { name: new RegExp(route.label.replace(/[.*+?^${}()|[\]\\]/g, '\\await sidebar.getByRole('button', { name: route.label, exact: true }).first().click();')) }).first().click();
     if (route.selector) {
       await expect(main.locator(route.selector), route.label).toBeVisible();
     } else {
@@ -431,7 +431,7 @@ test('mobile drawer navigation opens a module and closes after selection', async
     await expect(meshSetup).toBeHidden();
   }
 
-  await page.locator('.bro-rail').getByRole('button', { name: 'دفتر کل' }).click();
+  await page.getByRole('navigation', { name: 'Accounting modules' }).getByRole('button', { name: 'دفتر کل' }).click();
   await expect(page.locator('#main-accounting-viewport .apex-video-vouchers')).toBeVisible();
   await page.getByRole('navigation', { name: 'دسترسی سریع موبایل' })
     .getByRole('button', { name: 'منوها' }).click();
