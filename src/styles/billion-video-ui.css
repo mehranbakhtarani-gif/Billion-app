@@ -4124,3 +4124,99 @@ html.dark body {
   .dark .billion-map-detail button,
   .dark .billion-map-detail [role="button"] { pointer-events: auto !important; }
 }
+
+
+/* Pixel-reference pass: use the original high-resolution Figma resort asset
+   (loaded by App.tsx) instead of the compressed SVG fallback. */
+html.dark body {
+  background-image:
+    linear-gradient(180deg,rgba(4,16,28,.08),rgba(4,16,28,.16) 52%,rgba(4,16,28,.28)),
+    var(--billion-map-image, url('/Billion-app/billion-winter-resort.svg')) !important;
+  background-position:center, center 48% !important;
+  background-size:cover, cover !important;
+  background-repeat:no-repeat !important;
+  background-attachment:fixed !important;
+}
+.dark .billion-map-panel {
+  background-image:
+    linear-gradient(180deg,rgba(4,17,29,.03),rgba(4,17,29,.02) 52%,rgba(4,17,29,.24)),
+    var(--billion-map-image, url('/Billion-app/billion-winter-resort.svg')) !important;
+  background-position:center, center 48% !important;
+  background-size:cover, cover !important;
+  background-repeat:no-repeat !important;
+}
+
+/* Immersive dashboard chrome: remove the redundant global rail, let the
+   dashboard occupy the viewport, and float the utility bar over the scene.
+   All controls remain available through the dashboard navigation and menus. */
+.dark .apex-video-app-shell > .apex-video-sidebar {
+  display:none !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col {
+  position:relative !important;
+  width:100% !important;
+  min-width:0 !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col:has(main#main-accounting-viewport .billion-reference-dashboard) {
+  width:100% !important;
+  min-width:0 !important;
+}
+.dark .apex-video-app-shell main#main-accounting-viewport:has(.billion-reference-dashboard) {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+}
+.dark .apex-video-app-shell main#main-accounting-viewport:has(.billion-reference-dashboard) > .apex-module-enter {
+  width:100% !important;
+  min-height:100% !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass]:has(+ main#main-accounting-viewport .billion-reference-dashboard) {
+  position:absolute !important;
+  z-index:50 !important;
+  top:10px !important;
+  left:16px !important;
+  right:16px !important;
+  width:auto !important;
+  margin:0 !important;
+  border:1px solid rgba(202,231,247,.22) !important;
+  border-radius:22px !important;
+  background:rgba(7,25,42,.28) !important;
+  box-shadow:0 12px 36px -24px rgba(0,0,0,.75) !important;
+  backdrop-filter:blur(20px) saturate(135%) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(135%) !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass]:has(+ main#main-accounting-viewport .billion-reference-dashboard) > header {
+  min-height:54px !important;
+  height:54px !important;
+  border:0 !important;
+  background:transparent !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass]:has(+ main#main-accounting-viewport .billion-reference-dashboard) > :not(header) {
+  display:none !important;
+}
+@media (min-width:1101px) {
+  .dark .billion-reference-dashboard {
+    height:100dvh !important;
+    min-height:720px !important;
+    border:0 !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    top:104px !important;
+    left:20px !important;
+  }
+}
+@media (max-width:1100px) {
+  .dark .apex-video-app-shell > .apex-video-sidebar { display:none !important; }
+  .dark .apex-video-app-shell main#main-accounting-viewport:has(.billion-reference-dashboard) {
+    position:absolute !important;
+    inset:0 !important;
+  }
+  .dark .billion-reference-dashboard {
+    height:100dvh !important;
+    min-height:640px !important;
+  }
+}
