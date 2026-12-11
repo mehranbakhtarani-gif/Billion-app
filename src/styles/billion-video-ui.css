@@ -1992,3 +1992,23 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     direction: rtl !important;
   }
 }
+
+
+/* Reference pass 8 — tighten the left navigation rail and keep all four
+   finance markers above the lower floating cards. */
+@media (min-width: 1024px) {
+  .dark .apex-video-app-shell > .apex-video-sidebar {
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    margin-left: .5rem !important;
+    margin-right: .5rem !important;
+  }
+}
+@media (min-width: 1101px) {
+  .dark .billion-map-pin.pin-four {
+    top: 62% !important;
+    left: 42% !important;
+    right: auto !important;
+  }
+}
