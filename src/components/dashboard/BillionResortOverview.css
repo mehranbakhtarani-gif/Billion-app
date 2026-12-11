@@ -230,3 +230,12 @@ body:has(.billion-resort-overview) [role="status"]{
 @media(max-width:600px){
   .billion-resort-overview{touch-action:pan-y}
 }
+
+@media(max-width:600px){
+  body:has(.billion-resort-overview) [role="status"]{
+    left:12px!important;
+    right:auto!important;
+    transform:none!important;
+    max-width:min(300px,calc(100vw - 24px));
+  }
+}
