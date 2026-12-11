@@ -264,7 +264,7 @@ test('executive dashboard map markers and financial KPI cards navigate to their 
 
   for (const check of checks) {
     const dashboard = await openDashboard();
-    await dashboard.locator(check.scope).getByRole('button', { name: check.name }).click();
+    await dashboard.locator(check.scope).getByRole('button', { name: check.name }).first().click();
     await expect(page.locator('#main-accounting-viewport').locator(check.selector)).toBeVisible();
   }
 
