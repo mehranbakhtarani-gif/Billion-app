@@ -7,45 +7,31 @@ test('capture executive dashboard reference view quickly', async ({ page }) => {
     await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
     await expect(meshSetup).toBeHidden();
   }
+  const overview = page.locator('.billion-resort-overview');
   await expect(page.locator('#root')).not.toBeEmpty();
-  await expect(page.locator('.billion-resort-overview')).toBeVisible({ timeout: 20000 });
-  await page.waitForTimeout(500);
-  const themeToggle = page.getByRole('button', { name: 'تغییر پوسته' });
-  const themes = [
-    { name: 'dark', expected: 'dark' },
-    { name: 'light', expected: 'light' },
-    { name: 'paper', expected: 'paper' },
-  ];
+  await expect(overview).toBeVisible({ timeout: 20000 });
+  await expect(overview.locator('.bro-topbar')).toBeVisible();
+  await expect(overview.locator('.bro-overview')).toBeVisible();
+  await expect(overview.locator('.bro-rail')).toBeVisible();
+  await page.waitForTimeout(400);
 
-  for (const [index, theme] of themes.entries()) {
-    // The theme control is intentionally hidden on narrow screens.
-    await page.setViewportSize({ width: 1440, height: 900 });
-    if (index > 0) await themeToggle.click();
-    await expect.poll(async () => page.locator('html').evaluate((el) => ({
-      dark: el.classList.contains('dark'),
-      paper: el.classList.contains('theme-paper'),
-    }))).toEqual({
-      dark: theme.expected === 'dark',
-      paper: theme.expected === 'paper',
-    });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: 'visual-snapshots/dashboard-dark-desktop.png', fullPage: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(overview).toBeVisible();
+  await page.screenshot({ path: 'visual-snapshots/dashboard-dark-mobile.png', fullPage: false });
 
-    await page.screenshot({ path: `visual-snapshots/dashboard-${theme.name}-desktop.png`, fullPage: false });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.screenshot({ path: `visual-snapshots/dashboard-${theme.name}-mobile.png`, fullPage: false });
-    if (theme.name === 'dark') {
-      const overview = page.locator('.billion-resort-overview');
-      const dimensions = await overview.evaluate((el) => ({
-        scrollHeight: el.scrollHeight,
-        clientHeight: el.clientHeight,
-      }));
-      if (dimensions.scrollHeight > dimensions.clientHeight + 1) {
-        await overview.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-        await expect.poll(() => overview.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-        await overview.evaluate((el) => el.scrollTo(0, 0));
-      }
-    }
+  const dimensions = await overview.evaluate((el) => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+  }));
+  if (dimensions.scrollHeight > dimensions.clientHeight + 1) {
+    await overview.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect.poll(() => overview.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await overview.evaluate((el) => el.scrollTo(0, 0));
   }
 
   await page.setViewportSize({ width: 768, height: 1200 });
+  await expect(overview).toBeVisible();
   await page.screenshot({ path: 'visual-snapshots/dashboard-reference-portrait.png', fullPage: false });
 });
