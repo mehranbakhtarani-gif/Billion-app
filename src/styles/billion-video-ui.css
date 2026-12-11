@@ -1972,3 +1972,23 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     bottom:auto !important;
   }
 }
+
+
+/* Reference pass 7 — mirror the shell chrome: navigation rail left, brand left,
+   centered search and quick actions/account controls right. */
+@media (min-width: 1024px) {
+  .dark .apex-video-app-shell > .apex-video-sidebar {
+    order: 2 !important;
+    margin-left: .75rem !important;
+    margin-right: .75rem !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col {
+    order: 1 !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header {
+    direction: ltr !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header > div {
+    direction: rtl !important;
+  }
+}
