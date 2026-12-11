@@ -1613,3 +1613,15 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     font-size: 8px !important;
   }
 }
+
+
+/* Mobile keeps the bottom dock; the permanent desktop icon rail is intentionally suppressed. */
+@media (max-width: 767px) {
+  .dark .apex-video-sidebar {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    margin: 0 !important;
+  }
+}
