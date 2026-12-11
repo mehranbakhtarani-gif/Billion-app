@@ -2534,3 +2534,13 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
 @media (max-width:767px) {
   .dark .billion-map-controls button { min-width: 0; }
 }
+
+
+/* Remove the artificial top band introduced by forced stretching; preserve the
+   corrected exposure while returning the reference's natural cover crop. */
+.dark .billion-map-panel {
+  background-size: cover !important;
+  background-position: center 46% !important;
+  background-origin: border-box !important;
+  background-attachment: scroll !important;
+}
