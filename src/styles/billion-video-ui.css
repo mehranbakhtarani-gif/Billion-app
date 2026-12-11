@@ -1913,3 +1913,40 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     flex-basis: 112px !important;
   }
 }
+
+
+/* Reference pass 5 — use the actual resort aerial frame from the supplied video.
+   Pin positions now leave a clear lane for the vertical map controls. */
+@media (min-width: 1101px) {
+  .dark .billion-map-panel {
+    background:
+      linear-gradient(180deg,rgba(4,18,31,.08),rgba(4,18,31,.03) 48%,rgba(4,18,31,.24)),
+      url('/Billion-app/billion-resort-reference.svg') center 50% / cover no-repeat !important;
+  }
+  .dark .billion-map-panel::before {
+    background: linear-gradient(180deg,rgba(4,17,29,.12),transparent 25%,transparent 78%,rgba(4,17,29,.2)) !important;
+  }
+  .dark .billion-map-pin.pin-one {
+    top: 24% !important; left: 62% !important; right: auto !important;
+  }
+  .dark .billion-map-pin.pin-two {
+    top: 39% !important; left: 12% !important; right: auto !important;
+  }
+  .dark .billion-map-pin.pin-three {
+    top: 55% !important; left: 30% !important; right: auto !important;
+  }
+  .dark .billion-map-pin.pin-four {
+    top: 70% !important; left: 42% !important; right: auto !important;
+  }
+  .dark .billion-map-controls {
+    top: 38% !important;
+    right: 12px !important;
+    left: auto !important;
+    bottom: auto !important;
+    gap: 8px !important;
+  }
+  .dark .billion-map-controls button {
+    min-width: 78px !important;
+    justify-content: center !important;
+  }
+}
