@@ -3841,3 +3841,169 @@ html.dark body::before {
   }
 }
 
+/* Video-reference composition: one uninterrupted resort canvas with floating
+   navigation, selected-item detail and two analytics panels. */
+@media (min-width: 1101px) {
+  .dark .apex-video-dashboard { position:relative !important; padding:0 !important; }
+  .dark .apex-video-dashboard-tabs {
+    position:absolute !important;
+    z-index:20 !important;
+    top:92px !important;
+    left:18px !important;
+    right:auto !important;
+    width:164px !important;
+    max-width:164px !important;
+    height:auto !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:12px !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:6px !important;
+    border:1px solid rgba(195,225,244,.18) !important;
+    border-radius:26px !important;
+    background:rgba(5,22,39,.84) !important;
+    box-shadow:0 20px 50px -28px rgba(0,0,0,.9) !important;
+    backdrop-filter:blur(24px) saturate(135%) !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    height:auto !important;
+    min-height:0 !important;
+    gap:5px !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    width:100% !important;
+    min-height:42px !important;
+    justify-content:flex-start !important;
+    padding:0 12px !important;
+    border-radius:16px !important;
+    color:#d5e6f1 !important;
+    background:transparent !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] {
+    color:#09263a !important;
+    background:#bcecff !important;
+    box-shadow:0 4px 18px rgba(120,205,238,.18) !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] span:nth-of-type(2) { display:none !important; }
+  .dark .apex-video-dashboard-tabs > div:last-child { display:none !important; }
+
+  .dark .billion-reference-dashboard {
+    position:relative !important;
+    display:block !important;
+    width:100% !important;
+    height:calc(100dvh - 112px) !important;
+    min-height:620px !important;
+    margin:0 !important;
+    padding:0 !important;
+    overflow:hidden !important;
+    border:1px solid rgba(190,224,245,.16) !important;
+    border-radius:0 !important;
+    background:transparent !important;
+  }
+  .dark .billion-reference-main {
+    position:absolute !important;
+    inset:0 !important;
+    display:block !important;
+    min-width:0 !important;
+    height:100% !important;
+  }
+  .dark .billion-map-panel {
+    position:absolute !important;
+    inset:0 !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    overflow:hidden !important;
+  }
+  .dark .billion-map-panel::before {
+    background:linear-gradient(180deg,rgba(4,17,29,.05) 0%,rgba(4,17,29,.02) 50%,rgba(4,17,29,.40) 100%) !important;
+  }
+  .dark .billion-map-topline,
+  .dark .billion-map-chip,
+  .dark .billion-map-caption { display:none !important; }
+  .dark .billion-map-pin { z-index:4 !important; }
+  .dark .billion-map-controls {
+    top:180px !important;
+    right:18px !important;
+    left:auto !important;
+    bottom:auto !important;
+    z-index:12 !important;
+  }
+  .dark .billion-reference-bottom {
+    position:absolute !important;
+    z-index:10 !important;
+    left:18px !important;
+    right:auto !important;
+    bottom:18px !important;
+    width:min(66%,820px) !important;
+    display:grid !important;
+    grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr) !important;
+    gap:12px !important;
+    margin:0 !important;
+  }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    min-height:210px !important;
+    padding:18px !important;
+    border:1px solid rgba(194,225,244,.16) !important;
+    border-radius:24px !important;
+    background:rgba(5,22,39,.84) !important;
+    box-shadow:0 18px 46px -28px rgba(0,0,0,.86) !important;
+    backdrop-filter:blur(24px) saturate(135%) !important;
+  }
+  .dark .billion-reference-side {
+    position:absolute !important;
+    inset:0 !important;
+    display:block !important;
+    pointer-events:none !important;
+  }
+  .dark .billion-reference-side > .billion-financial-summary,
+  .dark .billion-reference-side > .billion-pending-panel,
+  .dark .billion-reference-side > .billion-activity-panel { display:none !important; }
+  .dark .billion-map-detail {
+    position:absolute !important;
+    z-index:14 !important;
+    top:auto !important;
+    right:20px !important;
+    bottom:232px !important;
+    left:auto !important;
+    width:min(320px,29%) !important;
+    pointer-events:auto !important;
+    border:1px solid rgba(194,225,244,.22) !important;
+    border-radius:25px !important;
+    background:rgba(5,22,39,.88) !important;
+    box-shadow:0 22px 60px -28px rgba(0,0,0,.92) !important;
+    backdrop-filter:blur(26px) saturate(140%) !important;
+  }
+}
+@media (min-width:768px) and (max-width:1100px) {
+  .dark .billion-reference-dashboard {
+    position:relative !important;
+    display:block !important;
+    height:calc(100dvh - 100px) !important;
+    min-height:650px !important;
+    margin:0 !important;
+  }
+  .dark .billion-reference-main { display:block !important; height:100% !important; }
+  .dark .billion-map-panel { position:absolute !important; inset:0 !important; height:100% !important; min-height:0 !important; background:transparent !important; }
+  .dark .billion-reference-bottom {
+    position:absolute !important; z-index:10 !important; left:12px !important; right:12px !important;
+    bottom:12px !important; width:auto !important; grid-template-columns:1fr 1.2fr !important;
+  }
+  .dark .billion-reference-side { display:none !important; }
+  .dark .billion-map-detail { right:12px !important; bottom:230px !important; width:290px !important; }
+}
+@media (max-width:767px) {
+  .dark .billion-reference-dashboard { background:transparent !important; }
+  .dark .billion-map-panel { background:transparent !important; }
+  .dark .billion-reference-side > .billion-financial-summary { display:none !important; }
+}
+
