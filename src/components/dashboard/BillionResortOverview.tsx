@@ -33,7 +33,7 @@ type Props = {
 };
 
 const WALLPAPERS = [
-  { id: 'fjord', label: 'Fjord HQ', src: 'https://lh3.googleusercontent.com/aida/ALJJyrB1VjllFrBdkAwBmupqlMVGK483Z_Sz1P5boHklnSkhAKKwPWEWJ6X8lchqR8d-6z4oqwTNM5_nK53vv_5gf5YdEvoQbL5Im1sMlk64qNXq2w_dS3o5Z55Uqo_PfOYppxDeSZ_zR82oPahUOsqhWsTbRHH9K04peaKNgabXdzuGjF5on5a9ED2xRbQNP7mPMFuTBM_mvxzC8E9T-gqNOvTd-ehV1AGoGD-rJRLUVW14faxbIeKjsvardlo' },
+  { id: 'fjord', label: 'Fjord HQ', src: '/Billion-app/billion-winter-resort.svg' },
   { id: 'skyline', label: 'Skyline', src: 'https://lh3.googleusercontent.com/aida/ALJJyrB7LXb1Y83NL6UCMzGiPRZOgCfUEsaPfwA3SXwdwUxltJz6OWbKOpCcF8XXlfYoDIOvidxFrAgy4Y6KJaGgiDS0ZbRO-GbywMfnvRK8Bm7HG7KwAcq4-XCsf5ljE99_HwqW0gbvKk2QGzJHBInzmkWjSlWUeJyRmDVsVbcZGnpvG9THgDRN8M0lqcnU58glqPUXkrwyhx3klTGf9uwjzr7oSSm_FvaLvdaMMbP3Tie5FP08wx9HIfs8mnBirhUy4w' },
   { id: 'atrium', label: 'Atrium', src: 'https://lh3.googleusercontent.com/aida/ALJJyrBWlimUrzIaIOLQZVkI_QvvAkTBBIFQXi4cGwzIp7eMzaDZaH-axft-44SLC9RxHzboywrh-U2f4HG6CPcYDKi3uHPQgzInElBUGoxE6qjHRfT758yRw2ejs5LfOV47LkT-m1B_S3rvcACU5lfJkDMtibWw9VgcnOQY_PrvRg9mRSRtHlLbZN7-dhJH0bS8pTwBGPrK-vYX6HTUDuWCgtvYviDlQ5qx8mUoVkzOBNvKD6lI_qYnp4n5phZVbkX4eg' },
 ];
@@ -90,7 +90,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
 
   return (
     <main className="billion-resort-overview" dir="ltr">
-      <img className="bro-wallpaper" src={wallpaper} alt="Billion financial headquarters background" />
+      <img className="bro-wallpaper" src={wallpaper} alt="" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = '/Billion-app/billion-winter-resort.svg'; }} />
       <div className="bro-scrim" style={{ opacity: scrim / 100 }} />
       <header className="bro-topbar">
         <div className="bro-brand" dir="ltr">
