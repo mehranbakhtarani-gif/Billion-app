@@ -270,3 +270,42 @@ test('executive dashboard map markers and financial KPI cards navigate to their 
 
   expect(pageErrors, 'dashboard map and KPI navigation must not cause uncaught browser errors').toEqual([]);
 });
+
+test('Billion workspace quick navigation opens all five core workspaces', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
+  if (await meshSetup.isVisible().catch(() => false)) {
+    await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
+    await expect(meshSetup).toBeHidden();
+  }
+
+  const main = page.locator('#main-accounting-viewport');
+  const rail = page.getByRole('complementary', { name: 'ناوبری اصلی' });
+  await expect(rail).toBeVisible();
+  await rail.getByRole('button', { name: 'دفتر کل' }).click();
+  await expect(main.locator('.apex-video-vouchers')).toBeVisible();
+
+  const quickNav = page.getByRole('navigation', { name: 'Billion workspace navigation' });
+  await expect(quickNav).toBeVisible();
+
+  const workspaces = [
+    { label: 'Ledger', selector: '.apex-video-vouchers' },
+    { label: 'Invoices', selector: '.apex-video-invoices' },
+    { label: 'Expenses', selector: '.apex-video-finance-ops' },
+    { label: 'Cash Flow', selector: '.apex-video-treasury' },
+    { label: 'Reports', selector: '.apex-video-reports' },
+  ];
+
+  for (const workspace of workspaces) {
+    const button = quickNav.getByRole('button', { name: workspace.label, exact: true });
+    await button.click();
+    await expect(main.locator(workspace.selector), `${workspace.label} quick navigation destination`).toBeVisible();
+    await expect(button).toHaveClass(/is-active/);
+  }
+
+  expect(pageErrors, 'core workspace quick navigation must not cause uncaught browser errors').toEqual([]);
+});
+
