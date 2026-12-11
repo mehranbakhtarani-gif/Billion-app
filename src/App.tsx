@@ -213,6 +213,26 @@ const ALL_MODULES: ActiveModule[] = [
 
 
 export default function App() {
+  // Load the Figma-exported resort image from the same-origin public asset.
+  // The PNG is stored as base64 text so GitHub's text-only file API can preserve it losslessly.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${import.meta.env.BASE_URL}billion-figma-background.png.b64`, { cache: 'force-cache' })
+      .then((response) => {
+        if (!response.ok) throw new Error('Background asset unavailable');
+        return response.text();
+      })
+      .then((encoded) => {
+        if (!cancelled && encoded.trim()) {
+          document.documentElement.style.setProperty(
+            '--billion-map-image',
+            `url("data:image/png;base64,${encoded.trim()}")`
+          );
+        }
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
   const {
     profile,
     updateProfilePhoto,
