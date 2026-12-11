@@ -370,10 +370,15 @@ test('all sixteen application modules open through the primary sidebar navigatio
     await expect(meshSetup).toBeHidden();
   }
 
-  const sidebar = page.locator('.apex-video-sidebar');
   const main = page.locator('#main-accounting-viewport');
+  // The executive dashboard has its own rail and intentionally hides the
+  // legacy module sidebar. Verify it first, then enter a workspace to expose
+  // the full application navigation tree.
+  await expect(main.locator('.apex-video-dashboard')).toBeVisible();
+  await page.locator('.bro-rail').getByRole('button', { name: 'دفتر کل' }).click();
+  await expect(main.locator('.apex-video-vouchers')).toBeVisible();
+  const sidebar = page.locator('.apex-video-sidebar');
   const routes = [
-    { group: null, label: 'داشبورد', selector: '.apex-video-dashboard' },
     { group: 'امور مالی', label: 'آرشیو و مدیریت فاکتورها', selector: '.apex-video-invoices' },
     { group: 'امور مالی', label: 'دفتر روزنامه و مدیریت اسناد', selector: '.apex-video-vouchers' },
     { group: 'گزارش فعالیت‌ها', label: 'مرکز حسابرسی و کنترل اسناد', selector: '.apex-video-audit' },
