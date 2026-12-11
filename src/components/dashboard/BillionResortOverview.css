@@ -77,3 +77,28 @@
   .bro-top-actions>.bro-icon-button:not(.bro-theme-toggle){display:none}
   .bro-layout{direction:rtl}
 }
+
+
+/* Match the 1440 × 1000 Figma frame proportions. */
+@media(min-width:1181px){
+  .bro-topbar{height:93px}
+  .bro-layout{
+    grid-template-columns:53px minmax(0,1fr) 414px;
+    column-gap:8px;
+    row-gap:18px;
+    padding:2px 22px 22px;
+  }
+  .bro-overview{margin-left:8px}
+  .bro-glass{min-height:262px}
+}
+@media(max-width:1180px){
+  .bro-topbar{height:78px}
+  .bro-layout{column-gap:10px}
+  .bro-overview{margin-left:0}
+}
+@media(max-width:600px){
+  .bro-topbar{height:68px}
+  .bro-kpi-grid{direction:ltr}
+  .bro-kpi{direction:rtl}
+  .bro-glass{min-height:218px}
+}
