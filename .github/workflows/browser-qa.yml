@@ -59,14 +59,17 @@ jobs:
           if (gzipBytes > gzipBudget) throw new Error('Initial JavaScript entry bundle exceeds the 320 KiB gzip budget.');
           NODE
 
-      - name: Install pinned Playwright
-        run: npm install --no-save --package-lock=false @playwright/test@1.65.2
+      - name: Install pinned Playwright in an isolated tool directory
+        run: |
+          npm install --prefix /tmp/playwright --no-save --package-lock=false @playwright/test@1.65.2
+          mkdir -p node_modules/@playwright
+          ln -s /tmp/playwright/node_modules/@playwright/test node_modules/@playwright/test
 
       - name: Install Chromium browser
-        run: npx playwright install chromium
+        run: /tmp/playwright/node_modules/.bin/playwright install chromium
 
       - name: Run Chromium mobile, tablet, desktop and workspace smoke tests
-        run: npx playwright test
+        run: /tmp/playwright/node_modules/.bin/playwright test
 
       - name: Upload browser screenshots, traces and report
         if: always()
