@@ -14,37 +14,39 @@ type Props = {
   liquidity: number;
   sales: number;
   receivables: number;
-  inventory: number;
+  payables: number;
   productCount: number;
   voucherCount: number;
-  bankCount: number;
+  accountCount: number;
   pendingCount: number;
   invoiceCount?: number;
   unit: 'IRR' | 'IRT';
   chart: Array<{ month?: string; درآمد?: number; هزینه?: number; سود?: number }>;
   onNavigate: (module: any, intent?: string, subKey?: string) => void;
   onOpenCopilot?: () => void;
+  onOpenSearch?: () => void;
+  onOpenIntelligenceTab?: () => void;
   themeMode: 'dark' | 'light' | 'paper';
   onCycleTheme: () => void;
 };
 
 const money = (value: number, unit: 'IRR' | 'IRT') => formatCompactMoney(value, unit);
 const navItems = [
-  { label: 'داشبورد', icon: LayoutDashboard, module: 'dashboard' },
-  { label: 'دفتر کل', icon: BookOpen, module: 'vouchers' },
-  { label: 'حساب‌ها', icon: Wallet, module: 'accounts' },
-  { label: 'فعالیت', icon: Activity, module: 'audit' },
-  { label: 'پیام‌ها', icon: MessageCircle, module: 'dashboard' },
-  { label: 'تنظیمات', icon: Settings2, module: 'settings' },
+  { label: 'داشبورد', icon: LayoutDashboard, module: 'dashboard', workspaceTab: undefined },
+  { label: 'دفتر کل', icon: BookOpen, module: 'vouchers', workspaceTab: undefined },
+  { label: 'حساب‌ها', icon: Wallet, module: 'accounts', workspaceTab: undefined },
+  { label: 'فعالیت', icon: Activity, module: 'audit', workspaceTab: undefined },
+  { label: 'پیام‌ها', icon: MessageCircle, module: 'dashboard', workspaceTab: 'intelligence' as const },
+  { label: 'تنظیمات', icon: Settings2, module: 'settings', workspaceTab: undefined },
 ];
 
 export const BillionResortOverview: React.FC<Props> = (p) => {
   const bars = p.chart.slice(-12);
   const max = Math.max(1, ...bars.flatMap((x) => [Number(x.درآمد) || 0, Number(x.هزینه) || 0, Number(x.سود) || 0]));
-  const totalMix = Math.max(1, p.liquidity + p.receivables + p.inventory);
+  const totalMix = Math.max(1, p.liquidity + p.receivables + p.payables);
   const cashShare = Math.round((p.liquidity / totalMix) * 100);
   const receivableShare = Math.round((p.receivables / totalMix) * 100);
-  const inventoryShare = Math.max(0, 100 - cashShare - receivableShare);
+  const payablesShare = Math.max(0, 100 - cashShare - receivableShare);
   const themeIcon = p.themeMode === 'dark' ? <Moon size={15}/> : p.themeMode === 'light' ? <Sun size={15}/> : <BookOpen size={15}/>;
 
   return (
@@ -54,7 +56,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
           <span className="bro-brand-mark">B</span>
           <span className="bro-brand-copy"><b>Billion.co</b><small>سامانه حسابداری و مدیریت مالی</small></span>
         </div>
-        <button className="bro-search" type="button" onClick={p.onOpenCopilot} aria-label="جستجوی اسناد و حساب‌ها">
+        <button className="bro-search" type="button" onClick={p.onOpenSearch ?? p.onOpenCopilot} aria-label="جستجوی اسناد و حساب‌ها">
           <Search size={16}/><span>جستجوی اسناد، حساب‌ها، اشخاص و کالاها…</span>
         </button>
         <div className="bro-top-actions">
@@ -67,8 +69,8 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
 
       <div className="bro-layout">
         <aside className="bro-rail" aria-label="ناوبری اصلی">
-          {navItems.map(({ label, icon: Icon, module }, index) => (
-            <button key={label} type="button" title={label} aria-label={label} onClick={() => p.onNavigate(module)} className={index === 0 ? 'active' : ''}>
+          {navItems.map(({ label, icon: Icon, module, workspaceTab }) => (
+            <button key={label} type="button" title={label} aria-label={label} onClick={() => workspaceTab && p.onOpenIntelligenceTab ? p.onOpenIntelligenceTab() : p.onNavigate(module)} className={module === 'dashboard' && !workspaceTab ? 'active' : ''}>
               <Icon size={18}/><span>{label}</span>
             </button>
           ))}
@@ -76,7 +78,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
 
         <section className="bro-scene">
           <div className="bro-scene-meta">
-            <span className="bro-live-count">● نمای زنده مالی · {toPersianDigits(p.bankCount)} حساب فعال</span>
+            <span className="bro-live-count">● نمای زنده مالی · {toPersianDigits(p.accountCount)} حساب فعال</span>
             <span className="bro-balance-state"><CheckCircle2 size={13}/> {p.balanced ? 'تراز مالی متوازن' : 'نیازمند بررسی تراز'}</span>
           </div>
           <div className="bro-map-label bro-label-a"><i/> حساب ۱۰۱ <b>فعال</b></div>
@@ -95,12 +97,12 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
               <div className="bro-card-title"><div><h2>ترکیب مانده حساب‌ها</h2><small>سهم گروه‌های حساب از کل مانده</small></div></div>
               <div className="bro-mix-content">
                 <div className="bro-donut" style={{background:`conic-gradient(#69c9f0 0 ${cashShare}%,#a7dff5 ${cashShare}% ${cashShare + receivableShare}%,#edf7fc ${cashShare + receivableShare}% 100%)`}}>
-                  <div><b>{toPersianDigits(p.bankCount)}</b><small>حساب</small></div>
+                  <div><b>{toPersianDigits(p.accountCount)}</b><small>حساب</small></div>
                 </div>
                 <div className="bro-legend">
                   <span><i className="cyan"/> بانک و صندوق <b>{toPersianDigits(cashShare)}٪</b></span>
                   <span><i className="blue"/> دریافتنی‌ها <b>{toPersianDigits(receivableShare)}٪</b></span>
-                  <span><i className="white"/> موجودی کالا <b>{toPersianDigits(inventoryShare)}٪</b></span>
+                  <span><i className="white"/> پرداختنی‌ها <b>{toPersianDigits(payablesShare)}٪</b></span>
                 </div>
               </div>
             </article>
