@@ -31,6 +31,12 @@ test('capture executive dashboard reference view quickly', async ({ page }) => {
     await page.screenshot({ path: `visual-snapshots/dashboard-${theme.name}-desktop.png`, fullPage: false });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: `visual-snapshots/dashboard-${theme.name}-mobile.png`, fullPage: false });
+    if (theme.name === 'dark') {
+      const overview = page.locator('.billion-resort-overview');
+      await overview.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await expect.poll(() => overview.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      await overview.evaluate((el) => el.scrollTo(0, 0));
+    }
   }
 
   await page.setViewportSize({ width: 768, height: 1200 });
