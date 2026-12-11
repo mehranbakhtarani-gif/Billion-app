@@ -899,7 +899,7 @@ export const DashboardView: React.FC<{
     const revenueSeries = pnlBarData.map((d) => d.درآمد);
     const inventorySeries = products
       .slice(0, 8)
-      .map((p) => Math.max(1, Math.round((p.inventoryValueIrr ?? p.stock * p.buyPrice) / millionDivisor)));
+      .map((p) => Math.max(0, Math.round((p.inventoryValueIrr ?? p.stock * p.buyPrice) / millionDivisor)));
 
     const computeShiftComparison = (
       series: number[],
