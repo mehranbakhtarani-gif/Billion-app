@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T14:55:47.419Z",
+  "generatedAt": "2026-12-11T15:01:24.535Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -540,8 +540,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 114713,
-      "sha256": "f7b59351866a0d85d6ab9f620b2ebba9b83a109e26de12205aa807bb88c4d9e5"
+      "bytes": 114753,
+      "sha256": "0eede0e61cc7d6392c47e77ce74a9f8857673711b1fc482dc36f66099504d50c"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -960,13 +960,13 @@
     },
     {
       "path": "src/components/dashboard/BillionResortOverview.css",
-      "bytes": 24857,
-      "sha256": "6672412dede770544e18f07102b2f8e609f0b6ec55a34e7521eb68d61f11e7cd"
+      "bytes": 13851,
+      "sha256": "1914948dbc1f09dc61a8a94824dd6a161ca2c4810e64338313f55c2348e020db"
     },
     {
       "path": "src/components/dashboard/BillionResortOverview.tsx",
-      "bytes": 9526,
-      "sha256": "516d0504fc8d52aab5382fe5de6e1d862dfcee68364a8f6820df7a67a778a159"
+      "bytes": 10576,
+      "sha256": "f9e76d8594d386b417024724afb2ee7825a36536fcdf767dcefa4f8065c44a52"
     },
     {
       "path": "src/components/dashboard/DashboardCardExpandModal.tsx",
