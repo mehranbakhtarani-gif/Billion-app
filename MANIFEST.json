@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T01:40:58.747Z",
+  "generatedAt": "2026-12-11T01:43:42.202Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 377,
+  "fileCount": 376,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -317,11 +317,6 @@
       "path": "public/baseline-diagnostics.html",
       "bytes": 14394,
       "sha256": "49a6f19db179583d2a024ea53b09ef2ab00fd5e6ed5bcd3b93b26a5c62caaeaf"
-    },
-    {
-      "path": "public/billion-resort-reference.svg",
-      "bytes": 9095,
-      "sha256": "0fa8b26ca5f68f5cd1ad12a09f1710d443a221a01c3594307d48c723f2ed2615"
     },
     {
       "path": "public/billion-snow-atmosphere.svg",
@@ -1425,8 +1420,8 @@
     },
     {
       "path": "src/styles/billion-video-ui.css",
-      "bytes": 67706,
-      "sha256": "3978f908f8bb7c8390cb27ca2067e72cbadd7e9c5514c83dac439b1fc06e84da"
+      "bytes": 68727,
+      "sha256": "12bc8d4a6246b1041274744cd000ae45378c9b07d4f7aef03dcb91ecfa0ce5b0"
     },
     {
       "path": "src/types/accounting.ts",
