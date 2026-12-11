@@ -69,7 +69,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
 
       <div className="bro-layout">
         <aside className="bro-rail" aria-label="ناوبری اصلی">
-          {navItems.map(({ label, icon: Icon, module, workspaceTab }, index) => (
+          {navItems.map(({ label, icon: Icon, module, workspaceTab }) => (
             <button key={label} type="button" title={label} aria-label={label} onClick={() => workspaceTab && p.onOpenIntelligenceTab ? p.onOpenIntelligenceTab() : p.onNavigate(module)} className={index === 0 ? 'active' : ''}>
               <Icon size={18}/><span>{label}</span>
             </button>
