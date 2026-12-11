@@ -8,7 +8,7 @@ test('capture executive dashboard reference view quickly', async ({ page }) => {
     await expect(meshSetup).toBeHidden();
   }
   await expect(page.locator('#root')).not.toBeEmpty();
-  await expect(page.locator('#main-accounting-viewport .billion-reference-dashboard')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('.billion-resort-overview')).toBeVisible({ timeout: 20000 });
   await page.waitForTimeout(500);
   const themeToggle = page.getByRole('button', { name: 'تغییر پوسته' });
   const themes = [
