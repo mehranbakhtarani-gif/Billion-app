@@ -1303,6 +1303,7 @@ export const DashboardView: React.FC<{
         inventory={totalInventoryValue}
         productCount={products.length}
         voucherCount={vouchers.length}
+         invoiceCount={invoices.length}
         bankCount={bankBalancesData.length}
         pendingCount={pendingCheques.length}
         unit={unit}
