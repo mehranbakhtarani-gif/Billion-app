@@ -2181,3 +2181,124 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     right: auto !important;
   }
 }
+
+
+/* Visual refinement: sharper scene treatment and a real grouped financial chart. */
+.dark .billion-map-panel {
+  background-position: center 50% !important;
+  background-size: cover !important;
+  filter: saturate(1.08) contrast(1.06);
+}
+.dark .billion-map-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(112deg,rgba(8,30,47,.04) 0%,rgba(5,19,32,.02) 46%,rgba(5,18,30,.2) 100%),
+    radial-gradient(ellipse at 48% 42%,transparent 34%,rgba(4,16,28,.2) 100%);
+}
+.dark .billion-map-panel > * { z-index: 1; }
+.dark .billion-map-panel > .billion-map-topline,
+.dark .billion-map-panel > .billion-map-chip,
+.dark .billion-map-panel > .billion-map-pin,
+.dark .billion-map-panel > .billion-map-controls,
+.dark .billion-map-panel > .billion-map-detail,
+.dark .billion-map-panel > .billion-map-caption { z-index: 2; }
+.dark .billion-sales-panel { position:relative; overflow:hidden; }
+.dark .billion-sales-bars {
+  position:relative;
+  display:flex;
+  align-items:stretch;
+  justify-content:space-around;
+  gap:clamp(5px,1vw,12px);
+  min-height:100px;
+  padding:12px 8px 5px;
+  isolation:isolate;
+}
+.dark .billion-sales-bars::before {
+  content:"";
+  position:absolute;
+  inset:12px 0 5px;
+  z-index:-1;
+  background:repeating-linear-gradient(to top,rgba(185,221,240,.12) 0 1px,transparent 1px 25%);
+  border-bottom:1px solid rgba(185,221,240,.16);
+}
+.dark .billion-sales-group {
+  flex:1 1 0;
+  min-width:0;
+  max-width:42px;
+  height:100%;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:3px;
+  padding:0 2px;
+  border-radius:9px 9px 3px 3px;
+}
+.dark .billion-sales-group button {
+  flex:1 1 0 !important;
+  width:auto !important;
+  min-width:3px !important;
+  max-width:12px !important;
+  height:0;
+  min-height:0;
+  padding:0;
+  opacity:.88;
+  border-radius:5px 5px 2px 2px !important;
+  transition:height .35s ease,filter .2s ease,opacity .2s ease;
+}
+.dark .billion-sales-group .sales-revenue { background:linear-gradient(180deg,#c7efff,#6cb8df) !important; }
+.dark .billion-sales-group .sales-cost { background:linear-gradient(180deg,#91b6cc,#416b86) !important; }
+.dark .billion-sales-group .sales-profit { background:linear-gradient(180deg,#e7f7ff,#a6d9f1) !important; }
+.dark .billion-sales-group.is-current {
+  background:rgba(131,210,243,.09);
+  box-shadow:0 0 0 1px rgba(131,210,243,.18) inset;
+}
+.dark .billion-sales-group button:hover { filter:brightness(1.2); opacity:1; }
+.dark .billion-sales-bars.is-empty {
+  align-items:center;
+  justify-content:center;
+  min-height:100px;
+}
+.dark .billion-sales-empty {
+  max-width:340px;
+  margin:0 auto;
+  padding:12px 16px;
+  border:1px dashed rgba(190,224,245,.25);
+  border-radius:12px;
+  color:#b6cbd9;
+  background:rgba(5,20,34,.34);
+  font-size:11px;
+  line-height:1.9;
+  text-align:center;
+}
+.dark .billion-sales-months {
+  display:flex;
+  justify-content:space-around;
+  gap:4px;
+  padding:3px 6px 0;
+  color:#9fb8c8;
+  font-size:9px;
+}
+.dark .billion-sales-months span { flex:1 1 0; min-width:0; text-align:center; }
+.dark .billion-sales-legend {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:13px;
+  padding:7px 4px 2px;
+  color:#a9bfce;
+  font-size:9px;
+}
+.dark .billion-sales-legend span { display:inline-flex; align-items:center; gap:5px; }
+.dark .billion-sales-legend i { width:7px; height:7px; border-radius:2px; }
+.dark .billion-sales-legend .sales-revenue { background:#83d2f3; }
+.dark .billion-sales-legend .sales-cost { background:#5c8ca8; }
+.dark .billion-sales-legend .sales-profit { background:#d8edf8; }
+@media (max-width:767px) {
+  .dark .billion-sales-bars { min-height:92px; gap:4px; }
+  .dark .billion-sales-group { gap:2px; }
+  .dark .billion-sales-legend { gap:9px; }
+}
