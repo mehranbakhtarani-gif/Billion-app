@@ -2140,3 +2140,18 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     backdrop-filter: blur(12px) !important;
   }
 }
+
+
+/* Reference pass 13 — reframe the snowy aerial toward the foreground suite
+   and restore the cooler, higher-contrast blue tone seen in the video. */
+@media (min-width: 1101px) {
+  .dark .billion-map-panel {
+    background-position: center 58% !important;
+    background-size: cover !important;
+  }
+  .dark .billion-map-panel::after {
+    background:
+      linear-gradient(180deg,rgba(5,22,38,.04),rgba(4,18,31,.08) 58%,rgba(4,18,31,.2)),
+      radial-gradient(ellipse at 50% 46%,transparent 34%,rgba(3,14,24,.08) 100%) !important;
+  }
+}
