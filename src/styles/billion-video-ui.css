@@ -1267,3 +1267,33 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     padding:15px 16px !important;
   }
 }
+
+
+/* Reference composition correction: the global app header already owns the
+   brand, search and account controls. Remove the duplicate dashboard header
+   on desktop so the scene begins directly beneath the single top bar. */
+@media (min-width:1101px) {
+  .dark .apex-video-dashboard-header {
+    display:none !important;
+  }
+  .dark .apex-video-dashboard {
+    gap:10px !important;
+    padding-top:4px !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    min-height:42px !important;
+    padding:4px 7px !important;
+    border-radius:14px !important;
+    background:rgba(5,20,34,.72) !important;
+    border-color:rgba(190,224,245,.14) !important;
+    box-shadow:0 10px 28px -22px rgba(0,0,0,.9) !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    min-height:32px !important;
+    padding-inline:10px !important;
+    font-size:10px !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] span.hidden.xl\:inline {
+    display:none !important;
+  }
+}
