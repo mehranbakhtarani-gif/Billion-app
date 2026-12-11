@@ -179,3 +179,17 @@ html.theme-paper .bro-message>span{background:#e5d5b3;color:#4b3b22}
   .bro-top-actions .bro-theme-toggle{min-width:34px;width:34px;padding:0}
   .bro-top-actions .bro-theme-toggle span{display:none}
 }
+
+
+/* Keep global transaction feedback clear of the lower dashboard charts on mobile. */
+body:has(.billion-resort-overview) [role="status"]{
+  top:76px;
+  bottom:auto!important;
+}
+@media(max-width:600px){
+  body:has(.billion-resort-overview) [role="status"]{
+    top:68px;
+    max-width:calc(100vw - 28px);
+    z-index:120;
+  }
+}
