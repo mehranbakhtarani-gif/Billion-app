@@ -102,3 +102,13 @@
   .bro-kpi{direction:rtl}
   .bro-glass{min-height:218px}
 }
+
+
+/* Header order and density mirror the Figma desktop composition. */
+@media(min-width:601px){
+  .bro-top-actions{direction:ltr}
+  .bro-user{direction:rtl}
+  .bro-top-actions>.bro-online,
+  .bro-top-actions>.bro-offline,
+  .bro-top-actions>.bro-theme-toggle{display:none}
+}
