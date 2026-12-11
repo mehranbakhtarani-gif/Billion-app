@@ -126,3 +126,9 @@
 @media(min-width:1181px){
   .bro-rail{gap:15px;padding:12px 5px}
 }
+
+/* The module-entry animation creates a containing block for the full-screen fixed dashboard. */
+.apex-video-app-shell:has(.billion-resort-overview) .apex-module-enter{
+  animation:none!important;
+  transform:none!important;
+}
