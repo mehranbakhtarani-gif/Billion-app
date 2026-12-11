@@ -2084,3 +2084,16 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     font-size: 9px !important;
   }
 }
+
+
+/* Reference pass 11 — keep the workspace navigation row clean; the page-level
+   customization/period-comparison actions are secondary to the reference view. */
+@media (min-width: 1101px) {
+  .dark .apex-video-dashboard-tabs > div:last-child {
+    display: none !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    justify-content: flex-start !important;
+    padding-inline: 2px !important;
+  }
+}
