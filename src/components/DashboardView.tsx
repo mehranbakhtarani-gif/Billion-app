@@ -1510,6 +1510,22 @@ export const DashboardView: React.FC<{
                 <button type="button" onClick={() => onNavigate('vouchers')}>اسناد</button>
                 <button type="button" onClick={() => onNavigate('inventory')}>انبار</button>
               </div>
+              <section className="billion-map-detail" aria-label="خلاصه زنده وضعیت مالی">
+                <div className="billion-map-detail-head">
+                  <span className="billion-detail-icon"><Landmark className="w-4 h-4" /></span>
+                  <span><b>مرکز عملیات مالی</b><small>وضعیت لحظه‌ای کسب‌وکار</small></span>
+                  <i className="billion-detail-live">زنده</i>
+                </div>
+                <div className="billion-map-detail-value">
+                  <small>نقدینگی در دسترس</small>
+                  <strong>{formatCompactMoney(liquidity, unit)}</strong>
+                </div>
+                <div className="billion-map-detail-stats">
+                  <span><small>فروش خالص</small><b>{formatCompactMoney(incomeStatement.netSales, unit)}</b></span>
+                  <span><small>قلم کالا</small><b>{toPersianDigits(products.length)}</b></span>
+                </div>
+                <button type="button" onClick={() => onNavigate('treasury')}>مشاهده جزئیات خزانه <ChevronLeft className="w-3.5 h-3.5" /></button>
+              </section>
               <div className="billion-map-caption">نمای یکپارچه عملیات مالی و حسابداری</div>
             </section>
             <div className="billion-reference-bottom">
