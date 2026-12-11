@@ -606,12 +606,21 @@ export default function App() {
       );
       return [nextEntry, ...deduped].slice(0, 8);
     });
-    startModuleTransition(() => {
+    // Leave the full-screen dashboard synchronously before loading a workspace.
+    // Keeping it mounted during a React transition also keeps its :has()-scoped
+    // CSS active, which temporarily hides the legacy workspace navigation.
+    if (activeModule === 'dashboard' && mod !== 'dashboard') {
       setActiveModule(mod);
       setModuleIntent(intent);
       setActiveSubKey(subKey ?? null);
-    });
-  }, [startModuleTransition]);
+    } else {
+      startModuleTransition(() => {
+        setActiveModule(mod);
+        setModuleIntent(intent);
+        setActiveSubKey(subKey ?? null);
+      });
+    }
+  }, [activeModule, startModuleTransition]);
 
   const handleGoBack = useCallback(() => {
     if (navHistory.length < 2) return;
