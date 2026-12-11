@@ -2587,3 +2587,54 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-mix-ring { width:92px !important;height:92px !important;flex-basis:92px !important; }
   .dark .billion-sales-bars { height:92px !important;min-height:92px !important;margin-top:3px !important; }
 }
+
+
+/* Reference pass 17: the reference keeps the aerial scene continuous behind
+   the translucent analytics dock. Restore that layered composition on desktop. */
+@media (min-width:1101px) {
+  .dark .billion-reference-main {
+    display:block !important;
+    position:relative !important;
+    height:100% !important;
+    min-height:0 !important;
+    overflow:hidden !important;
+    border-radius:20px !important;
+  }
+  .dark .billion-map-panel {
+    position:absolute !important;
+    inset:0 !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    border-radius:20px !important;
+    background-size:cover !important;
+    background-position:center 48% !important;
+  }
+  .dark .billion-reference-bottom {
+    position:absolute !important;
+    left:12px !important;
+    right:12px !important;
+    bottom:12px !important;
+    top:auto !important;
+    width:auto !important;
+    height:184px !important;
+    grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr) !important;
+    gap:10px !important;
+    pointer-events:auto !important;
+    z-index:5 !important;
+  }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    height:184px !important;
+    min-height:184px !important;
+    padding:12px 14px !important;
+    border:1px solid rgba(183,225,247,.22) !important;
+    border-radius:18px !important;
+    background:linear-gradient(145deg,rgba(8,28,47,.88),rgba(4,17,31,.82)) !important;
+    -webkit-backdrop-filter:blur(24px) saturate(145%) !important;
+    backdrop-filter:blur(24px) saturate(145%) !important;
+    box-shadow:0 18px 42px -24px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.09) !important;
+  }
+  .dark .billion-mix-content { min-height:112px !important; }
+  .dark .billion-mix-ring { width:92px !important;height:92px !important;flex-basis:92px !important; }
+  .dark .billion-sales-bars { height:92px !important;min-height:92px !important;margin-top:3px !important; }
+}
