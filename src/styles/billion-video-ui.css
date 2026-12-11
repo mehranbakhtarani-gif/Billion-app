@@ -4220,3 +4220,73 @@ html.dark body {
     min-height:640px !important;
   }
 }
+
+
+/* Navigation and scene layout reconciliation.
+   Keep the compact global navigation available; the dashboard's own vertical
+   workspace rail remains separate and never covers the accounting controls. */
+.dark .apex-video-app-shell > .apex-video-sidebar {
+  display: flex !important;
+  position: relative !important;
+  z-index: 70 !important;
+  flex: 0 0 76px !important;
+  width: 76px !important;
+  min-width: 76px !important;
+  max-width: 76px !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col {
+  min-width: 0 !important;
+}
+.dark .apex-video-app-shell main#main-accounting-viewport:has(.billion-reference-dashboard) {
+  z-index: 1 !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass]:has(+ main#main-accounting-viewport .billion-reference-dashboard) {
+  z-index: 80 !important;
+}
+@media (min-width: 1101px) {
+  .dark .apex-video-dashboard-tabs {
+    left: 98px !important;
+    top: 104px !important;
+    width: 154px !important;
+    max-width: 154px !important;
+  }
+  .dark .billion-reference-dashboard {
+    margin-left: 266px !important;
+    width: calc(100% - 266px) !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .dark .apex-video-app-shell > .apex-video-sidebar {
+    display: flex !important;
+    flex-basis: 64px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    left: 82px !important;
+    top: 92px !important;
+    width: 132px !important;
+    max-width: 132px !important;
+  }
+  .dark .billion-reference-dashboard {
+    margin-left: 226px !important;
+    width: calc(100% - 226px) !important;
+  }
+}
+@media (max-width: 767px) {
+  .dark .apex-video-app-shell > .apex-video-sidebar {
+    display: none !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 12px !important;
+  }
+  .dark .billion-reference-dashboard {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+}
