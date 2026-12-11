@@ -116,11 +116,11 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
   if (browserName === 'chromium') {
     await expect(page.locator('div[role="status"].fixed')).toBeHidden({ timeout: 8000 }); // exclude transient sync feedback from the reference captures
     await page.waitForTimeout(450); // let dashboard entrance transitions settle
-    await page.screenshot({ path: 'test-results/visual/dashboard-desktop.png', fullPage: true });
+    await page.screenshot({ path: 'test-results/visual/dashboard-desktop.png' });
   }
   await page.setViewportSize({ width: 390, height: 844 });
   if (browserName === 'chromium') {
-    await page.screenshot({ path: 'test-results/visual/dashboard-mobile.png', fullPage: true });
+    await page.screenshot({ path: 'test-results/visual/dashboard-mobile.png' });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -147,7 +147,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
     if (browserName === 'chromium') {
       await expect(page.locator('div[role="status"].fixed')).toBeHidden({ timeout: 8000 }); // exclude transient feedback from screenshots
       await page.waitForTimeout(450); // avoid capturing mid-transition module states
-      await page.screenshot({ path: `test-results/visual/${captureName}-desktop.png`, fullPage: true });
+      await page.screenshot({ path: `test-results/visual/${captureName}-desktop.png` });
     }
 
     // Check every core workspace at a phone viewport in all three browser engines.
@@ -155,7 +155,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(393);
     if (browserName === 'chromium') {
-      await page.screenshot({ path: `test-results/visual/${captureName}-mobile.png`, fullPage: true });
+      await page.screenshot({ path: `test-results/visual/${captureName}-mobile.png` });
     }
     await page.setViewportSize({ width: 1440, height: 900 });
   }
