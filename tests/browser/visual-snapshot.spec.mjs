@@ -38,6 +38,7 @@ test('capture Aurela resort dashboard reference view', async ({ page }) => {
   }
 
   await page.setViewportSize({ width: 768, height: 1200 });
-  await expect(overview.locator('.aurelia-topbar')).toBeVisible();
+  await expect(overview.locator('.aurelia-mobile-content')).toBeVisible();
+  await expect(overview.getByText('Recent Messages')).toBeVisible();
   await page.screenshot({ path: 'visual-snapshots/dashboard-reference-portrait.png', fullPage: false });
 });
