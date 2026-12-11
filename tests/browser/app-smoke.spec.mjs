@@ -431,6 +431,8 @@ test('mobile drawer navigation opens a module and closes after selection', async
     await expect(meshSetup).toBeHidden();
   }
 
+  await page.locator('.bro-rail').getByRole('button', { name: 'دفتر کل' }).click();
+  await expect(page.locator('#main-accounting-viewport .apex-video-vouchers')).toBeVisible();
   await page.getByRole('navigation', { name: 'دسترسی سریع موبایل' })
     .getByRole('button', { name: 'منوها' }).click();
   const closeButton = page.getByRole('button', { name: 'بستن منو' });
