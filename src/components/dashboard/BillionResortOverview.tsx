@@ -41,7 +41,7 @@ const WALLPAPERS = [
 const money = (value: number, unit: 'IRR' | 'IRT') => formatCompactMoney(Number.isFinite(value) ? value : 0, unit);
 const navItems = [
   { label: 'Overview', fa: 'نمای کلی', icon: LayoutDashboard, module: 'dashboard' },
-  { label: 'Ledger', fa: 'دفتر کل', icon: BookOpen, module: 'vouchers' },
+  { label: 'Ledger', fa: 'دفتر کل', icon: BookOpen, module: 'reports', intent: 'ledger' },
   { label: 'Invoices', fa: 'فاکتورها', icon: ReceiptText, module: 'invoices' },
   { label: 'Expenses', fa: 'هزینه‌ها', icon: CircleDollarSign, module: 'finance-ops', intent: 'petty-cash' },
   { label: 'Cash Flow', fa: 'جریان نقدی', icon: Wallet, module: 'treasury' },
