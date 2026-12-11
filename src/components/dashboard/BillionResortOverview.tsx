@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Bell, BookOpen, Boxes, ChartNoAxesColumnIncreasing, CircleDollarSign, ClipboardList, FileText, LayoutDashboard, MessageCircle, Package, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Users, Wallet, Wifi, WifiOff } from 'lucide-react';
+import { Activity, Bell, BookOpen, Boxes, ChartNoAxesColumnIncreasing, CircleDollarSign, ClipboardList, FileText, LayoutDashboard, MessageCircle, Package, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Sun, Moon, Users, Wallet, Wifi, WifiOff } from 'lucide-react';
 import { formatCompactMoney, toPersianDigits } from '../../lib/format';
 import './BillionResortOverview.css';
 
@@ -10,6 +10,8 @@ type Props = {
   unit: 'IRR' | 'IRT'; chart: Array<{ month?: string; درآمد?: number; هزینه?: number; سود?: number }>;
   onNavigate: (module: any, intent?: string, subKey?: string) => void;
   onOpenCopilot?: () => void;
+  themeMode: 'dark' | 'light' | 'paper';
+  onCycleTheme: () => void;
 };
 const money = (value:number, unit:'IRR'|'IRT') => formatCompactMoney(value, unit);
 const navItems = [
@@ -28,7 +30,7 @@ export const BillionResortOverview:React.FC<Props> = (p) => {
   <header className="bro-topbar">
    <div className="bro-brand"><span className="bro-brand-mark">B</span><span><b>Billion</b><small>{p.companyName}</small></span></div>
    <div className="bro-search"><Search size={16}/><span>جست‌وجوی فاکتور، حساب، کالا و اسناد...</span><kbd>⌘ K</kbd></div>
-   <div className="bro-top-actions"><span className={p.online?'bro-online':'bro-offline'}>{p.online?<Wifi size={14}/>:<WifiOff size={14}/>} {p.online?'همگام':'آفلاین'}</span><button aria-label="اعلان‌ها"><Bell size={17}/><i/></button><div className="bro-user"><span>م</span><div><b>مدیر سیستم</b><small>سال مالی {toPersianDigits(p.fiscalYear)}</small></div></div></div>
+   <div className="bro-top-actions"><button className="bro-theme-toggle" type="button" onClick={p.onCycleTheme} title={p.themeMode==='dark'?'پوسته تاریک — تغییر به روشن':p.themeMode==='light'?'پوسته روشن — تغییر به کاغذی':'پوسته کاغذی — تغییر به تاریک'} aria-label="تغییر پوسته">{p.themeMode==='dark'?<Moon size={16}/>:p.themeMode==='light'?<Sun size={16}/>:<BookOpen size={16}/>}<span>{p.themeMode==='dark'?'تاریک':p.themeMode==='light'?'روشن':'کاغذی'}</span></button><span className={p.online?'bro-online':'bro-offline'}>{p.online?<Wifi size={14}/>:<WifiOff size={14}/>} {p.online?'همگام':'آفلاین'}</span><button aria-label="اعلان‌ها"><Bell size={17}/><i/></button><div className="bro-user"><span>م</span><div><b>مدیر سیستم</b><small>سال مالی {toPersianDigits(p.fiscalYear)}</small></div></div></div>
   </header>
   <div className="bro-layout">
    <aside className="bro-rail" aria-label="دسترسی سریع">{navItems.map(({label,icon:Icon,module})=><button key={module} title={label} aria-label={label} onClick={()=>p.onNavigate(module)} className={module==='dashboard'?'active':''}><Icon size={18}/><span>{label}</span></button>)}<div className="bro-rail-bottom"><button aria-label="تنظیمات" onClick={()=>p.onNavigate('settings')}><Settings2 size={18}/></button><button aria-label="دستیار هوشمند" onClick={p.onOpenCopilot}><Sparkles size={18}/></button></div></aside>
