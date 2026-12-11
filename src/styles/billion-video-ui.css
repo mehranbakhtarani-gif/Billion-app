@@ -3101,3 +3101,187 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     scroll-padding-bottom: max(112px, calc(88px + env(safe-area-inset-bottom))) !important;
   }
 }
+
+
+/* Reference pass 23 — authoritative layout geometry from the supplied
+   18s portrait reference: immersive map first, compact glass panels after,
+   and a true vertical reading order on phones. This final block intentionally
+   supersedes earlier iterative sizing rules without changing React behavior. */
+@media (min-width: 1101px) {
+  .dark .billion-reference-dashboard {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 344px) !important;
+    gap: 12px !important;
+    align-items: stretch !important;
+  }
+  .dark .billion-reference-main {
+    grid-template-rows: minmax(500px, 1fr) 188px !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+  }
+  .dark .billion-map-panel {
+    min-height: 500px !important;
+    border-radius: 22px !important;
+    background-position: center 47% !important;
+  }
+  .dark .billion-reference-bottom {
+    grid-template-columns: minmax(220px, .82fr) minmax(0, 1.18fr) !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+  }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    min-height: 188px !important;
+    height: 188px !important;
+    padding: 13px 14px !important;
+    border-radius: 18px !important;
+  }
+  .dark .billion-reference-side {
+    grid-template-rows: auto auto minmax(180px, 1fr) !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+  }
+  .dark .billion-metric-card {
+    min-height: 124px !important;
+    border-radius: 16px !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .dark .billion-reference-dashboard {
+    margin-left: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+  .dark .billion-reference-main {
+    grid-template-rows: minmax(440px, 58vh) auto !important;
+    gap: 10px !important;
+  }
+  .dark .billion-map-panel {
+    min-height: 440px !important;
+    border-radius: 20px !important;
+  }
+  .dark .billion-reference-bottom {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    min-height: 176px !important;
+    height: 176px !important;
+  }
+  .dark .billion-reference-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: auto auto !important;
+    gap: 10px !important;
+  }
+  .dark .billion-reference-side > :last-child {
+    grid-column: 1 / -1 !important;
+  }
+}
+@media (max-width: 767px) {
+  .dark .billion-reference-dashboard {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 0 2px 14px !important;
+    direction: rtl !important;
+  }
+  .dark .billion-reference-main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(390px, 54svh) auto !important;
+    gap: 9px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .dark .billion-map-panel {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 390px !important;
+    border-radius: 19px !important;
+    background-position: center 48% !important;
+    background-size: cover !important;
+  }
+  .dark .billion-map-topline {
+    top: 12px !important;
+    right: 12px !important;
+    left: 12px !important;
+    font-size: 10px !important;
+  }
+  .dark .billion-map-chip {
+    max-width: 46% !important;
+    padding: 6px 8px !important;
+    font-size: 9px !important;
+  }
+  .dark .billion-map-pin {
+    max-width: 48% !important;
+    font-size: 9px !important;
+    white-space: normal !important;
+  }
+  .dark .billion-map-controls {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    max-width: calc(100% - 18px) !important;
+    gap: 5px !important;
+  }
+  .dark .billion-map-controls button {
+    min-height: 30px !important;
+    padding: 5px 8px !important;
+    font-size: 9px !important;
+  }
+  .dark .billion-map-detail {
+    width: min(230px, calc(100% - 18px)) !important;
+    padding: 10px !important;
+    border-radius: 15px !important;
+  }
+  .dark .billion-reference-bottom {
+    position: relative !important;
+    inset: auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: auto !important;
+    gap: 9px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 154px !important;
+    height: auto !important;
+    padding: 11px !important;
+    border-radius: 16px !important;
+  }
+  .dark .billion-reference-side {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto auto !important;
+    gap: 9px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .dark .billion-financial-summary,
+  .dark .billion-pending-panel,
+  .dark .billion-activity-panel {
+    min-width: 0 !important;
+    border-radius: 16px !important;
+  }
+  .dark .billion-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  .dark .billion-metric-card {
+    min-width: 0 !important;
+    min-height: 96px !important;
+    padding: 9px !important;
+    border-radius: 14px !important;
+  }
+  .dark .billion-reference-bottom .billion-mix-content {
+    grid-template-columns: 68px minmax(0, 1fr) !important;
+  }
+  .dark .billion-reference-bottom .billion-mix-legend button {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+}
