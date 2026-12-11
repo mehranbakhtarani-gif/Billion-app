@@ -81,17 +81,23 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
             <span className="bro-live-count">● نمای زنده مالی · {toPersianDigits(p.accountCount)} حساب فعال</span>
             <span className="bro-balance-state"><CheckCircle2 size={13}/> {p.balanced ? 'تراز مالی متوازن' : 'نیازمند بررسی تراز'}</span>
           </div>
-          <div className="bro-map-label bro-label-a"><i/> حساب ۱۰۱ <b>فعال</b></div>
-          <div className="bro-map-label bro-label-b"><i/> بانک اصلی <b>فعال</b></div>
-          <div className="bro-map-label bro-label-c"><i/> صندوق فروش <b>فعال</b></div>
-          <div className="bro-map-label bro-label-d"><i/> سند ۰۷ <b>در انتظار</b></div>
-          <div className="bro-map-tools">
-            <span>◉ همگام</span>
-            <button type="button" onClick={() => p.onNavigate('dashboard')}>نمای کل</button>
-            <button type="button" onClick={() => p.onNavigate('accounts')}>حساب‌ها</button>
-            <button type="button" onClick={() => p.onNavigate('vouchers')}>اسناد</button>
-            <button type="button" onClick={() => p.onNavigate('inventory')}>انبار</button>
-          </div>
+          <section className="bro-finance-stage" aria-label="نمای کلی وضعیت مالی">
+            <div className="bro-stage-heading">
+              <span className="bro-stage-kicker">BILLION FINANCIAL WORKSPACE</span>
+              <h2>نمای یکپارچه امور مالی</h2>
+              <p>وضعیت حساب‌ها، اسناد و جریان مالی کسب‌وکار در یک نگاه</p>
+            </div>
+            <div className="bro-stage-status">
+              <span><i/> {toPersianDigits(p.accountCount)} حساب فعال</span>
+              <span><i/> {p.balanced ? 'تراز آزمایشی متوازن' : 'تراز آزمایشی نیازمند بررسی'}</span>
+              <span><i/> {toPersianDigits(p.pendingCount)} سند در انتظار پیگیری</span>
+            </div>
+            <nav className="bro-stage-links" aria-label="دسترسی سریع مالی">
+              <button type="button" onClick={() => p.onNavigate('accounts')}>دفتر حساب‌ها <ChevronLeft size={14}/></button>
+              <button type="button" onClick={() => p.onNavigate('vouchers')}>اسناد حسابداری <ChevronLeft size={14}/></button>
+              <button type="button" onClick={() => p.onNavigate('reports')}>گزارش‌های مالی <ChevronLeft size={14}/></button>
+            </nav>
+          </section>
           <div className="bro-bottom-grid">
             <article className="bro-glass bro-mix">
               <div className="bro-card-title"><div><h2>ترکیب مانده حساب‌ها</h2><small>سهم گروه‌های حساب از کل مانده</small></div></div>
