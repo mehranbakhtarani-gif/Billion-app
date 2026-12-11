@@ -97,7 +97,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
               <div className="bro-card-title"><div><h2>ترکیب مانده حساب‌ها</h2><small>سهم گروه‌های حساب از کل مانده</small></div></div>
               <div className="bro-mix-content">
                 <div className="bro-donut" style={{background:`conic-gradient(#69c9f0 0 ${cashShare}%,#a7dff5 ${cashShare}% ${cashShare + receivableShare}%,#edf7fc ${cashShare + receivableShare}% 100%)`}}>
-                  <div><b>{toPersianDigits(p.bankCount)}</b><small>حساب</small></div>
+                  <div><b>{toPersianDigits(p.accountCount)}</b><small>حساب</small></div>
                 </div>
                 <div className="bro-legend">
                   <span><i className="cyan"/> بانک و صندوق <b>{toPersianDigits(cashShare)}٪</b></span>
