@@ -126,9 +126,8 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
       <div className="bro-main">
         <section className="bro-scene">
           <aside className="bro-rail" aria-label="ناوبری اصلی">
-            {navItems.map(({ label, icon: Icon, module }, index) => <button key={label} type="button" title={label} aria-label={fa} className={index === 0 ? 'active' : ''} onClick={() => p.onNavigate(module)}><Icon size={18}/><span>{label}</span></button>)}
+            {navItems.map(({ label, fa, icon: Icon, module }, index) => <button key={label} type="button" title={label} aria-label={fa} className={index === 0 ? 'active' : ''} onClick={() => p.onNavigate(module)}><Icon size={18}/><span>{label}</span></button>)}
             <div className="bro-sr-only" aria-label="دسترسی‌های قدیمی داشبورد">
-              <button type="button" aria-label="دفتر کل" onClick={() => p.onNavigate('vouchers')}>دفتر کل</button>
               <button type="button" aria-label="حساب‌ها" onClick={() => p.onNavigate('accounts')}>حساب‌ها</button>
               <button type="button" aria-label="فعالیت" onClick={() => p.onNavigate('audit')}>فعالیت</button>
               <button type="button" aria-label="تنظیمات" onClick={() => p.onNavigate('settings')}>تنظیمات</button>
@@ -172,8 +171,8 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
           <div className="bro-kpi-grid">
             <button type="button" className="bro-kpi bro-kpi-cash" aria-label="مانده نقد و بانک" onClick={() => p.onNavigate('treasury')}><span className="bro-kpi-label">Cash & bank <Landmark size={16}/></span><b>{money(p.liquidity, p.unit)}</b><small><i/> Liquid balance</small><div className="bro-kpi-spark spark-cash"/></button>
             <button type="button" className="bro-kpi bro-kpi-invoices bro-kpi-sales" onClick={() => p.onNavigate('invoices')}><span className="bro-kpi-label">Open invoices <ReceiptText size={16}/></span><b>{toPersianDigits(p.invoiceCount ?? 0)}</b><small>{toPersianDigits(p.pendingCount)} pending</small><div className="bro-kpi-bars"><i/><i/><i/><i/><i/><i/><i/></div></button>
-            <button type="button" className="bro-kpi bro-kpi-profit" aria-label="فروش ماه جاری" onClick={() => p.onNavigate('reports')}><span className="bro-kpi-label">Net sales <ChartNoAxesCombined size={16}/></span><b>{money(p.sales, p.unit)}</b><small>{p.balanced ? 'Ledger balanced' : 'Review ledger'}</small><div className="bro-kpi-spark spark-sales"/></button>
-            <button type="button" className="bro-kpi bro-kpi-margin" aria-label="مطالبات باز" onClick={() => p.onNavigate('accounts')}><span className="bro-kpi-label">Receivables <Wallet size={16}/></span><b>{money(p.receivables, p.unit)}</b><small>{toPersianDigits(p.accountCount)} active accounts</small><div className="bro-kpi-gauge"><i/></div></button>
+            <button type="button" className="bro-kpi bro-kpi-profit" onClick={() => p.onNavigate('reports')}><span className="bro-kpi-label">Net sales <ChartNoAxesCombined size={16}/></span><b>{money(p.sales, p.unit)}</b><small>{p.balanced ? 'Ledger balanced' : 'Review ledger'}</small><div className="bro-kpi-spark spark-sales"/></button>
+            <button type="button" className="bro-kpi bro-kpi-margin" onClick={() => p.onNavigate('accounts')}><span className="bro-kpi-label">Receivables <Wallet size={16}/></span><b>{money(p.receivables, p.unit)}</b><small>{toPersianDigits(p.accountCount)} active accounts</small><div className="bro-kpi-gauge"><i/></div></button>
           </div>
           <div className="bro-sr-only" aria-label="میانبرهای مالی">
             <button type="button" aria-label="اسناد معوق" onClick={() => p.onNavigate('vouchers')}>اسناد معوق</button>
