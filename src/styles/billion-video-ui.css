@@ -1846,3 +1846,70 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-map-pin.pin-three { top: 58% !important; left: 10px !important; right: auto !important; }
   .dark .billion-map-pin.pin-four { top: 73% !important; left: 10px !important; right: auto !important; }
 }
+
+
+/* Reference pass 4 — desktop scene: expose the map's vertical control stack,
+   reduce the heavy image tint, and match the reference's clear snowy terrain. */
+@media (min-width: 1101px) {
+  .dark .billion-map-panel {
+    background:
+      linear-gradient(180deg,rgba(4,18,31,.08),rgba(4,18,31,.06) 48%,rgba(4,18,31,.34)),
+      url('/Billion-app/billion-winter-resort.svg') center 46% / cover no-repeat !important;
+  }
+  .dark .billion-map-panel::before {
+    background: linear-gradient(180deg,rgba(4,17,29,.22),transparent 25%,transparent 76%,rgba(4,17,29,.24)) !important;
+  }
+  .dark .billion-map-panel::after {
+    background: radial-gradient(ellipse at 52% 42%,transparent 42%,rgba(3,14,24,.04) 100%) !important;
+  }
+  .dark .billion-map-controls {
+    display: flex !important;
+    position: absolute !important;
+    top: 39% !important;
+    right: 18px !important;
+    left: auto !important;
+    bottom: auto !important;
+    z-index: 7 !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 7px !important;
+  }
+  .dark .billion-map-controls button {
+    min-height: 31px !important;
+    padding: 0 12px !important;
+    border: 1px solid rgba(198,229,247,.22) !important;
+    border-radius: 999px !important;
+    background: rgba(5,20,34,.78) !important;
+    color: #eaf8ff !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    backdrop-filter: blur(14px) !important;
+  }
+  .dark .billion-map-detail { display: none !important; }
+  .dark .billion-map-caption { display: none !important; }
+  .dark .billion-map-pin {
+    background: rgba(4,19,32,.78) !important;
+    border-color: rgba(220,242,253,.32) !important;
+    box-shadow: 0 8px 20px -13px rgba(0,0,0,.7) !important;
+  }
+  .dark .billion-reference-bottom {
+    gap: 12px !important;
+  }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    background: rgba(4,20,34,.93) !important;
+    border-color: rgba(187,221,241,.22) !important;
+    box-shadow: 0 14px 36px -24px rgba(0,0,0,.9) !important;
+  }
+  .dark .billion-sales-panel {
+    padding: 15px 16px 12px !important;
+  }
+  .dark .billion-sales-bars {
+    height: 100px !important;
+    margin-top: 8px !important;
+  }
+  .dark .billion-mix-ring {
+    width: 112px !important;
+    height: 112px !important;
+    flex-basis: 112px !important;
+  }
+}
