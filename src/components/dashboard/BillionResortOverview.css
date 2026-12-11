@@ -30,3 +30,152 @@
 
 /* Portrait reference: keep the resort scene dominant on narrow screens. */
 @media(max-width:600px){.bro-scene-image{min-height:clamp(440px,64dvh,620px)}}
+
+
+/* Theme system for the complete Billion resort dashboard.
+   Geometry stays identical; only surfaces, contrast and scenic treatment change. */
+.bro-theme-toggle{display:flex;align-items:center;justify-content:center;gap:6px;min-width:76px;height:34px;padding:0 10px;border:1px solid rgba(198,228,245,.2);border-radius:12px;background:rgba(255,255,255,.09);color:#d8edf8;font-size:9px}
+.bro-theme-toggle svg{flex:none}
+.bro-top-actions .bro-theme-toggle{width:auto;border-radius:12px}
+.billion-resort-overview .bro-theme-toggle:hover{background:rgba(255,255,255,.16)}
+html:not(.dark):not(.theme-paper) .billion-resort-overview{
+  color:#183449;
+  background:#e8f2f7;
+}
+html:not(.dark):not(.theme-paper) .billion-resort-overview:before{
+  background:linear-gradient(180deg,rgba(239,248,252,.18),rgba(226,240,247,.08) 42%,rgba(224,238,245,.3)),var(--billion-map-image,url('/Billion-app/billion-winter-resort.svg')) center 48%/cover no-repeat;
+}
+html:not(.dark):not(.theme-paper) .billion-resort-overview:after{
+  background:radial-gradient(ellipse at 42% 34%,rgba(255,255,255,.2),transparent 48%),linear-gradient(90deg,rgba(236,247,251,.24),transparent 48%,rgba(231,243,248,.28));
+}
+html:not(.dark):not(.theme-paper) .bro-topbar{
+  background:rgba(244,250,253,.82);border-color:rgba(39,87,111,.16);color:#17384e;
+  box-shadow:0 5px 24px rgba(27,65,88,.08)
+}
+html:not(.dark):not(.theme-paper) .bro-brand small,
+html:not(.dark):not(.theme-paper) .bro-user small,
+html:not(.dark):not(.theme-paper) .bro-scene-head p,
+html:not(.dark):not(.theme-paper) .bro-eyebrow,
+html:not(.dark):not(.theme-paper) .bro-card-title small,
+html:not(.dark):not(.theme-paper) .bro-legend span,
+html:not(.dark):not(.theme-paper) .bro-profile small,
+html:not(.dark):not(.theme-paper) .bro-kpi-grid small,
+html:not(.dark):not(.theme-paper) .bro-task-row small,
+html:not(.dark):not(.theme-paper) .bro-message small,
+html:not(.dark):not(.theme-paper) .bro-status{color:#58778b}
+html:not(.dark):not(.theme-paper) .bro-search,
+html:not(.dark):not(.theme-paper) .bro-scene-tools span,
+html:not(.dark):not(.theme-paper) .bro-scene-tools button,
+html:not(.dark):not(.theme-paper) .bro-top-actions>button,
+html:not(.dark):not(.theme-paper) .bro-user>button,
+html:not(.dark):not(.theme-paper) .bro-profile button{
+  background:rgba(255,255,255,.72);border-color:rgba(47,99,124,.17);color:#244b63
+}
+html:not(.dark):not(.theme-paper) .bro-theme-toggle{background:#e5f1f7;color:#244b63;border-color:#bdd4e0}
+html:not(.dark):not(.theme-paper) .bro-rail,
+html:not(.dark):not(.theme-paper) .bro-overview,
+html:not(.dark):not(.theme-paper) .bro-glass,
+html:not(.dark):not(.theme-paper) .bro-task,
+html:not(.dark):not(.theme-paper) .bro-messages{
+  background:rgba(246,251,253,.88);border-color:rgba(49,101,127,.2);
+  box-shadow:0 18px 48px rgba(27,65,88,.12),inset 0 1px rgba(255,255,255,.9);
+  color:#18384d
+}
+html:not(.dark):not(.theme-paper) .bro-rail button{color:#52758b}
+html:not(.dark):not(.theme-paper) .bro-rail button:hover,
+html:not(.dark):not(.theme-paper) .bro-rail button.active{background:#c5e9f8;color:#12364d}
+html:not(.dark):not(.theme-paper) .bro-scene-image{
+  border-color:rgba(49,101,127,.26);
+  box-shadow:0 25px 65px rgba(27,65,88,.16),inset 0 1px #fff;
+}
+html:not(.dark):not(.theme-paper) .bro-image-shade{
+  background:linear-gradient(180deg,rgba(12,48,70,.06),rgba(12,48,70,.02) 40%,rgba(12,48,70,.48)),linear-gradient(90deg,rgba(12,48,70,.12),transparent 65%)
+}
+html:not(.dark):not(.theme-paper) .bro-map-label{
+  background:rgba(244,251,254,.91);border-color:rgba(49,101,127,.24);color:#173b52;
+  box-shadow:0 8px 24px rgba(22,63,86,.15)
+}
+html:not(.dark):not(.theme-paper) .bro-map-label b{color:#28647f}
+html:not(.dark):not(.theme-paper) .bro-label-d{background:#c7efff;color:#12394f}
+html:not(.dark):not(.theme-paper) .bro-image-caption{color:#fff;text-shadow:0 2px 12px #09283f}
+html:not(.dark):not(.theme-paper) .bro-kpi-grid>button{background:rgba(225,241,248,.72);border-color:rgba(49,101,127,.15)}
+html:not(.dark):not(.theme-paper) .bro-kpi-grid b,
+html:not(.dark):not(.theme-paper) .bro-legend b,
+html:not(.dark):not(.theme-paper) .bro-profile b,
+html:not(.dark):not(.theme-paper) .bro-task-row b,
+html:not(.dark):not(.theme-paper) .bro-message b{color:#18384d}
+html:not(.dark):not(.theme-paper) .bro-donut:before{background:#f2f8fb}
+html:not(.dark):not(.theme-paper) .bro-chart{border-color:rgba(49,101,127,.2);background:repeating-linear-gradient(to bottom,transparent 0,transparent 21px,rgba(49,101,127,.09) 22px)}
+html:not(.dark):not(.theme-paper) .bro-months,
+html:not(.dark):not(.theme-paper) .bro-chart-legend{color:#58778b}
+html:not(.dark):not(.theme-paper) .bro-kpi-track{background:rgba(49,101,127,.13)}
+html:not(.dark):not(.theme-paper) .bro-message>span{background:#c5e9f8;color:#173b52}
+
+html.theme-paper .billion-resort-overview{
+  color:#302719;background:#e8dfcb;
+}
+html.theme-paper .billion-resort-overview:before{
+  background:linear-gradient(180deg,rgba(248,241,224,.22),rgba(245,235,213,.12) 42%,rgba(224,207,174,.34)),var(--billion-map-image,url('/Billion-app/billion-winter-resort.svg')) center 48%/cover no-repeat;
+}
+html.theme-paper .billion-resort-overview:after{
+  background:radial-gradient(ellipse at 42% 34%,rgba(255,247,225,.2),transparent 48%),linear-gradient(90deg,rgba(238,226,199,.3),transparent 48%,rgba(238,226,199,.34));
+}
+html.theme-paper .bro-topbar{
+  background:rgba(250,245,233,.88);border-color:rgba(113,88,49,.2);color:#302719;
+  box-shadow:0 5px 24px rgba(82,62,31,.08)
+}
+html.theme-paper .bro-brand small,
+html.theme-paper .bro-user small,
+html.theme-paper .bro-scene-head p,
+html.theme-paper .bro-eyebrow,
+html.theme-paper .bro-card-title small,
+html.theme-paper .bro-legend span,
+html.theme-paper .bro-profile small,
+html.theme-paper .bro-kpi-grid small,
+html.theme-paper .bro-task-row small,
+html.theme-paper .bro-message small,
+html.theme-paper .bro-status{color:#79694f}
+html.theme-paper .bro-search,
+html.theme-paper .bro-scene-tools span,
+html.theme-paper .bro-top-actions>button,
+html.theme-paper .bro-user>button,
+html.theme-paper .bro-profile button{
+  background:rgba(255,251,241,.82);border-color:rgba(113,88,49,.2);color:#5d4a2d
+}
+html.theme-paper .bro-scene-tools button{background:#e4d1a9;color:#44351e;border-color:#cdb98d}
+html.theme-paper .bro-theme-toggle{background:#efe5cf;color:#514027;border-color:#d6c6a5}
+html.theme-paper .bro-rail,
+html.theme-paper .bro-overview,
+html.theme-paper .bro-glass,
+html.theme-paper .bro-task,
+html.theme-paper .bro-messages{
+  background:rgba(250,245,233,.91);border-color:rgba(113,88,49,.22);
+  box-shadow:0 18px 48px rgba(82,62,31,.13),inset 0 1px rgba(255,255,255,.9);
+  color:#302719
+}
+html.theme-paper .bro-rail button{color:#806c4c}
+html.theme-paper .bro-rail button:hover,
+html.theme-paper .bro-rail button.active{background:#e5d5b3;color:#4b3b22}
+html.theme-paper .bro-scene-image{border-color:rgba(113,88,49,.28);box-shadow:0 25px 65px rgba(82,62,31,.18),inset 0 1px #fff}
+html.theme-paper .bro-image-shade{background:linear-gradient(180deg,rgba(45,34,17,.08),rgba(45,34,17,.03) 40%,rgba(45,34,17,.5)),linear-gradient(90deg,rgba(45,34,17,.14),transparent 65%)}
+html.theme-paper .bro-map-label{background:rgba(250,245,233,.94);border-color:rgba(113,88,49,.27);color:#49391f;box-shadow:0 8px 24px rgba(82,62,31,.17)}
+html.theme-paper .bro-map-label b{color:#80623a}
+html.theme-paper .bro-label-d{background:#e8d6ae;color:#4b3a20}
+html.theme-paper .bro-image-caption{color:#fff;text-shadow:0 2px 12px #302719}
+html.theme-paper .bro-kpi-grid>button{background:rgba(238,229,209,.82);border-color:rgba(113,88,49,.18)}
+html.theme-paper .bro-kpi-grid b,
+html.theme-paper .bro-legend b,
+html.theme-paper .bro-profile b,
+html.theme-paper .bro-task-row b,
+html.theme-paper .bro-message b{color:#302719}
+html.theme-paper .bro-donut:before{background:#faf5e9}
+html.theme-paper .bro-chart{border-color:rgba(113,88,49,.22);background:repeating-linear-gradient(to bottom,transparent 0,transparent 21px,rgba(113,88,49,.1) 22px)}
+html.theme-paper .bro-months,
+html.theme-paper .bro-chart-legend{color:#79694f}
+html.theme-paper .bro-kpi-track{background:rgba(113,88,49,.15)}
+html.theme-paper .bro-message>span{background:#e5d5b3;color:#4b3b22}
+
+@media(max-width:600px){
+  .bro-top-actions .bro-theme-toggle{min-width:34px;width:34px;padding:0}
+  .bro-top-actions .bro-theme-toggle span{display:none}
+}
