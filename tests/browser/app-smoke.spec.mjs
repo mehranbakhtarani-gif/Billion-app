@@ -357,3 +357,54 @@ test('core workspaces expose their primary accounting actions without mutating r
   expect(pageErrors, 'primary accounting actions must not cause uncaught browser errors').toEqual([]);
 });
 
+test('all sixteen application modules open through the primary sidebar navigation', async ({ page }) => {
+  test.setTimeout(120000);
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await restoreMainNavigation(page);
+  const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
+  if (await meshSetup.isVisible().catch(() => false)) {
+    await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
+    await expect(meshSetup).toBeHidden();
+  }
+
+  const sidebar = page.locator('.apex-video-sidebar');
+  const main = page.locator('#main-accounting-viewport');
+  const routes = [
+    { group: null, label: 'داشبورد', selector: '.apex-video-dashboard' },
+    { group: 'امور مالی', label: 'آرشیو و مدیریت فاکتورها', selector: '.apex-video-invoices' },
+    { group: 'امور مالی', label: 'دفتر روزنامه و مدیریت اسناد', selector: '.apex-video-vouchers' },
+    { group: 'گزارش فعالیت‌ها', label: 'مرکز حسابرسی و کنترل اسناد', selector: '.apex-video-audit' },
+    { group: 'امور مالی', label: 'کدینگ حساب‌ها (کل و معین)', selector: '.apex-video-accounts' },
+    { group: 'امور مالی', label: 'طرف‌حساب‌ها و اشخاص', selector: '.apex-video-parties' },
+    { group: 'انبار و کالا', label: 'فهرست کالاها و موجودی انبار', selector: '.apex-video-inventory' },
+    { group: 'امور مالی', label: 'چک صیادی و سررسیدها', selector: '.apex-video-treasury' },
+    { group: 'امور مالی', label: 'ارز، نرخ روز و تسعیر پایان دوره', selector: '.apex-video-currencies' },
+    { group: 'انبار و کالا', label: 'پرونده واردات نخ و سرشکن هزینه', selector: '.apex-video-import' },
+    { group: 'عملیات', label: 'حقوق و دستمزد و فیش حقوقی', selector: '.apex-video-corporate' },
+    { group: 'گزارش فعالیت‌ها', label: 'تراز آزمایشی ۲/۴/۶/۸ ستونی', selector: '.apex-video-reports' },
+    { group: 'عملیات', label: 'استودیو اسناد و کاتالوگ', selector: null },
+    { group: 'امور مالی', label: 'تنخواه‌گردان و وام بانکی', selector: '.apex-video-finance-ops' },
+    { group: 'انبار و کالا', label: 'ردیابی لات رنگرزی و شید رنگ', selector: '.apex-video-warehouse-ops' },
+    { group: 'تنظیمات', label: 'تنظیمات شرکتی، ابری و بازنشانی', selector: '.apex-video-settings' },
+  ];
+
+  for (const route of routes) {
+    if (route.group) {
+      const groupButton = sidebar.getByRole('button', { name: route.group, exact: true }).first();
+      if (await groupButton.getAttribute('aria-expanded') === 'false') {
+        await groupButton.click();
+      }
+    }
+    await sidebar.getByRole('button', { name: route.label, exact: true }).first().click();
+    if (route.selector) {
+      await expect(main.locator(route.selector), route.label).toBeVisible();
+    } else {
+      await expect(main.locator('.apex-module-enter')).toContainText(/استودیو|کاتالوگ/);
+    }
+  }
+
+  expect(pageErrors, 'all application modules must navigate without uncaught browser errors').toEqual([]);
+});
