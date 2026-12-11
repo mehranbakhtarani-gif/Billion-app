@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T17:26:42.328Z",
+  "generatedAt": "2026-12-11T17:53:54.418Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -960,13 +960,13 @@
     },
     {
       "path": "src/components/dashboard/BillionResortOverview.css",
-      "bytes": 20087,
-      "sha256": "23d063e6b0797e1c4d34083cafe565b6c992cdbc6f8128290daf6ab946c78cd1"
+      "bytes": 20681,
+      "sha256": "bddcb0a7c83baf69785680913f2d6a0988879d059107ed1beb233fad9e9012fc"
     },
     {
       "path": "src/components/dashboard/BillionResortOverview.tsx",
-      "bytes": 11427,
-      "sha256": "812eebef2f1ee180348cc3220a9ccbac027943a0e50d9198c2f379aba8da8884"
+      "bytes": 16970,
+      "sha256": "ad360a822e431963fd624afa9d5a693d33a92eee854ac77364415bc023edb1a4"
     },
     {
       "path": "src/components/dashboard/DashboardCardExpandModal.tsx",
