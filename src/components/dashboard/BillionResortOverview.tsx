@@ -104,7 +104,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
             <article className="bro-dashboard-panel bro-mix-panel">
               <div className="bro-panel-heading"><div><h2>ترکیب وضعیت مالی</h2><small>سهم مانده نقد، مطالبات و بدهی‌ها</small></div></div>
               <div className="bro-mix-content">
-                <div className="bro-donut" style={{background:`conic-gradient(#2787e8 0 ${cashShare}%,#39bd91 ${cashShare}% ${cashShare+receivableShare}%,#a78bfa ${cashShare+receivableShare}% 100%)`}}><div><b>{toPersianDigits(p.accountCount)}</b><small>حساب فعال</small></div></div>
+                <div className="bro-donut" style={{background:`conic-gradient(#2787e8 0 ${cashShare}%,#39bd91 ${cashShare}% ${cashShare+receivableShare}%,#a78bfa ${cashShare+receivableShare}% ${cashShare+receivableShare+payablesShare}%)`}}><div><b>{toPersianDigits(p.accountCount)}</b><small>حساب فعال</small></div></div>
                 <div className="bro-legend">
                   <span><i className="cyan"/> نقد و بانک <b>{money(p.liquidity,p.unit)}</b></span>
                   <span><i className="blue"/> مطالبات <b>{money(p.receivables,p.unit)}</b></span>
