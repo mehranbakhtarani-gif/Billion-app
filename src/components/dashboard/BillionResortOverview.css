@@ -193,3 +193,36 @@ body:has(.billion-resort-overview) [role="status"]{
     z-index:120;
   }
 }
+
+
+/* Scroll ownership: the dashboard itself is the scroll container.
+   The app shell intentionally clips its children, so scrolling must not be
+   delegated to the document or to the inner scene card. */
+.billion-resort-overview{
+  height:100dvh;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-gutter:stable;
+}
+.bro-layout{
+  flex:0 0 auto;
+  min-height:calc(100dvh - 68px);
+}
+@media(max-width:600px){
+  .bro-layout{
+    flex:0 0 auto;
+    min-height:0;
+    padding-bottom:max(18px,env(safe-area-inset-bottom));
+  }
+  .bro-scene{min-height:0}
+  .bro-scene-image{min-height:clamp(440px,64dvh,620px)}
+  .bro-rail{
+    position:static;
+    order:3;
+    flex:none;
+    margin-top:2px;
+  }
+}
