@@ -376,7 +376,7 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     height:54px !important;
     padding-inline:12px !important;
   }
-  .dark .apex-video-app-shell main#main-accounting-viewport { padding:10px 8px 24px !important; }
+  .dark .apex-video-app-shell main#main-accounting-viewport { padding:10px 8px 112px !important; scroll-padding-bottom:112px !important; }
   .dark .apex-video-dashboard { min-height:0; padding:8px 2px 18px !important; }
   .dark .apex-video-dashboard-header { min-height:0 !important; padding:4px 4px 12px !important; }
   .dark .apex-video-dashboard-header h1 { font-size:20px !important; }
@@ -3089,4 +3089,15 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-mix-ring small { font-size: 7px !important; }
   .dark .billion-mix-legend button { font-size: 7px !important; }
   .dark .billion-mix-legend button b { font-size: 6.5px !important; }
+}
+
+
+/* Reference pass 22 — reserve a full dock-height scroll runway on phones.
+   The fixed bottom dock overlays the viewport; 24px of bottom padding was
+   insufficient, preventing the last rows/actions from being scrolled clear. */
+@media (max-width: 767px) {
+  .dark .apex-video-app-shell main#main-accounting-viewport {
+    padding-bottom: max(112px, calc(88px + env(safe-area-inset-bottom))) !important;
+    scroll-padding-bottom: max(112px, calc(88px + env(safe-area-inset-bottom))) !important;
+  }
 }
