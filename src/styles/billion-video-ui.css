@@ -2155,3 +2155,29 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
       radial-gradient(ellipse at 50% 46%,transparent 34%,rgba(3,14,24,.08) 100%) !important;
   }
 }
+
+
+/* Reference pass 14 — place the four finance pins on the same visual
+   landmarks as the four suite markers in the reference aerial. */
+@media (min-width: 1101px) {
+  .dark .billion-map-pin.pin-one {
+    top: 25% !important;
+    left: 56% !important;
+    right: auto !important;
+  }
+  .dark .billion-map-pin.pin-two {
+    top: 44% !important;
+    left: 32% !important;
+    right: auto !important;
+  }
+  .dark .billion-map-pin.pin-three {
+    top: 61% !important;
+    left: 15% !important;
+    right: auto !important;
+  }
+  .dark .billion-map-pin.pin-four {
+    top: 78% !important;
+    left: 43% !important;
+    right: auto !important;
+  }
+}
