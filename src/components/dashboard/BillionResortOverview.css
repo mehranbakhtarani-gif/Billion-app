@@ -5,7 +5,7 @@
 .bro-wallpaper{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;z-index:-3}
 .bro-scrim{position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(180deg,#061522 0%,rgba(4,17,29,.62) 34%,rgba(4,17,29,.78) 100%)}
 .billion-resort-overview:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 42% 38%,transparent 0,rgba(2,12,22,.16) 65%,rgba(2,12,22,.5) 100%)}
-.bro-topbar{position:relative;z-index:15;min-height:76px;flex:none;display:flex;align-items:center;gap:26px;padding:12px clamp(18px,3vw,48px);border-bottom:1px solid rgba(204,231,247,.16);background:linear-gradient(180deg,rgba(6,22,37,.88),rgba(7,24,40,.54));backdrop-filter:blur(22px) saturate(135%);-webkit-backdrop-filter:blur(22px) saturate(135%)}
+.bro-topbar{position:relative;z-index:15;min-height:76px;flex:none;display:flex;align-items:center;gap:26px;padding:12px clamp(18px,3vw,48px);border-bottom:1px solid rgba(204,231,247,.16);background:linear-gradient(180deg,rgba(6,22,37,.56),rgba(7,24,40,.28));backdrop-filter:blur(22px) saturate(135%);-webkit-backdrop-filter:blur(22px) saturate(135%)}
 .bro-brand{display:flex;align-items:center;gap:11px;min-width:190px}
 .bro-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:#bcecff;color:#123249;box-shadow:0 6px 20px #0004}
 .bro-brand-name{font-family:Manrope,sans-serif;font-size:23px;font-weight:800;letter-spacing:-1px;color:#f0f8fc}.bro-brand-name span{color:#8edcf7}
@@ -79,7 +79,7 @@
 @media(max-width:900px){
  .billion-resort-overview{overflow-y:auto;overflow-x:hidden}
  .bro-wallpaper{object-position:center center}
- .bro-topbar{min-height:62px;padding:8px 13px;gap:8px;background:rgba(5,20,34,.91)}
+ .bro-topbar{min-height:62px;padding:8px 13px;gap:8px;background:rgba(5,20,34,.48)}
  .bro-brand{min-width:0;gap:8px}.bro-brand-mark{width:32px;height:32px}.bro-brand-mark svg{width:18px}.bro-brand-name{font-size:20px}
  .bro-search{flex:none;width:36px;height:36px;justify-content:center;padding:0;border:0;background:#19364c}.bro-search span,.bro-search kbd{display:none}
  .bro-top-actions{gap:7px}.bro-top-actions>.bro-sync-state,.bro-top-actions>.bro-theme-toggle{display:none}.bro-icon-button{width:34px;height:34px}.bro-user{padding:0;background:transparent}.bro-user-avatar{width:31px;height:31px}.bro-user>span:last-child{display:none}
