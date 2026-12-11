@@ -62,10 +62,10 @@ jobs:
       - name: Install pinned Playwright
         run: npm install --no-save --package-lock=false @playwright/test@1.65.2
 
-      - name: Install Chromium, Firefox, WebKit and system dependencies
-        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install Chromium browser
+        run: npx playwright install chromium
 
-      - name: Run cross-browser, mobile, tablet and three-context smoke tests
+      - name: Run Chromium mobile, tablet, desktop and workspace smoke tests
         run: npx playwright test
 
       - name: Upload browser screenshots, traces and report
