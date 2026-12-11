@@ -241,8 +241,7 @@ body:has(.billion-resort-overview) [role="status"]{
 }
 
 
-/* The overview owns its own navigation header; suppress every legacy utility-bar wrapper. */
-.apex-video-app-shell:has(.billion-resort-overview) [data-bar-glass],
-.apex-video-app-shell:has(.billion-resort-overview) [data-bar-glass] ~ * {
+/* The overview owns its own navigation header; hide only the legacy utility bar. */
+.apex-video-app-shell:has(.billion-resort-overview) [data-bar-glass] {
   display:none !important;
 }
