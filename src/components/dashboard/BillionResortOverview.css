@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-.billion-resort-overview{position:fixed!important;inset:0!important;z-index:90!important;isolation:isolate;display:flex;flex-direction:column;overflow:auto;overflow-x:hidden;color:#eaf3f9;background:#071522;font-family:'DM Sans','Vazirmatn',sans-serif;direction:ltr}
+.billion-resort-overview{position:fixed!important;inset:0!important;z-index:35!important;isolation:isolate;display:flex;flex-direction:column;overflow:auto;overflow-x:hidden;color:#eaf3f9;background:#071522;font-family:'DM Sans','Vazirmatn',sans-serif;direction:ltr}
 .billion-resort-overview *{box-sizing:border-box}
 .billion-resort-overview button{font:inherit;cursor:pointer}
 .bro-wallpaper{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;z-index:-3}
