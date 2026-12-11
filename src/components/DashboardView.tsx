@@ -211,6 +211,8 @@ const widgetDropAnimation: DropAnimation = {
 export const DashboardView: React.FC<{
   onNavigate: (mod: ActiveModule, intent?: string, subKey?: string) => void;
   onOpenCopilot?: () => void;
+  themeMode: 'dark' | 'light' | 'paper';
+  onCycleTheme: () => void;
   dualCloud?: DualCloudSyncController;
   localMesh?: LocalFirstMeshController;
   onOpenQueueMonitor?: () => void;
@@ -220,6 +222,8 @@ export const DashboardView: React.FC<{
 }> = ({
   onNavigate,
   onOpenCopilot,
+  themeMode,
+  onCycleTheme,
   dualCloud,
   localMesh,
   onOpenQueueMonitor,
@@ -1306,6 +1310,8 @@ export const DashboardView: React.FC<{
           chart={pnlBarData}
           onNavigate={onNavigate}
           onOpenCopilot={onOpenCopilot}
+          themeMode={themeMode}
+          onCycleTheme={onCycleTheme}
         />
       )}
       {/* Clean Executive Header Row */}
