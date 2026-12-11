@@ -226,6 +226,8 @@ test('executive dashboard map markers and financial KPI cards navigate to their 
     }
     const dashboard = page.locator('#main-accounting-viewport .billion-reference-dashboard');
     await expect(dashboard).toBeVisible();
+    await expect(page.locator('#billion-splash')).toBeHidden({ timeout: 15000 });
+    await page.waitForTimeout(650); // allow map-marker entrance and pulse animation to settle
     return dashboard;
   };
 
