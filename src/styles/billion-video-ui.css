@@ -1088,3 +1088,123 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     width: auto !important;
   }
 }
+
+
+/* Data-viz pass: a real proportional ring and grouped monthly columns. */
+.dark .billion-mix-ring {
+  position: relative;
+  isolation: isolate;
+  border: 0 !important;
+  padding: 9px;
+  background-clip: padding-box;
+  box-shadow: 0 0 32px -17px rgba(124,202,235,.78);
+}
+.dark .billion-mix-ring::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: -1;
+  border: 1px solid rgba(204,237,251,.12);
+  border-radius: 50%;
+  background: linear-gradient(145deg,#102b40,#071827);
+  box-shadow: 0 1px 0 rgba(255,255,255,.08) inset;
+}
+.dark .billion-mix-ring span,
+.dark .billion-mix-ring small {
+  position: relative;
+  z-index: 1;
+}
+.dark .billion-mix-legend button {
+  min-height: 25px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(190,224,245,.09);
+}
+.dark .billion-mix-legend button:last-child { border-bottom: 0; }
+.dark .billion-mix-legend .mix-cyan { background:#bcecff; }
+.dark .billion-mix-legend .mix-blue { background:#69b6df; }
+.dark .billion-mix-legend .mix-pale { background:#397b9f; }
+.dark .billion-sales-bars {
+  display: grid !important;
+  grid-template-columns: repeat(12,minmax(0,1fr));
+  align-items: stretch !important;
+  gap: clamp(3px,.55vw,8px) !important;
+  min-height: 105px !important;
+  padding: 12px 4px 5px !important;
+  border-bottom: 1px solid rgba(190,224,245,.13);
+  background: repeating-linear-gradient(to top,transparent 0,transparent 24%,rgba(190,224,245,.07) 25%,transparent 26%);
+}
+.dark .billion-sales-group {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 100%;
+  border-radius: 6px 6px 0 0;
+}
+.dark .billion-sales-group button {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 2px !important;
+  max-width: 9px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 4px 4px 1px 1px !important;
+  opacity: .82;
+  transition: opacity .16s ease,filter .16s ease;
+}
+.dark .billion-sales-group button:hover { opacity:1; filter:brightness(1.2); }
+.dark .billion-sales-group .sales-revenue {
+  background: linear-gradient(180deg,#c8efff,#70bddd) !important;
+}
+.dark .billion-sales-group .sales-cost {
+  background: linear-gradient(180deg,#5b9fc3,#285d7d) !important;
+}
+.dark .billion-sales-group .sales-profit {
+  background: linear-gradient(180deg,#a9d8e9,#4f8eaa) !important;
+}
+.dark .billion-sales-group.is-current button { filter:brightness(1.18); opacity:1; }
+.dark .billion-sales-legend {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:5px 2px 7px;
+  color:#a9bfce;
+  font-size:9px;
+}
+.dark .billion-sales-legend span { display:inline-flex; align-items:center; gap:5px; }
+.dark .billion-sales-legend i { width:7px; height:7px; border-radius:2px; }
+.dark .billion-sales-legend .sales-revenue { background:#bcecff; }
+.dark .billion-sales-legend .sales-cost { background:#397b9f; }
+.dark .billion-sales-legend .sales-profit { background:#78b5d0; }
+.dark .billion-sales-foot { padding-top:2px; }
+.dark .billion-sales-panel { padding-bottom:12px !important; }
+.dark .billion-map-panel::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:1;
+  border-radius:inherit;
+  background:
+    radial-gradient(ellipse at 52% 42%,transparent 28%,rgba(3,14,24,.13) 78%),
+    linear-gradient(90deg,rgba(3,14,24,.12),transparent 36%,rgba(3,14,24,.06));
+}
+.dark .billion-map-panel > * { z-index:2; }
+.dark .billion-map-detail { z-index:5 !important; }
+.dark .billion-map-chip { z-index:4 !important; }
+.dark .billion-map-pin { z-index:4 !important; }
+.dark .billion-map-topline { z-index:5 !important; }
+.dark .billion-map-controls,.dark .billion-map-caption { z-index:5 !important; }
+.dark .billion-map-pin:focus-visible,
+.dark .billion-map-controls button:focus-visible,
+.dark .billion-map-detail button:focus-visible {
+  outline:2px solid #d5f3ff;
+  outline-offset:3px;
+}
+@media (max-width:767px) {
+  .dark .billion-sales-bars { min-height:96px !important; gap:3px !important; }
+  .dark .billion-sales-legend { gap:9px; font-size:8px; }
+  .dark .billion-mix-ring { padding:7px; }
+  .dark .billion-mix-ring::before { inset:7px; }
+}
