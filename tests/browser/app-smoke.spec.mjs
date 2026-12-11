@@ -7,8 +7,9 @@ const viewports = [
 ];
 
 async function restoreMainNavigation(page) {
-  // Reset persisted layout preferences on the real app origin before React initializes.
-  await page.evaluate(() => {
+  // Apply deterministic layout preferences before React initializes on the reload.
+  // An in-page write can race with the mounted app persisting its previous state.
+  await page.addInitScript(() => {
     window.localStorage.setItem('holoo_zen_table_mode_v1', 'false');
     window.localStorage.setItem('apex_sidebar_collapsed_v1', 'false');
   });
