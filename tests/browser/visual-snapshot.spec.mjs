@@ -23,7 +23,7 @@ test('capture Aurela resort dashboard reference view', async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(overview.locator('.aurelia-mobile-content')).toBeVisible();
-  await expect(overview.getByText('Nights booked')).toBeVisible();
+  await expect(overview.getByText('Nights booked', { exact: true })).toBeVisible();
   await expect(overview.getByText('Recent Messages')).toBeVisible();
   await page.screenshot({ path: 'visual-snapshots/dashboard-dark-mobile.png', fullPage: false });
 
