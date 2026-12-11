@@ -79,7 +79,7 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
   }
   const rail = page.getByRole('complementary', { name: 'ناوبری اصلی' });
   await expect(rail).toBeVisible();
-  for (const label of ['دفتر کل', 'حساب‌ها', 'فعالیت', 'تنظیمات']) {
+  for (const label of ['دفتر کل', 'فاکتورها', 'هزینه‌ها', 'جریان نقدی', 'گزارش‌ها']) {
     await expect(rail.getByRole('button', { name: label })).toBeVisible();
   }
   await rail.getByRole('button', { name: 'دفتر کل' }).click();
@@ -251,13 +251,13 @@ test('executive dashboard map markers and financial KPI cards navigate to their 
 
   const checks = [
     { name: 'دفتر کل', selector: '.apex-video-vouchers', scope: '.bro-rail' },
-    { name: 'حساب‌ها', selector: '.apex-video-accounts', scope: '.bro-rail' },
-    { name: 'فعالیت', selector: '.apex-video-audit', scope: '.bro-rail' },
-    { name: 'تنظیمات', selector: '.apex-video-settings', scope: '.bro-rail' },
-    { name: 'اسناد', selector: '.apex-video-vouchers', scope: '.bro-map-tools' },
-    { name: 'انبار', selector: '.apex-video-inventory', scope: '.bro-map-tools' },
+    { name: 'فاکتورها', selector: '.apex-video-invoices', scope: '.bro-rail' },
+    { name: 'هزینه‌ها', selector: '.apex-video-finance-ops', scope: '.bro-rail' },
+    { name: 'جریان نقدی', selector: '.apex-video-treasury', scope: '.bro-rail' },
+    { name: 'گزارش‌ها', selector: '.apex-video-reports', scope: '.bro-rail' },
+    { name: 'Accounts', selector: '.apex-video-accounts', scope: '.bro-map-tools' },
     { name: /مانده نقد و بانک/, selector: '.apex-video-treasury', scope: '.bro-overview' },
-    { name: /اسناد معوق/, selector: '.apex-video-vouchers', scope: '.bro-overview' },
+    { name: /اسناد معوق/, selector: '.apex-video-reports', scope: '.bro-overview' },
     { name: /فروش ماه جاری/, selector: '.apex-video-invoices', scope: '.bro-overview' },
     { name: /مطالبات باز/, selector: '.apex-video-accounts', scope: '.bro-overview' },
   ];
