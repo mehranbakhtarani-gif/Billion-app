@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T15:01:24.535Z",
+  "generatedAt": "2026-12-11T15:28:07.217Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -420,8 +420,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 186654,
-      "sha256": "7d1ba7c96967695481cc85fead7855dc03db77bc29a4434cd73efba7e3e683de"
+      "bytes": 186723,
+      "sha256": "1998dbe40002fb3ae610d6d4636e5e00c0766261ee0f2d5daf469916e639f02d"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -540,8 +540,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 114753,
-      "sha256": "0eede0e61cc7d6392c47e77ce74a9f8857673711b1fc482dc36f66099504d50c"
+      "bytes": 114914,
+      "sha256": "cd38104b42a3dce94550ab542f75dce0c414267dc8be46478014bcd715ba63a3"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -960,13 +960,13 @@
     },
     {
       "path": "src/components/dashboard/BillionResortOverview.css",
-      "bytes": 13851,
-      "sha256": "1914948dbc1f09dc61a8a94824dd6a161ca2c4810e64338313f55c2348e020db"
+      "bytes": 17115,
+      "sha256": "fcea708b2b8c712a735d17115830cf298d3228086a855bc50b8f6779f63cebd6"
     },
     {
       "path": "src/components/dashboard/BillionResortOverview.tsx",
-      "bytes": 10576,
-      "sha256": "f9e76d8594d386b417024724afb2ee7825a36536fcdf767dcefa4f8065c44a52"
+      "bytes": 10937,
+      "sha256": "9b5dc15ae320d75c37107be273e205286c0e54ac7a5f4e34c5aa3481bbe8c508"
     },
     {
       "path": "src/components/dashboard/DashboardCardExpandModal.tsx",
