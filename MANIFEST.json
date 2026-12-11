@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T00:02:33.996Z",
+  "generatedAt": "2026-12-11T00:14:11.335Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 374,
+  "fileCount": 376,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -324,6 +324,11 @@
       "sha256": "bc6c2810024d5dfd6342ab32ab9aa4a528a09a550ec0dfcf4d551474f6a92390"
     },
     {
+      "path": "public/billion-winter-resort.svg",
+      "bytes": 13952,
+      "sha256": "1095849564d172133f13357a6672852ac3fc430df21ab7cdec1090b872b6c892"
+    },
+    {
       "path": "public/favicon.ico",
       "bytes": 682101,
       "sha256": "5c6dcf40a570d8438d8b90dd9e8d80a499e282b7268c15603bed52738733a504"
@@ -400,8 +405,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 185625,
-      "sha256": "369d9ecec0ef49c564c8ce4c74977a221f824d5baa5d4e6340f1df774ed5c07b"
+      "bytes": 185642,
+      "sha256": "052a30650e5ff0fa7429af2e1f44749928e5ee1fe72347398477a84ab942a497"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -1060,8 +1065,8 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 143027,
-      "sha256": "1b6d385eacd83c058c9a7ec869a684fabafbdf550075c724c74f93b01d2e7f39"
+      "bytes": 94617,
+      "sha256": "02c152cf875588c3a0caf8c60a44c282c1169fd7cfe319690b7143c29924a325"
     },
     {
       "path": "src/lib/accountingEngine.ts",
@@ -1410,8 +1415,13 @@
     },
     {
       "path": "src/main.tsx",
-      "bytes": 3811,
-      "sha256": "3f5e47cb9c7632cdd47f024ff3b8a2d136f16f3d72d63604570873db71f3446a"
+      "bytes": 3851,
+      "sha256": "422afba5997cbd7396ba0fadd4ac639e697d14b8d290d54163f02d79f85176eb"
+    },
+    {
+      "path": "src/styles/billion-video-ui.css",
+      "bytes": 16868,
+      "sha256": "678c8747300ae7328847d7b5d8b11bd645f8fb8d222538dfc794bfbf84652a22"
     },
     {
       "path": "src/types/accounting.ts",
