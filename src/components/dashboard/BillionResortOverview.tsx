@@ -1,8 +1,7 @@
 import React from 'react';
 import {
-  Activity, Bell, BookOpen, Boxes, ChartNoAxesColumnIncreasing, CheckCircle2,
-  ChevronLeft, FileText, LayoutDashboard, MessageCircle, Package, Search,
-  Settings2, ShoppingCart, Sun, Moon, Users, Wallet, Wifi, WifiOff
+  Activity, Bell, BookOpen, CheckCircle2, ChevronLeft, LayoutDashboard,
+  MessageCircle, Search, Settings2, Sun, Moon, Wallet, Wifi, WifiOff
 } from 'lucide-react';
 import { formatCompactMoney, toPersianDigits } from '../../lib/format';
 import './BillionResortOverview.css';
