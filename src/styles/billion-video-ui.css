@@ -2544,3 +2544,46 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   background-origin: border-box !important;
   background-attachment: scroll !important;
 }
+
+
+/* Reference layout pass 16: split the aerial map and analytics dock into
+   distinct rows. The previous absolute positioning caused the charts to
+   float over the resort image, unlike the supplied reference. */
+@media (min-width:1101px) {
+  .dark .billion-reference-main {
+    display:grid !important;
+    grid-template-rows:minmax(0,1fr) 184px !important;
+    gap:10px !important;
+    height:100% !important;
+    min-height:0 !important;
+    position:relative !important;
+  }
+  .dark .billion-map-panel {
+    position:relative !important;
+    inset:auto !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    border-radius:18px !important;
+    background-position:center 58% !important;
+  }
+  .dark .billion-reference-bottom {
+    position:relative !important;
+    inset:auto !important;
+    width:100% !important;
+    height:184px !important;
+    grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr) !important;
+    gap:10px !important;
+    pointer-events:auto !important;
+    z-index:2 !important;
+  }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    height:184px !important;
+    min-height:184px !important;
+    padding:12px 14px !important;
+    border-radius:16px !important;
+  }
+  .dark .billion-mix-content { min-height:112px !important; }
+  .dark .billion-mix-ring { width:92px !important;height:92px !important;flex-basis:92px !important; }
+  .dark .billion-sales-bars { height:92px !important;min-height:92px !important;margin-top:3px !important; }
+}
