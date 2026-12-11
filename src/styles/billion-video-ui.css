@@ -3285,3 +3285,134 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     text-overflow: ellipsis !important;
   }
 }
+
+
+/* Reference pass 24 — make the intended reading order real at every breakpoint.
+   Earlier desktop overrides positioned the analytics dock over the map while the
+   final reference pass declared grid rows without restoring grid display. These
+   rules make the map and analytics siblings in normal flow; no React/data logic
+   is changed. */
+@media (min-width: 1101px) {
+  .dark .billion-reference-dashboard {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 344px) !important;
+    align-items: stretch !important;
+    min-width: 0 !important;
+  }
+  .dark .billion-reference-main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(500px, 1fr) 188px !important;
+    gap: 12px !important;
+    position: relative !important;
+    height: auto !important;
+    min-height: 700px !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+  }
+  .dark .billion-map-panel {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 500px !important;
+  }
+  .dark .billion-reference-bottom {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: 188px !important;
+    min-height: 188px !important;
+    grid-template-columns: minmax(220px, .82fr) minmax(0, 1.18fr) !important;
+    gap: 12px !important;
+  }
+  .dark .billion-reference-side {
+    min-height: 700px !important;
+    align-content: stretch !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .dark .billion-reference-dashboard {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    margin-inline: 0 !important;
+    min-width: 0 !important;
+  }
+  .dark .billion-reference-main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(440px, 58svh) auto !important;
+    gap: 10px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .dark .billion-map-panel {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 440px !important;
+  }
+  .dark .billion-reference-bottom {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .dark .billion-reference-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: auto auto !important;
+    height: auto !important;
+  }
+}
+@media (max-width: 767px) {
+  .dark .billion-reference-main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(390px, 54svh) auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .dark .billion-map-panel {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 390px !important;
+  }
+  .dark .billion-reference-bottom {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .dark .billion-reference-side {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .dark .billion-reference-panel,
+  .dark .billion-metric-card,
+  .dark .billion-map-controls button,
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+.dark .billion-reference-dashboard :is(button, [role="tab"]):focus-visible {
+  outline: 2px solid #bcecff !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 4px rgba(105,182,223,.22) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dark .billion-reference-dashboard *,
+  .dark .billion-reference-dashboard *::before,
+  .dark .billion-reference-dashboard *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
