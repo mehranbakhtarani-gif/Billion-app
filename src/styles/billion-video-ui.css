@@ -3782,3 +3782,62 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-map-controls { left: 10px !important; bottom: 12px !important; }
   .dark .apex-video-dashboard-tabs { margin-bottom: 10px !important; }
 }
+
+/* Immersive reference correction — the resort scene is the page canvas, not
+   a map-card decoration. Keep it visible continuously behind the app chrome,
+   global header, dashboard, map and analytics. */
+html.dark,
+html.dark body,
+html.dark #root,
+.dark .apex-video-app-shell,
+.dark .apex-video-app-shell > .flex-1.flex.flex-col,
+.dark .apex-video-app-shell main#main-accounting-viewport {
+  background-color: #071a2a !important;
+  background-image: none !important;
+}
+html.dark body {
+  min-height: 100dvh !important;
+  background:
+    linear-gradient(180deg, rgba(4,16,28,.16) 0%, rgba(4,16,28,.22) 46%, rgba(4,16,28,.34) 100%),
+    url('/Billion-app/billion-winter-resort.svg') center 46% / cover fixed no-repeat,
+    #071a2a !important;
+}
+html.dark body::before {
+  background:
+    radial-gradient(ellipse at 68% 12%, rgba(114,190,224,.08), transparent 38rem),
+    linear-gradient(90deg, rgba(3,14,25,.10), transparent 40%, rgba(3,14,25,.12)) !important;
+}
+.dark .apex-video-app-shell {
+  background: transparent !important;
+  isolation: isolate;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] {
+  background: rgba(5,20,34,.22) !important;
+  border-color: rgba(190,224,245,.22) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.09) inset, 0 14px 36px -26px rgba(0,0,0,.62) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header {
+  background: transparent !important;
+}
+.dark .apex-video-dashboard,
+.dark .apex-video-dashboard-scene {
+  background: transparent !important;
+}
+.dark .billion-map-panel {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+.dark .billion-map-panel::before,
+.dark .billion-map-panel::after {
+  background: transparent !important;
+}
+@media (max-width: 767px) {
+  html.dark body {
+    background-attachment: scroll !important;
+    background-position: center 42% !important;
+  }
+}
+
