@@ -14,10 +14,10 @@ type Props = {
   liquidity: number;
   sales: number;
   receivables: number;
-  inventory: number;
+  payables: number;
   productCount: number;
   voucherCount: number;
-  bankCount: number;
+  accountCount: number;
   pendingCount: number;
   invoiceCount?: number;
   unit: 'IRR' | 'IRT';
@@ -43,10 +43,10 @@ const navItems = [
 export const BillionResortOverview: React.FC<Props> = (p) => {
   const bars = p.chart.slice(-12);
   const max = Math.max(1, ...bars.flatMap((x) => [Number(x.درآمد) || 0, Number(x.هزینه) || 0, Number(x.سود) || 0]));
-  const totalMix = Math.max(1, p.liquidity + p.receivables + p.inventory);
+  const totalMix = Math.max(1, p.liquidity + p.receivables + p.payables);
   const cashShare = Math.round((p.liquidity / totalMix) * 100);
   const receivableShare = Math.round((p.receivables / totalMix) * 100);
-  const inventoryShare = Math.max(0, 100 - cashShare - receivableShare);
+  const payablesShare = Math.max(0, 100 - cashShare - receivableShare);
   const themeIcon = p.themeMode === 'dark' ? <Moon size={15}/> : p.themeMode === 'light' ? <Sun size={15}/> : <BookOpen size={15}/>;
 
   return (
@@ -78,7 +78,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
 
         <section className="bro-scene">
           <div className="bro-scene-meta">
-            <span className="bro-live-count">● نمای زنده مالی · {toPersianDigits(p.bankCount)} حساب فعال</span>
+            <span className="bro-live-count">● نمای زنده مالی · {toPersianDigits(p.accountCount)} حساب فعال</span>
             <span className="bro-balance-state"><CheckCircle2 size={13}/> {p.balanced ? 'تراز مالی متوازن' : 'نیازمند بررسی تراز'}</span>
           </div>
           <div className="bro-map-label bro-label-a"><i/> حساب ۱۰۱ <b>فعال</b></div>
@@ -102,7 +102,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
                 <div className="bro-legend">
                   <span><i className="cyan"/> بانک و صندوق <b>{toPersianDigits(cashShare)}٪</b></span>
                   <span><i className="blue"/> دریافتنی‌ها <b>{toPersianDigits(receivableShare)}٪</b></span>
-                  <span><i className="white"/> موجودی کالا <b>{toPersianDigits(inventoryShare)}٪</b></span>
+                  <span><i className="white"/> پرداختنی‌ها <b>{toPersianDigits(payablesShare)}٪</b></span>
                 </div>
               </div>
             </article>
