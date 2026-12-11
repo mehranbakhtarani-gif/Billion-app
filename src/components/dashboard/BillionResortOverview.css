@@ -27,3 +27,6 @@
   overflow:visible !important;
   padding:0 !important;
 }
+
+/* Portrait reference: keep the resort scene dominant on narrow screens. */
+@media(max-width:600px){.bro-scene-image{min-height:clamp(440px,64dvh,620px)}}
