@@ -882,3 +882,138 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-map-detail-stats b { font-size:9px; }
   .dark .billion-map-detail > button { min-height:28px; padding:0 6px; font-size:8px; }
 }
+
+
+/* Reference composition correction: keep the permanent module rail on the left,
+   preserve RTL content, and remove the old executive dashboard rendered below
+   the new reference layout (its features remain in their dedicated workspaces). */
+.dark .apex-video-app-shell {
+  direction: ltr !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col {
+  direction: rtl !important;
+  min-width: 0;
+}
+.dark .apex-video-sidebar {
+  order: 0 !important;
+  margin: 12px 10px !important;
+  align-self: flex-start;
+  flex: 0 0 76px !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] {
+  direction: rtl !important;
+}
+.dark .apex-video-dashboard {
+  direction: rtl !important;
+}
+.dark .billion-legacy-executive {
+  display: none !important;
+}
+.dark .billion-reference-dashboard {
+  direction: ltr !important;
+}
+.dark .billion-reference-main,
+.dark .billion-reference-side {
+  direction: rtl !important;
+}
+.dark .billion-map-panel {
+  position: relative !important;
+  background-position: center 48% !important;
+}
+.dark .billion-map-topline {
+  position: absolute;
+  top: 18px;
+  inset-inline: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: .01em;
+}
+.dark .billion-map-chip {
+  position: absolute;
+  z-index: 2;
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid rgba(210,238,251,.24);
+  border-radius: 12px;
+  font-size: 10px;
+  box-shadow: 0 10px 24px -16px rgba(0,0,0,.9);
+}
+.dark .billion-map-chip-a { top: 23%; left: 7%; }
+.dark .billion-map-chip-b { top: 43%; left: 12%; }
+.dark .billion-map-chip-c { top: 63%; left: 7%; }
+.dark .billion-map-chip-d { top: 78%; left: 15%; }
+.dark .billion-map-pin {
+  position: absolute;
+  z-index: 3;
+  width: 21px;
+  height: 21px;
+  border: 3px solid rgba(231,248,255,.95);
+  border-radius: 50%;
+  background: #75c9ed;
+  box-shadow: 0 0 0 7px rgba(117,201,237,.18), 0 4px 18px rgba(0,0,0,.5);
+}
+.dark .billion-map-pin.pin-one { left: 34%; top: 30%; }
+.dark .billion-map-pin.pin-two { left: 51%; top: 51%; }
+.dark .billion-map-pin.pin-three { left: 39%; top: 70%; }
+.dark .billion-map-pin.pin-four { left: 69%; top: 35%; }
+.dark .billion-map-controls {
+  position: absolute;
+  z-index: 4;
+  left: 18px;
+  bottom: 18px;
+  display: flex;
+  gap: 7px;
+}
+.dark .billion-map-caption {
+  position: absolute;
+  right: 20px;
+  bottom: 21px;
+  color: rgba(235,248,255,.82);
+  font-size: 10px;
+  text-shadow: 0 2px 10px #061421;
+}
+.dark .billion-map-detail {
+  top: 20% !important;
+  right: 5% !important;
+  width: min(300px, 34%) !important;
+}
+.dark .billion-reference-bottom > .billion-reference-panel {
+  min-height: 184px !important;
+}
+.dark .billion-mix-ring {
+  border-color: rgba(124,202,235,.25);
+  border-top-color: #bcecff;
+  border-right-color: #78c8e9;
+  box-shadow: 0 0 28px -16px rgba(124,202,235,.65);
+}
+.dark .billion-sales-bars {
+  align-items: end;
+  gap: 7px;
+  padding: 12px 6px 4px;
+}
+.dark .billion-sales-bars button {
+  min-width: 8px;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg,rgba(174,229,250,.95),rgba(70,151,190,.48));
+  box-shadow: 0 0 18px -12px rgba(155,226,250,.8);
+}
+.dark .billion-sales-bars button.is-current {
+  background: linear-gradient(180deg,#d9f5ff,#78c8e9);
+}
+@media (max-width: 1100px) {
+  .dark .apex-video-sidebar { display: none !important; }
+  .dark .billion-map-detail { width: min(280px, 43%) !important; }
+}
+@media (max-width: 767px) {
+  .dark .apex-video-app-shell { direction: rtl !important; }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col { direction: rtl !important; }
+  .dark .billion-map-chip-a { top: 24%; left: 3%; }
+  .dark .billion-map-chip-b { top: 43%; left: 4%; }
+  .dark .billion-map-chip-c { top: 62%; left: 3%; }
+  .dark .billion-map-chip-d { top: 79%; left: 5%; }
+  .dark .billion-map-detail { top: 13% !important; right: 3% !important; width: 49% !important; }
+  .dark .billion-map-controls { left: 8px; bottom: 8px; }
+  .dark .billion-map-caption { right: 8px; bottom: 13px; }
+}
