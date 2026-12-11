@@ -24,6 +24,7 @@ type Props = {
   chart: Array<{ month?: string; درآمد?: number; هزینه?: number; سود?: number }>;
   onNavigate: (module: any, intent?: string, subKey?: string) => void;
   onOpenCopilot?: () => void;
+  onOpenSearch?: () => void;
   themeMode: 'dark' | 'light' | 'paper';
   onCycleTheme: () => void;
 };
@@ -54,7 +55,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
           <span className="bro-brand-mark">B</span>
           <span className="bro-brand-copy"><b>Billion.co</b><small>سامانه حسابداری و مدیریت مالی</small></span>
         </div>
-        <button className="bro-search" type="button" onClick={p.onOpenCopilot} aria-label="جستجوی اسناد و حساب‌ها">
+        <button className="bro-search" type="button" onClick={p.onOpenSearch ?? p.onOpenCopilot} aria-label="جستجوی اسناد و حساب‌ها">
           <Search size={16}/><span>جستجوی اسناد، حساب‌ها، اشخاص و کالاها…</span>
         </button>
         <div className="bro-top-actions">
