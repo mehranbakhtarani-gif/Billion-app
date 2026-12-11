@@ -36,7 +36,7 @@ const navItems = [
   { label: 'دفتر کل', icon: BookOpen, module: 'vouchers' },
   { label: 'حساب‌ها', icon: Wallet, module: 'accounts' },
   { label: 'فعالیت', icon: Activity, module: 'audit' },
-  { label: 'پیام‌ها', icon: MessageCircle, module: 'dashboard' },
+  { label: 'پیام‌ها', icon: MessageCircle, module: 'dashboard', workspaceTab: 'intelligence' as const },
   { label: 'تنظیمات', icon: Settings2, module: 'settings' },
 ];
 
@@ -69,8 +69,8 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
 
       <div className="bro-layout">
         <aside className="bro-rail" aria-label="ناوبری اصلی">
-          {navItems.map(({ label, icon: Icon, module }, index) => (
-            <button key={label} type="button" title={label} aria-label={label} onClick={() => index === 4 && p.onOpenIntelligenceTab ? p.onOpenIntelligenceTab() : p.onNavigate(module)} className={index === 0 ? 'active' : ''}>
+          {navItems.map(({ label, icon: Icon, module, workspaceTab }, index) => (
+            <button key={label} type="button" title={label} aria-label={label} onClick={() => workspaceTab && p.onOpenIntelligenceTab ? p.onOpenIntelligenceTab() : p.onNavigate(module)} className={index === 0 ? 'active' : ''}>
               <Icon size={18}/><span>{label}</span>
             </button>
           ))}
