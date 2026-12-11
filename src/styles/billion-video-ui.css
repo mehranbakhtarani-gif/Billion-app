@@ -1950,3 +1950,25 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     justify-content: center !important;
   }
 }
+
+
+/* Reference pass 6 — remove duplicate map chips, preserve the original scene
+   until the extracted-frame asset is re-encoded correctly. */
+@media (min-width: 1101px) {
+  .dark .billion-map-panel {
+    background:
+      linear-gradient(180deg,rgba(4,18,31,.08),rgba(4,18,31,.06) 48%,rgba(4,18,31,.28)),
+      url('/Billion-app/billion-winter-resort.svg') center 46% / cover no-repeat !important;
+  }
+  .dark .billion-map-chip { display: none !important; }
+  .dark .billion-map-pin.pin-one { top: 24% !important; left: 62% !important; right:auto !important; }
+  .dark .billion-map-pin.pin-two { top: 39% !important; left: 12% !important; right:auto !important; }
+  .dark .billion-map-pin.pin-three { top: 55% !important; left: 30% !important; right:auto !important; }
+  .dark .billion-map-pin.pin-four { top: 70% !important; left: 42% !important; right:auto !important; }
+  .dark .billion-map-controls {
+    top: 38% !important;
+    right: 12px !important;
+    left:auto !important;
+    bottom:auto !important;
+  }
+}
