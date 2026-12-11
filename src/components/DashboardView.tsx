@@ -211,6 +211,7 @@ const widgetDropAnimation: DropAnimation = {
 export const DashboardView: React.FC<{
   onNavigate: (mod: ActiveModule, intent?: string, subKey?: string) => void;
   onOpenCopilot?: () => void;
+  onOpenSearch?: () => void;
   themeMode: 'dark' | 'light' | 'paper';
   onCycleTheme: () => void;
   dualCloud?: DualCloudSyncController;
@@ -222,6 +223,7 @@ export const DashboardView: React.FC<{
 }> = ({
   onNavigate,
   onOpenCopilot,
+  onOpenSearch,
   themeMode,
   onCycleTheme,
   dualCloud,
@@ -1300,16 +1302,18 @@ export const DashboardView: React.FC<{
         liquidity={liquidity}
         sales={incomeStatement.netSales}
         receivables={totalReceivables}
-        inventory={totalInventoryValue}
+        payables={balanceSheet.totalLiabilities}
         productCount={products.length}
         voucherCount={vouchers.length}
          invoiceCount={invoices.length}
-        bankCount={bankBalancesData.length}
+        accountCount={accounts.length}
         pendingCount={pendingCheques.length}
         unit={unit}
         chart={pnlBarData}
         onNavigate={onNavigate}
         onOpenCopilot={onOpenCopilot}
+        onOpenSearch={onOpenSearch}
+        onOpenIntelligenceTab={() => setActiveWorkspaceTab('intelligence')}
         themeMode={themeMode}
         onCycleTheme={onCycleTheme}
       />
