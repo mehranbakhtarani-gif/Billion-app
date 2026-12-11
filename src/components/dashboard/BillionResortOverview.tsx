@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Activity, Bell, BedDouble, CalendarDays, Camera, ChevronDown, ChevronRight,
-  CloudSnow, Gauge, MapPin, MessageCircle, Search, Snowflake, Thermometer,
+  Bell, Camera, ChevronDown, ChevronRight, CloudSnow, Gauge, MapPin, Search, Snowflake, Thermometer,
   Wifi, Wind, ArrowUpRight, CircleDot
 } from 'lucide-react';
 import './BillionResortOverview.css';
