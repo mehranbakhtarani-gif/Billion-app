@@ -1055,19 +1055,19 @@ export default function App() {
           <button
             type="button"
             onClick={() => navigate('dashboard')}
-            title="داشبورد Holo Accounting"
+            title="داشبورد Billion"
             className="flex items-center gap-3 min-w-0 text-right cursor-pointer"
           >
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-base shadow-lg shadow-indigo-500/30 shrink-0">
-              هـ
+              B
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <div className="text-sm font-extrabold tracking-tight text-[#0F172A] dark:text-white truncate">
-                  Holo Accounting
+                  Billion.co
                 </div>
                 <div className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400 tabular-nums font-code">
-                  Billion.co · سال مالی {toPersianDigits(profile.fiscalYear)}
+                  مدیریت مالی و انبارداری · سال مالی {toPersianDigits(profile.fiscalYear)}
                 </div>
               </div>
             )}
