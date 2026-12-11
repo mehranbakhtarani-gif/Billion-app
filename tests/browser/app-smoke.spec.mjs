@@ -6,6 +6,15 @@ const viewports = [
   { name: 'desktop', width: 1440, height: 900 },
 ];
 
+async function restoreMainNavigation(page) {
+  // Reset persisted layout preferences on the real app origin before React initializes.
+  await page.evaluate(() => {
+    window.localStorage.setItem('holoo_zen_table_mode_v1', 'false');
+    window.localStorage.setItem('apex_sidebar_collapsed_v1', 'false');
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+}
+
 test('application boots without uncaught errors or horizontal overflow', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -92,11 +101,11 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
 
 test('core accounting and inventory workspaces open from navigation', async ({ page, browserName }) => {
   test.setTimeout(120000); // all engines navigate every workspace; Chromium alone records heavy full-page visual baselines
-  await page.addInitScript(() => window.localStorage.removeItem('holoo_zen_table_mode_v1'));
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await restoreMainNavigation(page);
   const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
   if (await meshSetup.isVisible().catch(() => false)) {
     await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
@@ -170,6 +179,7 @@ test('invoice composer and inventory editor controls open, update locally and cl
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await restoreMainNavigation(page);
   const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
   if (await meshSetup.isVisible().catch(() => false)) {
     await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
