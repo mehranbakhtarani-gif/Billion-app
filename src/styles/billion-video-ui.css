@@ -2049,3 +2049,38 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     min-height: 570px !important;
   }
 }
+
+
+/* Reference pass 10 — keep dashboard workspace navigation accessible and
+   interactive, but compress it into a slim utility strip instead of a second
+   full-height toolbar. */
+@media (min-width: 1101px) {
+  .dark .apex-video-dashboard-tabs {
+    display: block !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    margin: 0 6px 0 !important;
+    padding: 0 4px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display: flex !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 5px !important;
+    overflow: visible !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    min-height: 25px !important;
+    height: 25px !important;
+    padding: 0 9px !important;
+    border-radius: 9px !important;
+    font-size: 9px !important;
+  }
+}
