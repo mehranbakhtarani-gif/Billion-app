@@ -4007,3 +4007,46 @@ html.dark body::before {
   .dark .billion-reference-side > .billion-financial-summary { display:none !important; }
 }
 
+
+
+/* Final scene-layer correction: the app viewport must not paint an opaque
+   navy rectangle over the shared full-screen reference background. */
+html.dark,
+html.dark body,
+html.dark #root,
+html.dark #root > *,
+.dark .apex-video-app-shell,
+.dark .apex-video-app-shell > .flex-1.flex.flex-col,
+.dark .apex-video-app-shell main#main-accounting-viewport {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html.dark body {
+  background-color:#071a2a !important;
+  background-image:
+    linear-gradient(180deg,rgba(4,16,28,.12),rgba(4,16,28,.20) 48%,rgba(4,16,28,.36)),
+    url('/Billion-app/billion-winter-resort.svg') !important;
+  background-position:center, center 46% !important;
+  background-size:cover, cover !important;
+  background-repeat:no-repeat !important;
+  background-attachment:fixed !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col,
+.dark .apex-video-app-shell main#main-accounting-viewport,
+.dark .apex-video-dashboard,
+.dark .apex-video-dashboard-scene {
+  background:transparent !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] {
+  background:rgba(5,20,34,.16) !important;
+  backdrop-filter:blur(16px) saturate(130%) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(130%) !important;
+}
+.dark .billion-map-panel {
+  background:
+    linear-gradient(180deg,rgba(4,17,29,.04),rgba(4,17,29,.02) 52%,rgba(4,17,29,.30)),
+    url('/Billion-app/billion-winter-resort.svg') center 46% / cover no-repeat !important;
+}
+@media (max-width:767px) {
+  html.dark body { background-attachment:scroll !important; }
+}
