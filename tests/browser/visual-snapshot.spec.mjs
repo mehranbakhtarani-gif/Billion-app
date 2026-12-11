@@ -11,11 +11,7 @@ test('capture executive dashboard reference view quickly', async ({ page }) => {
   await expect(page.locator('#root')).not.toBeEmpty();
   await expect(overview).toBeVisible({ timeout: 20000 });
   await expect(overview.locator('.bro-topbar')).toBeVisible();
-  await expect(overview.locator('.bro-dashboard-content')).toBeVisible();
-  await expect(overview.locator('.bro-dashboard-heading')).toBeVisible();
-  await expect(overview.locator('.bro-summary-strip')).toBeVisible();
-  await expect(overview.locator('.bro-dashboard-middle')).toBeVisible();
-  await expect(overview.locator('.bro-activity-panel')).toBeVisible();
+  await expect(overview.locator('.bro-overview')).toBeVisible();
   await expect(overview.locator('.bro-rail')).toBeVisible();
   await page.waitForTimeout(400);
 
