@@ -2012,3 +2012,40 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     right: auto !important;
   }
 }
+
+
+/* Reference pass 9 — remove the extra workspace strip from the desktop
+   composition and align the utility header as a three-zone reference bar. */
+@media (min-width: 1101px) {
+  .dark .apex-video-dashboard-tabs {
+    display: none !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header {
+    display: grid !important;
+    grid-template-columns: minmax(180px,1fr) minmax(250px,340px) auto !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+    gap: 18px !important;
+    direction: ltr !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header > div:first-of-type {
+    justify-self: start !important;
+    width: auto !important;
+    max-width: 290px !important;
+    direction: ltr !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header > button[data-tour="global-search"] {
+    justify-self: center !important;
+    width: 100% !important;
+    max-width: 340px !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header > div:last-of-type {
+    justify-self: end !important;
+    direction: rtl !important;
+  }
+  .dark .billion-reference-dashboard {
+    margin-top: 8px !important;
+    height: min(840px,calc(100vh - 112px)) !important;
+    min-height: 570px !important;
+  }
+}
