@@ -1456,7 +1456,7 @@ export const DashboardView: React.FC<{
           )}
 
           {/* Period-over-Period Comparison Overlay Toggle + Drag-and-Drop Personalization Toggle (Executive Tab) */}
-          {activeWorkspaceTab === 'executive' && (
+          {false && (
             <>
               <button
                 type="button"
@@ -1510,7 +1510,7 @@ export const DashboardView: React.FC<{
         </div>
       </nav>
 
-      {activeWorkspaceTab === 'executive' && (
+      {false && (
         <section className="billion-reference-dashboard" aria-label="داشبورد مالی Billion">
           <div className="billion-reference-main">
             <section className="billion-map-panel" aria-label="نمای زنده مالی">
@@ -1673,7 +1673,7 @@ export const DashboardView: React.FC<{
         </section>
       )}
       {/* TAB 1: EXECUTIVE FOCUS VIEW (Glassmorphic Bento Grid with Smart 120fps Staggered Entrance & Balance Glow) */}
-      {activeWorkspaceTab === 'executive' && (
+      {false && (
         <motion.div
           key="dashboard-executive-bento-root"
           variants={bentoMotionVariants.container}
