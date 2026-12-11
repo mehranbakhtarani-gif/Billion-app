@@ -1,0 +1,436 @@
+/* Billion video-reference UI system.
+   Visual layer only. Existing React views, handlers, schemas and accounting services remain the source of truth. */
+:root {
+  --billion-night: #061421;
+  --billion-glass: rgba(7, 23, 38, .78);
+  --billion-glass-raised: rgba(10, 30, 48, .88);
+  --billion-line: rgba(190, 224, 245, .2);
+  --billion-ice: #bcecff;
+  --billion-blue: #79c9ec;
+  --billion-muted: #a9bfce;
+}
+html.dark {
+  --apex-canvas: #061421;
+  --apex-surface: #0b1c2b;
+  --apex-surface-subtle: #10283a;
+  --apex-border: rgba(190,224,245,.18);
+  --apex-ink: #edf7fc;
+  --apex-ink-muted: #a9bfce;
+  --apex-primary: #83d2f3;
+  --apex-treasury: #83d2f3;
+  --apex-analytics: #83d2f3;
+}
+html.dark body {
+  min-height: 100%;
+  color: #edf7fc;
+  background:
+    linear-gradient(180deg, rgba(4,16,28,.62), rgba(4,16,28,.84)),
+    url('/Billion-app/billion-winter-resort.svg') center 46% / cover fixed no-repeat,
+    #061421 !important;
+}
+html.dark body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 68% 12%, rgba(114,190,224,.15), transparent 38rem),
+    linear-gradient(90deg, rgba(3,14,25,.22), transparent 40%, rgba(3,14,25,.28));
+}
+html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
+.dark .apex-video-app-shell {
+  isolation: isolate;
+  background: transparent !important;
+  color: #edf7fc !important;
+}
+
+/* Floating icon rail — the permanent navigation anchor from the video. */
+.dark .apex-video-sidebar {
+  width: 76px !important;
+  min-width: 76px !important;
+  max-width: 76px !important;
+  margin: 12px 10px !important;
+  height: calc(100dvh - 24px) !important;
+  border: 1px solid rgba(190,224,245,.22) !important;
+  border-radius: 26px !important;
+  background: linear-gradient(180deg, rgba(8,27,44,.94), rgba(4,17,30,.94)) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.1) inset, 0 22px 60px -34px rgba(0,0,0,.96) !important;
+  backdrop-filter: blur(26px) saturate(135%);
+  -webkit-backdrop-filter: blur(26px) saturate(135%);
+}
+.dark .apex-video-sidebar > div:first-of-type {
+  min-height: 70px;
+  border-color: rgba(190,224,245,.12) !important;
+}
+.dark .apex-video-sidebar nav {
+  padding: 10px 8px !important;
+}
+.dark .apex-video-sidebar nav button {
+  width: 48px;
+  min-height: 48px;
+  margin-inline: auto;
+  border-radius: 15px !important;
+  color: #a9c2d2 !important;
+}
+.dark .apex-video-sidebar nav button[aria-current="page"],
+.dark .apex-video-sidebar nav button[data-active="true"] {
+  color: #eaf8ff !important;
+  background: rgba(124,202,235,.2) !important;
+  border: 1px solid rgba(178,226,248,.24);
+  box-shadow: 0 1px 0 rgba(255,255,255,.1) inset, 0 8px 22px -14px rgba(109,203,243,.7);
+}
+.dark .apex-video-sidebar nav button:hover {
+  color: #f3fbff !important;
+  background: rgba(124,202,235,.13) !important;
+}
+.dark .apex-video-sidebar-flyout {
+  border: 1px solid var(--billion-line) !important;
+  border-radius: 18px !important;
+  background: rgba(5,20,34,.97) !important;
+  box-shadow: 0 24px 60px -28px rgba(0,0,0,.95) !important;
+  backdrop-filter: blur(24px);
+}
+
+/* One compact utility header; the persistent left rail replaces duplicate tab/breadcrumb rows. */
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] {
+  margin: 10px 16px 0 !important;
+  border: 1px solid rgba(190,224,245,.2) !important;
+  border-radius: 22px !important;
+  background: rgba(5,20,34,.76) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 16px 42px -28px rgba(0,0,0,.94) !important;
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header {
+  min-height: 60px !important;
+  height: 60px !important;
+  padding-inline: 20px !important;
+  border: 0 !important;
+  border-radius: 22px !important;
+  background: transparent !important;
+}
+.dark .apex-video-app-shell [aria-label="تب‌های باز فضای کاری"],
+.dark .apex-video-app-shell [data-tour="breadcrumb-bar"] {
+  display: none !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] h1 {
+  color: #f2f9fd !important;
+  font-size: 15px !important;
+  font-weight: 650;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] button {
+  border-radius: 999px;
+}
+.dark .apex-video-app-shell main#main-accounting-viewport {
+  width: 100% !important;
+  max-width: none !important;
+  padding: 14px 16px 30px !important;
+  background: transparent !important;
+  scrollbar-color: rgba(130,197,225,.35) transparent;
+}
+
+/* Reusable glass language for every accounting, inventory and reporting workspace. */
+.dark #main-accounting-viewport .apex-module-enter {
+  width: 100%;
+  max-width: 100%;
+  color: #edf7fc;
+}
+.dark #main-accounting-viewport .apex-module-enter :is(section,article,aside,div)[class*="rounded-2xl"][class*="border"] {
+  border-color: rgba(190,224,245,.19) !important;
+  background-color: rgba(7,23,38,.78);
+  box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 18px 44px -32px rgba(0,0,0,.9);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+.dark #main-accounting-viewport .apex-module-enter :is(h1,h2,h3) {
+  color: #f0f8fc;
+  letter-spacing: -.025em;
+}
+.dark #main-accounting-viewport .apex-module-enter :is(p,label,.text-slate-500,.dark\\:text-slate-400) {
+  color: #a9bfce;
+}
+.dark #main-accounting-viewport .apex-module-enter :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  color: #eff8fd !important;
+  background: rgba(3,15,27,.82) !important;
+  border-color: rgba(190,224,245,.22) !important;
+  border-radius: 13px !important;
+  color-scheme: dark;
+}
+.dark #main-accounting-viewport .apex-module-enter :is(input,select,textarea):focus {
+  outline: 0;
+  border-color: rgba(151,221,248,.75) !important;
+  box-shadow: 0 0 0 3px rgba(121,201,236,.14);
+}
+.dark #main-accounting-viewport .apex-module-enter table thead tr {
+  color: #e4f4fc !important;
+  background: rgba(12,35,53,.96) !important;
+}
+.dark #main-accounting-viewport .apex-module-enter table tbody tr {
+  border-color: rgba(190,224,245,.12) !important;
+}
+.dark #main-accounting-viewport .apex-module-enter table tbody tr:hover {
+  background: rgba(121,201,236,.08) !important;
+}
+.dark #main-accounting-viewport .apex-module-enter :is(button,a,[role="button"]):focus-visible {
+  outline: 2px solid rgba(164,226,249,.9);
+  outline-offset: 3px;
+}
+.dark #main-accounting-viewport .apex-module-enter :is(.bg-indigo-600,.bg-indigo-500) {
+  background: linear-gradient(135deg,#a8e7ff,#6ab8dc) !important;
+  color: #082438 !important;
+}
+.dark #main-accounting-viewport .apex-module-enter :is(.text-indigo-600,.text-indigo-500,.text-indigo-400) {
+  color: #a8e7ff !important;
+}
+.dark #main-accounting-viewport .apex-module-enter :is(.border-indigo-500,.border-indigo-600) {
+  border-color: rgba(151,221,248,.58) !important;
+}
+
+/* Dashboard composition follows the reference: scene, floating navigation, metric rail and lower charts. */
+.dark .apex-video-dashboard {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: none !important;
+  min-height: calc(100dvh - 6.5rem);
+  padding: 12px 14px 24px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible;
+  background: transparent !important;
+  color: #edf7fc;
+}
+.dark .apex-video-dashboard::before { content: none !important; }
+.dark .apex-video-dashboard-header {
+  min-height: 56px !important;
+  padding: 0 6px 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.dark .apex-video-dashboard-header h1 {
+  color: #f4fbff !important;
+  font-size: clamp(20px,1.8vw,28px) !important;
+  font-weight: 650;
+  letter-spacing: -.045em;
+}
+.dark .apex-video-dashboard-header :is(p,span) { color: #b5cbd9; }
+.dark .apex-video-dashboard-header button {
+  border-radius: 999px !important;
+  border-color: rgba(190,224,245,.2) !important;
+  background: rgba(5,20,34,.72) !important;
+  backdrop-filter: blur(18px);
+}
+.dark .apex-video-dashboard-tabs {
+  position: absolute !important;
+  z-index: 20;
+  top: 96px;
+  left: 10px;
+  width: 154px;
+  max-width: 154px;
+  margin: 0 !important;
+  padding: 9px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch;
+  gap: 8px;
+  border: 1px solid rgba(190,224,245,.2) !important;
+  border-radius: 22px !important;
+  background: rgba(4,18,31,.78) !important;
+  box-shadow: 0 20px 54px -30px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.08) inset;
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+}
+.dark .apex-video-dashboard-tabs > div:first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch;
+  gap: 5px;
+}
+.dark .apex-video-dashboard-tabs [role="tab"] {
+  width: 100%;
+  min-height: 43px !important;
+  padding: 0 12px !important;
+  justify-content: flex-start !important;
+  border-radius: 13px !important;
+  color: #b8cbd8 !important;
+  font-size: 11px !important;
+  white-space: normal !important;
+  text-align: right;
+}
+.dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] {
+  color: #f1fbff !important;
+  background: linear-gradient(110deg,rgba(132,207,238,.28),rgba(70,139,174,.12)) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.1) inset;
+}
+.dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] > div { display:none !important; }
+.dark .apex-video-dashboard-tabs > div:last-child {
+  display: flex !important;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(190,224,245,.14);
+}
+.dark .apex-video-dashboard-tabs > div:last-child button {
+  min-height: 34px;
+  border-radius: 12px;
+  background: rgba(123,195,225,.1);
+  border-color: rgba(190,224,245,.16);
+}
+.dark .billion-reference-dashboard {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) minmax(310px,360px) !important;
+  gap: 16px !important;
+  align-items: stretch;
+  margin-left: 170px !important;
+  direction: ltr;
+}
+.dark .billion-reference-main,.dark .billion-reference-side { min-width:0; direction:rtl; }
+.dark .billion-reference-main {
+  display: grid !important;
+  grid-template-rows: minmax(480px,1fr) 210px !important;
+  gap: 16px !important;
+}
+.dark .billion-map-panel {
+  min-height: 480px !important;
+  border: 1px solid rgba(196,228,246,.35) !important;
+  border-radius: 25px !important;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg,rgba(4,18,31,.1),rgba(4,18,31,.2) 46%,rgba(4,18,31,.72)),
+    url('/Billion-app/billion-winter-resort.svg') center 46% / cover no-repeat !important;
+  box-shadow: 0 26px 68px -38px rgba(0,0,0,.94), 0 1px 0 rgba(255,255,255,.12) inset;
+}
+.dark .billion-map-topline { color:#e7f7ff; text-shadow:0 2px 12px #061421; }
+.dark .billion-map-chip,.dark .billion-map-controls button {
+  border-color:rgba(199,231,248,.28);
+  background:rgba(5,20,34,.78);
+  color:#eff9ff;
+  backdrop-filter:blur(16px);
+}
+.dark .billion-map-chip.is-selected {
+  background:#bcecff;
+  color:#082438;
+  border-color:#d8f4ff;
+}
+.dark .billion-reference-panel {
+  border:1px solid rgba(190,224,245,.2) !important;
+  border-radius:21px !important;
+  background:rgba(5,20,34,.82) !important;
+  box-shadow:0 20px 50px -32px rgba(0,0,0,.95),0 1px 0 rgba(255,255,255,.08) inset;
+  backdrop-filter:blur(22px) saturate(135%);
+}
+.dark .billion-reference-bottom {
+  display:grid;
+  grid-template-columns:minmax(230px,.82fr) minmax(0,1.18fr);
+  gap:14px;
+}
+.dark .billion-reference-bottom > .billion-reference-panel { min-height:195px; padding:17px 18px; }
+.dark .billion-reference-side {
+  display:grid !important;
+  grid-template-rows:auto auto minmax(200px,1fr) !important;
+  gap:14px !important;
+}
+.dark .billion-financial-summary { padding:18px !important; }
+.dark .billion-financial-summary > h2 { font-size:19px; margin-bottom:13px; }
+.dark .billion-metric-card {
+  min-height:142px !important;
+  padding:13px !important;
+  border:1px solid rgba(190,224,245,.24) !important;
+  border-radius:17px !important;
+  background:linear-gradient(145deg,rgba(22,48,68,.88),rgba(5,20,34,.92)) !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.08) inset;
+}
+.dark .billion-metric-card span { color:#b6cbd9; }
+.dark .billion-metric-card strong { color:#f3fbff; }
+.dark .billion-metric-card small { color:#a8e7ff; }
+.dark .billion-panel-heading h2 { color:#f2f9fd; }
+.dark .billion-panel-heading p,.dark .billion-activity-row small { color:#a9bfce; }
+.dark .billion-mix-ring { border-color:#83d2f3; }
+.dark .billion-mix-legend b,.dark .billion-panel-link,.dark .billion-panel-count { color:#a8e7ff; }
+.dark .billion-sales-bars button { background:#d8edf8; }
+.dark .billion-sales-bars button.is-current,.dark .billion-sales-bars button:hover { background:#83d2f3; }
+.dark .billion-pending-progress { background:rgba(190,224,245,.16); }
+.dark .billion-pending-progress span { background:#83d2f3; }
+
+/* All modules share the same framing on narrow screens; no data panels are hidden. */
+@media (max-width: 1100px) {
+  .dark .billion-reference-dashboard {
+    grid-template-columns:minmax(0,1fr) minmax(280px,330px) !important;
+    margin-left: 145px !important;
+  }
+  .dark .apex-video-dashboard-tabs { width:130px; max-width:130px; }
+  .dark .billion-reference-main { grid-template-rows:minmax(390px,1fr) auto !important; }
+  .dark .billion-reference-bottom { grid-template-columns:1fr; }
+}
+@media (max-width: 767px) {
+  .dark .apex-video-sidebar { display:none !important; }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] {
+    margin:8px 8px 0 !important;
+    border-radius:18px !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header {
+    min-height:54px !important;
+    height:54px !important;
+    padding-inline:12px !important;
+  }
+  .dark .apex-video-app-shell main#main-accounting-viewport { padding:10px 8px 24px !important; }
+  .dark .apex-video-dashboard { min-height:0; padding:8px 2px 18px !important; }
+  .dark .apex-video-dashboard-header { min-height:0 !important; padding:4px 4px 12px !important; }
+  .dark .apex-video-dashboard-header h1 { font-size:20px !important; }
+  .dark .apex-video-dashboard-tabs {
+    position:relative !important;
+    inset:auto !important;
+    width:100% !important;
+    max-width:none !important;
+    margin:0 0 12px !important;
+    padding:7px !important;
+    flex-direction:column !important;
+    border-radius:17px !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:4px !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    min-height:40px !important;
+    padding:6px 8px !important;
+    font-size:10px !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:last-child {
+    flex-direction:row !important;
+    flex-wrap:wrap;
+    justify-content:flex-start;
+  }
+  .dark .billion-reference-dashboard {
+    display:flex !important;
+    flex-direction:column;
+    gap:12px !important;
+    margin:0 !important;
+  }
+  .dark .billion-reference-main { display:grid !important; grid-template-rows:360px auto !important; gap:12px !important; }
+  .dark .billion-map-panel { min-height:360px !important; border-radius:20px !important; }
+  .dark .billion-reference-bottom { grid-template-columns:1fr !important; gap:10px !important; }
+  .dark .billion-reference-bottom > .billion-reference-panel { min-height:175px; padding:15px !important; }
+  .dark .billion-reference-side { grid-template-rows:auto auto auto !important; gap:10px !important; }
+  .dark .billion-financial-summary { padding:15px !important; }
+  .dark .billion-metric-grid { gap:8px !important; }
+  .dark .billion-metric-card { min-height:132px !important; }
+  .dark #main-accounting-viewport .apex-module-enter { overflow-wrap:anywhere; }
+  .dark #main-accounting-viewport .apex-module-enter .overflow-x-auto { max-width:100%; overscroll-behavior-inline:contain; }
+}
+@media (max-width: 380px) {
+  .dark .billion-metric-card { min-height:120px !important; }
+  .dark .billion-metric-card strong { font-size:18px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dark #main-accounting-viewport * {
+    scroll-behavior:auto !important;
+    transition-duration:.01ms !important;
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+  }
+}
