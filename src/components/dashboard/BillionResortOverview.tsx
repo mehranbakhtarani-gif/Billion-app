@@ -25,6 +25,7 @@ type Props = {
   onNavigate: (module: any, intent?: string, subKey?: string) => void;
   onOpenCopilot?: () => void;
   onOpenSearch?: () => void;
+  onOpenIntelligenceTab?: () => void;
   themeMode: 'dark' | 'light' | 'paper';
   onCycleTheme: () => void;
 };
@@ -69,7 +70,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
       <div className="bro-layout">
         <aside className="bro-rail" aria-label="ناوبری اصلی">
           {navItems.map(({ label, icon: Icon, module }, index) => (
-            <button key={label} type="button" title={label} aria-label={label} onClick={() => p.onNavigate(module)} className={index === 0 ? 'active' : ''}>
+            <button key={label} type="button" title={label} aria-label={label} onClick={() => index === 4 && p.onOpenIntelligenceTab ? p.onOpenIntelligenceTab() : p.onNavigate(module)} className={index === 0 ? 'active' : ''}>
               <Icon size={18}/><span>{label}</span>
             </button>
           ))}
