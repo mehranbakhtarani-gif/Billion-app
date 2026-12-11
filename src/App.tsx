@@ -1565,7 +1565,7 @@ export default function App() {
               <Menu className="w-5 h-5" />
             </button>
             <h1 className="text-sm sm:text-[15px] font-bold text-[#0F172A] dark:text-white tracking-tight truncate">
-              {breadcrumbText}
+              Billion.co
             </h1>
           </div>
 
