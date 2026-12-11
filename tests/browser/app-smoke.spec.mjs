@@ -309,3 +309,46 @@ test('Billion workspace quick navigation opens all five core workspaces', async 
   expect(pageErrors, 'core workspace quick navigation must not cause uncaught browser errors').toEqual([]);
 });
 
+test('core workspaces expose their primary accounting actions without mutating records', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
+  if (await meshSetup.isVisible().catch(() => false)) {
+    await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
+    await expect(meshSetup).toBeHidden();
+  }
+
+  const main = page.locator('#main-accounting-viewport');
+  const nav = page.getByRole('navigation', { name: 'Billion workspace navigation' });
+  const go = async (label, selector) => {
+    await nav.getByRole('button', { name: label, exact: true }).click();
+    await expect(main.locator(selector)).toBeVisible();
+    return main.locator(selector);
+  };
+
+  const ledger = await go('Ledger', '.apex-video-vouchers');
+  await ledger.getByRole('button', { name: 'ثبت سند جدید' }).click();
+  const voucherForm = ledger.locator('form.apex-video-entry-form');
+  await expect(voucherForm).toBeVisible();
+  await voucherForm.getByRole('button', { name: 'بستن فرم سند' }).click();
+  await expect(voucherForm).toBeHidden();
+
+  const expenses = await go('Expenses', '.apex-video-finance-ops');
+  await expect(expenses.getByRole('button', { name: 'افزودن به تنخواه' })).toBeVisible();
+
+  const treasury = await go('Cash Flow', '.apex-video-treasury');
+  await treasury.getByRole('button', { name: 'ثبت چک صیادی جدید' }).click();
+  const chequeForm = treasury.locator('form.apex-video-entry-form');
+  await expect(chequeForm).toBeVisible();
+  await chequeForm.locator('button').first().click();
+  await expect(chequeForm).toBeHidden();
+
+  const reports = await go('Reports', '.apex-video-reports');
+  await reports.getByRole('button', { name: 'مقایسه ماه‌به‌ماه' }).click();
+  await expect(reports.getByText(/مقایسه ماه‌به‌ماه/).first()).toBeVisible();
+
+  expect(pageErrors, 'primary accounting actions must not cause uncaught browser errors').toEqual([]);
+});
+
