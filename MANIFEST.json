@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T14:08:29.645Z",
+  "generatedAt": "2026-12-11T14:12:30.857Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -420,8 +420,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 186347,
-      "sha256": "9a88564bc34d2fa474d5a709fe4b2049ff05ce83f20d1743a86ba9a4df44abfd"
+      "bytes": 186654,
+      "sha256": "7d1ba7c96967695481cc85fead7855dc03db77bc29a4434cd73efba7e3e683de"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -540,8 +540,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 114684,
-      "sha256": "a5c3896eb7152bdeb3397306264c7759f155c3697fe39b6cd9b2e894635f8682"
+      "bytes": 114852,
+      "sha256": "8fa0116e718c7cbe7a7664a162e1c3042d18ee9e57d73c93249035e5c5e9bae8"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -960,13 +960,13 @@
     },
     {
       "path": "src/components/dashboard/BillionResortOverview.css",
-      "bytes": 14571,
-      "sha256": "3c8543f61098746d614f36b260faac87f719f14b03643df2b27f3aa77d7f9dc6"
+      "bytes": 22959,
+      "sha256": "ca4a83b24680d8c89648bd841247440b3897c98793bf19c31a1f5f1042d3ae10"
     },
     {
       "path": "src/components/dashboard/BillionResortOverview.tsx",
-      "bytes": 8919,
-      "sha256": "3e1570a88238cce8466564a4a23a57dd352b2d6469b0dacdcd8c9dbed24e9818"
+      "bytes": 9526,
+      "sha256": "516d0504fc8d52aab5382fe5de6e1d862dfcee68364a8f6820df7a67a778a159"
     },
     {
       "path": "src/components/dashboard/DashboardCardExpandModal.tsx",
@@ -1695,8 +1695,8 @@
     },
     {
       "path": "tests/browser/visual-snapshot.spec.mjs",
-      "bytes": 1209,
-      "sha256": "012cb6a4e4dd5eb0b61d8af1c5aafad5999beb8baec98804cb1f975b463ec4fa"
+      "bytes": 1856,
+      "sha256": "d455dda9d28338bbc602fea8bd282f29cafd736ac6ec7947fd9540336e9e869b"
     },
     {
       "path": "tests/cloudflare-worker-accounting.test.ts",
