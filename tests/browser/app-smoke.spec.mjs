@@ -213,32 +213,38 @@ test('invoice composer and inventory editor controls open, update locally and cl
 
 
 test('executive dashboard map markers and financial KPI cards navigate to their source workspaces', async ({ page }) => {
+  test.setTimeout(90000);
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
-  if (await meshSetup.isVisible().catch(() => false)) {
-    await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
-    await expect(meshSetup).toBeHidden();
+  const openDashboard = async () => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
+    if (await meshSetup.isVisible().catch(() => false)) {
+      await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
+      await expect(meshSetup).toBeHidden();
+    }
+    const dashboard = page.locator('#main-accounting-viewport .billion-reference-dashboard');
+    await expect(dashboard).toBeVisible();
+    return dashboard;
+  };
+
+  const checks = [
+    { name: 'رفتن به دفتر کل', selector: '.apex-video-accounts' },
+    { name: 'رفتن به خزانه', selector: '.apex-video-treasury' },
+    { name: 'رفتن به اسناد حسابداری', selector: '.apex-video-vouchers' },
+    { name: 'رفتن به انبار', selector: '.apex-video-inventory' },
+    { name: /مانده نقد و بانک/, selector: '.apex-video-treasury' },
+    { name: /اسناد معوق و نزدیک/, selector: '.apex-video-treasury' },
+    { name: /فروش خالص دوره/, selector: '.apex-video-invoices' },
+    { name: /ارزش موجودی انبار/, selector: '.apex-video-inventory' },
+  ];
+
+  for (const check of checks) {
+    const dashboard = await openDashboard();
+    await dashboard.getByRole('button', { name: check.name }).click();
+    await expect(page.locator('#main-accounting-viewport').locator(check.selector)).toBeVisible();
   }
-
-  const main = page.locator('#main-accounting-viewport');
-  const dashboard = main.locator('.billion-reference-dashboard');
-  await expect(dashboard).toBeVisible();
-
-  await dashboard.getByRole('button', { name: 'رفتن به دفتر کل' }).click();
-  await expect(main.locator('.apex-video-accounts')).toBeVisible();
-
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const secondMeshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
-  if (await secondMeshSetup.isVisible().catch(() => false)) {
-    await secondMeshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
-    await expect(secondMeshSetup).toBeHidden();
-  }
-  const refreshedDashboard = page.locator('#main-accounting-viewport .billion-reference-dashboard');
-  await refreshedDashboard.getByRole('button', { name: /مانده نقد و بانک/ }).click();
-  await expect(page.locator('#main-accounting-viewport .apex-video-treasury')).toBeVisible();
 
   expect(pageErrors, 'dashboard map and KPI navigation must not cause uncaught browser errors').toEqual([]);
 });
