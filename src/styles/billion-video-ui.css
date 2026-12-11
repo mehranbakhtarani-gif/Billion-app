@@ -434,3 +434,13 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     animation-iteration-count:1 !important;
   }
 }
+
+
+/* RTL shell placement: keep the icon rail on the left edge, as in the reference. */
+.dark .apex-video-app-shell { flex-direction: row-reverse; }
+.dark .apex-video-sidebar-flyout {
+  left: 100% !important;
+  right: auto !important;
+  margin-left: .5rem !important;
+  margin-right: 0 !important;
+}
