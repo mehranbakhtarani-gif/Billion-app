@@ -3040,3 +3040,53 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     min-height: 430px !important;
   }
 }
+
+
+/* Reference pass 21 — prevent the mobile account-mix legend from collapsing.
+   The compact ring was reduced on phones, but the grid retained its desktop
+   116px first track; this left labels squeezed into a few vertical characters. */
+@media (max-width: 767px) {
+  .dark .billion-mix-content {
+    grid-template-columns: 68px minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  .dark .billion-mix-legend {
+    min-width: 0 !important;
+    gap: 5px !important;
+  }
+  .dark .billion-mix-legend button {
+    display: flex !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    gap: 4px !important;
+    justify-content: flex-start !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    font-size: 8px !important;
+    line-height: 1.25 !important;
+  }
+  .dark .billion-mix-legend button b {
+    min-width: 0 !important;
+    margin-inline-start: auto !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 7px !important;
+  }
+}
+@media (max-width: 420px) {
+  .dark .billion-mix-content {
+    grid-template-columns: 56px minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+  .dark .billion-mix-ring {
+    width: 54px !important;
+    height: 54px !important;
+    flex-basis: 54px !important;
+    border-width: 6px !important;
+  }
+  .dark .billion-mix-ring span { font-size: 15px !important; }
+  .dark .billion-mix-ring small { font-size: 7px !important; }
+  .dark .billion-mix-legend button { font-size: 7px !important; }
+  .dark .billion-mix-legend button b { font-size: 6.5px !important; }
+}
