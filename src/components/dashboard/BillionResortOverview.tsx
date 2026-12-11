@@ -127,11 +127,6 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
         <section className="bro-scene">
           <aside className="bro-rail" aria-label="ناوبری اصلی">
             {navItems.map(({ label, fa, icon: Icon, module, intent }, index) => <button key={label} type="button" title={label} aria-label={fa} className={index === 0 ? 'active' : ''} onClick={() => p.onNavigate(module, intent)}><Icon size={18}/><span>{label}</span></button>)}
-            <div className="bro-sr-only" aria-label="دسترسی‌های قدیمی داشبورد">
-              <button type="button" aria-label="حساب‌ها" onClick={() => p.onNavigate('accounts')}>حساب‌ها</button>
-              <button type="button" aria-label="فعالیت" onClick={() => p.onNavigate('audit')}>فعالیت</button>
-              <button type="button" aria-label="تنظیمات" onClick={() => p.onNavigate('settings')}>تنظیمات</button>
-            </div>
           </aside>
           <div className="bro-map">
             <div className="bro-map-marker bro-marker-operating"><span>Operating · {money(p.liquidity * 0.65, p.unit)}</span><i/></div>
@@ -139,7 +134,7 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
             <div className="bro-map-marker bro-marker-payables"><span>Payables · {money(p.payables, p.unit)}</span><i/></div>
             <div className="bro-map-marker bro-marker-sync"><span>Bank feed · {p.online ? 'Synced' : 'Offline'}</span><i/></div>
             <div className="bro-map-marker bro-marker-receivables"><span>Receivables · {money(p.receivables, p.unit)}</span><i/></div>
-            <div className="bro-map-tools"><span><Activity size={13}/> {toPersianDigits(p.accountCount)} active accounts</span><button type="button" onClick={() => p.onNavigate('treasury')}>Cash Flow <ChevronDown size={13}/></button><button type="button" onClick={() => p.onNavigate('accounts')}>Accounts <ChevronDown size={13}/></button><button type="button" onClick={() => p.onNavigate('reports')}>Tax & Reports <ChevronDown size={13}/></button><button className="bro-sr-only" type="button" aria-label="اسناد" onClick={() => p.onNavigate('vouchers')}>اسناد</button><button className="bro-sr-only" type="button" aria-label="انبار" onClick={() => p.onNavigate('inventory')}>انبار</button></div>
+            <div className="bro-map-tools"><span><Activity size={13}/> {toPersianDigits(p.accountCount)} active accounts</span><button type="button" onClick={() => p.onNavigate('treasury')}>Cash Flow <ChevronDown size={13}/></button><button type="button" onClick={() => p.onNavigate('accounts')}>Accounts <ChevronDown size={13}/></button><button type="button" onClick={() => p.onNavigate('reports')}>Tax & Reports <ChevronDown size={13}/></button></div>
             <section className="bro-receivables-card">
               <div className="bro-card-heading"><div><span className="bro-eyebrow">ACCOUNTS RECEIVABLE</span><h2>Accounts Receivable</h2><p>{toPersianDigits(p.invoiceCount ?? 0)} invoices · {toPersianDigits(p.pendingCount)} pending items</p></div><button type="button" aria-label="Open receivables"><MoreHorizontal size={18}/></button></div>
               <div className="bro-receivables-total"><b>{money(p.receivables, p.unit)}</b><span><ArrowUpLeft size={14}/> {p.balanced ? 'Balanced' : 'Review required'}</span></div>
@@ -170,9 +165,9 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
           <div className="bro-overview-title"><div><span className="bro-eyebrow">WORKSPACE · {toPersianDigits(p.fiscalYear)}</span><h1>Financial Overview</h1></div><button type="button" onClick={() => p.onNavigate('reports')} aria-label="Open financial reports"><ArrowUpLeft size={17}/></button></div>
           <div className="bro-kpi-grid">
             <button type="button" className="bro-kpi bro-kpi-cash" aria-label="مانده نقد و بانک" onClick={() => p.onNavigate('treasury')}><span className="bro-kpi-label">Cash & bank <Landmark size={16}/></span><b>{money(p.liquidity, p.unit)}</b><small><i/> Liquid balance</small><div className="bro-kpi-spark spark-cash"/></button>
-            <button type="button" className="bro-kpi bro-kpi-invoices bro-kpi-sales" onClick={() => p.onNavigate('invoices')}><span className="bro-kpi-label">Open invoices <ReceiptText size={16}/></span><b>{toPersianDigits(p.invoiceCount ?? 0)}</b><small>{toPersianDigits(p.pendingCount)} pending</small><div className="bro-kpi-bars"><i/><i/><i/><i/><i/><i/><i/></div></button>
-            <button type="button" className="bro-kpi bro-kpi-profit" onClick={() => p.onNavigate('reports')}><span className="bro-kpi-label">Net sales <ChartNoAxesCombined size={16}/></span><b>{money(p.sales, p.unit)}</b><small>{p.balanced ? 'Ledger balanced' : 'Review ledger'}</small><div className="bro-kpi-spark spark-sales"/></button>
-            <button type="button" className="bro-kpi bro-kpi-margin" onClick={() => p.onNavigate('accounts')}><span className="bro-kpi-label">Receivables <Wallet size={16}/></span><b>{money(p.receivables, p.unit)}</b><small>{toPersianDigits(p.accountCount)} active accounts</small><div className="bro-kpi-gauge"><i/></div></button>
+            <button type="button" className="bro-kpi bro-kpi-invoices bro-kpi-sales" aria-label="فروش ماه جاری" onClick={() => p.onNavigate('invoices')}><span className="bro-kpi-label">Open invoices <ReceiptText size={16}/></span><b>{toPersianDigits(p.invoiceCount ?? 0)}</b><small>{toPersianDigits(p.pendingCount)} pending</small><div className="bro-kpi-bars"><i/><i/><i/><i/><i/><i/><i/></div></button>
+            <button type="button" className="bro-kpi bro-kpi-profit" aria-label="اسناد معوق" onClick={() => p.onNavigate('reports')}><span className="bro-kpi-label">Net sales <ChartNoAxesCombined size={16}/></span><b>{money(p.sales, p.unit)}</b><small>{p.balanced ? 'Ledger balanced' : 'Review ledger'}</small><div className="bro-kpi-spark spark-sales"/></button>
+            <button type="button" className="bro-kpi bro-kpi-margin" aria-label="مطالبات باز" onClick={() => p.onNavigate('accounts')}><span className="bro-kpi-label">Receivables <Wallet size={16}/></span><b>{money(p.receivables, p.unit)}</b><small>{toPersianDigits(p.accountCount)} active accounts</small><div className="bro-kpi-gauge"><i/></div></button>
           </div>
           <div className="bro-sr-only" aria-label="میانبرهای مالی">
             <button type="button" aria-label="اسناد معوق" onClick={() => p.onNavigate('vouchers')}>اسناد معوق</button>
