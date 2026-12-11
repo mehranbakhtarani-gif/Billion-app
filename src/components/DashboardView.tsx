@@ -212,6 +212,7 @@ export const DashboardView: React.FC<{
   onNavigate: (mod: ActiveModule, intent?: string, subKey?: string) => void;
   onOpenCopilot?: () => void;
   onOpenSearch?: () => void;
+  onOpenIntelligenceTab?: () => void;
   themeMode: 'dark' | 'light' | 'paper';
   onCycleTheme: () => void;
   dualCloud?: DualCloudSyncController;
@@ -1313,6 +1314,7 @@ export const DashboardView: React.FC<{
         onNavigate={onNavigate}
         onOpenCopilot={onOpenCopilot}
         onOpenSearch={onOpenSearch}
+        onOpenIntelligenceTab={() => setActiveWorkspaceTab('intelligence')}
         themeMode={themeMode}
         onCycleTheme={onCycleTheme}
       />
