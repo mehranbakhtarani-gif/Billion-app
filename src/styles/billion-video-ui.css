@@ -2344,3 +2344,107 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
 @media (max-width:767px) {
   .dark .billion-sales-panel.is-empty .billion-sales-bars { height:100px !important; min-height:100px !important; }
 }
+
+
+/* Reference pass 15 — interaction and motion language: restrained spring-like
+   feedback, layered frost glass, and staggered dashboard entrance. */
+.dark {
+  --billion-motion-fast: 150ms;
+  --billion-motion-base: 220ms;
+  --billion-motion-slow: 420ms;
+  --billion-ease-out: cubic-bezier(.16,1,.3,1);
+  --billion-ease-standard: cubic-bezier(.2,.75,.25,1);
+}
+@keyframes billion-glass-in {
+  from { opacity: 0; transform: translate3d(0,12px,0) scale(.985); filter: blur(5px); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); }
+}
+@keyframes billion-soft-glow {
+  0%,100% { box-shadow: 0 0 0 0 rgba(131,210,243,0); }
+  50% { box-shadow: 0 0 0 5px rgba(131,210,243,.08); }
+}
+.dark .billion-reference-panel,
+.dark .billion-map-panel,
+.dark .billion-metric-card,
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass],
+.dark .apex-video-sidebar {
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(145%);
+  transition: background-color var(--billion-motion-base) var(--billion-ease-standard),
+              border-color var(--billion-motion-base) var(--billion-ease-standard),
+              box-shadow var(--billion-motion-base) var(--billion-ease-standard),
+              transform var(--billion-motion-base) var(--billion-ease-out);
+}
+@media (min-width:768px) {
+  .dark .billion-reference-main > *,
+  .dark .billion-reference-side > *,
+  .dark .billion-reference-bottom > * {
+    animation: billion-glass-in 560ms var(--billion-ease-out) both;
+  }
+  .dark .billion-reference-main > :nth-child(2) { animation-delay: 70ms; }
+  .dark .billion-reference-side > :nth-child(2) { animation-delay: 90ms; }
+  .dark .billion-reference-side > :nth-child(3) { animation-delay: 150ms; }
+  .dark .billion-reference-bottom > :nth-child(2) { animation-delay: 100ms; }
+}
+.dark .billion-reference-panel:hover,
+.dark .billion-metric-card:hover {
+  border-color: rgba(190,232,252,.34) !important;
+  box-shadow: 0 2px 0 rgba(255,255,255,.09) inset,
+              0 24px 58px -34px rgba(0,0,0,.96),
+              0 0 26px -20px rgba(131,210,243,.35) !important;
+}
+.dark .billion-metric-card { transition: transform 220ms var(--billion-ease-out), box-shadow 220ms ease, border-color 220ms ease !important; }
+.dark .billion-metric-card:hover { transform: translateY(-3px); }
+.dark .apex-video-app-shell button,
+.dark .apex-video-app-shell [role="button"],
+.dark .apex-video-app-shell [role="tab"],
+.dark .billion-map-controls button {
+  transition: color 160ms ease, background-color 180ms ease, border-color 180ms ease,
+              box-shadow 180ms ease, transform 180ms var(--billion-ease-out), filter 180ms ease;
+}
+.dark .apex-video-app-shell button:active,
+.dark .apex-video-app-shell [role="button"]:active,
+.dark .apex-video-app-shell [role="tab"]:active,
+.dark .billion-map-controls button:active {
+  transform: scale(.965);
+  filter: brightness(1.12);
+}
+.dark .apex-video-app-shell button:focus-visible,
+.dark .apex-video-app-shell [role="button"]:focus-visible,
+.dark .apex-video-app-shell [role="tab"]:focus-visible {
+  outline: 2px solid rgba(157,228,255,.85) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(131,210,243,.12);
+}
+.dark .billion-map-pin {
+  transition: transform 220ms var(--billion-ease-out), box-shadow 220ms ease, background-color 220ms ease;
+  animation: billion-soft-glow 3.8s ease-in-out infinite;
+}
+.dark .billion-map-pin:hover,
+.dark .billion-map-pin:focus-visible {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 9px rgba(116,204,241,.2), 0 8px 24px rgba(0,0,0,.48) !important;
+}
+.dark .billion-map-controls button:hover,
+.dark .apex-video-dashboard-tabs [role="tab"]:hover {
+  border-color: rgba(190,232,252,.42) !important;
+  background-color: rgba(28,66,91,.82) !important;
+  color: #f5fcff !important;
+}
+.dark .apex-video-dashboard-tabs [role="tab"][aria-selected="true"] {
+  box-shadow: 0 1px 0 rgba(255,255,255,.13) inset, 0 0 18px rgba(131,210,243,.12) !important;
+}
+.dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header button:hover {
+  background: rgba(126,195,225,.16) !important;
+  border-color: rgba(190,232,252,.34) !important;
+}
+.dark .billion-pending-progress span { transition: width 650ms var(--billion-ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .dark .billion-reference-main > *,
+  .dark .billion-reference-side > *,
+  .dark .billion-reference-bottom > *,
+  .dark .billion-map-pin { animation: none !important; }
+  .dark .apex-video-app-shell *,
+  .dark .billion-reference-panel,
+  .dark .billion-metric-card { transition-duration: .01ms !important; }
+}
