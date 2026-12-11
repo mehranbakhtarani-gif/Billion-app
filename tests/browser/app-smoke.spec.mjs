@@ -174,7 +174,6 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
 });
 
 test('invoice composer and inventory editor controls open, update locally and close safely', async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.removeItem('holoo_zen_table_mode_v1'));
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
