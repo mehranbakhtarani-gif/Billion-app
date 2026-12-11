@@ -1,6 +1,12 @@
 name: Fast dashboard visual snapshots
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/browser/visual-snapshot.spec.mjs'
+      - '.github/workflows/dashboard-visual-snapshot.yml'
   workflow_dispatch:
 
 permissions:
