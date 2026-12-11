@@ -1497,3 +1497,47 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr) !important;
   }
 }
+
+
+/* Location markers now use the compact labelled callouts seen in the reference. */
+@media (min-width:1101px) {
+  .dark .billion-map-pin {
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+    gap:7px !important;
+    width:auto !important;
+    height:29px !important;
+    min-height:29px !important;
+    max-width:210px !important;
+    padding:0 10px !important;
+    border:1px solid rgba(201,234,250,.2) !important;
+    border-radius:999px !important;
+    background:rgba(4,19,32,.88) !important;
+    color:#eff9ff !important;
+    font-size:10px !important;
+    font-weight:650 !important;
+    white-space:nowrap !important;
+    direction:rtl !important;
+    box-shadow:0 8px 24px -13px rgba(0,0,0,.92),0 1px 0 rgba(255,255,255,.08) inset !important;
+    backdrop-filter:blur(14px) !important;
+  }
+  .dark .billion-map-pin i {
+    display:block !important;
+    width:7px !important;
+    height:7px !important;
+    flex:0 0 7px !important;
+    border-radius:50% !important;
+    background:#9de4ff !important;
+    box-shadow:0 0 0 3px rgba(132,211,243,.17),0 0 12px rgba(132,211,243,.8) !important;
+  }
+  .dark .billion-map-pin.pin-one { top:24% !important; left:37% !important; }
+  .dark .billion-map-pin.pin-two { top:39% !important; left:15% !important; }
+  .dark .billion-map-pin.pin-three { top:55% !important; left:4% !important; }
+  .dark .billion-map-pin.pin-four { top:70% !important; left:37% !important; }
+  .dark .billion-map-pin:hover {
+    transform:translateY(-2px) !important;
+    border-color:rgba(188,236,255,.7) !important;
+    background:rgba(9,39,59,.96) !important;
+  }
+}
