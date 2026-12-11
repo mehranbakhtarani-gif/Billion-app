@@ -2302,3 +2302,45 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-sales-group { gap:2px; }
   .dark .billion-sales-legend { gap:9px; }
 }
+
+
+/* Empty chart state: keep the panel intentional when no financial periods exist. */
+.dark .billion-sales-panel.is-empty .billion-sales-bars {
+  display:grid !important;
+  grid-template-columns:1fr !important;
+  place-items:center !important;
+  height:108px !important;
+  min-height:108px !important;
+  padding:10px 12px !important;
+  border:1px solid rgba(164,210,234,.12);
+  border-radius:12px;
+  background:
+    repeating-linear-gradient(to top,transparent 0,transparent 24%,rgba(185,221,240,.065) 25%,transparent 26%),
+    rgba(4,20,34,.24) !important;
+}
+.dark .billion-sales-panel.is-empty .billion-sales-bars::before { display:none !important; }
+.dark .billion-sales-panel.is-empty .billion-sales-empty {
+  display:block !important;
+  width:min(100%,360px);
+  max-width:360px;
+  margin:0 auto !important;
+  padding:12px 18px !important;
+  color:#d1e5f1 !important;
+  border:1px dashed rgba(160,211,238,.34) !important;
+  background:rgba(10,36,54,.78) !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.16);
+}
+.dark .billion-sales-panel.is-empty .billion-sales-months,
+.dark .billion-sales-panel.is-empty .billion-sales-legend { display:none !important; }
+.dark .billion-sales-panel.is-empty .billion-sales-foot {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:8px;
+  padding-top:7px;
+  border-top:1px solid rgba(165,207,229,.12);
+}
+@media (max-width:767px) {
+  .dark .billion-sales-panel.is-empty .billion-sales-bars { height:100px !important; min-height:100px !important; }
+}
