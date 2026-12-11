@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T13:51:24.474Z",
+  "generatedAt": "2026-12-11T14:03:36.598Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 380,
+  "fileCount": 382,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -540,8 +540,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 113887,
-      "sha256": "503770e9c9227b00940c6275d0798a3170aeaf44ed1eb587bff4ee1253abb4ec"
+      "bytes": 114684,
+      "sha256": "a5c3896eb7152bdeb3397306264c7759f155c3697fe39b6cd9b2e894635f8682"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -957,6 +957,16 @@
       "path": "src/components/dashboard/BentoSummaryCards.tsx",
       "bytes": 19817,
       "sha256": "a3373b93ebcc041b1d5f204fe23919733cad229fb75889ab3ed41ff4ad7b2d75"
+    },
+    {
+      "path": "src/components/dashboard/BillionResortOverview.css",
+      "bytes": 14415,
+      "sha256": "15ad6f761daa98e917ded0d66a85f236dcfa71bd96e19b4ca4110e4fb6190844"
+    },
+    {
+      "path": "src/components/dashboard/BillionResortOverview.tsx",
+      "bytes": 8919,
+      "sha256": "3e1570a88238cce8466564a4a23a57dd352b2d6469b0dacdcd8c9dbed24e9818"
     },
     {
       "path": "src/components/dashboard/DashboardCardExpandModal.tsx",
