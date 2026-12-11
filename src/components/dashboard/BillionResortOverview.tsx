@@ -32,12 +32,12 @@ type Props = {
 
 const money = (value: number, unit: 'IRR' | 'IRT') => formatCompactMoney(value, unit);
 const navItems = [
-  { label: 'داشبورد', icon: LayoutDashboard, module: 'dashboard' },
-  { label: 'دفتر کل', icon: BookOpen, module: 'vouchers' },
-  { label: 'حساب‌ها', icon: Wallet, module: 'accounts' },
-  { label: 'فعالیت', icon: Activity, module: 'audit' },
+  { label: 'داشبورد', icon: LayoutDashboard, module: 'dashboard', workspaceTab: undefined },
+  { label: 'دفتر کل', icon: BookOpen, module: 'vouchers', workspaceTab: undefined },
+  { label: 'حساب‌ها', icon: Wallet, module: 'accounts', workspaceTab: undefined },
+  { label: 'فعالیت', icon: Activity, module: 'audit', workspaceTab: undefined },
   { label: 'پیام‌ها', icon: MessageCircle, module: 'dashboard', workspaceTab: 'intelligence' as const },
-  { label: 'تنظیمات', icon: Settings2, module: 'settings' },
+  { label: 'تنظیمات', icon: Settings2, module: 'settings', workspaceTab: undefined },
 ];
 
 export const BillionResortOverview: React.FC<Props> = (p) => {
