@@ -1563,23 +1563,27 @@ export const DashboardView: React.FC<{
                   <div><h2>روند فروش و خرید</h2><p>گردش مالی دوره‌های ثبت‌شده</p></div>
                   <button type="button" onClick={() => onNavigate('reports')}>گزارش کامل ←</button>
                 </div>
-                <div className="billion-sales-bars" dir="ltr">
-                  {pnlBarData.slice(-12).map((point, index) => {
-                    const revenue = Math.max(0, Number(point.درآمد) || 0);
-                    const cost = Math.max(0, Number(point.هزینه) || 0);
-                    const profit = Math.max(0, Number(point.سود) || 0);
-                    const maxValue = Math.max(1, ...pnlBarData.flatMap((item) => [
+                <div className={`billion-sales-bars${pnlBarData.some((point) => [point.درآمد, point.هزینه, point.سود].some((value) => Number(value) > 0)) ? '' : ' is-empty'}`} dir="ltr">
+                  {(() => {
+                    const points = pnlBarData.slice(-12);
+                    const maxValue = Math.max(0, ...pnlBarData.flatMap((item) => [
                       Number(item.درآمد) || 0, Number(item.هزینه) || 0, Number(item.سود) || 0,
                     ]));
-                    const current = index === pnlBarData.slice(-12).length - 1;
-                    return (
-                      <div className={`billion-sales-group${current ? ' is-current' : ''}`} key={`${point.month ?? index}-${index}`} title={String(point.month ?? index + 1)}>
-                        <button type="button" aria-label={`درآمد ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${Math.max(4, (revenue / maxValue) * 100)}%`}} className="sales-revenue" />
-                        <button type="button" aria-label={`هزینه ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${Math.max(4, (cost / maxValue) * 100)}%`}} className="sales-cost" />
-                        <button type="button" aria-label={`سود ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${Math.max(4, (profit / maxValue) * 100)}%`}} className="sales-profit" />
-                      </div>
-                    );
-                  })}
+                    if (maxValue <= 0) return <p className="billion-sales-empty" dir="rtl">پس از ثبت فروش یا خرید، نمودار دوره‌ای اینجا نمایش داده می‌شود.</p>;
+                    return points.map((point, index) => {
+                      const revenue = Math.max(0, Number(point.درآمد) || 0);
+                      const cost = Math.max(0, Number(point.هزینه) || 0);
+                      const profit = Math.max(0, Number(point.سود) || 0);
+                      const current = index === points.length - 1;
+                      return (
+                        <div className={`billion-sales-group${current ? ' is-current' : ''}`} key={`${point.month ?? index}-${index}`} title={String(point.month ?? index + 1)}>
+                          <button type="button" aria-label={`درآمد ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${(revenue / maxValue) * 100}%`}} className="sales-revenue" />
+                          <button type="button" aria-label={`هزینه ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${(cost / maxValue) * 100}%`}} className="sales-cost" />
+                          <button type="button" aria-label={`سود ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${(profit / maxValue) * 100}%`}} className="sales-profit" />
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
                 <div className="billion-sales-months" dir="ltr">
                   {pnlBarData.slice(-12).map((point, index) => (
