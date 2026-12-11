@@ -1535,11 +1535,26 @@ export const DashboardView: React.FC<{
                   <span className="billion-panel-count">{toPersianDigits(bankBalancesData.length)} حساب</span>
                 </div>
                 <div className="billion-mix-content">
-                  <div className="billion-mix-ring"><span>{toPersianDigits(bankBalancesData.length)}</span><small>حساب</small></div>
+                  <div
+                    className="billion-mix-ring"
+                    style={{
+                      background: (() => {
+                        const cash = Math.max(0, liquidity);
+                        const receivables = Math.max(0, totalReceivables);
+                        const stock = Math.max(0, totalInventoryValue);
+                        const total = Math.max(1, cash + receivables + stock);
+                        const cashEnd = (cash / total) * 100;
+                        const receivableEnd = cashEnd + (receivables / total) * 100;
+                        return `conic-gradient(#bcecff 0% ${cashEnd}%, #69b6df ${cashEnd}% ${receivableEnd}%, #397b9f ${receivableEnd}% 100%)`;
+                      })(),
+                    }}
+                    role="img"
+                    aria-label="ترکیب نسبی نقدینگی، مطالبات و موجودی انبار"
+                  ><span>{toPersianDigits(bankBalancesData.length)}</span><small>حساب بانکی</small></div>
                   <div className="billion-mix-legend">
                     <button type="button" onClick={() => onNavigate('treasury')}><i className="mix-cyan" /> بانک و صندوق <b>{formatCompactMoney(liquidity, unit)}</b></button>
                     <button type="button" onClick={() => onNavigate('invoices')}><i className="mix-blue" /> مطالبات <b>{formatCompactMoney(totalReceivables, unit)}</b></button>
-                    <button type="button" onClick={() => onNavigate('vouchers')}><i className="mix-pale" /> اسناد حسابداری <b>{toPersianDigits(vouchers.length)}</b></button>
+                    <button type="button" onClick={() => onNavigate('inventory')}><i className="mix-pale" /> موجودی انبار <b>{formatCompactMoney(totalInventoryValue, unit)}</b></button>
                   </div>
                 </div>
               </div>
@@ -1550,10 +1565,24 @@ export const DashboardView: React.FC<{
                 </div>
                 <div className="billion-sales-bars" dir="ltr">
                   {pnlBarData.slice(-12).map((point, index) => {
-                    const value = Number(point.درآمد) || 0;
-                    const maxValue = Math.max(1, ...pnlBarData.map((item) => Number(item.درآمد) || 0));
-                    return <button type="button" key={index} title={String(point.month ?? index + 1)} onClick={() => onNavigate('reports')} style={{height: `${Math.max(7, (value / maxValue) * 100)}%`}} className={index === pnlBarData.slice(-12).length - 1 ? 'is-current' : ''} />;
+                    const revenue = Math.max(0, Number(point.درآمد) || 0);
+                    const cost = Math.max(0, Number(point.هزینه) || 0);
+                    const profit = Math.max(0, Number(point.سود) || 0);
+                    const maxValue = Math.max(1, ...pnlBarData.flatMap((item) => [
+                      Number(item.درآمد) || 0, Number(item.هزینه) || 0, Number(item.سود) || 0,
+                    ]));
+                    const current = index === pnlBarData.slice(-12).length - 1;
+                    return (
+                      <div className={`billion-sales-group${current ? ' is-current' : ''}`} key={`${point.month ?? index}-${index}`} title={String(point.month ?? index + 1)}>
+                        <button type="button" aria-label={`درآمد ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${Math.max(4, (revenue / maxValue) * 100)}%`}} className="sales-revenue" />
+                        <button type="button" aria-label={`هزینه ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${Math.max(4, (cost / maxValue) * 100)}%`}} className="sales-cost" />
+                        <button type="button" aria-label={`سود ${point.month ?? ''}`} onClick={() => onNavigate('reports')} style={{height: `${Math.max(4, (profit / maxValue) * 100)}%`}} className="sales-profit" />
+                      </div>
+                    );
                   })}
+                </div>
+                <div className="billion-sales-legend" aria-label="راهنمای نمودار">
+                  <span><i className="sales-revenue" /> درآمد</span><span><i className="sales-cost" /> هزینه</span><span><i className="sales-profit" /> سود</span>
                 </div>
                 <div className="billion-sales-foot"><span>۱۲ دوره اخیر</span><strong>{formatCompactMoney(incomeStatement.netSales, unit)} فروش خالص</strong></div>
               </div>
