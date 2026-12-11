@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  Bell, Camera, ChevronDown, ChevronRight, CloudSnow, Gauge, MapPin, Search, Snowflake, Thermometer,
-  Wifi, Wind, ArrowUpRight, CircleDot
+  Activity, Bell, BookOpen, CheckCircle2, ChevronLeft, LayoutDashboard,
+  MessageCircle, Search, Settings2, Sun, Moon, Wallet, Wifi, WifiOff
 } from 'lucide-react';
+import { formatCompactMoney, toPersianDigits } from '../../lib/format';
 import './BillionResortOverview.css';
 
 type Props = {
@@ -29,94 +30,135 @@ type Props = {
   onCycleTheme: () => void;
 };
 
-const mapPins = [
-  { id: '05', label: 'Igloo 05', status: 'Asleep', x: '16%', y: '51%' },
-  { id: '04', label: 'Igloo 04', status: 'Asleep', x: '7%', y: '70%' },
-  { id: '03', label: 'Igloo 03', status: 'Asleep', x: '40%', y: '30%' },
-  { id: '07', label: 'Igloo 07', status: 'Clear sky', x: '54%', y: '79%', active: true },
+const money = (value: number, unit: 'IRR' | 'IRT') => formatCompactMoney(value, unit);
+const navItems = [
+  { label: 'داشبورد', icon: LayoutDashboard, module: 'dashboard', workspaceTab: undefined },
+  { label: 'دفتر کل', icon: BookOpen, module: 'vouchers', workspaceTab: undefined },
+  { label: 'حساب‌ها', icon: Wallet, module: 'accounts', workspaceTab: undefined },
+  { label: 'فعالیت', icon: Activity, module: 'audit', workspaceTab: undefined },
+  { label: 'پیام‌ها', icon: MessageCircle, module: 'dashboard', workspaceTab: 'intelligence' as const },
+  { label: 'تنظیمات', icon: Settings2, module: 'settings', workspaceTab: undefined },
 ];
 
 export const BillionResortOverview: React.FC<Props> = (p) => {
-  const [activeTool, setActiveTool] = useState('Sky view');
-  const [selectedIgloo, setSelectedIgloo] = useState('07');
-  const [showNotifications, setShowNotifications] = useState(false);
+  const bars = p.chart.slice(-12);
+  const max = Math.max(1, ...bars.flatMap((x) => [Number(x.درآمد) || 0, Number(x.هزینه) || 0, Number(x.سود) || 0]));
+  const totalMix = Math.max(1, p.liquidity + p.receivables + p.payables);
+  const cashShare = Math.round((p.liquidity / totalMix) * 100);
+  const receivableShare = Math.round((p.receivables / totalMix) * 100);
+  const payablesShare = Math.max(0, 100 - cashShare - receivableShare);
+  const themeIcon = p.themeMode === 'dark' ? <Moon size={15}/> : p.themeMode === 'light' ? <Sun size={15}/> : <BookOpen size={15}/>;
 
   return (
-    <main className="billion-resort-overview aurelia-dashboard" dir="ltr">
-      <header className="aurelia-topbar">
-        <div className="aurelia-brand"><span className="aurelia-brand-mark">A</span><div><b>Aurela.</b><small>IGLOO RESORT OS</small></div></div>
-        <button className="aurelia-search" type="button" onClick={p.onOpenSearch ?? p.onOpenCopilot}>
-          <Search size={17}/><span>Search igloos, guests, bookings...</span>
-        </button>
-        <div className="aurelia-top-actions">
-          <span className={p.online ? 'aurelia-online' : 'aurelia-offline'}><i/> {p.online ? 'Live sync' : 'Offline'}</span>
-          <button type="button" className="aurelia-notification" aria-label="Notifications" onClick={() => setShowNotifications(!showNotifications)}><Bell size={18}/><i/></button>
-          <button type="button" className="aurelia-profile" onClick={() => p.onNavigate('settings')}><span>AB</span><b>Anna Berg</b><ChevronDown size={14}/></button>
+    <main className="billion-resort-overview" dir="rtl">
+      <header className="bro-topbar">
+        <div className="bro-brand">
+          <span className="bro-brand-mark">B</span>
+          <span className="bro-brand-copy"><b>Billion.co</b><small>سامانه حسابداری و مدیریت مالی</small></span>
         </div>
-        {showNotifications && <div className="aurelia-notice"><b>Resort updates</b><span>Igloo 07 · Aurora wake-up is in progress.</span></div>}
+        <button className="bro-search" type="button" onClick={p.onOpenSearch ?? p.onOpenCopilot} aria-label="جستجوی اسناد و حساب‌ها">
+          <Search size={16}/><span>جستجوی اسناد، حساب‌ها، اشخاص و کالاها…</span>
+        </button>
+        <div className="bro-top-actions">
+          <span className={p.online ? 'bro-online' : 'bro-offline'}>{p.online ? <Wifi size={13}/> : <WifiOff size={13}/>} {p.online ? 'همگام' : 'آفلاین'}</span>
+          <button className="bro-icon-button bro-theme-toggle" type="button" onClick={p.onCycleTheme} aria-label="تغییر پوسته">{themeIcon}</button>
+          <button className="bro-icon-button" type="button" aria-label="اعلان‌ها"><Bell size={17}/><i/></button>
+          <div className="bro-user"><span className="bro-user-avatar">م</span><div><b>مدیر مالی</b><small>{p.companyName || 'مدیر سیستم'}</small></div></div>
+        </div>
       </header>
 
-      <section className="aurelia-main">
-        <div className="aurelia-map-scene" aria-label="Live resort map">
-          <div className="aurelia-map-topline"><span><CircleDot size={12}/> Resort map · Live</span><span>64 suites <b>•</b> 91% occupancy</span></div>
-          {mapPins.map(pin => (
-            <button key={pin.id} type="button" className={'aurelia-pin ' + (pin.active ? 'is-active ' : '') + (selectedIgloo === pin.id ? 'is-selected' : '')}
-              style={{left:pin.x,top:pin.y}} onClick={() => setSelectedIgloo(pin.id)}>
-              <span className="aurelia-pin-dot"/><b>{pin.label}</b><small>· {pin.status}</small>
+      <div className="bro-layout">
+        <aside className="bro-rail" aria-label="ناوبری اصلی">
+          {navItems.map(({ label, icon: Icon, module, workspaceTab }) => (
+            <button key={label} type="button" title={label} aria-label={label} onClick={() => workspaceTab && p.onOpenIntelligenceTab ? p.onOpenIntelligenceTab() : p.onNavigate(module)} className={module === 'dashboard' && !workspaceTab ? 'active' : ''}>
+              <Icon size={18}/><span>{label}</span>
             </button>
           ))}
-          <div className="aurelia-map-scale"><span/>20 m</div>
-          <div className="aurelia-map-controls" aria-label="Map layers">
-            <div className="aurelia-layer-title"><span>Map layers</span><ChevronDown size={13}/></div>
-            {[
-              {label:'Sky view',icon:Camera},{label:'Occupancy',icon:Gauge},{label:'Heating',icon:Thermometer},{label:'Snow',icon:CloudSnow}
-            ].map(({label,icon:Icon}) => <button key={label} type="button" className={activeTool===label?'active':''} onClick={()=>setActiveTool(label)}><Icon size={14}/>{label}</button>)}
+        </aside>
+
+        <section className="bro-scene">
+          <div className="bro-scene-meta">
+            <span className="bro-live-count">● نمای زنده مالی · {toPersianDigits(p.accountCount)} حساب فعال</span>
+            <span className="bro-balance-state"><CheckCircle2 size={13}/> {p.balanced ? 'تراز مالی متوازن' : 'نیازمند بررسی تراز'}</span>
           </div>
-          <div className="aurelia-selected-igloo"><MapPin size={14}/><b>Igloo {selectedIgloo}</b><span>{selectedIgloo === '07' ? 'Clear sky' : 'Asleep'}</span></div>
-        </div>
-
-        <div className="aurelia-analytics">
-          <article className="aurelia-panel aurelia-staymix">
-            <div className="aurelia-panel-heading"><div><h2>Stay Mix</h2><p>Guests by suite type</p></div><button type="button" onClick={()=>p.onNavigate('reports')} aria-label="Stay mix report"><ArrowUpRight size={16}/></button></div>
-            <div className="aurelia-staymix-body">
-              <div className="aurelia-ring"><div><b>64</b><small>SUITES</small></div></div>
-              <div className="aurelia-legend">
-                <span><i/>Glass igloo <b>48%</b></span>
-                <span><i/>Aurora cabin <b>32%</b></span>
-                <span><i/>Kelo suite <b>20%</b></span>
+          <div className="bro-map-label bro-label-a"><i/> حساب ۱۰۱ <b>فعال</b></div>
+          <div className="bro-map-label bro-label-b"><i/> بانک اصلی <b>فعال</b></div>
+          <div className="bro-map-label bro-label-c"><i/> صندوق فروش <b>فعال</b></div>
+          <div className="bro-map-label bro-label-d"><i/> سند ۰۷ <b>در انتظار</b></div>
+          <div className="bro-map-tools">
+            <span>◉ همگام</span>
+            <button type="button" onClick={() => p.onNavigate('dashboard')}>نمای کل</button>
+            <button type="button" onClick={() => p.onNavigate('accounts')}>حساب‌ها</button>
+            <button type="button" onClick={() => p.onNavigate('vouchers')}>اسناد</button>
+            <button type="button" onClick={() => p.onNavigate('inventory')}>انبار</button>
+          </div>
+          <div className="bro-bottom-grid">
+            <article className="bro-glass bro-mix">
+              <div className="bro-card-title"><div><h2>ترکیب مانده حساب‌ها</h2><small>سهم گروه‌های حساب از کل مانده</small></div></div>
+              <div className="bro-mix-content">
+                <div className="bro-donut" style={{background:`conic-gradient(#69c9f0 0 ${cashShare}%,#a7dff5 ${cashShare}% ${cashShare + receivableShare}%,#edf7fc ${cashShare + receivableShare}% 100%)`}}>
+                  <div><b>{toPersianDigits(p.accountCount)}</b><small>حساب</small></div>
+                </div>
+                <div className="bro-legend">
+                  <span><i className="cyan"/> بانک و صندوق <b>{toPersianDigits(cashShare)}٪</b></span>
+                  <span><i className="blue"/> دریافتنی‌ها <b>{toPersianDigits(receivableShare)}٪</b></span>
+                  <span><i className="white"/> پرداختنی‌ها <b>{toPersianDigits(payablesShare)}٪</b></span>
+                </div>
               </div>
-            </div>
-          </article>
-          <article className="aurelia-panel aurelia-bookings">
-            <div className="aurelia-panel-heading"><div><h2>Bookings</h2><p>Nights booked per month, next 12</p></div><button type="button" onClick={()=>p.onNavigate('reports')}>Next 12 mo <ChevronDown size={13}/></button></div>
-            <div className="aurelia-bars" aria-label="Monthly bookings chart">
-              {[26,58,88,72,61,48,24,7,5,4,16,28].map((h,i)=><button type="button" key={i} title={['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep'][i]} onClick={()=>p.onNavigate('reports')} className={i===2?'peak':''} style={{height:h+'%'}}/>)}
-            </div>
-            <div className="aurelia-months"><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span></div>
-          </article>
-        </div>
-      </section>
+            </article>
+            <article className="bro-glass bro-bookings">
+              <div className="bro-card-title"><div><h2>روند فروش و خرید</h2><small>گردش مالی ماهانه · ۱۲ ماه اخیر</small></div><button type="button" onClick={() => p.onNavigate('reports')}>گزارش کامل <ChevronLeft size={14}/></button></div>
+              <div className="bro-chart" dir="ltr">
+                {bars.map((v, i) => <div className={'bro-bar-group ' + (i === bars.length - 1 ? 'current' : '')} key={i}>
+                  <i style={{height: ((Number(v.درآمد) || 0) / max * 100) + '%'}}/>
+                  <i style={{height: ((Number(v.هزینه) || 0) / max * 100) + '%'}}/>
+                  <i style={{height: ((Number(v.سود) || 0) / max * 100) + '%'}}/>
+                </div>)}
+              </div>
+              <div className="bro-months" dir="ltr">{bars.map((v, i) => <span key={i}>{String(v.month || '').slice(0, 3)}</span>)}</div>
+            </article>
+          </div>
+        </section>
 
-      <section className="aurelia-mobile-content">
-        <div className="aurelia-mobile-kpis">
-          <article><small>Revenue</small><b>€ 13.1k</b><span><ArrowUpRight size={12}/> 12.8%</span><div className="aurelia-mini-line"/></article>
-          <article><small>Rooms ready</small><b>58 <em>/ 64</em></b><div className="aurelia-lollipops">{[48,66,54,43,82,60,72].map((h,i)=><i key={i} style={{height:h+'%'}}/>)}</div></article>
-          <article><small>Nights booked</small><b>1,860 <em>nights</em></b><span>Rising</span><div className="aurelia-mini-line wave"/></article>
-          <article><small>Occupancy</small><b>91%</b><div className="aurelia-occupancy"><i/></div></article>
-        </div>
-        <article className="aurelia-task-card">
-          <div className="aurelia-task-top"><span>Task AW-0712</span><button type="button" onClick={()=>p.onNavigate('tasks')}>•••</button></div>
-          <div className="aurelia-task-main"><div><h2>Igloo 07 · Aurora wake-up</h2><small>Night host · Anna Berg</small></div><span className="aurelia-avatar">AB</span></div>
-          <div className="aurelia-task-progress"><span>Steps 3/4</span><b>75%</b></div>
-          <div className="aurelia-step-bars"><i/><i/><i className="done"/><i/></div>
-        </article>
-        <article className="aurelia-messages-card">
-          <div className="aurelia-panel-heading"><h2>Recent Messages</h2><button type="button" onClick={()=>p.onOpenIntelligenceTab?.()}>View all</button></div>
-          <button type="button" className="aurelia-message" onClick={()=>p.onOpenIntelligenceTab?.()}><span className="aurelia-avatar">AB</span><span><b>Anna Berg</b><small>Clear sky over 07, wake them first</small></span><time>1h</time></button>
-        </article>
-      </section>
+        <aside className="bro-overview">
+          <h1>خلاصه مالی</h1>
+          <div className="bro-kpi-grid">
+            <button type="button" onClick={() => p.onNavigate('treasury')} className="bro-kpi bro-kpi-cash">
+              <small>مانده نقد و بانک</small><b>{money(p.liquidity, p.unit)}</b><span>به‌روز</span><div className="bro-kpi-spark spark-cash"/>
+            </button>
+            <button type="button" onClick={() => p.onNavigate('vouchers')} className="bro-kpi bro-kpi-alerts">
+              <small>اسناد معوق</small><b>{toPersianDigits(p.pendingCount)}</b><span>نیازمند بررسی</span><div className="bro-lollipop">{[48,66,54,43,82,60].map((h,i)=><i key={i} style={{height:h+'%'}}/>)}</div>
+            </button>
+            <button type="button" onClick={() => p.onNavigate('invoices')} className="bro-kpi bro-kpi-sales">
+              <small>فروش ماه جاری</small><b>{money(p.sales, p.unit)}</b><span>این ماه</span><div className="bro-kpi-spark spark-sales"/>
+            </button>
+            <button type="button" onClick={() => p.onNavigate('accounts')} className="bro-kpi bro-kpi-receivable">
+              <small>مطالبات باز</small><b>{money(p.receivables, p.unit)}</b><span>دریافتنی‌ها</span><div className="bro-gauge"><i/></div>
+            </button>
+          </div>
 
-      <footer className="aurelia-statusbar"><span><Wifi size={13}/> Resort network online</span><span><Snowflake size={13}/> Snow conditions stable</span><span><Wind size={13}/> -8°C · Light wind</span><button type="button" onClick={()=>p.onNavigate('reports')}>Operations overview <ChevronRight size={13}/></button></footer>
+          <article className="bro-task">
+            <div className="bro-task-meta">در انتظار پیگیری · {toPersianDigits(p.pendingCount)} مورد</div>
+            <h2>اسناد و چک‌های نیازمند بررسی</h2>
+            <div className="bro-task-owner"><span>م</span><div><b>مدیر مالی</b><small>وضعیت دفاتر · سال مالی {toPersianDigits(p.fiscalYear)}</small></div></div>
+            <div className="bro-progress"><i style={{width: p.pendingCount ? '28%' : '100%'}}/></div>
+            <small className="bro-progress-caption">{p.pendingCount ? 'موارد نیازمند اقدام' : 'مورد معوقی ثبت نشده است'}</small>
+          </article>
+
+          <article className="bro-messages">
+            <div className="bro-card-title"><h2>فعالیت‌های اخیر</h2><Activity size={17}/></div>
+            <button type="button" className="bro-activity-row" onClick={() => p.onNavigate('invoices')}>
+              <span className="bro-activity-avatar">ف</span><span><b>فاکتورهای فروش</b><small>{toPersianDigits(p.invoiceCount ?? 0)} فاکتور ثبت‌شده</small></span><ChevronLeft size={14}/>
+            </button>
+            <button type="button" className="bro-activity-row" onClick={() => p.onNavigate('vouchers')}>
+              <span className="bro-activity-avatar">س</span><span><b>اسناد حسابداری</b><small>{toPersianDigits(p.voucherCount)} سند ثبت‌شده</small></span><ChevronLeft size={14}/>
+            </button>
+            <button type="button" className="bro-activity-row" onClick={() => p.onNavigate('inventory')}>
+              <span className="bro-activity-avatar">ا</span><span><b>موجودی انبار</b><small>{toPersianDigits(p.productCount)} قلم کالا</small></span><ChevronLeft size={14}/>
+            </button>
+          </article>
+        </aside>
+      </div>
     </main>
   );
 };
