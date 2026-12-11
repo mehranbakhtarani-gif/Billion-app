@@ -1525,6 +1525,12 @@ export const DashboardView: React.FC<{
                   <span><small>فروش خالص</small><b>{formatCompactMoney(incomeStatement.netSales, unit)}</b></span>
                   <span><small>قلم کالا</small><b>{toPersianDigits(products.length)}</b></span>
                 </div>
+                <div className="billion-map-kpi-links" aria-label="میانبر شاخص‌های مالی">
+                  <button type="button" onClick={() => onNavigate('treasury')}><span>مانده نقد و بانک</span><b>{formatCompactMoney(liquidity, unit)}</b></button>
+                  <button type="button" onClick={() => onNavigate('treasury', 'cheques', 'tr-cheques')}><span>اسناد معوق و نزدیک</span><b>{toPersianDigits(pendingCheques.length)}</b></button>
+                  <button type="button" onClick={() => onNavigate('invoices')}><span>فروش خالص دوره</span><b>{formatCompactMoney(incomeStatement.netSales, unit)}</b></button>
+                  <button type="button" onClick={() => onNavigate('inventory')}><span>ارزش موجودی انبار</span><b>{formatCompactMoney(totalInventoryValue, unit)}</b></button>
+                </div>
                 <button type="button" onClick={() => onNavigate('treasury')}>مشاهده جزئیات خزانه <ChevronLeft className="w-3.5 h-3.5" /></button>
               </section>
               <div className="billion-map-caption">نمای یکپارچه عملیات مالی و حسابداری</div>
