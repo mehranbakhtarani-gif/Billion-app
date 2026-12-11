@@ -4084,3 +4084,33 @@ html.dark body {
 @media (max-width:767px) {
   .dark .billion-map-kpi-links { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
 }
+
+
+/* Final reference-state repair: restore the floating live detail card on desktop.
+   It contains the financial shortcuts covered by the dashboard interaction tests. */
+@media (min-width: 768px) {
+  .dark .billion-map-detail {
+    display: block !important;
+    position: absolute !important;
+    z-index: 18 !important;
+    top: 16% !important;
+    right: 24px !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: min(310px, 31%) !important;
+    max-height: calc(100% - 34px) !important;
+    overflow-y: auto !important;
+    padding: 14px !important;
+    border: 1px solid rgba(211,239,252,.42) !important;
+    border-radius: 20px !important;
+    background: linear-gradient(145deg,rgba(8,28,45,.92),rgba(4,17,30,.9)) !important;
+    box-shadow: 0 24px 58px -28px rgba(0,0,0,.88), 0 1px 0 rgba(255,255,255,.12) inset !important;
+    backdrop-filter: blur(22px) saturate(135%) !important;
+  }
+  .dark .billion-map-kpi-links { display:grid !important; }
+  .dark .billion-map-detail-stats { display:grid !important; }
+  .dark .billion-map-detail > button { display:flex !important; }
+}
+@media (max-width: 767px) {
+  .dark .billion-map-detail { display:none !important; }
+}
