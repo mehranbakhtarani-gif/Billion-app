@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T00:55:57.527Z",
+  "generatedAt": "2026-12-11T01:03:23.288Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -405,8 +405,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 185642,
-      "sha256": "052a30650e5ff0fa7429af2e1f44749928e5ee1fe72347398477a84ab942a497"
+      "bytes": 185549,
+      "sha256": "c02898432b2ea79762c00b4b2b041a19e99a410eb741c10dbdba9d60bcc42323"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -525,8 +525,8 @@
     },
     {
       "path": "src/components/DashboardView.tsx",
-      "bytes": 112028,
-      "sha256": "658e6c92697a51e04830498c010ecd9d4468dbb83525577d249238ce7f479db1"
+      "bytes": 112290,
+      "sha256": "5662688f0b563e881f33410ab5458fec0aa2bfb3e57fabf35639d2258ab0f7fa"
     },
     {
       "path": "src/components/DashboardWidget.tsx",
@@ -1420,8 +1420,8 @@
     },
     {
       "path": "src/styles/billion-video-ui.css",
-      "bytes": 52568,
-      "sha256": "cd35e86a16e2ada7506e8539e1aaff54ded6832979180e9c02097f2c63c768ff"
+      "bytes": 54227,
+      "sha256": "3c9b79341d880201fd75cc83854d5e220de4b4fbc6953249d1dc365d60c1251f"
     },
     {
       "path": "src/types/accounting.ts",
