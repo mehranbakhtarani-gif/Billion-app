@@ -2511,7 +2511,7 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
    snow detail instead of cropping and burying it under stacked dark overlays. */
 .dark .billion-map-panel {
   background-image: linear-gradient(180deg,rgba(4,18,31,.10),rgba(4,18,31,.025) 38%,rgba(4,18,31,.34)),
-    url('/Billion-app/billion-winter-resort.svg') !important;
+    var(--billion-map-image, url('/Billion-app/billion-winter-resort.svg')) !important;
   background-position: center center !important;
   background-size: 100% 100% !important;
   background-repeat: no-repeat !important;
