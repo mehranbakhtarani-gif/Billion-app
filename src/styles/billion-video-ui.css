@@ -1243,3 +1243,27 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
 @media (max-width:767px) {
   .dark .billion-sales-months { font-size:7px; gap:3px; }
 }
+
+
+/* Desktop proportions tuned against the reference frame: wider overview rail,
+   taller scene, and a compact lower chart shelf. */
+@media (min-width:1101px) {
+  .dark .billion-reference-dashboard {
+    grid-template-columns:minmax(0,1fr) minmax(360px,36%) !important;
+    gap:14px !important;
+  }
+  .dark .billion-reference-main {
+    grid-template-rows:minmax(440px,56vh) 198px !important;
+    gap:14px !important;
+  }
+  .dark .billion-map-panel { min-height:440px !important; }
+  .dark .billion-reference-side {
+    grid-template-rows:auto auto minmax(190px,1fr) !important;
+    gap:12px !important;
+  }
+  .dark .billion-metric-card { min-height:102px !important; }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    min-height:198px !important;
+    padding:15px 16px !important;
+  }
+}
