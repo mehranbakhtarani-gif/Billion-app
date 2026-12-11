@@ -22,3 +22,58 @@
 @media(max-width:850px){.bro-layout{grid-template-columns:44px minmax(0,1fr) 280px;gap:8px;padding:10px}.bro-overview{padding:10px}.bro-kpi-grid{gap:7px}.bro-kpi{height:132px;padding:10px}.bro-kpi b{font-size:15px}.bro-map-tools{right:0}.bro-bottom-grid{grid-template-columns:1fr}.bro-bookings{display:none}}
 @media(max-width:600px){.billion-resort-overview{overflow-y:auto;overflow-x:hidden}.billion-resort-overview:before{background:linear-gradient(180deg,#07152278,#0715226b 50%,#071522aa),var(--billion-map-image,url('/Billion-app/billion-winter-resort.svg')) center center/cover no-repeat}.bro-topbar{height:68px;margin:12px 13px 0;padding:0 12px;border:1px solid #9cc7e58c;border-radius:20px;background:#0a1a2beb;gap:8px}.bro-brand{min-width:0}.bro-brand-mark,.bro-brand-copy small,.bro-online,.bro-offline,.bro-theme-toggle{display:none}.bro-brand-copy b{font-size:19px}.bro-search{flex:none;width:38px;height:38px;padding:0;justify-content:center;border:0;border-radius:15px;background:#172d42}.bro-search span{display:none}.bro-top-actions{gap:8px}.bro-user{min-width:0;padding:0;background:transparent}.bro-user>div{display:none}.bro-user-avatar{width:32px;height:32px}.bro-layout{display:flex;flex-direction:column;gap:14px;padding:19px 15px 18px;min-height:0;overflow:visible}.bro-rail{display:none}.bro-scene{display:none}.bro-overview{display:flex;overflow:visible;gap:14px;padding:16px 13px;border-radius:22px;background:#091a2ceb}.bro-overview h1{font-size:23px;text-align:center;padding:0 0 2px}.bro-kpi-grid{grid-template-columns:1fr 1fr;gap:9px}.bro-kpi{height:150px;padding:12px;border-radius:16px;background:#12283bdb}.bro-kpi small{font-size:10px}.bro-kpi b{font-size:22px;margin-top:14px}.bro-kpi>span{position:absolute;bottom:8px;right:10px;left:10px;margin:0;padding:3px 6px;text-align:center;font-size:8px}.bro-kpi-spark{bottom:29px;height:27px}.bro-lollipop{bottom:29px;height:33px}.bro-gauge{bottom:27px;height:40px}.bro-task{min-height:130px;padding:14px;border-radius:20px;background:#0b1b2ceb}.bro-task h2{font-size:15px}.bro-task-owner{margin-top:10px}.bro-progress{margin-top:12px}.bro-messages{min-height:152px;padding:14px;border-radius:20px;background:#0b1b2ceb}.bro-messages .bro-card-title h2{font-size:17px}.bro-activity-row{padding:9px 0}.bro-activity-row b{font-size:10px}.bro-activity-row small{font-size:8px}.bro-map-label,.bro-map-tools,.bro-bottom-grid{display:none}}
 @media(prefers-reduced-motion:no-preference){.bro-map-label{animation:bro-float 6s ease-in-out infinite}.bro-label-b{animation-delay:-2s}.bro-label-c{animation-delay:-4s}@keyframes bro-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}}
+
+
+/* Figma alignment pass: keep the desktop rail on the left and the financial
+   summary on the right, independently from the Persian text direction. */
+.bro-topbar{direction:ltr}
+.bro-brand,.bro-search,.bro-top-actions{direction:rtl}
+.bro-layout{direction:ltr;grid-template-columns:58px minmax(0,1fr) minmax(340px,390px)}
+.bro-rail,.bro-scene,.bro-overview{direction:rtl}
+
+/* Carry the Billion visual language through every accounting workspace.
+   The dashboard keeps its dedicated full-screen composition above. */
+.apex-video-app-shell:not(:has(.billion-resort-overview)){
+  position:relative;
+  isolation:isolate;
+  background:#071522!important;
+  color:#eff7ff;
+}
+.apex-video-app-shell:not(:has(.billion-resort-overview)):before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(5,14,27,.56),rgba(7,25,43,.36) 38%,rgba(5,17,31,.64) 100%),
+    url('/Billion-app/billion-winter-resort.svg') center center/cover no-repeat;
+}
+.apex-video-app-shell:not(:has(.billion-resort-overview)) .apex-glass-bar{
+  border:1px solid rgba(156,199,229,.24)!important;
+  background:rgba(10,26,43,.82)!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.22);
+  backdrop-filter:blur(20px) saturate(125%);
+  -webkit-backdrop-filter:blur(20px) saturate(125%);
+}
+.apex-video-app-shell:not(:has(.billion-resort-overview)) .apex-video-sidebar{
+  border-color:rgba(156,199,229,.20)!important;
+  background:rgba(9,26,43,.88)!important;
+  color:#e7f2fa;
+  backdrop-filter:blur(20px) saturate(125%);
+  -webkit-backdrop-filter:blur(20px) saturate(125%);
+}
+.apex-video-app-shell:not(:has(.billion-resort-overview)) main#main-accounting-viewport{
+  background:transparent!important;
+}
+@media(max-width:1180px){
+  .bro-layout{grid-template-columns:50px minmax(0,1fr) 320px}
+}
+@media(max-width:850px){
+  .bro-layout{grid-template-columns:44px minmax(0,1fr) 280px}
+}
+@media(max-width:600px){
+  .bro-topbar{direction:ltr}
+  .bro-top-actions>.bro-icon-button:not(.bro-theme-toggle){display:none}
+  .bro-layout{direction:rtl}
+}
