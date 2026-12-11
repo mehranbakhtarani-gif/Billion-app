@@ -18,6 +18,8 @@ test('capture executive dashboard reference view quickly', async ({ page }) => {
   ];
 
   for (const [index, theme] of themes.entries()) {
+    // The theme control is intentionally hidden on narrow screens.
+    await page.setViewportSize({ width: 1440, height: 900 });
     if (index > 0) await themeToggle.click();
     await expect.poll(async () => page.locator('html').evaluate((el) => ({
       dark: el.classList.contains('dark'),
@@ -27,7 +29,6 @@ test('capture executive dashboard reference view quickly', async ({ page }) => {
       paper: theme.expected === 'paper',
     });
 
-    await page.setViewportSize({ width: 1440, height: 900 });
     await page.screenshot({ path: `visual-snapshots/dashboard-${theme.name}-desktop.png`, fullPage: false });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: `visual-snapshots/dashboard-${theme.name}-mobile.png`, fullPage: false });
