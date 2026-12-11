@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Activity, ArrowDownLeft, ArrowUpLeft, Bell, BookOpen, CheckCircle2,
+  Activity, ArrowUpLeft, Bell, BookOpen,
   ChevronDown, ChevronLeft, CircleDollarSign, FileText, LayoutDashboard,
-  Menu, MoreHorizontal, Search, Settings2, Upload, Wallet, Wifi, WifiOff,
+  Menu, MoreHorizontal, Search, Upload, Wallet, Wifi, WifiOff,
   X, Sun, Moon, BookMarked, ReceiptText, ChartNoAxesCombined, Landmark
 } from 'lucide-react';
 import { formatCompactMoney, toPersianDigits } from '../../lib/format';
