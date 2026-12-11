@@ -1290,31 +1290,33 @@ export const DashboardView: React.FC<{
   ]);
   const balanceGlowClass = getBalanceGlowClass(balanceGlowLevel);
 
+  if (activeWorkspaceTab === 'executive') {
+    return (
+      <BillionResortOverview
+        companyName={profile.companyName}
+        fiscalYear={profile.fiscalYear}
+        online={isBrowserOnline}
+        balanced={balanceSheet.isBalanced}
+        liquidity={liquidity}
+        sales={incomeStatement.netSales}
+        receivables={totalReceivables}
+        inventory={totalInventoryValue}
+        productCount={products.length}
+        voucherCount={vouchers.length}
+        bankCount={bankBalancesData.length}
+        pendingCount={pendingCheques.length}
+        unit={unit}
+        chart={pnlBarData}
+        onNavigate={onNavigate}
+        onOpenCopilot={onOpenCopilot}
+        themeMode={themeMode}
+        onCycleTheme={onCycleTheme}
+      />
+    );
+  }
+
   return (
-    <div className="apex-video-dashboard apex-video-dashboard-scene space-y-6">
-      {activeWorkspaceTab === 'executive' && (
-        <BillionResortOverview
-          companyName={profile.companyName}
-          fiscalYear={profile.fiscalYear}
-          online={isBrowserOnline}
-          balanced={balanceSheet.isBalanced}
-          liquidity={liquidity}
-          sales={incomeStatement.netSales}
-          receivables={totalReceivables}
-          inventory={totalInventoryValue}
-          productCount={products.length}
-          voucherCount={vouchers.length}
-          bankCount={bankBalancesData.length}
-          pendingCount={pendingCheques.length}
-          unit={unit}
-          chart={pnlBarData}
-          onNavigate={onNavigate}
-          onOpenCopilot={onOpenCopilot}
-          themeMode={themeMode}
-          onCycleTheme={onCycleTheme}
-        />
-      )}
-      {/* Clean Executive Header Row */}
+    <div className="apex-video-dashboard apex-video-dashboard-scene space-y-6">      {/* Clean Executive Header Row */}
       <header className="apex-video-dashboard-header flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
