@@ -1495,7 +1495,11 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     right:12px !important;
     width:calc(100% - 24px) !important;
     grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr) !important;
+    direction:ltr !important;
   }
+  .dark .billion-reference-bottom > .billion-reference-panel { direction:rtl !important; }
+  .dark .billion-mix-content { direction:ltr !important; }
+  .dark .billion-mix-legend { direction:rtl !important; }
 }
 
 
