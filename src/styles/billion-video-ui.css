@@ -147,7 +147,7 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   color: #f0f8fc;
   letter-spacing: -.025em;
 }
-.dark #main-accounting-viewport .apex-module-enter :is(p,label,.text-slate-500,.dark\\:text-slate-400) {
+.dark #main-accounting-viewport .apex-module-enter :is(p,label,.text-slate-500,.text-slate-400) {
   color: #a9bfce;
 }
 .dark #main-accounting-viewport .apex-module-enter :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
