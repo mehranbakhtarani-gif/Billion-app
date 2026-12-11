@@ -1505,10 +1505,11 @@ export const DashboardView: React.FC<{
               <button type="button" className="billion-map-pin pin-two" aria-label="رفتن به خزانه" onClick={() => onNavigate('treasury')}><i />بانک و صندوق · {toPersianDigits(bankBalancesData.length)} حساب</button>
               <button type="button" className="billion-map-pin pin-three" aria-label="رفتن به اسناد حسابداری" onClick={() => onNavigate('vouchers')}><i />اسناد مالی · {toPersianDigits(vouchers.length)}</button>
               <button type="button" className="billion-map-pin pin-four" aria-label="رفتن به انبار" onClick={() => onNavigate('inventory')}><i />انبار · {toPersianDigits(products.length)} قلم</button>
-              <div className="billion-map-controls">
+              <div className="billion-map-controls" aria-label="میانبرهای نقشه مالی">
                 <button type="button" onClick={() => onNavigate('accounts')}>حساب‌ها</button>
                 <button type="button" onClick={() => onNavigate('vouchers')}>اسناد</button>
                 <button type="button" onClick={() => onNavigate('inventory')}>انبار</button>
+                <button type="button" onClick={() => onNavigate('treasury')}>خزانه</button>
               </div>
               <section className="billion-map-detail" aria-label="خلاصه زنده وضعیت مالی">
                 <div className="billion-map-detail-head">
