@@ -4225,7 +4225,7 @@ html.dark body {
 /* Navigation and scene layout reconciliation.
    Keep the compact global navigation available; the dashboard's own vertical
    workspace rail remains separate and never covers the accounting controls. */
-.dark .apex-video-app-shell > .apex-video-sidebar {
+.dark .apex-video-app-shell > .apex-video-sidebar.lg\\:flex {
   display: flex !important;
   position: relative !important;
   z-index: 70 !important;
@@ -4256,7 +4256,7 @@ html.dark body {
   }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
-  .dark .apex-video-app-shell > .apex-video-sidebar {
+  .dark .apex-video-app-shell > .apex-video-sidebar.lg\\:flex {
     display: flex !important;
     flex-basis: 64px !important;
     width: 64px !important;
@@ -4275,7 +4275,7 @@ html.dark body {
   }
 }
 @media (max-width: 767px) {
-  .dark .apex-video-app-shell > .apex-video-sidebar {
+  .dark .apex-video-app-shell > .apex-video-sidebar.lg\\:flex {
     display: none !important;
   }
   .dark .apex-video-dashboard-tabs {
