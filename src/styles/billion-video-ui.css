@@ -3634,3 +3634,152 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     transform: none !important;
   }
 }
+
+
+/* Dashboard composition reset — reference-led floating scene, not a boxed map column. */
+@media (min-width: 1101px) {
+  .dark .apex-video-dashboard {
+    min-height: 820px !important;
+    padding: 10px 12px 26px !important;
+  }
+  .dark .billion-reference-dashboard {
+    display: block !important;
+    position: relative !important;
+    min-height: 760px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    direction: rtl;
+  }
+  .dark .billion-reference-main { display: contents !important; }
+  .dark .billion-map-panel {
+    position: relative !important;
+    z-index: 0;
+    width: 100% !important;
+    height: min(72vh, 700px) !important;
+    min-height: 610px !important;
+    border-radius: 30px !important;
+    background-position: center 48% !important;
+    box-shadow: 0 34px 90px -44px rgba(0,0,0,.98), 0 1px 0 rgba(230,248,255,.2) inset !important;
+  }
+  .dark .billion-reference-side {
+    position: absolute !important;
+    z-index: 8;
+    top: 18px !important;
+    right: 18px !important;
+    width: min(330px, 28%) !important;
+    display: grid !important;
+    grid-template-rows: auto auto minmax(170px, auto) !important;
+    gap: 12px !important;
+    direction: rtl;
+  }
+  .dark .billion-financial-summary {
+    background: rgba(5,20,34,.72) !important;
+    backdrop-filter: blur(28px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(145%) !important;
+  }
+  .dark .billion-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .dark .billion-metric-card { min-height: 116px !important; }
+  .dark .billion-reference-bottom {
+    position: absolute !important;
+    z-index: 7;
+    left: 18px !important;
+    bottom: 18px !important;
+    width: min(66%, 790px) !important;
+    grid-template-columns: minmax(220px,.8fr) minmax(0,1.2fr) !important;
+    gap: 12px !important;
+  }
+  .dark .billion-reference-bottom > .billion-reference-panel {
+    min-height: 184px !important;
+    background: rgba(5,20,34,.84) !important;
+    backdrop-filter: blur(26px) saturate(140%) !important;
+  }
+  .dark .billion-map-detail {
+    left: auto !important;
+    right: 20px !important;
+    bottom: 205px !important;
+    width: min(300px, 30%) !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    top: 110px !important;
+    left: 14px !important;
+    width: 164px !important;
+    max-width: 164px !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .dark .billion-reference-dashboard {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    margin: 0 !important;
+    gap: 12px !important;
+  }
+  .dark .billion-reference-main { display: grid !important; grid-template-rows: minmax(520px,66vh) auto !important; }
+  .dark .billion-map-panel { min-height: 520px !important; }
+  .dark .billion-reference-side {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows: auto auto !important;
+  }
+  .dark .billion-reference-bottom { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+}
+@media (max-width: 767px) {
+  .dark .apex-video-dashboard { padding: 6px 2px 20px !important; }
+  .dark .billion-reference-dashboard {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding-bottom: 4px !important;
+  }
+  .dark .billion-reference-main { display: contents !important; }
+  .dark .billion-map-panel {
+    grid-row: 1;
+    height: min(68svh, 650px) !important;
+    min-height: 500px !important;
+    border-radius: 22px !important;
+    background-position: center center !important;
+  }
+  .dark .billion-reference-side { display: contents !important; }
+  .dark .billion-financial-summary {
+    position: absolute !important;
+    z-index: 9;
+    top:  auto !important;
+    bottom: auto !important;
+    inset-inline-end: 10px !important;
+    top:  auto !important;
+    margin-top: 0 !important;
+    transform: translateY(0);
+    width: min(72%, 290px) !important;
+    padding: 12px !important;
+    background: rgba(4,18,31,.82) !important;
+    backdrop-filter: blur(24px) saturate(145%) !important;
+  }
+  .dark .billion-financial-summary h2 { font-size: 13px !important; margin-bottom: 8px !important; }
+  .dark .billion-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 6px !important; }
+  .dark .billion-metric-card { min-height: 78px !important; padding: 8px !important; gap: 3px !important; }
+  .dark .billion-metric-card span { font-size: 9px !important; }
+  .dark .billion-metric-card strong { font-size: 13px !important; }
+  .dark .billion-metric-card small { font-size: 8px !important; }
+  .dark .billion-reference-bottom {
+    grid-row: 2;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 10px !important;
+  }
+  .dark .billion-pending-panel { grid-row: 3; }
+  .dark .billion-activity-panel { grid-row: 4; }
+  .dark .billion-map-detail {
+    left: 10px !important;
+    right: auto !important;
+    bottom: 14px !important;
+    width: min(48%, 190px) !important;
+  }
+  .dark .billion-map-controls { left: 10px !important; bottom: 12px !important; }
+  .dark .apex-video-dashboard-tabs { margin-bottom: 10px !important; }
+}
