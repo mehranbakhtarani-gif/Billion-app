@@ -1558,7 +1558,7 @@ export const DashboardView: React.FC<{
                   </div>
                 </div>
               </div>
-              <div className="billion-reference-panel billion-sales-panel">
+              <div className={`billion-reference-panel billion-sales-panel${pnlBarData.some((point) => [point.درآمد, point.هزینه, point.سود].some((value) => Number(value) > 0)) ? '' : ' is-empty'}`}>
                 <div className="billion-panel-heading">
                   <div><h2>روند فروش و خرید</h2><p>گردش مالی دوره‌های ثبت‌شده</p></div>
                   <button type="button" onClick={() => onNavigate('reports')}>گزارش کامل ←</button>
