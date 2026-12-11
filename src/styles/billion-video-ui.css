@@ -4114,3 +4114,13 @@ html.dark body {
 @media (max-width: 767px) {
   .dark .billion-map-detail { display:none !important; }
 }
+
+
+/* Keep the floating information surface from blocking the map itself.
+   Only its explicit controls receive pointer events; pins remain clickable. */
+@media (min-width: 768px) {
+  .dark .billion-map-detail { pointer-events: none !important; }
+  .dark .billion-map-detail a,
+  .dark .billion-map-detail button,
+  .dark .billion-map-detail [role="button"] { pointer-events: auto !important; }
+}
