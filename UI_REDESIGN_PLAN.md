@@ -22,7 +22,7 @@ Scope: visual and interaction-layer redesign only. Accounting, inventory, persis
 - [ ] Audit dashboard, shared shell, workspace tabs, and all workspace screens.
 - [ ] Consolidate the video-reference CSS cascade; remove obsolete/contradictory overrides only after confirming their rendered effect.
 - [ ] Rebuild and visually validate the dashboard composition as a coherent layout rather than a sequence of isolated patches (responsive flow correction committed; visual QA pending).
-- [ ] Normalize shared card, panel, tab, and navigation primitives across workspaces.
+- [ ] Normalize shared card, panel, tab, and navigation primitives across workspaces (dashboard KPI cards, chart panels and compact mobile tabs refined in pass 25; shared workspaces still pending).
 - [ ] Audit interactive controls and verify their destinations/actions.
 - [ ] Run responsive visual QA and regression tests on phone, tablet, and desktop (new pass 24 is awaiting CI/browser results).
 - [ ] Compare against the original video frame-by-frame and tune remaining differences.
@@ -49,3 +49,13 @@ The original reference video is not present in the current working context. Exac
 - This is a layout/interaction-layer change only. Dashboard JSX, accounting calculations, inventory values, navigation handlers, and persistence were not modified.
 - Pass 24 is not visually accepted yet. CI, production build, deployment, and browser screenshots must complete before this phase is marked done.
 - The supplied reference video is available in the active conversation upload; use it as the visual source for the next screenshot comparison.
+
+
+## Batch implementation — passes 24–25
+
+- Pass 24 (577fee2) passed CI, browser/responsive QA, and PWA deployment on the following documentation commit (d3bf5a8); browser artifacts were downloaded and inspected at desktop and mobile sizes.
+- Desktop screenshot confirms the map remains the dominant visual surface, the KPI summary is a right-side glass panel, and the mix/sales panels sit below the map without the prior overlapping layout.
+- Mobile screenshot revealed the dashboard tab panel consumed excessive vertical space before the map. Pass 25 (54db22f) changes dashboard tabs to a compact horizontally scrollable pill rail on phones, retaining the vertical floating rail on desktop.
+- Pass 25 also refines KPI card hierarchy, glass panel depth, chart grid/bar treatment, activity-row hover feedback, and map shortcut pills. Reduced-motion behavior is preserved.
+- Pass 25 changes presentation only; no dashboard calculations, navigation destinations, accounting or inventory data paths were modified.
+- Pass 25 still requires CI, deployment, and fresh screenshot inspection before acceptance.
