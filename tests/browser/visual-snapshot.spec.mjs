@@ -10,10 +10,29 @@ test('capture executive dashboard reference view quickly', async ({ page }) => {
   await expect(page.locator('#root')).not.toBeEmpty();
   await expect(page.locator('#main-accounting-viewport .billion-reference-dashboard')).toBeVisible({ timeout: 20000 });
   await page.waitForTimeout(500);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.screenshot({ path: 'visual-snapshots/dashboard-desktop.png', fullPage: false });
+  const themeToggle = page.getByRole('button', { name: 'تغییر پوسته' });
+  const themes = [
+    { name: 'dark', expected: 'dark' },
+    { name: 'light', expected: 'light' },
+    { name: 'paper', expected: 'paper' },
+  ];
+
+  for (const [index, theme] of themes.entries()) {
+    if (index > 0) await themeToggle.click();
+    await expect.poll(async () => page.locator('html').evaluate((el) => ({
+      dark: el.classList.contains('dark'),
+      paper: el.classList.contains('theme-paper'),
+    }))).toEqual({
+      dark: theme.expected === 'dark',
+      paper: theme.expected === 'paper',
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: `visual-snapshots/dashboard-${theme.name}-desktop.png`, fullPage: false });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `visual-snapshots/dashboard-${theme.name}-mobile.png`, fullPage: false });
+  }
+
   await page.setViewportSize({ width: 768, height: 1200 });
   await page.screenshot({ path: 'visual-snapshots/dashboard-reference-portrait.png', fullPage: false });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'visual-snapshots/dashboard-mobile.png', fullPage: false });
 });
