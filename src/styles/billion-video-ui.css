@@ -2185,7 +2185,7 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
 
 /* Visual refinement: sharper scene treatment and a real grouped financial chart. */
 .dark .billion-map-panel {
-  background-position: center 50% !important;
+  background-position: center 58% !important;
   background-size: cover !important;
   filter: saturate(1.08) contrast(1.06);
 }
