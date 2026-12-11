@@ -1017,3 +1017,74 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-map-controls { left: 8px; bottom: 8px; }
   .dark .billion-map-caption { right: 8px; bottom: 13px; }
 }
+
+
+/* Header alignment: fixed center search, page context on the right, actions on the left. */
+@media (min-width: 1024px) {
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header {
+    position: relative !important;
+    justify-content: space-between !important;
+  }
+  .dark .apex-video-app-shell [data-tour="global-search"] {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%,-50%) !important;
+    width: min(38vw, 430px) !important;
+    max-width: 430px !important;
+    min-width: 230px !important;
+    z-index: 2;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header > div:first-of-type {
+    max-width: 250px !important;
+    flex: 0 1 250px !important;
+  }
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] > header > div:last-of-type {
+    max-width: 330px;
+  }
+}
+.dark .billion-financial-summary {
+  align-content: start;
+}
+.dark .billion-metric-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+}
+.dark .billion-metric-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  text-align: right !important;
+  min-width: 0;
+  overflow: hidden;
+}
+.dark .billion-metric-card strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.dark .billion-activity-row {
+  min-width: 0;
+  display: grid !important;
+  grid-template-columns: 30px minmax(0,1fr) auto !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.dark .billion-activity-row > span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+}
+.dark .billion-activity-row > span:nth-child(2) b,
+.dark .billion-activity-row > span:nth-child(2) small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .dark .apex-video-app-shell [data-tour="global-search"] {
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+  }
+}
