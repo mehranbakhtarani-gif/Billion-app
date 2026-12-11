@@ -1405,3 +1405,95 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-mix-ring { width:104px !important; height:104px !important; flex:0 0 104px !important; }
   .dark .billion-sales-bars { height:92px !important; }
 }
+
+
+/* Remove the extra workspace rail that was stealing 154px from the canvas.
+   Keep the workspace modes accessible as a compact horizontal switcher. */
+@media (min-width:1101px) {
+  .dark .apex-video-dashboard-tabs {
+    position:relative !important;
+    inset:auto !important;
+    top:auto !important;
+    left:auto !important;
+    right:auto !important;
+    width:100% !important;
+    max-width:none !important;
+    margin:0 0 10px !important;
+    padding:4px 6px !important;
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    gap:8px !important;
+    min-height:40px !important;
+    border-radius:14px !important;
+    background:rgba(5,20,34,.62) !important;
+    border-color:rgba(190,224,245,.13) !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    flex-wrap:nowrap !important;
+    gap:4px !important;
+    min-width:0 !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    width:auto !important;
+    min-height:30px !important;
+    padding:0 10px !important;
+    white-space:nowrap !important;
+    justify-content:center !important;
+    font-size:10px !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:last-child {
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    padding:0 !important;
+    border:0 !important;
+    min-width:0 !important;
+  }
+  .dark .billion-reference-dashboard {
+    margin-left:0 !important;
+    margin-right:0 !important;
+    height:min(790px,calc(100vh - 174px)) !important;
+    min-height:570px !important;
+    grid-template-columns:minmax(0,2.02fr) minmax(340px,.98fr) !important;
+    gap:12px !important;
+  }
+  .dark .billion-map-topline,
+  .dark .billion-map-detail,
+  .dark .billion-map-controls,
+  .dark .billion-map-caption {
+    display:none !important;
+  }
+  .dark .billion-map-chip {
+    right:14px !important;
+    left:auto !important;
+    min-width:94px !important;
+    justify-content:center !important;
+    padding:7px 11px !important;
+    border-radius:999px !important;
+    font-size:10px !important;
+    box-shadow:0 8px 22px -14px rgba(0,0,0,.9) !important;
+  }
+  .dark .billion-map-chip-a { top:25% !important; }
+  .dark .billion-map-chip-b { top:36% !important; }
+  .dark .billion-map-chip-c { top:47% !important; }
+  .dark .billion-map-chip-d { top:58% !important; }
+  .dark .billion-map-pin {
+    width:17px !important;
+    height:17px !important;
+    border:3px solid rgba(228,248,255,.96) !important;
+    background:#76c8eb !important;
+    box-shadow:0 0 0 7px rgba(118,200,235,.17),0 4px 16px rgba(0,0,0,.45) !important;
+  }
+  .dark .billion-reference-bottom {
+    bottom:12px !important;
+    left:12px !important;
+    right:12px !important;
+    width:calc(100% - 24px) !important;
+    grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr) !important;
+  }
+}
