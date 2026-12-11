@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BillionResortOverview } from './dashboard/BillionResortOverview';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import {
   closestCenter,
@@ -1287,6 +1288,26 @@ export const DashboardView: React.FC<{
 
   return (
     <div className="apex-video-dashboard apex-video-dashboard-scene space-y-6">
+      {activeWorkspaceTab === 'executive' && (
+        <BillionResortOverview
+          companyName={profile.companyName}
+          fiscalYear={profile.fiscalYear}
+          online={isBrowserOnline}
+          balanced={balanceSheet.isBalanced}
+          liquidity={liquidity}
+          sales={incomeStatement.netSales}
+          receivables={totalReceivables}
+          inventory={totalInventoryValue}
+          productCount={products.length}
+          voucherCount={vouchers.length}
+          bankCount={bankBalancesData.length}
+          pendingCount={pendingCheques.length}
+          unit={unit}
+          chart={pnlBarData}
+          onNavigate={onNavigate}
+          onOpenCopilot={onOpenCopilot}
+        />
+      )}
       {/* Clean Executive Header Row */}
       <header className="apex-video-dashboard-header flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
