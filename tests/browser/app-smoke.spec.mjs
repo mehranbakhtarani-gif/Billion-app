@@ -283,9 +283,9 @@ test('Billion workspace quick navigation opens all five core workspaces', async 
   }
 
   const main = page.locator('#main-accounting-viewport');
-  const rail = page.getByRole('complementary', { name: 'ناوبری اصلی' });
-  await expect(rail).toBeVisible();
-  await rail.getByRole('button', { name: 'دفتر کل' }).click();
+  const dashboardRail = page.locator('.bro-rail');
+  await expect(dashboardRail).toBeVisible();
+  await dashboardRail.getByRole('button', { name: 'دفتر کل' }).click();
   await expect(main.locator('.apex-video-vouchers')).toBeVisible();
 
   const quickNav = page.getByRole('navigation', { name: 'Billion workspace navigation' });
