@@ -1208,3 +1208,38 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-mix-ring { padding:7px; }
   .dark .billion-mix-ring::before { inset:7px; }
 }
+
+
+.dark .billion-sales-months {
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:clamp(3px,.55vw,8px);
+  margin-top:3px;
+  color:#90aabc;
+  text-align:center;
+  font-size:8px;
+  white-space:nowrap;
+}
+.dark .billion-sales-months span {
+  overflow:hidden;
+  text-overflow:clip;
+}
+.dark .billion-status-orb {
+  display:grid;
+  place-items:center;
+  width:29px;
+  height:29px;
+  flex:0 0 29px;
+  border-radius:50%;
+  border:1px solid rgba(117,220,174,.3);
+  color:#b9f4d8;
+  background:rgba(42,160,111,.16);
+}
+.dark .billion-status-orb.has-pending {
+  border-color:rgba(255,194,117,.38);
+  color:#ffd18d;
+  background:rgba(193,124,39,.2);
+}
+@media (max-width:767px) {
+  .dark .billion-sales-months { font-size:7px; gap:3px; }
+}
