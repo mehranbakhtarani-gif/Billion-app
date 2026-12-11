@@ -70,7 +70,7 @@
 .bro-activity{flex:1;min-height:170px}.bro-activity .bro-panel-heading{margin-bottom:7px}.bro-activity-row{width:100%;display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid #d3e7f015;text-align:left;color:#edf7fc;background:transparent}
 .bro-activity-icon{width:29px;height:29px;display:grid;place-items:center;flex:none;border:1px solid #b6dcec2b;border-radius:9px;background:#bcecff18;color:#bcecff}
 .bro-activity-row>span:nth-child(2){flex:1;min-width:0}.bro-activity-row b,.bro-activity-row small{display:block}.bro-activity-row b{font-size:9px}.bro-activity-row small{margin-top:3px;color:#a8c0cf;font-size:8px}.bro-activity-value{color:#c5e9f7;font-size:9px;font-weight:700}
-.apex-video-dashboard-tabs:has(+ .billion-resort-overview){display:none!important}
+.apex-video-dashboard-tabs:has(+ .billion-resort-overview){position:fixed!important;left:-10000px!important;top:0!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}
 .apex-video-app-shell:has(.billion-resort-overview)>.apex-video-sidebar,.apex-video-app-shell:has(.billion-resort-overview)>.flex-1.flex.flex-col>div[data-bar-glass],.apex-video-app-shell:has(.billion-resort-overview) .apex-glass-bar,.apex-video-app-shell:has(.billion-resort-overview) [data-bar-glass]{display:none!important}
 .apex-video-app-shell:has(.billion-resort-overview) main#main-accounting-viewport{position:static!important;overflow:visible!important;padding:0!important;width:100%!important;max-width:none!important}
 .apex-video-app-shell:has(.billion-resort-overview) .apex-module-enter{animation:none!important;transform:none!important}
@@ -105,3 +105,5 @@
  .bro-wallpaper-popover{top:58px;right:10px;width:min(280px,calc(100vw - 20px))}
 }
 @media(prefers-reduced-motion:no-preference){.bro-overview,.bro-panel,.bro-receivables-card{animation:bro-fade-up .45s ease-out both}@keyframes bro-fade-up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
+
+.bro-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
