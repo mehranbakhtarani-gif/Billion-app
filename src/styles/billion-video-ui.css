@@ -2497,3 +2497,11 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark #main-accounting-viewport .apex-module-enter { animation:none !important; }
   .dark #main-accounting-viewport .apex-module-enter * { transition:none !important; }
 }
+
+
+/* Dashboard map interaction clearance: keep the inventory hotspot inside the
+   unobstructed map viewport, above the lower analytics dock. */
+@media (min-width:768px) {
+  .dark .billion-map-pin.pin-four { top: 56% !important; left: 43% !important; }
+  .dark .billion-map-chip-d { top: 60% !important; left: 15% !important; }
+}
