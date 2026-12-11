@@ -2519,3 +2519,18 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
 .dark .billion-map-panel::before {
   background: linear-gradient(180deg,rgba(4,17,29,.22),transparent 28%,transparent 68%,rgba(4,17,29,.38)) !important;
 }
+
+
+/* Match the reference map's unobstructed aerial view: navigation lives in the
+   right-side sky-view control stack and labeled map markers, not a floating KPI card. */
+.dark .billion-map-detail,
+.dark .billion-map-caption { display: none !important; }
+.dark .billion-map-controls button {
+  min-width: 76px;
+  justify-content: center;
+  text-align: center;
+  box-shadow: 0 8px 22px -14px rgba(0,0,0,.9);
+}
+@media (max-width:767px) {
+  .dark .billion-map-controls button { min-width: 0; }
+}
