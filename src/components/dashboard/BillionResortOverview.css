@@ -226,3 +226,7 @@ body:has(.billion-resort-overview) [role="status"]{
     margin-top:2px;
   }
 }
+
+@media(max-width:600px){
+  .billion-resort-overview{touch-action:pan-y}
+}
