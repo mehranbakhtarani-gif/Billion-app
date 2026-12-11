@@ -1780,3 +1780,69 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   }
   .dark .billion-map-caption { display:none !important; }
 }
+
+
+/* Mobile map pins must remain content-sized buttons; the desktop dot dimensions
+   were forcing their Persian labels into one-character vertical columns. */
+@media (max-width: 767px) {
+  .dark .apex-video-dashboard-tabs [role="tablist"],
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: max-content !important;
+    min-width: max-content !important;
+    max-width: none !important;
+  }
+  .dark .billion-map-chip { display: none !important; }
+  .dark .billion-map-pin {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: min(154px,48%) !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 8px !important;
+    border: 1px solid rgba(201,234,250,.24) !important;
+    border-radius: 999px !important;
+    background: rgba(4,19,32,.9) !important;
+    color: #eff9ff !important;
+    font-size: 8px !important;
+    line-height: 1 !important;
+    font-weight: 650 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    box-shadow: 0 7px 18px -12px rgba(0,0,0,.9) !important;
+    backdrop-filter: blur(12px) !important;
+  }
+  .dark .billion-map-pin i {
+    display: block !important;
+    width: 6px !important;
+    height: 6px !important;
+    min-width: 6px !important;
+    flex: 0 0 6px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: #9de4ff !important;
+    box-shadow: 0 0 0 3px rgba(132,211,243,.17) !important;
+  }
+  .dark .billion-map-pin.pin-one { top: 28% !important; left: 10px !important; right: auto !important; }
+  .dark .billion-map-pin.pin-two { top: 43% !important; left: 10px !important; right: auto !important; }
+  .dark .billion-map-pin.pin-three { top: 58% !important; left: 10px !important; right: auto !important; }
+  .dark .billion-map-pin.pin-four { top: 73% !important; left: 10px !important; right: auto !important; }
+}
