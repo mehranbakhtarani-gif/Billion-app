@@ -407,7 +407,9 @@ test('all sixteen application modules open through the primary sidebar navigatio
         await groupButton.click();
       }
     }
-    await sidebar.getByRole('button', { name: new RegExp(route.label) }).first().click();
+    const routeButton = sidebar.locator('button').filter({ hasText: route.label }).first();
+    await expect(routeButton, `module menu item should be visible: ${route.label}`).toBeVisible();
+    await routeButton.click();
     if (route.selector) {
       await expect(main.locator(route.selector), route.label).toBeVisible();
     } else {
