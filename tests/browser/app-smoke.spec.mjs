@@ -189,7 +189,12 @@ test('invoice composer and inventory editor controls open, update locally and cl
   const nav = page.getByRole('navigation', { name: 'منوی اصلی هلو آپکس' });
   const main = page.locator('#main-accounting-viewport');
 
-  await nav.getByRole('button', { name: 'امور مالی', exact: true }).hover();
+  const financeGroup = nav.getByRole('button', { name: 'امور مالی', exact: true });
+  if (await financeGroup.getAttribute('aria-expanded') === 'false') {
+    await financeGroup.click();
+  } else {
+    await financeGroup.hover();
+  }
   await nav.getByRole('button', { name: 'آرشیو و مدیریت فاکتورها' }).first().click();
   const invoices = main.locator('.apex-video-invoices');
   await expect(invoices).toBeVisible();
@@ -211,7 +216,12 @@ test('invoice composer and inventory editor controls open, update locally and cl
   await invoices.getByRole('button', { name: 'انصراف', exact: true }).click();
   await expect(invoices.getByRole('button', { name: 'صدور فاکتور هلو ۹.۶' })).toBeVisible();
 
-  await nav.getByRole('button', { name: 'انبار و کالا', exact: true }).hover();
+  const inventoryGroup = nav.getByRole('button', { name: 'انبار و کالا', exact: true });
+  if (await inventoryGroup.getAttribute('aria-expanded') === 'false') {
+    await inventoryGroup.click();
+  } else {
+    await inventoryGroup.hover();
+  }
   await nav.getByRole('button', { name: 'فهرست کالاها و موجودی انبار' }).first().click();
   const inventory = main.locator('.apex-video-inventory');
   await expect(inventory).toBeVisible();
