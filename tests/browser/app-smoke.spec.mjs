@@ -92,6 +92,7 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
 
 test('core accounting and inventory workspaces open from navigation', async ({ page, browserName }) => {
   test.setTimeout(120000); // all engines navigate every workspace; Chromium alone records heavy full-page visual baselines
+  await page.addInitScript(() => window.localStorage.removeItem('holoo_zen_table_mode_v1'));
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -164,6 +165,7 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
 });
 
 test('invoice composer and inventory editor controls open, update locally and close safely', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.removeItem('holoo_zen_table_mode_v1'));
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
