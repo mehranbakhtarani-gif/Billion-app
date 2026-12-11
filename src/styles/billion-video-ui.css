@@ -2991,3 +2991,52 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     white-space: normal !important;
   }
 }
+
+
+/* Reference pass 20 — target the nested ARIA tablist, not only its wrapper.
+   The buttons live one level deeper; leaving that inner grid horizontal
+   causes wrapped labels to paint over adjacent rows in the narrow side rail. */
+@media (min-width: 1101px) {
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display: block !important;
+    width: 100% !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tablist"] {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tablist"] > [role="tab"] {
+    display: flex !important;
+    position: relative !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    height: auto !important;
+    justify-content: flex-start !important;
+    white-space: normal !important;
+    line-height: 1.35 !important;
+    overflow: hidden !important;
+  }
+}
+
+/* Mobile viewport: keep the complete glass chart strip above the fixed
+   bottom navigation instead of letting it sit underneath the nav overlay. */
+@media (max-width: 767px) {
+  .dark .billion-reference-main {
+    height: 450px !important;
+    min-height: 450px !important;
+  }
+}
+@media (max-width: 420px) {
+  .dark .billion-reference-main {
+    height: 430px !important;
+    min-height: 430px !important;
+  }
+}
