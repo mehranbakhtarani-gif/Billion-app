@@ -1501,10 +1501,10 @@ export const DashboardView: React.FC<{
               <div className="billion-map-chip billion-map-chip-d is-selected">
                 <span className="billion-map-dot" /> انبار و موجودی
               </div>
-              <button type="button" className="billion-map-pin pin-one" aria-label="رفتن به دفتر کل" onClick={() => onNavigate('accounts')} />
-              <button type="button" className="billion-map-pin pin-two" aria-label="رفتن به خزانه" onClick={() => onNavigate('treasury')} />
-              <button type="button" className="billion-map-pin pin-three" aria-label="رفتن به اسناد حسابداری" onClick={() => onNavigate('vouchers')} />
-              <button type="button" className="billion-map-pin pin-four" aria-label="رفتن به انبار" onClick={() => onNavigate('inventory')} />
+              <button type="button" className="billion-map-pin pin-one" aria-label="رفتن به دفتر کل" onClick={() => onNavigate('accounts')}><i />دفتر کل · فعال</button>
+              <button type="button" className="billion-map-pin pin-two" aria-label="رفتن به خزانه" onClick={() => onNavigate('treasury')}><i />بانک و صندوق · {toPersianDigits(bankBalancesData.length)} حساب</button>
+              <button type="button" className="billion-map-pin pin-three" aria-label="رفتن به اسناد حسابداری" onClick={() => onNavigate('vouchers')}><i />اسناد مالی · {toPersianDigits(vouchers.length)}</button>
+              <button type="button" className="billion-map-pin pin-four" aria-label="رفتن به انبار" onClick={() => onNavigate('inventory')}><i />انبار · {toPersianDigits(products.length)} قلم</button>
               <div className="billion-map-controls">
                 <button type="button" onClick={() => onNavigate('accounts')}>حساب‌ها</button>
                 <button type="button" onClick={() => onNavigate('vouchers')}>اسناد</button>
