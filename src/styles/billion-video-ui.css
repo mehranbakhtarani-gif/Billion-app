@@ -2097,3 +2097,46 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     padding-inline: 2px !important;
   }
 }
+
+
+/* Reference pass 12 — retain the accessible workspace switcher as floating
+   map-toolbar pills so it no longer consumes a full horizontal layout row. */
+@media (min-width: 1101px) {
+  .dark .apex-video-app-shell > .flex-1.flex.flex-col > div[data-bar-glass] {
+    position: sticky !important;
+    overflow: visible !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    position: absolute !important;
+    top: calc(100% + 7px) !important;
+    left: 18px !important;
+    right: auto !important;
+    width: auto !important;
+    max-width: calc(100% - 36px) !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 55 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    height: 26px !important;
+    min-height: 26px !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 9px !important;
+    border: 1px solid rgba(198,229,247,.22) !important;
+    border-radius: 999px !important;
+    background: rgba(5,20,34,.78) !important;
+    color: #eaf8ff !important;
+    font-size: 9px !important;
+    backdrop-filter: blur(12px) !important;
+  }
+}
