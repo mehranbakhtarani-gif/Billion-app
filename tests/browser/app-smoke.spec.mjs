@@ -417,3 +417,32 @@ test('all sixteen application modules open through the primary sidebar navigatio
 
   expect(pageErrors, 'all application modules must navigate without uncaught browser errors').toEqual([]);
 });
+
+test('mobile drawer navigation opens a module and closes after selection', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await restoreMainNavigation(page);
+  const meshSetup = page.getByRole('dialog', { name: /راه‌اندازی سریع همگام‌سازی/ });
+  if (await meshSetup.isVisible().catch(() => false)) {
+    await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
+    await expect(meshSetup).toBeHidden();
+  }
+
+  await page.getByRole('navigation', { name: 'دسترسی سریع موبایل' })
+    .getByRole('button', { name: 'منوها' }).click();
+  const closeButton = page.getByRole('button', { name: 'بستن منو' });
+  await expect(closeButton).toBeVisible();
+  const drawer = page.locator('.fixed.inset-0.z-50').filter({ has: closeButton });
+  const drawerNav = drawer.locator('nav');
+  const finance = drawerNav.getByRole('button', { name: 'امور مالی', exact: true });
+  if (await finance.getAttribute('aria-expanded') === 'false') await finance.click();
+  await drawerNav.getByRole('button', { name: 'آرشیو و مدیریت فاکتورها', exact: true }).click();
+
+  await expect(page.locator('#main-accounting-viewport .apex-video-invoices')).toBeVisible();
+  await expect(closeButton).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+  expect(pageErrors, 'mobile drawer navigation must not cause uncaught browser errors').toEqual([]);
+});
