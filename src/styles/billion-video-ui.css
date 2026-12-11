@@ -4149,7 +4149,7 @@ html.dark body {
 /* Immersive dashboard chrome: remove the redundant global rail, let the
    dashboard occupy the viewport, and float the utility bar over the scene.
    All controls remain available through the dashboard navigation and menus. */
-.dark .apex-video-app-shell > .apex-video-sidebar {
+.dark .apex-video-app-shell.is-dashboard > .apex-video-sidebar {
   display:none !important;
 }
 .dark .apex-video-app-shell > .flex-1.flex.flex-col {
