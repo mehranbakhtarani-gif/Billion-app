@@ -1294,29 +1294,55 @@ export const DashboardView: React.FC<{
 
   if (activeWorkspaceTab === 'executive') {
     return (
-      <BillionResortOverview
-        companyName={profile.companyName}
-        fiscalYear={profile.fiscalYear}
-        online={isBrowserOnline}
-        balanced={balanceSheet.isBalanced}
-        liquidity={liquidity}
-        sales={incomeStatement.netSales}
-        receivables={totalReceivables}
-        payables={balanceSheet.totalLiabilities}
-        productCount={products.length}
-        voucherCount={vouchers.length}
-         invoiceCount={invoices.length}
-        accountCount={accounts.length}
-        pendingCount={pendingCheques.length}
-        unit={unit}
-        chart={pnlBarData}
-        onNavigate={onNavigate}
-        onOpenCopilot={onOpenCopilot}
-        onOpenSearch={onOpenSearch}
-        onOpenIntelligenceTab={() => setActiveWorkspaceTab('intelligence')}
-        themeMode={themeMode}
-        onCycleTheme={onCycleTheme}
-      />
+      <div className="space-y-3">
+        <nav
+          aria-label="بخش‌های اولویت‌بندی‌شده داشبورد"
+          className="apex-video-dashboard-tabs bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
+        >
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1" role="tablist">
+            {WORKSPACE_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeWorkspaceTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveWorkspaceTab(tab.id)}
+                  className={`inline-flex items-center gap-2 px-2.5 sm:px-3.5 min-h-[38px] rounded-xl text-xs transition-colors whitespace-nowrap cursor-pointer ${active ? 'text-white font-semibold bg-indigo-600 dark:bg-cyan-600' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'}`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+        <BillionResortOverview
+          companyName={profile.companyName}
+          fiscalYear={profile.fiscalYear}
+          online={isBrowserOnline}
+          balanced={balanceSheet.isBalanced}
+          liquidity={liquidity}
+          sales={incomeStatement.netSales}
+          receivables={totalReceivables}
+          payables={balanceSheet.totalLiabilities}
+          productCount={products.length}
+          voucherCount={vouchers.length}
+          invoiceCount={invoices.length}
+          accountCount={accounts.length}
+          pendingCount={pendingCheques.length}
+          unit={unit}
+          chart={pnlBarData}
+          onNavigate={onNavigate}
+          onOpenCopilot={onOpenCopilot}
+          onOpenSearch={onOpenSearch}
+          onOpenIntelligenceTab={() => setActiveWorkspaceTab('intelligence')}
+          themeMode={themeMode}
+          onCycleTheme={onCycleTheme}
+        />
+      </div>
     );
   }
 
