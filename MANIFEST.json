@@ -3,7 +3,7 @@
   "repository": "https://github.com/mehranbakhtarani-gif/Billion-app",
   "repositoryIdentity": "mehranbakhtarani-gif/Billion-app",
   "baseCommit": "db4a3c3246f097438c398e015b3d4e9ea2e06c6c",
-  "generatedAt": "2026-12-11T03:32:49.816Z",
+  "generatedAt": "2026-12-11T03:41:42.302Z",
   "gitDirectoryPresent": false,
   "engineeringVerdict": "NOT PRODUCTION READY",
   "verificationRuntime": {
@@ -11,7 +11,7 @@
     "ciNode": "v24.12.0"
   },
   "verificationScript": "scripts/verify-delivery-manifest.mjs",
-  "fileCount": 376,
+  "fileCount": 377,
   "files": [
     {
       "path": ".agents/skills/ai-development-toolkit/SKILL.md",
@@ -319,6 +319,11 @@
       "sha256": "49a6f19db179583d2a024ea53b09ef2ab00fd5e6ed5bcd3b93b26a5c62caaeaf"
     },
     {
+      "path": "public/billion-figma-background.png.b64",
+      "bytes": 2037080,
+      "sha256": "4b36b0d8fd2ce2417521eac37b2a5e5c736ed84f3376ae5b54d027333e96548b"
+    },
+    {
       "path": "public/billion-snow-atmosphere.svg",
       "bytes": 5354,
       "sha256": "bc6c2810024d5dfd6342ab32ab9aa4a528a09a550ec0dfcf4d551474f6a92390"
@@ -405,8 +410,8 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 185549,
-      "sha256": "c02898432b2ea79762c00b4b2b041a19e99a410eb741c10dbdba9d60bcc42323"
+      "bytes": 186347,
+      "sha256": "9a88564bc34d2fa474d5a709fe4b2049ff05ce83f20d1743a86ba9a4df44abfd"
     },
     {
       "path": "src/assets/images/avatar_finance_director_1795265732394.jpg",
@@ -1420,8 +1425,8 @@
     },
     {
       "path": "src/styles/billion-video-ui.css",
-      "bytes": 93067,
-      "sha256": "4b23d311a07d840d72c30bf3a4f63ed4ee27d1f7f93b715567aba9357878ff39"
+      "bytes": 93093,
+      "sha256": "76b9b82a2d371d02475225c247ea3c91db81db2f24bd061673e830df98108602"
     },
     {
       "path": "src/types/accounting.ts",
