@@ -43,7 +43,7 @@ const navItems = [
   { label: 'Overview', fa: 'نمای کلی', icon: LayoutDashboard, module: 'dashboard' },
   { label: 'Ledger', fa: 'دفتر کل', icon: BookOpen, module: 'vouchers' },
   { label: 'Invoices', fa: 'فاکتورها', icon: ReceiptText, module: 'invoices' },
-  { label: 'Expenses', fa: 'هزینه‌ها', icon: CircleDollarSign, module: 'vouchers' },
+  { label: 'Expenses', fa: 'هزینه‌ها', icon: CircleDollarSign, module: 'finance-ops', intent: 'petty-cash' },
   { label: 'Cash Flow', fa: 'جریان نقدی', icon: Wallet, module: 'treasury' },
   { label: 'Reports', fa: 'گزارش‌ها', icon: ChartNoAxesCombined, module: 'reports' },
 ];
@@ -120,13 +120,13 @@ export const BillionResortOverview: React.FC<Props> = (p) => {
       </header>
 
       <nav className="bro-mobile-nav" aria-label="Accounting modules">
-        {navItems.map(({ label, fa, icon: Icon, module }, index) => <button key={label} type="button" className={index === 0 ? 'active' : ''} onClick={() => p.onNavigate(module)}><Icon size={15}/><span>{fa}</span></button>)}
+        {navItems.map(({ label, fa, icon: Icon, module, intent }, index) => <button key={label} type="button" className={index === 0 ? 'active' : ''} onClick={() => p.onNavigate(module, intent)}><Icon size={15}/><span>{fa}</span></button>)}
       </nav>
 
       <div className="bro-main">
         <section className="bro-scene">
           <aside className="bro-rail" aria-label="ناوبری اصلی">
-            {navItems.map(({ label, fa, icon: Icon, module }, index) => <button key={label} type="button" title={label} aria-label={fa} className={index === 0 ? 'active' : ''} onClick={() => p.onNavigate(module)}><Icon size={18}/><span>{label}</span></button>)}
+            {navItems.map(({ label, fa, icon: Icon, module, intent }, index) => <button key={label} type="button" title={label} aria-label={fa} className={index === 0 ? 'active' : ''} onClick={() => p.onNavigate(module, intent)}><Icon size={18}/><span>{label}</span></button>)}
             <div className="bro-sr-only" aria-label="دسترسی‌های قدیمی داشبورد">
               <button type="button" aria-label="حساب‌ها" onClick={() => p.onNavigate('accounts')}>حساب‌ها</button>
               <button type="button" aria-label="فعالیت" onClick={() => p.onNavigate('audit')}>فعالیت</button>
