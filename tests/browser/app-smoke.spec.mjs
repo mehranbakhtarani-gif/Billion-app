@@ -321,6 +321,11 @@ test('core workspaces expose their primary accounting actions without mutating r
   }
 
   const main = page.locator('#main-accounting-viewport');
+  // The workspace quick-navigation strip is intentionally hidden on the dashboard.
+  // Enter Ledger through the dashboard rail before using the five-workspace strip.
+  await page.locator('.bro-rail').getByRole('button', { name: 'دفتر کل' }).click();
+  await expect(main.locator('.apex-video-vouchers')).toBeVisible();
+
   const nav = page.getByRole('navigation', { name: 'Billion workspace navigation' });
   const go = async (label, selector) => {
     await nav.getByRole('button', { name: label, exact: true }).click();
