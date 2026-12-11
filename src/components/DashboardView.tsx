@@ -1302,11 +1302,11 @@ export const DashboardView: React.FC<{
         liquidity={liquidity}
         sales={incomeStatement.netSales}
         receivables={totalReceivables}
-        inventory={totalInventoryValue}
+        payables={balanceSheet.totalLiabilities}
         productCount={products.length}
         voucherCount={vouchers.length}
          invoiceCount={invoices.length}
-        bankCount={bankBalancesData.length}
+        accountCount={accounts.length}
         pendingCount={pendingCheques.length}
         unit={unit}
         chart={pnlBarData}
