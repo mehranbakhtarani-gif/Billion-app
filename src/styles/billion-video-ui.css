@@ -673,3 +673,54 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   .dark .billion-mix-ring { width:88px; height:88px; border-width:7px; }
   .dark .billion-mix-ring span { font-size:21px; }
 }
+
+
+/* Tablet correction: never reserve a desktop sidebar gutter when the dashboard is too narrow. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .dark .apex-video-dashboard-tabs {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 14px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    border-radius: 18px !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display: flex !important;
+    flex: 1 1 100%;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    width: auto !important;
+    min-width: 108px;
+    flex: 1 1 auto;
+  }
+  .dark .apex-video-dashboard-tabs > div:last-child {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+  }
+  .dark .billion-reference-dashboard {
+    grid-template-columns: minmax(0,1fr) !important;
+    margin: 0 !important;
+    gap: 14px !important;
+  }
+  .dark .billion-reference-main {
+    grid-template-rows: minmax(390px, 52vh) auto !important;
+  }
+  .dark .billion-reference-side {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows: auto auto !important;
+    align-items: start;
+  }
+  .dark .billion-financial-summary {
+    grid-column: 1 / -1;
+  }
+  .dark .billion-activity-panel {
+    min-height: 220px;
+  }
+}
