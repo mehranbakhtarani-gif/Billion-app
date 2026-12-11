@@ -3195,6 +3195,7 @@ export default function App() {
                   <DashboardView
                     onNavigate={navigate}
                     onOpenCopilot={() => setShowCopilot(true)}
+                    onOpenSearch={() => setShowCommandPalette(true)}
                     themeMode={themeMode}
                     onCycleTheme={cycleThemeMode}
                     dualCloud={dualCloud}
