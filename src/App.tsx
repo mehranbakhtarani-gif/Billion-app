@@ -426,7 +426,14 @@ export default function App() {
   // The Billion reference redesign is dark-first. Start in dark mode after
   // this release even if an older build persisted a light/paper preference.
   // Users can still switch themes manually after the redesigned UI loads.
-  const [themeMode, setThemeMode] = useState<'dark' | 'light' | 'paper'>('dark');
+  const [themeMode, setThemeMode] = useState<'dark' | 'light' | 'paper'>(() => {
+    try {
+      const saved = window.localStorage.getItem('holoo_theme_mode');
+      return saved === 'light' || saved === 'paper' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const darkMode = themeMode === 'dark';
   const [appearancePrefs] = useAppearancePreferences();
   const { privacyBlur, togglePrivacyBlur } = usePrivacyBlurMode();
@@ -3188,6 +3195,8 @@ export default function App() {
                   <DashboardView
                     onNavigate={navigate}
                     onOpenCopilot={() => setShowCopilot(true)}
+                    themeMode={themeMode}
+                    onCycleTheme={cycleThemeMode}
                     dualCloud={dualCloud}
                     localMesh={localMesh}
                     onOpenQueueMonitor={() => setShowQueueMonitor(true)}
