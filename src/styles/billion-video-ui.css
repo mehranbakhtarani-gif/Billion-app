@@ -444,3 +444,232 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
   margin-left: .5rem !important;
   margin-right: 0 !important;
 }
+
+
+/* Structural repair: restore the missing dashboard component geometry. */
+.dark .billion-map-panel {
+  position: relative !important;
+  isolation: isolate;
+  display: block !important;
+  min-width: 0;
+  min-height: 480px !important;
+  height: 100%;
+  padding: 0 !important;
+}
+.dark .billion-map-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,rgba(4,17,29,.58),transparent 30%,transparent 62%,rgba(4,17,29,.62));
+}
+.dark .billion-map-topline {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  inset-inline: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.dark .billion-map-chip {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  max-width: 190px;
+  padding: 7px 12px;
+  border: 1px solid rgba(206,235,250,.28);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 8px 26px rgba(0,0,0,.2);
+}
+.dark .billion-map-chip-a { top: 22%; left: 5%; }
+.dark .billion-map-chip-b { top: 39%; left: 9%; }
+.dark .billion-map-chip-c { top: 57%; left: 5%; }
+.dark .billion-map-chip-d { top: 74%; left: 12%; }
+.dark .billion-map-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #8bdcff;
+  box-shadow: 0 0 0 4px rgba(139,220,255,.16),0 0 16px rgba(139,220,255,.8);
+}
+.dark .billion-map-chip.is-selected {
+  background: rgba(188,236,255,.94);
+  color: #09263a;
+  border-color: rgba(225,248,255,.95);
+}
+.dark .billion-map-chip.is-selected .billion-map-dot { background:#0879a8; box-shadow:0 0 0 4px rgba(8,121,168,.14); }
+.dark .billion-map-pin {
+  position: absolute;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 3px solid #e8f8ff;
+  border-radius: 50%;
+  background: #63c8f2;
+  box-shadow: 0 0 0 7px rgba(116,204,241,.22),0 5px 18px rgba(0,0,0,.4);
+  cursor: pointer;
+}
+.dark .billion-map-pin.pin-one { top: 31%; left: 48%; }
+.dark .billion-map-pin.pin-two { top: 48%; left: 68%; }
+.dark .billion-map-pin.pin-three { top: 65%; left: 54%; }
+.dark .billion-map-pin.pin-four { top: 77%; left: 79%; }
+.dark .billion-map-controls {
+  position: absolute;
+  z-index: 3;
+  left: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.dark .billion-map-controls button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(199,231,248,.28);
+  border-radius: 999px;
+  background: rgba(5,20,34,.82);
+  color: #eff9ff;
+  font-size: 11px;
+  backdrop-filter: blur(16px);
+}
+.dark .billion-map-caption {
+  position: absolute;
+  z-index: 3;
+  right: 18px;
+  bottom: 24px;
+  max-width: 48%;
+  color: #f0f9ff;
+  font-size: 12px;
+  font-weight: 650;
+  text-shadow: 0 2px 12px #061421;
+  text-align: right;
+}
+.dark .billion-metric-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+}
+.dark .billion-metric-card {
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 9px;
+  min-width: 0;
+  min-height: 126px !important;
+  text-align: right;
+}
+.dark .billion-metric-card span { font-size: 11px; line-height: 1.5; }
+.dark .billion-metric-card strong { font-size: clamp(17px,1.45vw,23px); line-height: 1.2; overflow-wrap:anywhere; }
+.dark .billion-metric-card small { font-size: 10px; }
+.dark .billion-reference-side { align-content:start; }
+.dark .billion-reference-panel { min-width:0; }
+.dark .billion-reference-bottom { min-width:0; }
+.dark .billion-mix-content {
+  display: grid;
+  grid-template-columns: 116px minmax(0,1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 126px;
+}
+.dark .billion-mix-ring {
+  width: 108px;
+  height: 108px;
+  border: 9px solid rgba(131,210,243,.85);
+  border-left-color: rgba(131,210,243,.2);
+  border-radius: 50%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.dark .billion-mix-ring span { font-size:25px; font-weight:800; color:#f2fbff; }
+.dark .billion-mix-ring small { color:#aac5d5; font-size:10px; }
+.dark .billion-mix-legend { display:flex; flex-direction:column; gap:9px; min-width:0; }
+.dark .billion-mix-legend button {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  justify-content:space-between;
+  min-width:0;
+  color:#d7e8f2;
+  font-size:10px;
+  text-align:right;
+}
+.dark .billion-mix-legend i { width:7px; height:7px; border-radius:50%; flex:0 0 7px; }
+.dark .billion-mix-legend .mix-cyan { background:#83d2f3; }
+.dark .billion-mix-legend .mix-blue { background:#5d9fc6; }
+.dark .billion-mix-legend .mix-pale { background:#d5effc; }
+.dark .billion-mix-legend b { margin-inline-start:auto; white-space:nowrap; font-size:10px; }
+.dark .billion-sales-panel { display:flex; flex-direction:column; min-height:195px; }
+.dark .billion-sales-bars {
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  flex:1;
+  min-height:95px;
+  padding:12px 4px 4px;
+}
+.dark .billion-sales-bars button {
+  flex:1;
+  min-width:5px;
+  max-width:24px;
+  border:0;
+  border-radius:6px 6px 2px 2px;
+  opacity:.72;
+}
+.dark .billion-sales-foot { display:flex; justify-content:space-between; gap:8px; color:#a9bfce; font-size:10px; }
+.dark .billion-sales-foot strong { color:#e8f7ff; font-size:10px; }
+.dark .billion-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dark .billion-panel-heading h2 { margin:0; font-size:14px; }
+.dark .billion-panel-heading p { margin:4px 0 0; font-size:10px; }
+.dark .billion-pending-panel { padding:16px !important; }
+.dark .billion-pending-progress { height:6px; overflow:hidden; border-radius:99px; margin:14px 0 10px; }
+.dark .billion-pending-progress span { display:block; height:100%; border-radius:inherit; }
+.dark .billion-activity-panel { padding:16px !important; }
+.dark .billion-activity-list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.dark .billion-activity-row { display:grid; grid-template-columns:30px minmax(0,1fr) auto; align-items:center; gap:8px; width:100%; text-align:right; }
+.dark .billion-activity-avatar { display:grid; place-items:center; width:28px; height:28px; border-radius:9px; background:rgba(131,210,243,.16); color:#bcecff; }
+.dark .billion-activity-row b { display:block; color:#eaf7fd; font-size:10px; }
+.dark .billion-activity-row small { display:block; margin-top:3px; font-size:9px; }
+.dark .billion-activity-row strong { color:#c9e8f7; font-size:10px; white-space:nowrap; }
+.dark .billion-empty-activity { color:#a9bfce; font-size:11px; }
+
+@media (max-width: 1100px) and (min-width: 768px) {
+  .dark .billion-reference-dashboard { grid-template-columns:minmax(0,1fr) 300px !important; margin-left:140px !important; gap:12px !important; }
+  .dark .billion-reference-main { grid-template-rows:minmax(410px,1fr) auto !important; }
+  .dark .billion-map-panel { min-height:410px !important; }
+  .dark .billion-metric-card { min-height:112px !important; }
+}
+@media (max-width: 767px) {
+  .dark .billion-map-panel { min-height:330px !important; height:330px; }
+  .dark .billion-map-topline { top:14px; inset-inline:14px; font-size:11px; }
+  .dark .billion-map-chip { min-height:29px; padding:5px 8px; font-size:9px; }
+  .dark .billion-map-chip-a { top:22%; left:4%; }
+  .dark .billion-map-chip-b { top:39%; left:7%; }
+  .dark .billion-map-chip-c { top:56%; left:4%; }
+  .dark .billion-map-chip-d { top:73%; left:9%; }
+  .dark .billion-map-pin { width:17px; height:17px; border-width:2px; }
+  .dark .billion-map-controls { left:10px; bottom:10px; gap:5px; }
+  .dark .billion-map-controls button { min-height:29px; padding:0 9px; font-size:9px; }
+  .dark .billion-map-caption { right:10px; bottom:15px; font-size:9px; }
+  .dark .billion-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dark .billion-metric-card { min-height:112px !important; padding:10px !important; }
+  .dark .billion-metric-card strong { font-size:17px !important; }
+  .dark .billion-mix-content { grid-template-columns:96px minmax(0,1fr); gap:10px; }
+  .dark .billion-mix-ring { width:88px; height:88px; border-width:7px; }
+  .dark .billion-mix-ring span { font-size:21px; }
+}
