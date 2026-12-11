@@ -724,3 +724,47 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     min-height: 220px;
   }
 }
+
+
+/* Desktop dashboard: secondary workspace tabs stay in a compact row, not a second sidebar. */
+@media (min-width: 1101px) {
+  .dark .apex-video-dashboard-tabs {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 14px !important;
+    padding: 8px 10px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    border-radius: 17px !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    padding: 0 12px !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:last-child {
+    display: flex !important;
+    flex-direction: row !important;
+    flex: 0 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .dark .billion-reference-dashboard {
+    margin-left: 0 !important;
+  }
+}
