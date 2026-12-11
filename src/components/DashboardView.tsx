@@ -211,6 +211,7 @@ const widgetDropAnimation: DropAnimation = {
 export const DashboardView: React.FC<{
   onNavigate: (mod: ActiveModule, intent?: string, subKey?: string) => void;
   onOpenCopilot?: () => void;
+  onOpenSearch?: () => void;
   themeMode: 'dark' | 'light' | 'paper';
   onCycleTheme: () => void;
   dualCloud?: DualCloudSyncController;
@@ -222,6 +223,7 @@ export const DashboardView: React.FC<{
 }> = ({
   onNavigate,
   onOpenCopilot,
+  onOpenSearch,
   themeMode,
   onCycleTheme,
   dualCloud,
@@ -1310,6 +1312,7 @@ export const DashboardView: React.FC<{
         chart={pnlBarData}
         onNavigate={onNavigate}
         onOpenCopilot={onOpenCopilot}
+        onOpenSearch={onOpenSearch}
         themeMode={themeMode}
         onCycleTheme={onCycleTheme}
       />
