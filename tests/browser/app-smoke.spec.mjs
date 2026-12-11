@@ -77,27 +77,15 @@ test('dashboard workspace tabs remain interactive and expose the selected state'
     await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
     await expect(meshSetup).toBeHidden();
   }
-  const workspaceNav = page.getByRole('navigation', { name: 'بخش‌های اولویت‌بندی‌شده داشبورد' });
-  await expect(workspaceNav).toBeVisible();
-  const tablist = workspaceNav.getByRole('tablist');
-  await expect(tablist).toBeVisible();
-
-  const tabs = [
-    'نمای اجرایی',
-    'هوشمندی و شبیه‌ساز',
-    'تحلیل و نمودارها',
-    'عملیات سریع هلو',
-    'سلامت آفلاین و سینک',
-  ];
-
-  for (const label of tabs) {
-    const tab = tablist.getByRole('tab', { name: new RegExp(label) });
-    await tab.click();
-    await expect(tab).toHaveAttribute('aria-selected', 'true');
-    await expect(tablist.getByRole('tab', { selected: true })).toHaveCount(1);
+  const rail = page.getByRole('complementary', { name: 'ناوبری اصلی' });
+  await expect(rail).toBeVisible();
+  for (const label of ['دفتر کل', 'حساب‌ها', 'فعالیت', 'تنظیمات']) {
+    await expect(rail.getByRole('button', { name: label })).toBeVisible();
   }
+  await rail.getByRole('button', { name: 'دفتر کل' }).click();
+  await expect(page.locator('#main-accounting-viewport .apex-video-vouchers')).toBeVisible();
 
-  expect(pageErrors, 'dashboard tab interaction must not cause uncaught browser errors').toEqual([]);
+  expect(pageErrors, 'dashboard rail navigation must not cause uncaught browser errors').toEqual([]);
 });
 
 test('core accounting and inventory workspaces open from navigation', async ({ page, browserName }) => {
@@ -113,6 +101,10 @@ test('core accounting and inventory workspaces open from navigation', async ({ p
     await expect(meshSetup).toBeHidden();
   }
 
+  // Enter a workspace through the redesigned dashboard rail; the legacy
+  // module navigation is restored once the full-screen dashboard unmounts.
+  await page.getByRole('complementary', { name: 'ناوبری اصلی' }).getByRole('button', { name: 'دفتر کل' }).click();
+  await expect(page.locator('#main-accounting-viewport .apex-video-vouchers')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'منوی اصلی هلو آپکس' });
   await expect(nav).toBeVisible();
   const groups = nav.locator('button[aria-expanded]');
@@ -186,6 +178,10 @@ test('invoice composer and inventory editor controls open, update locally and cl
     await expect(meshSetup).toBeHidden();
   }
 
+  // Open invoices from the redesigned dashboard KPI, then exercise the
+  // full module navigation and the existing accounting editors.
+  await page.locator('.bro-kpi-sales').click();
+  await expect(page.locator('#main-accounting-viewport .apex-video-invoices')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'منوی اصلی هلو آپکس' });
   const main = page.locator('#main-accounting-viewport');
 
@@ -246,7 +242,7 @@ test('executive dashboard map markers and financial KPI cards navigate to their 
       await meshSetup.getByRole('button', { name: /ادامه با حافظه داخلی دائمی IndexedDB/ }).click();
       await expect(meshSetup).toBeHidden();
     }
-    const dashboard = page.locator('#main-accounting-viewport .billion-reference-dashboard');
+    const dashboard = page.locator('.billion-resort-overview');
     await expect(dashboard).toBeVisible();
     await expect(page.locator('#billion-splash')).toBeHidden({ timeout: 15000 });
     await page.waitForTimeout(650); // allow map-marker entrance and pulse animation to settle
@@ -254,19 +250,21 @@ test('executive dashboard map markers and financial KPI cards navigate to their 
   };
 
   const checks = [
-    { name: 'رفتن به دفتر کل', selector: '.apex-video-accounts' },
-    { name: 'رفتن به خزانه', selector: '.apex-video-treasury' },
-    { name: 'رفتن به اسناد حسابداری', selector: '.apex-video-vouchers' },
-    { name: 'رفتن به انبار', selector: '.apex-video-inventory' },
-    { name: /مانده نقد و بانک/, selector: '.apex-video-treasury' },
-    { name: /اسناد معوق و نزدیک/, selector: '.apex-video-treasury' },
-    { name: /فروش خالص دوره/, selector: '.apex-video-invoices' },
-    { name: /ارزش موجودی انبار/, selector: '.apex-video-inventory' },
+    { name: 'دفتر کل', selector: '.apex-video-vouchers', scope: '.bro-rail' },
+    { name: 'حساب‌ها', selector: '.apex-video-accounts', scope: '.bro-rail' },
+    { name: 'فعالیت', selector: '.apex-video-audit', scope: '.bro-rail' },
+    { name: 'تنظیمات', selector: '.apex-video-settings', scope: '.bro-rail' },
+    { name: 'اسناد', selector: '.apex-video-vouchers', scope: '.bro-map-tools' },
+    { name: 'انبار', selector: '.apex-video-inventory', scope: '.bro-map-tools' },
+    { name: /مانده نقد و بانک/, selector: '.apex-video-treasury', scope: '.bro-overview' },
+    { name: /اسناد معوق/, selector: '.apex-video-vouchers', scope: '.bro-overview' },
+    { name: /فروش ماه جاری/, selector: '.apex-video-invoices', scope: '.bro-overview' },
+    { name: /مطالبات باز/, selector: '.apex-video-accounts', scope: '.bro-overview' },
   ];
 
   for (const check of checks) {
     const dashboard = await openDashboard();
-    await dashboard.getByRole('button', { name: check.name }).click();
+    await dashboard.locator(check.scope).getByRole('button', { name: check.name }).click();
     await expect(page.locator('#main-accounting-viewport').locator(check.selector)).toBeVisible();
   }
 
