@@ -1581,6 +1581,11 @@ export const DashboardView: React.FC<{
                     );
                   })}
                 </div>
+                <div className="billion-sales-months" dir="ltr">
+                  {pnlBarData.slice(-12).map((point, index) => (
+                    <span key={`${point.month ?? index}-month`}>{String(point.month ?? '').slice(0, 3)}</span>
+                  ))}
+                </div>
                 <div className="billion-sales-legend" aria-label="راهنمای نمودار">
                   <span><i className="sales-revenue" /> درآمد</span><span><i className="sales-cost" /> هزینه</span><span><i className="sales-profit" /> سود</span>
                 </div>
@@ -1607,7 +1612,7 @@ export const DashboardView: React.FC<{
               </div>
             </section>
             <section className="billion-reference-panel billion-pending-panel">
-              <div className="billion-panel-heading"><div><p>در انتظار اقدام</p><h2>{pendingApprovalItems.length ? toPersianDigits(pendingApprovalItems.length) + ' مورد نیازمند بررسی' : 'همه موارد بررسی شده‌اند'}</h2></div><span className="billion-status-orb">✓</span></div>
+              <div className="billion-panel-heading"><div><p>در انتظار اقدام</p><h2>{pendingApprovalItems.length ? toPersianDigits(pendingApprovalItems.length) + ' مورد نیازمند بررسی' : 'همه موارد بررسی شده‌اند'}</h2></div><span className={`billion-status-orb${pendingApprovalItems.length ? ' has-pending' : ' is-clear'}`} aria-label={pendingApprovalItems.length ? 'موارد نیازمند بررسی' : 'بدون مورد معوق'}>{pendingApprovalItems.length ? '!' : '✓'}</span></div>
               <div className="billion-pending-progress"><span style={{width: `${pendingApprovalItems.length ? Math.min(100, Math.max(12, pendingApprovalItems.length * 12)) : 100}%`}} /></div>
               <button type="button" className="billion-panel-link" onClick={() => onNavigate('vouchers', 'cartable', 'voucher-cartable')}>مشاهده کارتابل اسناد ←</button>
             </section>
