@@ -4050,3 +4050,37 @@ html.dark body {
 @media (max-width:767px) {
   html.dark body { background-attachment:scroll !important; }
 }
+
+
+.dark .billion-map-kpi-links {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:7px !important;
+  margin:12px 0 !important;
+}
+.dark .billion-map-kpi-links button {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  gap:4px !important;
+  min-width:0 !important;
+  padding:9px 10px !important;
+  border:1px solid rgba(185,222,244,.14) !important;
+  border-radius:13px !important;
+  background:rgba(150,205,232,.07) !important;
+  color:#dcecf6 !important;
+  text-align:right !important;
+}
+.dark .billion-map-kpi-links button span {
+  color:#a9c5d8 !important;
+  font-size:10px !important;
+}
+.dark .billion-map-kpi-links button b {
+  color:#f1f8fc !important;
+  font-size:12px !important;
+  font-weight:750 !important;
+}
+@media (max-width:767px) {
+  .dark .billion-map-kpi-links { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+}
