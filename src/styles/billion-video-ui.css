@@ -1625,3 +1625,158 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     margin: 0 !important;
   }
 }
+
+
+/* Mobile refinement from the latest Playwright capture:
+   remove duplicate brand/search chrome, keep actions and workspace tabs compact,
+   and turn the map detail into a small readable overlay rather than a bottom sheet. */
+@media (max-width: 767px) {
+  .dark .apex-video-dashboard {
+    gap: 8px !important;
+    padding: 2px 2px 18px !important;
+  }
+  .dark .apex-video-dashboard-header {
+    display: flex !important;
+    min-height: 0 !important;
+    padding: 0 2px 2px !important;
+    margin: 0 !important;
+    gap: 0 !important;
+  }
+  .dark .apex-video-dashboard-header > div:first-child {
+    display: none !important;
+  }
+  .dark .apex-video-dashboard-header > div:last-child {
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 8px !important;
+  }
+  .dark .apex-video-dashboard-header > div:last-child > div:first-child {
+    display: none !important;
+  }
+  .dark .apex-video-dashboard-header > div:last-child button {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+  }
+  .dark .apex-video-dashboard-tabs {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 44px !important;
+    margin: 0 0 2px !important;
+    padding: 5px !important;
+    display: block !important;
+    overflow: hidden !important;
+    border-radius: 14px !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dark .apex-video-dashboard-tabs > div:first-child::-webkit-scrollbar { display:none; }
+  .dark .apex-video-dashboard-tabs [role="tab"] {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    min-height: 32px !important;
+    padding: 0 10px !important;
+    white-space: nowrap !important;
+    font-size: 10px !important;
+  }
+  .dark .apex-video-dashboard-tabs > div:last-child {
+    display: none !important;
+  }
+  .dark .billion-reference-dashboard {
+    gap: 10px !important;
+  }
+  .dark .billion-reference-main {
+    grid-template-rows: 310px auto !important;
+    gap: 10px !important;
+  }
+  .dark .billion-map-panel {
+    height: 310px !important;
+    min-height: 310px !important;
+    border-radius: 18px !important;
+  }
+  .dark .billion-map-detail {
+    top: 12px !important;
+    right: 12px !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: min(184px,58%) !important;
+    max-width: 184px !important;
+    padding: 9px 10px !important;
+    border-radius: 13px !important;
+    background: rgba(4,18,31,.91) !important;
+    backdrop-filter: blur(16px) saturate(130%) !important;
+  }
+  .dark .billion-map-detail-head {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .dark .billion-map-detail-head > span:nth-child(2) {
+    min-width: 0 !important;
+  }
+  .dark .billion-map-detail-head b {
+    display: block !important;
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+    white-space: nowrap !important;
+  }
+  .dark .billion-map-detail-head small {
+    display: block !important;
+    font-size: 7px !important;
+    line-height: 1.35 !important;
+    white-space: nowrap !important;
+  }
+  .dark .billion-map-detail-value {
+    margin-top: 7px !important;
+    padding: 6px 0 2px !important;
+  }
+  .dark .billion-map-detail-value small { font-size: 8px !important; }
+  .dark .billion-map-detail-value strong {
+    display: block !important;
+    margin-top: 2px !important;
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+  }
+  .dark .billion-map-detail-stats,
+  .dark .billion-map-detail > button {
+    display: none !important;
+  }
+  .dark .billion-map-chip {
+    min-height: 26px !important;
+    padding: 4px 8px !important;
+    font-size: 8px !important;
+  }
+  .dark .billion-map-chip-a { top: 23% !important; left: 10px !important; }
+  .dark .billion-map-chip-b { top: 39% !important; left: 10px !important; }
+  .dark .billion-map-chip-c { top: 55% !important; left: 10px !important; }
+  .dark .billion-map-chip-d { top: 71% !important; left: 10px !important; }
+  .dark .billion-map-controls {
+    top: auto !important;
+    right: 10px !important;
+    left: auto !important;
+    bottom: 10px !important;
+    flex-direction: row !important;
+    gap: 4px !important;
+  }
+  .dark .billion-map-controls button {
+    min-height: 25px !important;
+    padding: 0 7px !important;
+    font-size: 8px !important;
+  }
+  .dark .billion-map-caption { display:none !important; }
+}
