@@ -15,3 +15,15 @@
 @media(max-width:850px){.bro-layout{grid-template-columns:52px minmax(0,1fr);}.bro-overview{display:none}.bro-bottom-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.bro-mix{display:block}.bro-brand{min-width:140px}.bro-search{max-width:none}}
 @media(max-width:600px){.billion-resort-overview{overflow:auto}.bro-topbar{height:58px;padding:0 10px;gap:9px}.bro-brand{min-width:0}.bro-brand-mark{width:30px;height:30px}.bro-brand small,.bro-search,.bro-top-actions .bro-online,.bro-top-actions .bro-offline,.bro-user>div{display:none}.bro-top-actions{gap:7px}.bro-layout{display:flex;flex-direction:column;gap:10px;padding:9px;min-height:calc(100dvh - 58px);overflow:visible}.bro-rail{order:3;flex-direction:row;justify-content:space-around;padding:5px;position:sticky;bottom:6px;z-index:5;border-radius:18px}.bro-rail button{width:38px;height:38px}.bro-rail button span{display:none}.bro-rail-bottom{margin:0;flex-direction:row}.bro-scene{min-height:calc(100dvh - 125px);gap:9px}.bro-scene-head h1{font-size:18px}.bro-scene-head p{font-size:9px}.bro-scene-tools span{display:none}.bro-scene-tools button{font-size:9px;padding:0 8px}.bro-scene-image{min-height:330px;border-radius:20px;background-position:55% center}.bro-map-label{font-size:8px;padding:6px 8px}.bro-label-a{top:19%;left:7%}.bro-label-b{top:35%;left:35%}.bro-label-c{top:23%;right:6%}.bro-label-d{top:53%;right:22%}.bro-scene-shortcuts{top:10px;right:10px;gap:5px}.bro-scene-shortcuts button{font-size:8px;padding:6px 9px}.bro-bottom-grid{grid-template-columns:1fr;gap:8px}.bro-glass{min-height:140px;padding:12px}.bro-mix{display:block}.bro-mix-content{gap:12px}.bro-donut{width:76px;height:76px}.bro-chart{height:75px}.bro-overview{display:none}.bro-image-caption{left:13px;bottom:13px}.bro-image-caption b{font-size:14px}}
 @media(prefers-reduced-motion:no-preference){.bro-map-label{animation:bro-float 6s ease-in-out infinite}.bro-label-b{animation-delay:-2s}.bro-label-c{animation-delay:-4s}@keyframes bro-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}}
+
+/* The new overview is a complete first-pass scene. Hide legacy chrome only
+   while this executive overview is mounted; other workspaces stay unchanged. */
+.apex-video-app-shell:has(.billion-resort-overview) > .apex-video-sidebar,
+.apex-video-app-shell:has(.billion-resort-overview) > .flex-1.flex.flex-col > div[data-bar-glass] {
+  display:none !important;
+}
+.apex-video-app-shell:has(.billion-resort-overview) main#main-accounting-viewport {
+  position:static !important;
+  overflow:visible !important;
+  padding:0 !important;
+}
