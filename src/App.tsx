@@ -1579,7 +1579,7 @@ export default function App() {
             >
               <span className="flex items-center gap-2 min-w-0 truncate">
                 <Search className="w-3.5 h-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
-                <span className="truncate">جستجو در منوها، اسناد و حساب‌ها...</span>
+                <span className="truncate">جستجو در اسناد و حساب‌ها...</span>
               </span>
               <kbd className="font-code text-[10px] px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/12 text-slate-500 dark:text-slate-300 shrink-0">
                 Ctrl+K
