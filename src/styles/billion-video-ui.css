@@ -1545,3 +1545,71 @@ html.dark #root { position: relative; z-index: 1; min-height: 100dvh; }
     background:rgba(9,39,59,.96) !important;
   }
 }
+
+
+/* QA repair: keep long navigation groups reachable inside the fixed desktop rail. */
+.dark .apex-video-sidebar {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+}
+.dark .apex-video-sidebar nav {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 112px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(130,197,225,.42) transparent;
+}
+.dark .apex-video-sidebar nav > * {
+  min-width: 0;
+}
+
+/* Phone layout: keep the map detail readable instead of squeezing its text into a narrow column. */
+@media (max-width: 767px) {
+  .dark .billion-map-detail {
+    top: auto !important;
+    right: 10px !important;
+    left: 10px !important;
+    bottom: 12px !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 11px 12px !important;
+    border-radius: 15px !important;
+  }
+  .dark .billion-map-detail-head {
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .dark .billion-map-detail-head > div {
+    min-width: 0;
+  }
+  .dark .billion-map-detail-head b,
+  .dark .billion-map-detail-head small {
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+  .dark .billion-map-detail-value {
+    margin-top: 7px !important;
+    padding: 7px 0 !important;
+  }
+  .dark .billion-map-detail-stats {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 8px !important;
+  }
+  .dark .billion-map-controls {
+    right: 9px !important;
+    left: auto !important;
+    top: 42% !important;
+    bottom: auto !important;
+    flex-direction: column !important;
+    align-items: flex-end;
+  }
+  .dark .billion-map-controls button {
+    min-height: 27px !important;
+    padding-inline: 8px !important;
+    font-size: 8px !important;
+  }
+}
