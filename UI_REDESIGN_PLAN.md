@@ -18,7 +18,7 @@ Scope: visual and interaction-layer redesign only. Accounting, inventory, persis
 - [x] Establish a stable baseline on `main` and preserve existing business logic.
 - [x] Fix the mobile bottom-dock scroll clearance (commit `2d7eeb2`).
 - [x] Confirm CI and GitHub Pages deployment for `2d7eeb2`.
-- [ ] Complete Chromium smoke tests and inspect the resulting screenshots.
+- [x] Complete Chromium smoke tests and inspect the resulting screenshots.
 - [ ] Audit dashboard, shared shell, workspace tabs, and all workspace screens.
 - [ ] Consolidate the video-reference CSS cascade; remove obsolete/contradictory overrides only after confirming their rendered effect.
 - [ ] Rebuild the dashboard composition as a coherent layout rather than a sequence of isolated patches.
