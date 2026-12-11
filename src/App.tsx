@@ -3192,7 +3192,7 @@ export default function App() {
           <div key={activeModule} className="apex-module-enter">
             {activeModule !== 'dashboard' && (
               <nav className="billion-workspace-nav no-print" aria-label="Billion workspace navigation">
-                <button type="button" className={activeModule === 'vouchers' || activeModule === 'accounts' ? 'is-active' : ''} onClick={() => navigate('reports', 'ledger')}><BookOpen size={16}/> <span>Ledger</span></button>
+                <button type="button" className={activeModule === 'vouchers' || activeModule === 'accounts' ? 'is-active' : ''} onClick={() => navigate('vouchers', undefined, 'voucher-list')}><BookOpen size={16}/> <span>Ledger</span></button>
                 <button type="button" className={activeModule === 'invoices' ? 'is-active' : ''} onClick={() => navigate('invoices', undefined, 'inv-list')}><FileText size={16}/> <span>Invoices</span></button>
                 <button type="button" className={activeModule === 'finance-ops' ? 'is-active' : ''} onClick={() => navigate('finance-ops', 'petty-cash', 'fin-petty')}><Wallet size={16}/> <span>Expenses</span></button>
                 <button type="button" className={activeModule === 'treasury' ? 'is-active' : ''} onClick={() => navigate('treasury', undefined, 'tr-cheques')}><Landmark size={16}/> <span>Cash Flow</span></button>
