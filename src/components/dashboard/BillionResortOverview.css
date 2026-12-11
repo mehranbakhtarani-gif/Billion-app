@@ -112,3 +112,13 @@
   .bro-top-actions>.bro-offline,
   .bro-top-actions>.bro-theme-toggle{display:none}
 }
+
+
+/* Map annotations use the same anchors as the 1440px Figma frame. */
+@media(min-width:1181px){
+  .bro-label-a{top:25px;left:45%}
+  .bro-label-b{top:104px;left:53.5%}
+  .bro-label-c{top:214px;left:20.3%}
+  .bro-label-d{top:397px;left:48.4%}
+  .bro-map-tools{top:89px;right:2.7%}
+}
