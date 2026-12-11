@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   Activity, ArrowDownLeft, ArrowUpLeft, Bell, BookOpen, ChartNoAxesCombined,
-  ChevronLeft, CircleDollarSign, FileText, Landmark, ReceiptText, Search,
+  ChevronLeft, CircleDollarSign, Landmark, ReceiptText, Search,
   ShieldCheck, Wallet, Wifi, WifiOff
 } from 'lucide-react';
 import { formatCompactMoney, toPersianDigits } from '../../lib/format';
